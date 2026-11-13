@@ -4,5 +4,7 @@ window.BUS_CONFIG = {
   API_KEY: "",
   // Map start position and refresh rate. Edit LAT/LON for your area.
   LAT: 51.5074, LON: -0.1278, ZOOM: 13,
-  REFRESH_SECONDS: 10
+  REFRESH_SECONDS: 10,
+  // Largest map span (degrees) that will fetch buses. Smaller = much less data and a faster map.
+  MAX_SPAN: 0.3
 };
