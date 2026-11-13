@@ -6,5 +6,8 @@ window.BUS_CONFIG = {
   LAT: 51.5074, LON: -0.1278, ZOOM: 13,
   REFRESH_SECONDS: 10,
   // Largest map span (degrees) that will fetch buses. Smaller = much less data and a faster map.
-  MAX_SPAN: 0.3
+  MAX_SPAN: 0.3,
+  // Bus stops and route lines come from OpenStreetMap through the /osm proxy (see deploy/). Set OSM_BASE to "" to turn them off.
+  OSM_BASE: "/osm",
+  STOPS_MIN_ZOOM: 16
 };

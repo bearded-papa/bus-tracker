@@ -7,26 +7,29 @@
 html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #bar{position:absolute;z-index:1000;top:10px;left:50px;background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px #0004;display:flex;gap:8px;align-items:center;max-width:calc(100% - 70px)}
 #bar input{width:90px;padding:4px}#status{font-size:12px;color:#555}
-#loc{border:0;background:#eef;border-radius:6px;font-size:16px;padding:3px 7px;cursor:pointer}
-.bus{color:#fff;font:700 11px system-ui;border-radius:10px;padding:2px 6px;border:2px solid #fff;box-shadow:0 1px 4px #0006;white-space:nowrap;text-align:center}
+#loc{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
+#loc:active{background:#dde}
+/* Route label drawn over a bus dot (only when zoomed in): no box, no arrow */
+.leaflet-tooltip.bl{background:transparent;border:0;box-shadow:none;color:#fff;font:700 11px system-ui;padding:0;text-shadow:0 0 2px #000}
+.leaflet-tooltip.bl:before{display:none}
 #legend{position:absolute;z-index:1000;bottom:24px;left:10px;max-width:60%;max-height:40%;overflow:auto;background:#fff;padding:6px 8px;border-radius:8px;box-shadow:0 2px 8px #0004;font-size:12px}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
 </style></head><body>
-<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location">📍</button><input id="line" placeholder="Route e.g. 25"><span id="status">Loading…</span></div>
+<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><input id="line" placeholder="Route e.g. 25"><span id="status">Loading…</span></div>
 <div id="map"></div><div id="legend" hidden></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
-const map=L.map('map').setView([C.LAT,C.LON],C.ZOOM),markers=new Map(),hidden=new Set();
+const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,STOPZ=C.STOPS_MIN_ZOOM||16,OSM=C.OSM_BASE||'',BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
+// preferCanvas: buses are drawn on one canvas instead of one DOM element each, which keeps zooming smooth.
+const map=L.map('map',{preferCanvas:true}).setView([C.LAT,C.LON],C.ZOOM),markers=new Map(),hidden=new Set();
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,attribution:'© OpenStreetMap'}).addTo(map);
 function colour(op){let h=0;for(const c of op||'?')h=(h*31+c.charCodeAt(0))>>>0;return `hsl(${(h*137)%360} 70% 38%)`}
-function drawLegend(ops){legend.hidden=!ops.size;legend.innerHTML='';[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${o}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load()};legend.appendChild(d)})}
+function drawLegend(ops){legend.hidden=!ops.size;legend.innerHTML='';[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${esc(o)}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load(true)};legend.appendChild(d)})}
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const t=(n,tag)=>{const e=n.getElementsByTagName(tag)[0];return e?e.textContent:null};
-const mkIcon=v=>L.divIcon({className:'',html:`<div class="bus" style="background:${colour(v.operator)}">${esc(v.line||'?')}</div>`,iconSize:null});
 async function fetchBuses(b,signal){
   if(b.getEast()-b.getWest()>MAXSPAN||b.getNorth()-b.getSouth()>MAXSPAN)throw new Error('Zoom in further');
   const bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(x=>x.toFixed(5)).join(',');
@@ -40,6 +43,17 @@ async function fetchBuses(b,signal){
     id:t(va,'VehicleRef'),line:t(va,'PublishedLineName')||t(va,'LineRef'),dest:t(va,'DestinationName'),
     operator:t(va,'OperatorRef'),lat:parseFloat(t(va,'Latitude')),lon:parseFloat(t(va,'Longitude')),time:t(va,'RecordedAtTime')
   })).filter(v=>!isNaN(v.lat)&&!isNaN(v.lon));
+}
+// Route numbers are shown on the dots only when zoomed in and there are few buses (labels are DOM, so keep them rare).
+function relabel(){
+  const on=map.getZoom()>=15&&markers.size<=120;
+  for(const m of markers.values()){
+    const want=on?(m._line||'?'):null;
+    if(m._lab===want)continue;
+    m._lab=want;
+    if(want){m.setRadius(12);m.bindTooltip(want,{permanent:true,direction:'center',className:'bl'})}
+    else{m.unbindTooltip();m.setRadius(6)}
+  }
 }
 let ctl=null,timer=null;
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
@@ -56,28 +70,94 @@ async function load(user){
       if(f&&(v.line||'').toLowerCase()!==f)continue;
       if(hidden.has(v.operator||'?'))continue;
       const k=v.id+'|'+v.line;seen.add(k);
-      const sig=(v.line||'?')+'|'+(v.operator||'?');
+      const col=colour(v.operator);
       const tip=document.createElement('div');
       const b=document.createElement('b');b.textContent=v.line||'?';
       tip.append(b,` to ${v.dest||'unknown'}`,document.createElement('br'),`${v.operator||''} · ${v.id||''}`,document.createElement('br'),v.time?new Date(v.time).toLocaleTimeString():'');
       let m=markers.get(k);
       if(m){
-        m.setLatLng([v.lat,v.lon]);m._tip=tip;
-        if(m._sig!==sig){m._sig=sig;m.setIcon(mkIcon(v))}
+        m.setLatLng([v.lat,v.lon]);m._tip=tip;m._dest=v.dest;
+        if(m._col!==col){m._col=col;m.setStyle({fillColor:col})}
         if(m.isPopupOpen())m.getPopup().update();
       }else{
-        m=L.marker([v.lat,v.lon],{icon:mkIcon(v)}).bindPopup(()=>m._tip).addTo(map);
-        m._sig=sig;m._tip=tip;markers.set(k,m);
+        m=L.circleMarker([v.lat,v.lon],{radius:6,weight:2,color:'#fff',fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
+        m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;markers.set(k,m);
+        m.on('popupopen',()=>showRoute(m));
       }
     }
     drawLegend(ops);
     for(const [k,m] of markers)if(!seen.has(k)){map.removeLayer(m);markers.delete(k)}
+    relabel();raiseBuses();
     status.textContent=`${seen.size} buses · ${new Date().toLocaleTimeString()}`;
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
 }
+// ---- OpenStreetMap data (via the /osm proxy): bus stops and the selected bus's route ----
+const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
+const osmQuery=async q=>{
+  const r=await fetch(`${OSM}?data=${encodeURIComponent(q)}`);
+  if(!r.ok)throw new Error('Map data error '+r.status);
+  return r.json();
+};
+const stopLayer=L.layerGroup().addTo(map),stopIds=new Set(),routeLayer=L.layerGroup().addTo(map);
+let stopBox=null,stopBusy=false,routeSeq=0;
+const stopStyle={radius:4,weight:1.5,color:'#fff',fillColor:'#c62828',fillOpacity:1};
+function addStop(el){
+  if(stopIds.has(el.id)||el.lat==null)return;
+  stopIds.add(el.id);
+  const tg=el.tags||{},name=tg.name||'Bus stop';
+  const m=L.circleMarker([el.lat,el.lon],stopStyle).addTo(stopLayer);
+  const d=document.createElement('div'),b=document.createElement('b');b.textContent=name;
+  d.append(b);
+  if(tg.indicator||tg.naptan_Indicator)d.append(` (${tg.indicator||tg.naptan_Indicator})`);
+  if(tg['naptan:AtcoCode'])d.append(document.createElement('br'),tg['naptan:AtcoCode']);
+  m.bindPopup(d);
+}
+async function loadStops(){
+  if(!OSM||map.getZoom()<STOPZ){stopLayer.clearLayers();stopIds.clear();stopBox=null;return}
+  const b=map.getBounds();
+  // Snap the box outwards to a 0.005 degree grid so nearby pans reuse the proxy cache.
+  const g=0.005,s=Math.floor(b.getSouth()/g)*g,w=Math.floor(b.getWest()/g)*g,n=Math.ceil(b.getNorth()/g)*g,e=Math.ceil(b.getEast()/g)*g;
+  const key=[s,w,n,e].map(x=>x.toFixed(3)).join(',');
+  if(key===stopBox||stopBusy)return;
+  stopBusy=true;
+  try{
+    const j=await osmQuery(`[out:json][timeout:20];node["highway"="bus_stop"](${key});out 400;`);
+    stopBox=key;
+    if(stopIds.size>3000){stopLayer.clearLayers();stopIds.clear()}
+    for(const el of j.elements||[])addStop(el);
+    raiseBuses();
+  }catch(e){/* stops are optional; keep the buses working */}
+  finally{stopBusy=false}
+}
+function clearRoute(){routeLayer.clearLayers()}
+async function showRoute(m){
+  clearRoute();
+  if(!OSM||!m._line)return;
+  const my=++routeSeq,ll=m.getLatLng(),line=String(m._line).replace(/["\\]/g,'');
+  const was=status.textContent;status.textContent=`Finding route ${line}…`;
+  try{
+    const j=await osmQuery(`[out:json][timeout:25];relation["route"="bus"]["ref"="${line}"](around:300,${ll.lat.toFixed(5)},${ll.lng.toFixed(5)});out geom;`);
+    if(my!==routeSeq)return;
+    const rels=(j.elements||[]).filter(r=>r.type==='relation');
+    if(!rels.length){status.textContent=`No route line found for ${line}`;return}
+    const col=m._col,seenWay=new Set();
+    for(const r of rels)for(const mb of r.members||[]){
+      if(mb.type==='way'&&mb.geometry&&!seenWay.has(mb.ref)){
+        seenWay.add(mb.ref);
+        L.polyline(mb.geometry.map(p=>[p.lat,p.lon]),{color:col,weight:5,opacity:.75,interactive:false}).addTo(routeLayer);
+      }else if(mb.type==='node'&&/^(stop|platform)/.test(mb.role||'')&&mb.lat!=null){
+        L.circleMarker([mb.lat,mb.lon],{...stopStyle,fillColor:col,radius:5,interactive:false}).addTo(routeLayer);
+      }
+    }
+    raiseBuses();
+    status.textContent=`Route ${line}: ${rels.length} variant${rels.length>1?'s':''} (OpenStreetMap)`;
+  }catch(e){if(my===routeSeq)status.textContent=e.message||was}
+}
+map.on('popupclose',e=>{if(markers.size&&[...markers.values()].includes(e.popup._source)){routeSeq++;clearRoute()}});
+map.on('moveend',loadStops);
 const soon=()=>{clearTimeout(timer);timer=setTimeout(()=>load(true),400)};
-map.on('moveend',soon);lineBox.addEventListener('input',soon);
+map.on('moveend',soon);lineBox.addEventListener('input',soon);map.on('zoomend',relabel);
 // "My location": one-shot (no continuous tracking, saves battery). Needs HTTPS, which Pangolin provides.
 let meDot=null,meAcc=null;
 document.getElementById('loc').onclick=()=>{status.textContent='Finding you…';map.locate({setView:true,maxZoom:15,enableHighAccuracy:true,timeout:15000})};
@@ -87,5 +167,5 @@ map.on('locationfound',e=>{
   meDot=L.circleMarker(e.latlng,{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(map);
 });
 map.on('locationerror',e=>{status.textContent='Location unavailable: '+e.message});
-load(true);setInterval(load,C.REFRESH_SECONDS*1000);
+load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);
 </script></body></html>

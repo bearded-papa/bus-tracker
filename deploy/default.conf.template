@@ -1,6 +1,7 @@
 # Rendered by the nginx image's envsubst step (only variables defined in the container
 # environment are substituted, so BODS_API_KEY must be set or nginx fails to start).
 proxy_cache_path /tmp/bods levels=1 keys_zone=bods:1m max_size=10m inactive=1m;
+proxy_cache_path /tmp/osm levels=1 keys_zone=osm:2m max_size=50m inactive=24h;
 
 server {
     listen 80;
@@ -41,6 +42,30 @@ server {
         # Cache even if upstream sends no-cache/Set-Cookie headers.
         proxy_ignore_headers Cache-Control Expires Set-Cookie;
         proxy_hide_header Set-Cookie;
+        add_header X-Cache $upstream_cache_status;
+    }
+
+    # OpenStreetMap Overpass (bus stops and route lines), cached for an hour so the public
+    # server is not hit on every pan. GET with a ?data= query only.
+    location = /osm {
+        limit_except GET { deny all; }
+        if ($arg_data = "") { return 400; }
+
+        proxy_pass https://overpass-api.de/api/interpreter;
+        proxy_ssl_server_name on;
+        proxy_set_header Host overpass-api.de;
+        proxy_set_header User-Agent "bus-tracker/1.0 (private homelab)";
+        proxy_set_header Accept-Encoding "";
+        gzip on;
+        gzip_types application/json;
+
+        proxy_cache osm;
+        proxy_cache_key "$arg_data";
+        proxy_cache_valid 200 1h;
+        proxy_cache_lock on;
+        proxy_cache_use_stale error timeout updating http_502 http_503 http_504;
+        proxy_ignore_headers Cache-Control Expires Set-Cookie;
+        proxy_read_timeout 30s;
         add_header X-Cache $upstream_cache_status;
     }
 }
