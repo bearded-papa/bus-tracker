@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Buses</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
+#bar{position:absolute;z-index:1000;top:10px;left:50px;background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px #0004;display:flex;gap:8px;align-items:center;max-width:calc(100% - 70px)}
+#bar input{width:90px;padding:4px}#status{font-size:12px;color:#555}
+.bus{color:#fff;font:700 11px system-ui;border-radius:10px;padding:2px 6px;border:2px solid #fff;box-shadow:0 1px 4px #0006;white-space:nowrap;text-align:center}
+#legend{position:absolute;z-index:1000;bottom:24px;left:10px;max-width:60%;max-height:40%;overflow:auto;background:#fff;padding:6px 8px;border-radius:8px;box-shadow:0 2px 8px #0004;font-size:12px}
+#legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
+#legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
+</style></head><body>
+<div id="bar"><input id="line" placeholder="Route e.g. 25"><span id="status">Loading…</span></div>
+<div id="map"></div><div id="legend" hidden></div>
+<script src="config.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const C=window.BUS_CONFIG,BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
+const map=L.map('map').setView([C.LAT,C.LON],C.ZOOM),markers=new Map(),hidden=new Set();
+const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+function colour(op){let h=0;for(const c of op||'?')h=(h*31+c.charCodeAt(0))>>>0;return `hsl(${(h*137)%360} 70% 38%)`}
+function drawLegend(ops){legend.hidden=!ops.size;legend.innerHTML='';[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${o}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load()};legend.appendChild(d)})}
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const t=(n,tag)=>{const e=n.getElementsByTagName(tag)[0];return e?e.textContent:null};
+async function fetchBuses(b){
+  if(b.getEast()-b.getWest()>0.6||b.getNorth()-b.getSouth()>0.6)throw new Error('Zoom in further');
+  const bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(x=>x.toFixed(5)).join(',');
+  let url;
+  if(C.API_BASE)url=`${C.API_BASE}?boundingBox=${bbox}`;
+  else if(C.API_KEY)url=`${BODS}?boundingBox=${bbox}&api_key=${encodeURIComponent(C.API_KEY)}`;
+  else throw new Error('Set API_KEY or API_BASE in config.js');
+  const r=await fetch(url);if(!r.ok)throw new Error('Feed error '+r.status);
+  const doc=new DOMParser().parseFromString(await r.text(),'application/xml');
+  return [...doc.getElementsByTagName('VehicleActivity')].map(va=>({
+    id:t(va,'VehicleRef'),line:t(va,'PublishedLineName')||t(va,'LineRef'),dest:t(va,'DestinationName'),
+    operator:t(va,'OperatorRef'),lat:parseFloat(t(va,'Latitude')),lon:parseFloat(t(va,'Longitude')),time:t(va,'RecordedAtTime')
+  })).filter(v=>!isNaN(v.lat)&&!isNaN(v.lon));
+}
+async function load(){
+  try{
+    const d=await fetchBuses(map.getBounds());
+    const f=lineBox.value.trim().toLowerCase(),seen=new Set(),ops=new Set();
+    for(const v of d){
+      ops.add(v.operator||'?');
+      if(f&&(v.line||'').toLowerCase()!==f)continue;
+      if(hidden.has(v.operator||'?'))continue;
+      const k=v.id+'|'+v.line;seen.add(k);
+      const icon=L.divIcon({className:'',html:`<div class="bus" style="background:${colour(v.operator)}">${esc(v.line||'?')}</div>`,iconSize:null});
+      const tip=document.createElement('div');
+      const b=document.createElement('b');b.textContent=v.line||'?';
+      tip.append(b,` to ${v.dest||'unknown'}`,document.createElement('br'),`${v.operator||''} · ${v.id||''}`,document.createElement('br'),v.time?new Date(v.time).toLocaleTimeString():'');
+      let m=markers.get(k);
+      if(m){m.setLatLng([v.lat,v.lon]);m.setIcon(icon);m.getPopup().setContent(tip)}
+      else markers.set(k,L.marker([v.lat,v.lon],{icon}).bindPopup(tip).addTo(map));
+    }
+    drawLegend(ops);
+    for(const [k,m] of markers)if(!seen.has(k)){map.removeLayer(m);markers.delete(k)}
+    status.textContent=`${seen.size} buses · ${new Date().toLocaleTimeString()}`;
+  }catch(e){status.textContent=e.message}
+}
+map.on('moveend',load);lineBox.addEventListener('input',load);
+load();setInterval(load,C.REFRESH_SECONDS*1000);
+</script></body></html>

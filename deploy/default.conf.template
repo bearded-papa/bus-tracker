@@ -1,0 +1,44 @@
+# Rendered by the nginx image's envsubst step (only variables defined in the container
+# environment are substituted, so BODS_API_KEY must be set or nginx fails to start).
+proxy_cache_path /tmp/bods levels=1 keys_zone=bods:1m max_size=10m inactive=1m;
+
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+        add_header Cache-Control "no-cache";
+    }
+
+    # Adds the BODS key server-side, then forwards the bounding box from the browser.
+    location = /bods {
+        limit_except GET { deny all; }
+
+        # Reject callers that bring their own key or no bounding box (stops a
+        # full-country feed pull through this proxy).
+        if ($args ~* "(^|&)api_key=") { return 400; }
+        if ($arg_boundingBox = "")    { return 400; }
+
+        set $args "${args}&api_key=${BODS_API_KEY}";
+
+        proxy_pass https://data.bus-data.dft.gov.uk/api/v1/datafeed/;
+        proxy_ssl_server_name on;
+        proxy_set_header Host data.bus-data.dft.gov.uk;
+        # Ask upstream for plain XML so a cached copy works for every client.
+        proxy_set_header Accept-Encoding "";
+        gzip on;
+        gzip_types application/xml text/xml application/json;
+
+        proxy_cache bods;
+        proxy_cache_key "$arg_boundingBox";
+        proxy_cache_valid 200 8s;
+        proxy_cache_lock on;
+        proxy_cache_use_stale error timeout updating;
+        # Cache even if upstream sends no-cache/Set-Cookie headers.
+        proxy_ignore_headers Cache-Control Expires Set-Cookie;
+        proxy_hide_header Set-Cookie;
+        add_header X-Cache $upstream_cache_status;
+    }
+}
