@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live Buses</title>
-<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#444"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#444"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>.stops .sr.passed{display:none}.stops.showpast .sr.passed{display:flex}.pasttg{display:block;width:100%;text-align:left;border:0;background:#f3f3f3;color:#1a73e8;font:600 13px system-ui,sans-serif;padding:7px 8px;margin:4px 0;border-radius:6px;cursor:pointer}
 .sr .exp{font-weight:600;color:#b3261e}.sr .exp.early{color:#1a7f37}
@@ -81,7 +81,7 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfoll
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #8ab4f8;outline-offset:2px}
 #bar{background:linear-gradient(180deg,#2c313d,#3a404f);box-shadow:0 2px 10px #0006}
 #title{font-weight:600;font-size:19px;letter-spacing:.2px;display:flex;align-items:center}
-#title::before{content:'🚌';display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.14);font-size:16px;margin-right:9px}
+#title::before{content:'';display:inline-block;width:34px;height:34px;border-radius:10px;background:url(icon.svg) center/cover;box-shadow:0 2px 8px #0006,inset 0 0 0 1px #fff3;margin-right:10px}
 #bar input{border-radius:999px;padding:8px 14px 8px 36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa0a6' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 12px center/16px no-repeat;box-shadow:inset 0 0 0 1px #0001}
 #status{top:62px;left:10px;position:fixed;border-radius:999px;padding:5px 13px 5px 27px;max-width:calc(100% - 90px);background:rgba(255,255,255,.95);box-shadow:0 2px 8px #0003;font-size:13px;font-weight:500}
 #status::before{content:'';position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#1e8e3e;animation:pulse 2s infinite}
@@ -150,6 +150,16 @@ html.dark .fm,html.dark #tobus{background:#252a36;color:#e8eaed}html.dark #sgrab
 html.dark #drop:has(#near:not([hidden])) #neartop{color:#e8eaed}
 html.dark #pbody>div>div:not(.hero),html.dark .mlab{color:#cfd3d8}
 @media (min-width:820px){html.dark #page{background:#1b1f29!important}html.dark #pbody>div{background:#252a36}}
+
+/* ---- journey places, pick bar ---- */
+.jtools{display:flex;flex-wrap:wrap;gap:6px}#pbody .jtool{background:#e8f0fe;color:#1a73e8;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.jnote{font-size:12px;color:#5f6368;min-height:0}.jnote:empty{display:none}
+#pbody .jsg button.jit{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;text-align:left}#pbody .jit b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pbody .jit small{font-size:12px;max-width:45vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pickbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:10px;background:#1a73e8;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0006;font-size:14px;font-weight:600;max-width:calc(100% - 20px);white-space:nowrap;animation:dropin .16s ease-out}#pickbar[hidden]{display:none}
+#pickbar button{border:0;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;font:inherit;padding:5px 12px;cursor:pointer}
+body.picking #status{display:none}body.picking .leaflet-container{cursor:crosshair!important}
+.jtip{font:700 11px system-ui;border:0;border-radius:6px;padding:2px 6px;box-shadow:0 1px 4px #0005}
+html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
 </style></head><body>
 <div id="bar"><span id="title">Bus tracker</span><input id="line" placeholder="Route e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <div id="map"></div>
@@ -1167,7 +1177,36 @@ function miniRow(r,subText,late){
   d.append(a,mid,e);return d;
 }
 // ---- Plan a journey: direct buses from one stop to another in the next hour ----
-const jny={from:-1,to:-1};let jseq=0;
+const jny={from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:''};let jseq=0;
+function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
+// Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
+async function placeSearch(q){
+  const c=map.getCenter();
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=gb&accept-language=en&viewbox='+[c.lng-.6,c.lat+.4,c.lng+.6,c.lat-.4].join(',')+'&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('place search '+r.status);
+  return (await r.json()).map(x=>({name:x.name||String(x.display_name).split(',')[0],sub:String(x.display_name).split(',').slice(x.name?1:1,3).join(',').trim(),lat:+x.lat,lon:+x.lon}));
+}
+// Pick on map: close the page, show a bar, and the next tap on the map chooses the nearest stop.
+let pickKey=null;const pickbar=document.createElement('div');pickbar.id='pickbar';pickbar.hidden=true;pickbar.innerHTML='<span></span><button>Cancel</button>';document.body.append(pickbar);
+function startPick(key){pickKey=key;closePage();closeSheet();pickbar.firstChild.textContent=key==='from'?'Tap the map to set where you leave from':'Tap the map to set where you are going';pickbar.hidden=false;document.body.classList.add('picking')}
+function endPick(){pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');openPage('journey')}
+pickbar.lastChild.onclick=endPick;
+map.on('click',e=>{
+  if(!pickKey||!TT)return;
+  const key=pickKey,ns=nearestStopTo(e.latlng.lat,e.latlng.lng);
+  if(ns.d>1500){status.textContent='No bus stop within 1.5 km of there. Tap closer to a stop.';return}
+  jny[key]=ns.i;jny[key+'Label']=null;jny[key+'Note']=ns.d>40?`Nearest stop to where you tapped · ${Math.round(ns.d/10)*10} m`:'';
+  setTimeout(()=>{closeSheet();endPick()},0);
+});
+// Green and red tags on the map for the chosen stops.
+const jMarks=L.layerGroup().addTo(map);
+function setJMarks(){
+  jMarks.clearLayers();
+  for(const [k,col,txt] of [['from','#1e8e3e','From'],['to','#d93025','To']]){
+    if(jny[k]<0)continue;const x=TT.stops[jny[k]];
+    L.circleMarker([x[1],x[2]],{radius:9,weight:3,color:'#fff',fillColor:col,fillOpacity:1,interactive:false}).bindTooltip(txt,{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(jMarks);
+  }
+}
 const stopName=si=>{const x=TT.stops[si];return x[3]+(x[4]?' ('+x[4]+')':'')};
 async function drawJourney(){
   const d=document.getElementById('pjourney');d.innerHTML='';
@@ -1176,42 +1215,53 @@ async function drawJourney(){
   if(!await loadTT()){d.innerHTML='';pempty(d,'🗺','No timetable yet','Open Map data and download your area first.');return}
   if(pageOpen!=='journey')return;
   d.innerHTML='';hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows direct buses in the next hour.','t-blue');
-  const fields={};
+  const fields={},notes={};
+  const choose=(key,si,label,note)=>{jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';jRun()};
+  const walk=(si,lat,lon)=>{const x=TT.stops[si],dd=distM(lat,lon,x[1],x[2]);return dd<40?'':`Nearest stop: ${stopName(si)} · ${dd<1000?Math.round(dd/10)*10+' m':(dd/1000).toFixed(1)+' km'} away`};
   const mk=(key,label,ph)=>{
     const w=document.createElement('div');w.className='jf';
     const l=document.createElement('small');l.className='jl';l.textContent=label;
     const inp=document.createElement('input');inp.className='jin';inp.placeholder=ph;inp.autocomplete='off';inp.enterKeyHint='search';
     const sg=document.createElement('div');sg.className='jsg';
-    if(jny[key]>=0)inp.value=stopName(jny[key]);
+    const nt=document.createElement('small');nt.className='jnote';notes[key]=nt;fields[key]=inp;
+    if(jny[key]>=0){inp.value=jny[key+'Label']||stopName(jny[key]);nt.textContent=jny[key+'Note']||''}
     inp.onfocus=()=>inp.select();
+    let seq=0;
+    const item=(icon,name,sub,fn)=>{const b=document.createElement('button');b.className='jit';b.innerHTML='<span></span><b></b><small></small>';b.children[0].textContent=icon;b.children[1].textContent=name;b.children[2].textContent=sub||'';b.onclick=()=>{sg.innerHTML='';fn()};sg.append(b)};
     inp.oninput=()=>{
-      const q=inp.value.trim().toLowerCase();sg.innerHTML='';if(q.length<2)return;
+      const q=inp.value.trim().toLowerCase(),my=++seq;sg.innerHTML='';if(q.length<2)return;
       const ref=lastMe||map.getCenter(),out=[];
       TT.stops.forEach((x,i)=>{if((x[3]+' '+(x[4]||'')).toLowerCase().includes(q))out.push({i,d:distM(ref.lat,ref.lng,x[1],x[2])})});
       out.sort((a,b)=>a.d-b.d);
-      for(const o of out.slice(0,6)){
-        const b=document.createElement('button');const km=o.d<1000?Math.round(o.d/10)*10+' m':(o.d/1000).toFixed(1)+' km';
-        b.innerHTML='<b></b><small></small>';b.firstChild.textContent=stopName(o.i);b.lastChild.textContent=km;
-        b.onclick=()=>{jny[key]=o.i;inp.value=stopName(o.i);sg.innerHTML='';jRun()};sg.append(b);
-      }
-      if(!out.length){const e=document.createElement('div');e.className='bnone';e.textContent='No stops match that';sg.append(e)}
+      for(const o of out.slice(0,4))item('🚏',stopName(o.i),o.d<1000?Math.round(o.d/10)*10+' m':(o.d/1000).toFixed(1)+' km',()=>choose(key,o.i,null,''));
+      if(q.length<3)return;
+      clearTimeout(inp._t);inp._t=setTimeout(async()=>{
+        try{
+          const ps=await placeSearch(inp.value.trim());if(my!==seq)return;
+          for(const p of ps.slice(0,4))item('📍',p.name,p.sub,()=>{const ns=nearestStopTo(p.lat,p.lon);choose(key,ns.i,p.name,walk(ns.i,p.lat,p.lon))});
+          if(!sg.children.length){const e=document.createElement('div');e.className='bnone';e.textContent='Nothing found. Try a stop name, a place or a postcode.';sg.append(e)}
+        }catch(e){if(my===seq&&!sg.children.length){const x=document.createElement('div');x.className='bnone';x.textContent='Place search is unavailable. You can still type a stop name or pick on the map.';sg.append(x)}}
+      },450);
     };
-    w.append(l,inp,sg);d.append(w);fields[key]=inp;
+    const tools=document.createElement('div');tools.className='jtools';
+    pbtn(tools,'📍 Nearest to me',()=>{
+      const use=()=>{const ns=nearestStopTo(lastMe.lat,lastMe.lng);choose(key,ns.i,'My location',walk(ns.i,lastMe.lat,lastMe.lng)||'Nearest stop to you')};
+      if(lastMe)use();else{nt.textContent='Finding you…';map.once('locationfound',use);map.once('locationerror',()=>{nt.textContent='Location unavailable. Allow location for this site and try again.'});map.locate({maxZoom:15,enableHighAccuracy:true,timeout:15000})}
+    },'jtool');
+    pbtn(tools,'🗺 Pick on map',()=>startPick(key),'jtool');
+    w.append(l,inp,tools,nt,sg);d.append(w);
   };
-  mk('from','From','Stop name, e.g. Library');mk('to','To','Stop name, e.g. Bus Station');
+  mk('from','From','Place, postcode or stop name');mk('to','To','Place, postcode or stop name');
   const row=document.createElement('div');row.className='bacts';
-  pbtn(row,'📍 From my location',()=>{
-    const use=()=>{let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lastMe.lat,lastMe.lng,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});if(bi>=0){jny.from=bi;fields.from.value=stopName(bi);jRun()}};
-    if(lastMe)use();else{status.textContent='Finding you…';map.once('locationfound',use);map.locate({maxZoom:15,enableHighAccuracy:true,timeout:15000})}
-  },'follow grey2');
-  pbtn(row,'⇄ Swap',()=>{[jny.from,jny.to]=[jny.to,jny.from];fields.from.value=jny.from>=0?stopName(jny.from):'';fields.to.value=jny.to>=0?stopName(jny.to):'';jRun()},'follow grey2');
+  pbtn(row,'⇄ Swap',()=>{for(const k of ['Label','Note','']){[jny['from'+k],jny['to'+k]]=[jny['to'+k],jny['from'+k]]}
+    for(const k of ['from','to']){fields[k].value=jny[k]>=0?(jny[k+'Label']||stopName(jny[k])):'';notes[k].textContent=jny[k+'Note']||''}jRun()},'follow grey2');
   d.append(row);
   const res=document.createElement('div');res.id='jres';res.className='jres';d.append(res);
   jRun();
 }
 async function jRun(quiet){
   const res=document.getElementById('jres');if(!res||!TT)return;
-  const my=++jseq;
+  const my=++jseq;setJMarks();
   if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Direct buses between them will appear here.');return}
   if(jny.from===jny.to){res.innerHTML='';pempty(res,'🤔','Same stop','Pick a different stop to get to.');return}
   if(!quiet)skelInto(res,3);
