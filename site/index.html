@@ -31,6 +31,7 @@ L.Canvas.include({_updateBus(l){
   if(!this._drawing||l._empty())return;
   const ctx=this._ctx,p=l._point,w=l._w,h=l._h;
   ctx.save();ctx.translate(p.x,p.y);
+  if(l._stale)ctx.globalAlpha=.45;
   ctx.fillStyle='#222';
   for(const x of[-w*.27,w*.27]){ctx.beginPath();ctx.arc(x,h/2,2.2,0,6.3);ctx.fill()}
   ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,-w/2,-h/2,w,h,3);
@@ -63,7 +64,7 @@ async function fetchBuses(b,signal){
   if(C.API_BASE)url=`${C.API_BASE}?boundingBox=${bbox}`;
   else if(C.API_KEY)url=`${BODS}?boundingBox=${bbox}&api_key=${encodeURIComponent(C.API_KEY)}`;
   else throw new Error('Set API_KEY or API_BASE in config.js');
-  const r=await fetch(url,{signal});if(!r.ok)throw new Error('Feed error '+r.status);
+  const r=await fetch(url,{signal,cache:'no-store'});if(!r.ok)throw new Error('Feed error '+r.status);
   const doc=new DOMParser().parseFromString(await r.text(),'application/xml');
   return [...doc.getElementsByTagName('VehicleActivity')].map(va=>({
     id:t(va,'VehicleRef'),line:t(va,'PublishedLineName')||t(va,'LineRef'),dest:t(va,'DestinationName'),
@@ -89,7 +90,7 @@ async function load(user){
     const box=map.getBounds();
     const d=await fetchBuses(box,mine.signal);
     lastBox=box;
-    const f=lineBox.value.trim().toLowerCase(),seen=new Set(),ops=new Set();
+    const f=lineBox.value.trim().toLowerCase(),seen=new Set(),ops=new Set();let newest=0;
     for(const v of d){
       ops.add(v.operator||'?');
       if(f&&(v.line||'').toLowerCase()!==f)continue;
@@ -98,22 +99,26 @@ async function load(user){
       const col=colour(v.operator);
       const tip=document.createElement('div');
       const b=document.createElement('b');b.textContent=v.line||'?';
-      tip.append(b,` to ${v.dest||'unknown'}`,document.createElement('br'),`${v.operator||''} · ${v.id||''}`,document.createElement('br'),v.time?new Date(v.time).toLocaleTimeString():'');
+      const when=v.time?new Date(v.time):null,age=when?Math.max(0,Math.round((Date.now()-when)/1000)):null;
+      if(when&&when>newest)newest=when;
+      tip.append(b,` to ${v.dest||'unknown'}`,document.createElement('br'),`${v.operator||''} · ${v.id||''}`,document.createElement('br'),
+        when?`Position recorded ${when.toLocaleTimeString()} (${age<90?age+' s':Math.round(age/60)+' min'} ago)`:'No position time');
+      const stale=age!=null&&age>300;
       let m=markers.get(k);
       if(m){
-        m.setLatLng([v.lat,v.lon]);m._tip=tip;m._dest=v.dest;
+        m.setLatLng([v.lat,v.lon]);m._tip=tip;m._dest=v.dest;m._stale=stale;
         if(m._col!==col){m._col=col;m.setStyle({fillColor:col})}
         if(m.isPopupOpen())m.getPopup().update();
       }else{
         m=new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
-        m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;markers.set(k,m);
+        m._w=18;m._h=11;m._stale=stale;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;markers.set(k,m);
         m.on('popupopen',()=>showRoute(m));
       }
     }
     drawLegend(ops);
     for(const [k,m] of markers)if(!seen.has(k)){map.removeLayer(m);markers.delete(k)}
     relabel();raiseBuses();
-    status.textContent=`${seen.size} buses · ${new Date().toLocaleTimeString()}${routeNote?' · '+routeNote:''}`;
+    status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}`;
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
 }

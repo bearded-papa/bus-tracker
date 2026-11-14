@@ -42,6 +42,8 @@ server {
         # Cache even if upstream sends no-cache/Set-Cookie headers.
         proxy_ignore_headers Cache-Control Expires Set-Cookie;
         proxy_hide_header Set-Cookie;
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "no-store";
         add_header X-Cache $upstream_cache_status;
     }
 
