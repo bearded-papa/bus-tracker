@@ -11,6 +11,8 @@ window.BUS_CONFIG = {
   LABEL_ZOOM: 14,
   // Buses whose last recorded position is older than this are hidden (they are probably not running).
   MAX_AGE_MINUTES: 8,
+  // Bus stops (and their live boards) appear from this zoom level. They need data/timetable.json (see README).
+  STOPS_MIN_ZOOM: 16,
   // Open on your own location when the browser has already been given permission.
   START_ON_ME: true
 };

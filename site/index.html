@@ -107,7 +107,7 @@ async function fetchBuses(b,signal,lineRef){
   const doc=new DOMParser().parseFromString(await r.text(),'application/xml');
   return [...doc.getElementsByTagName('VehicleActivity')].map(va=>({
     id:t(va,'VehicleRef'),line:t(va,'PublishedLineName')||t(va,'LineRef'),dest:t(va,'DestinationName'),
-    bearing:parseFloat(t(va,'Bearing')),operator:t(va,'OperatorRef'),lat:parseFloat(t(va,'Latitude')),lon:parseFloat(t(va,'Longitude')),time:t(va,'RecordedAtTime')
+    bearing:parseFloat(t(va,'Bearing')),operator:t(va,'OperatorRef'),lat:parseFloat(t(va,'Latitude')),lon:parseFloat(t(va,'Longitude')),time:t(va,'RecordedAtTime'),origin:t(va,'OriginRef'),aimed:t(va,'OriginAimedDepartureTime')
   })).filter(v=>!isNaN(v.lat)&&!isNaN(v.lon));
 }
 // Route numbers are drawn on the buses from LABEL_ZOOM (default 14) and closer.
@@ -261,6 +261,111 @@ async function updateWake(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateWake()}});
 setInterval(updateWake,10000);
 drawChips();
+
+// ---- Bus stops and live arrival times ----
+// data/timetable.json is made nightly by deploy/make-timetable.py: stops near you plus today's scheduled trips.
+// A live time is the scheduled time plus how late or early the bus is running now, worked out from its position.
+const STOPZ=C.STOPS_MIN_ZOOM||16;
+const ukFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
+const ukSecs=d=>{const p={};for(const x of ukFmt.formatToParts(d))p[x.type]=+x.value;return p.hour*3600+p.minute*60+p.second};
+const ukDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London'}).format(new Date());
+const hhmm=t=>{t=Math.round(t/60)*60;return String(Math.floor(t/3600)%24).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')};
+const cellOf=(la,lo)=>Math.floor(la*100)+','+Math.floor(lo*100);
+let TT=null,ttP=null;const stopGrid=new Map(),tripsAt=new Map(),byKey=new Map(),byRoute=new Map();
+const stopLayer=L.layerGroup().addTo(map),stopIds=new Set();
+const push=(m,k,v)=>(m.get(k)||m.set(k,[]).get(k)).push(v);
+const loadTT=()=>ttP||(ttP=(async()=>{
+  try{
+    const r=await fetch('data/timetable.json',{cache:'no-cache'});if(!r.ok)return null;
+    const j=await r.json();if(!j||j.v!==1)return null;
+    j.stops.forEach((st,i)=>push(stopGrid,cellOf(st[1],st[2]),i));
+    j.trips.forEach((tr,ti)=>{for(const si of tr[5])push(tripsAt,si,ti);const r0=String(tr[0]).toLowerCase();push(byKey,r0+'|'+tr[3],ti);push(byRoute,r0,ti)});
+    TT=j;return j;
+  }catch(e){return null}
+})());
+const segFrac=(v,a,b)=>{const c=Math.cos(rad(a[1])),ax=a[2]*c,bx=b[2]*c,dx=bx-ax,dy=b[1]-a[1],q=dx*dx+dy*dy;if(!q)return 0;return Math.max(0,Math.min(1,((v.lon*c-ax)*dx+(v.lat-a[1])*dy)/q))};
+// Where is this bus on the trip? Returns {delay} (seconds late, negative = early), 'passed' if it is beyond stop j, or null if it is not on the route near here.
+function estimate(tr,v,j){
+  const idx=tr[5],tm=tr[6];let best=null;
+  for(let k=0;k<idx.length;k++){
+    const a=TT.stops[idx[k]];
+    if(k+1<idx.length){
+      const b=TT.stops[idx[k+1]],f=segFrac(v,a,b),dd=distM(v.lat,v.lon,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f);
+      if(!best||dd<best.dd)best={dd,p:k+f,sched:tm[k]+(tm[k+1]-tm[k])*f};
+    }else{const dd=distM(v.lat,v.lon,a[1],a[2]);if(!best||dd<best.dd)best={dd,p:k,sched:tm[k]}}
+  }
+  if(!best||best.dd>300)return null;
+  if(best.p>j+0.02)return 'passed';
+  const rec=v.time&&!isNaN(+new Date(v.time))?ukSecs(new Date(v.time)):ukSecs(new Date());
+  return {delay:rec-best.sched};
+}
+function matchLive(buses){
+  const live=new Map();
+  for(const v of buses||[]){
+    if(!v.aimed||isNaN(+new Date(v.aimed)))continue;
+    const a=ukSecs(new Date(v.aimed)),line=(v.line||'').toLowerCase();
+    const cands=(v.origin?byKey.get(line+'|'+v.origin):byRoute.get(line))||[];
+    let best=-1,bd=v.origin?121:91;
+    for(const ti of cands){const d=Math.abs(TT.trips[ti][4]-a);if(d<bd){bd=d;best=ti}}
+    if(best>=0&&!live.has(best))live.set(best,v);
+  }
+  return live;
+}
+function renderBoard(si,buses){
+  const st=TT.stops[si],box=document.createElement('div');
+  const h=document.createElement('b');h.textContent=st[3]+(st[4]?' ('+st[4]+')':'');box.append(h);
+  const now=ukSecs(new Date()),live=matchLive(buses),rows=[];
+  for(const ti of tripsAt.get(si)||[]){
+    const tr=TT.trips[ti],j=tr[5].indexOf(si),ts=tr[6][j],v=live.get(ti);
+    let eta=ts-now,ok=false,delay=0,near=false;
+    if(v){const e=estimate(tr,v,j);if(e==='passed')continue;if(e){delay=e.delay;eta=ts+delay-now;ok=true}else near=true}
+    if(ok?(eta<-60||eta>5400):(ts<now-60||ts>now+3600))continue;
+    rows.push({tr,ts,eta,ok,delay,near});
+  }
+  rows.sort((a,b)=>a.eta-b.eta);
+  if(!rows.length){const d=document.createElement('div');d.textContent='No buses in the next hour.';box.append(d)}
+  for(const r of rows.slice(0,8)){
+    const d=document.createElement('div');d.style.margin='3px 0';
+    const mins=Math.max(0,Math.round(r.eta/60)),when=r.eta<45?'Due':mins+' min';
+    const a=document.createElement('b');a.textContent=r.tr[0];
+    let txt=` to ${r.tr[1]||'?'} · `;
+    if(r.ok){const m=Math.round(r.delay/60);txt+=`${when} (sched ${hhmm(r.ts)}${m>=2?', '+m+' min late':m<=-2?', early':', on time'})`}
+    else txt+=`${hhmm(r.ts)} scheduled${r.near?' · bus is on its way':''}`;
+    d.append(a,txt);if(r.ok)d.style.fontWeight='600';
+    box.append(d);
+  }
+  const n=document.createElement('div');n.style.cssText='font-size:11px;color:#777;margin-top:4px';
+  n.textContent=(TT.date!==ukDate()?`Timetable is from ${TT.date}: run the nightly job. `:'')+'Live = timetable plus how late the bus is running. Can be a minute or two out.';
+  box.append(n);
+  return box;
+}
+let openStop=null;
+async function boardTick(){
+  if(!openStop||!TT)return;
+  const m=openStop.m,si=openStop.si,st=TT.stops[si];
+  let buses=[];try{buses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}
+  if(openStop&&openStop.m===m&&m.isPopupOpen())m.getPopup().setContent(renderBoard(si,buses));
+}
+function addStop(si){
+  const st=TT.stops[si];if(stopIds.has(si))return;stopIds.add(si);
+  const m=L.circleMarker([st[1],st[2]],{radius:5,weight:1.5,color:'#fff',fillColor:'#c62828',fillOpacity:1}).addTo(stopLayer);
+  m.bindPopup(()=>renderBoard(si,null),{minWidth:220});
+  m.on('popupopen',()=>{openStop={m,si};boardTick()});
+  m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});
+}
+async function loadStops(){
+  if(map.getZoom()<STOPZ){stopLayer.clearLayers();stopIds.clear();openStop=null;return}
+  if(!await loadTT())return;
+  const b=map.getBounds();
+  if(stopIds.size>3000){stopLayer.clearLayers();stopIds.clear()}
+  let n=0;
+  for(let la=Math.floor(b.getSouth()*100);la<=Math.floor(b.getNorth()*100);la++)
+    for(let lo=Math.floor(b.getWest()*100);lo<=Math.floor(b.getEast()*100);lo++)
+      for(const si of stopGrid.get(la+','+lo)||[]){if(n++>800)return raiseBuses();addStop(si)}
+  raiseBuses();
+}
+map.on('moveend',()=>{clearTimeout(loadStops.t);loadStops.t=setTimeout(loadStops,300)});
+setInterval(boardTick,C.REFRESH_SECONDS*1000);
 // Remember the view on this device and keep the address bar a shareable link.
 let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}
@@ -287,5 +392,5 @@ map.on('locationfound',e=>{
   meDot=L.circleMarker(e.latlng,{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(map);
 });
 map.on('locationerror',e=>{status.textContent='Location unavailable: '+e.message});
-persistNow();load(true);setInterval(load,C.REFRESH_SECONDS*1000);
+persistNow();load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);
 </script></body></html>
