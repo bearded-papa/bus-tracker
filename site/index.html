@@ -136,7 +136,15 @@ async function load(user){
   const mine=ctl=new AbortController();
   if(user===true)status.textContent='Loading…';
   try{
-    const box=map.getBounds();
+    let box=map.getBounds();
+    if(followed&&followed._pos){
+      // Keep the followed bus inside the area fetched, even when you have dragged the map away from it.
+      const bp=L.latLng(followed._pos.lat,followed._pos.lon);
+      if(!box.contains(bp)){
+        const ext=L.latLngBounds(box.getSouthWest(),box.getNorthEast()).extend(bp);
+        box=(ext.getEast()-ext.getWest()<=MAXSPAN&&ext.getNorth()-ext.getSouth()<=MAXSPAN)?ext:L.latLngBounds([bp.lat-.04,bp.lng-.07],[bp.lat+.04,bp.lng+.07]);
+      }
+    }
     const d=await fetchBuses(box,mine.signal);
     lastBox=box;
     const f=new Set(parseF(lineBox.value)),seen=new Set(),ops=new Set(),all=[];let newest=0;
