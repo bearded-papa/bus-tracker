@@ -112,65 +112,13 @@ def main():
         path = tmp
 
     try:
-        zf = zipfile.ZipFile(path)
-        # stops near you
-        near, stops = {}, []
-        for r in rows(zf, "stops.txt"):
-            try:
-                la, lo = float(r["stop_lat"]), float(r["stop_lon"])
-            except (ValueError, KeyError):
-                continue
-            if abs(la - a.lat) > a.radius_km / 111 or abs(lo - a.lon) > a.radius_km / (111 * math.cos(rad(a.lat))): continue
-            if dist_km(a.lat, a.lon, la, lo) > a.radius_km: continue
-            near[r["stop_id"]] = len(stops)
-            stops.append([r["stop_id"], round(la, 5), round(lo, 5), (r.get("stop_name") or "").strip(), (r.get("platform_code") or r.get("stop_code") or "").strip()])
-        print(f"{len(stops)} stops within {a.radius_km} km", file=sys.stderr)
-
-        # routes, operators, today's trips
-        noc = {}
-        names = set(zf.namelist())
-        if "agency.txt" in names:
-            for r in rows(zf, "agency.txt"):
-                noc[r.get("agency_id", "")] = (r.get("agency_noc") or r.get("agency_id") or "").strip()
-        route = {}
-        for r in rows(zf, "routes.txt"):
-            route[r["route_id"]] = ((r.get("route_short_name") or r.get("route_long_name") or "?").strip(), noc.get(r.get("agency_id", ""), ""))
-        on = active_services(zf, day)
-        trips = {}
-        for r in rows(zf, "trips.txt"):
-            if r["service_id"] in on and r["route_id"] in route:
-                trips[r["trip_id"]] = r
-        print(f"{len(trips)} trips running on {day}", file=sys.stderr)
-
-        hit = set()
-        for r in rows(zf, "stop_times.txt"):
-            if r["stop_id"] in near and r["trip_id"] in trips: hit.add(r["trip_id"])
-        times = {}
-        for r in rows(zf, "stop_times.txt"):
-            if r["trip_id"] in hit:
-                times.setdefault(r["trip_id"], []).append((int(r["stop_sequence"]), r["stop_id"], secs(r.get("arrival_time")), secs(r.get("departure_time"))))
-
-        out_trips = []
-        for tid, lst in times.items():
-            lst.sort()
-            ts = fill_times([(x[3] if x[3] is not None else x[2]) for x in lst])
-            if ts is None: continue
-            idx, tt = [], []
-            for (sq, sid, _, _), t in zip(lst, ts):
-                if sid in near:
-                    idx.append(near[sid]); tt.append(t)
-            tr = trips[tid]
-            name, op = route[tr["route_id"]]
-            out_trips.append([name, (tr.get("trip_headsign") or "").strip(), op, lst[0][1], ts[0], idx, tt])
-        out_trips.sort(key=lambda x: (x[4], x[0]))
-        data = {"v": 1, "made": datetime.datetime.now().isoformat(timespec="seconds"), "date": str(day),
-                "centre": [a.lat, a.lon], "radius_km": a.radius_km, "stops": stops, "trips": out_trips}
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "api"))
+        import gtfs
+        res = gtfs.build_areas(path, [{"id": "a", "lat": a.lat, "lon": a.lon, "radius_km": a.radius_km}], day, lambda m: print(m, file=sys.stderr))
+        data = res["a"]
         out = os.path.abspath(a.out)
-        os.makedirs(os.path.dirname(out), exist_ok=True)
-        t2 = out + ".tmp"
-        with open(t2, "w") as f: json.dump(data, f, separators=(",", ":"))
-        os.replace(t2, out)
-        print(f"Wrote {out}: {len(stops)} stops, {len(out_trips)} trips, {os.path.getsize(out)/1e6:.1f} MB")
+        gtfs.write_json(out, data)
+        print(f"Wrote {out}: {len(data['stops'])} stops, {len(data['trips'])} trips, {os.path.getsize(out)/1e6:.1f} MB")
     finally:
         if tmp and os.path.exists(tmp): os.remove(tmp)
 
