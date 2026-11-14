@@ -169,10 +169,18 @@ async function load(user){
 }
 // ---- OpenStreetMap data (via the /osm proxy): bus stops and the selected bus's route ----
 const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
+// The public OpenStreetMap servers are often busy, so retry a couple of times with a pause.
 const osmQuery=async q=>{
-  const r=await fetch(`${OSM}?data=${encodeURIComponent(q)}`);
-  if(!r.ok)throw new Error('Map data error '+r.status);
-  return r.json();
+  let err;
+  for(let i=0;i<3;i++){
+    if(i)await new Promise(r=>setTimeout(r,i*4000));
+    try{
+      const r=await fetch(`${OSM}?data=${encodeURIComponent(q)}`);
+      if(r.ok)return await r.json();
+      err=new Error(r.status===404?'Map data proxy not found (restart the container)':'OpenStreetMap servers are busy (error '+r.status+'), try again soon');
+    }catch(e){err=new Error('Map data unavailable: '+e.message)}
+  }
+  throw err;
 };
 const stopLayer=L.layerGroup().addTo(map),stopIds=new Set(),routeLayer=L.layerGroup().addTo(map);
 let stopBox=null,stopBusy=false,routeSeq=0,openStop=null;
@@ -229,7 +237,7 @@ async function loadStops(){
     if(stopIds.size>3000){stopLayer.clearLayers();stopIds.clear()}
     for(const el of j.elements||[])addStop(el);
     raiseBuses();
-  }catch(e){/* stops are optional; keep the buses working */}
+  }catch(e){/* stops are optional; try again in a minute if still zoomed in */setTimeout(loadStops,60000)}
   finally{stopBusy=false}
 }
 function clearRoute(){routeLayer.clearLayers();routeNote=''}
