@@ -200,8 +200,12 @@ async function load(user){
       }
       if(m===followed&&(m._miss=(m._miss||0)+1)<=6)continue;if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
     // Snap back only when the followed bus has reported a new position, not on every refresh.
-    if(followed&&(followed._fresh||!freeLook)){freeLook=false;map.setView(followed.getLatLng(),map.getZoom(),{animate:false})}
-    if(followed)followed._fresh=false;
+    if(followed){
+      const bp=followed.getLatLng();
+      if(!freeLook){map.setView(bp,map.getZoom(),{animate:false});followed._fresh=false}
+      // While you look elsewhere the map stays put. It returns to the bus only if the bus has moved, is out of view, and 30 s have passed since you last dragged.
+      else if(followed._fresh&&Date.now()>freeUntil&&!map.getBounds().contains(bp)){freeLook=false;followed._fresh=false;map.setView(bp,map.getZoom(),{animate:false})}
+    }
     relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
     else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}${routeInfo?' · '+routeInfo:''}`;
@@ -209,7 +213,7 @@ async function load(user){
   finally{if(ctl===mine)ctl=null}
 }
 const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
-let followed=null,freeLook=false;
+let followed=null,freeLook=false,freeUntil=0;
 const routeLayer=L.layerGroup().addTo(map);let routeM=null;
 function startFollow(m){
   followed=m;freeLook=false;
@@ -229,8 +233,9 @@ window.addEventListener('hashchange',()=>{
 function stopFollow(){freeLook=false;if(followed){if(routeM===followed&&!followed.isPopupOpen())clearRoute();followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
 const unfollowBtn=document.getElementById('unfollow');
 unfollowBtn.onclick=stopFollow;
-// Dragging the map while following lets you look around; the map snaps back to the bus at the next update.
-map.on('dragstart',()=>{if(followed)freeLook=true});
+// Dragging the map while following lets you look around. If the bus is still in view you just watch it move; if it has left the view the map returns to it, at least 30 s after your last drag.
+map.on('dragstart',()=>{if(followed){freeLook=true;freeUntil=Date.now()+30000}});
+map.on('dragend',()=>{if(followed&&freeLook)freeUntil=Date.now()+30000});
 // Debounce reloads after a pan. While following a bus the map moves constantly, so fire on a steady beat instead.
 const soon=()=>{if(followed&&timer)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;load(true)},400)};
 // Moves that stay inside the area already loaded (a popup nudging the map, zooming in) need no new fetch.
