@@ -76,6 +76,40 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfoll
 #pbody button{border:0;background:#f1f3f4;color:#202124;border-radius:8px;padding:10px 12px;font:inherit;font-size:14px;text-align:left;cursor:pointer}#pbody button.on{background:#1a73e8;color:#fff}#pbody .srow{display:flex;gap:4px}#pbody .srow button:first-child{flex:1}#pbody .srow button.x{color:#d93025}#pbody .hint{font-size:13px;color:#777;padding:4px 2px}
 #alerts .arow{display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}#alerts .arow span{flex:1}#alerts input,#alerts select{font:inherit;font-size:14px;padding:6px;border:1px solid #bbb;border-radius:6px;max-width:100%;box-sizing:border-box}
 #neartop{display:none}#drop:has(#near:not([hidden])) #neartop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:14px}#nearclose{border:0;background:#f1f3f4;color:#202124;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+
+/* ---- polish: one consistent look ---- */
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #8ab4f8;outline-offset:2px}
+#bar{background:linear-gradient(180deg,#2c313d,#3a404f);box-shadow:0 2px 10px #0006}
+#title{font-weight:600;font-size:19px;letter-spacing:.2px;display:flex;align-items:center}
+#title::before{content:'🚌';display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.14);font-size:16px;margin-right:9px}
+#bar input{border-radius:999px;padding:8px 14px 8px 36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa0a6' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 12px center/16px no-repeat;box-shadow:inset 0 0 0 1px #0001}
+#status{top:62px;left:10px;position:fixed;border-radius:999px;padding:5px 13px 5px 27px;max-width:calc(100% - 90px);background:rgba(255,255,255,.95);box-shadow:0 2px 8px #0003;font-size:13px;font-weight:500}
+#status::before{content:'';position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#1e8e3e;animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #1e8e3e88}70%{box-shadow:0 0 0 7px #1e8e3e00}100%{box-shadow:0 0 0 0 #1e8e3e00}}
+#ctl button{border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(32,36,46,.94);box-shadow:0 2px 10px #0006;transition:background .12s,transform .1s}
+#ctl button:hover{background:#3b4252}#ctl button:active{transform:scale(.94)}
+#laymenu{background:#fff;color:#202124;border:0;border-radius:14px;box-shadow:0 8px 28px #0005;padding:8px}#laymenu label:hover{background:#f1f3f4;border-radius:8px}#laymenu input{accent-color:#1a73e8}
+#legend{border-radius:12px;box-shadow:0 2px 10px #0003;padding:8px 11px;font-weight:600}
+#page{animation:pagein .18s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:819px){#sheet{border-radius:18px 18px 0 0;box-shadow:0 -4px 24px #0006;animation:sheetin .2s ease-out}}
+@media (min-width:820px){#sheet{animation:sheetside .2s ease-out}}
+@keyframes sheetin{from{transform:translateY(40px);opacity:0}}@keyframes sheetside{from{transform:translateX(-20px);opacity:0}}
+#sbody{padding:8px 16px 16px}
+.bh .tag{border-radius:8px;padding:3px 11px;font-size:19px;box-shadow:0 1px 3px #0003}.bh .bto{font-size:18px}.bsub{font-size:12.5px;color:#666}
+.late{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;margin:6px 0}.l-late{background:#fce8e6;color:#b3261e}.l-ok{background:#e6f4ea;color:#1e7e34}
+.follow{border-radius:999px;padding:7px 16px;font-weight:600;box-shadow:0 1px 3px #0003;transition:transform .1s,filter .12s}.follow:hover{filter:brightness(1.08)}.follow:active{transform:scale(.97)}
+.follow.sm{margin:0;padding:5px 12px;font-size:12px}.follow.grey{background:#e8eaed;color:#3c4043;box-shadow:none}.follow.grey2{background:#e8f0fe;color:#1a73e8;box-shadow:none}
+.stops{border-top:0;margin-top:10px}.stops .sr{position:relative;padding:8px 2px 8px 26px;border-bottom:0}
+.stops .sr::after{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:#dadce0}.stops .sr:first-of-type::after,.stops .pasttg+.sr::after{top:50%}.stops .sr:last-child::after{bottom:50%}
+.stops .sr::before{content:'';position:absolute;left:4px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#fff;border:2px solid #1a73e8;z-index:1}
+.stops .sr.passed::before{border-color:#bdc1c6;background:#f1f3f4}.stops .sr.next::before{background:#1a73e8;box-shadow:0 0 0 4px #1a73e833}.stops .sr.next{border-radius:10px}
+.pasttg{border-radius:10px}
+.bst{display:block;font-size:17px;margin:2px 0 6px;padding-right:60px}
+.brow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f0}.brow:last-of-type{border-bottom:0}
+.rt{min-width:44px;text-align:center;color:#fff;font-weight:700;font-size:15px;border-radius:8px;padding:5px 7px;flex:none}
+.bmid{flex:1;min-width:0;display:flex;flex-direction:column}.bmid b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bmid small{font-size:12px;color:#666}.bmid small.late{background:none;padding:0;margin:0;color:#b3261e;font-weight:600;display:block}
+.eta{flex:none;min-width:52px;text-align:center;font-weight:700;font-size:14px;border-radius:999px;padding:4px 10px;background:#f1f3f4;color:#3c4043}.eta.live{background:#e6f4ea;color:#1e7e34}.eta.due{background:#1e8e3e;color:#fff}
+.bnone{padding:14px;text-align:center;color:#666;background:#f8f9fa;border-radius:12px}.bacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 </style></head><body>
 <div id="bar"><span id="title">Bus tracker</span><input id="line" placeholder="Route e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <div id="map"></div>
@@ -442,6 +476,7 @@ function renderPage(){
 }
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pageOpen)closePage();else if(menuOpen){menuOpen=false;drawChips()}else if(sheetOwner)closeSheet()});
+function tagCol(t){let h=0;for(const ch of String(t))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h},55%,40%)`}
 const hero=(d,icon,title,text,tone)=>{const h=document.createElement('div');h.className='hero '+tone;const i=document.createElement('span');i.className='hi';i.textContent=icon;const t=document.createElement('div');const b=document.createElement('b');b.textContent=title;const u=document.createElement('span');u.textContent=text;t.append(b,u);h.append(i,t);d.append(h)};
 const pintro=(d,t)=>{const e=document.createElement('div');e.className='pintro';e.textContent=t;d.append(e)};
 const pempty=(d,icon,title,t)=>{const e=document.createElement('div');e.className='pempty';const a=document.createElement('div');a.className='pei';a.textContent=icon;const b=document.createElement('b');b.textContent=title;const c=document.createElement('div');c.textContent=t;e.append(a,b,c);d.append(e)};
@@ -562,8 +597,7 @@ function drawRoutesPage(){
   for(const f of favs){
     const on=f===cur,r=document.createElement('div');r.className='prow';
     const b=document.createElement('button');b.className='pmain'+(on?' pon':'');b.onclick=()=>{closePage();setRoute(on?'':f)};
-    let h=0;for(const ch of f)h=(h*31+ch.charCodeAt(0))%360;
-    const tg=document.createElement('span');tg.className='rtag';tg.textContent=f;tg.style.background=`hsl(${h},55%,40%)`;
+    const tg=document.createElement('span');tg.className='rtag';tg.textContent=f;tg.style.background=tagCol(f);
     const x=document.createElement('span');x.className='ptx';const n=document.createElement('b');n.textContent=on?'Showing only this route':'Show only this route';const u=document.createElement('small');u.textContent=on?'Tap to show all buses again':'Hides all other buses';x.append(n,u);
     const c=document.createElement('span');c.className='pch';c.textContent=on?'✓':'›';b.append(tg,x,c);r.append(b);
     pbtn(r,'✕',()=>{favs.splice(favs.indexOf(f),1);saveFavs();drawChips();drawRoutesPage()},'pi x');d.append(r);
@@ -723,7 +757,7 @@ function drawRoute(){
   const rec=v.time&&!isNaN(+new Date(v.time))?ukSecs(new Date(v.time)):ukSecs(new Date());
   const delay=bd<300?rec-sched:null,dmin=delay==null?null:Math.round(delay/60);
   m._late=dmin==null?null:Math.abs(delay)<90?'on time':dmin>0?dmin+' min late':-dmin+' min early';
-  if(m._tip&&m._late){const old=m._tip.querySelector&&m._tip.querySelector('.late');if(old)old.remove();const q=document.createElement('div');q.className='late';q.style.cssText='font-weight:600;margin-top:3px';q.textContent='Running '+m._late;m._tip.append(q);if(m.isPopupOpen())m.getPopup().update()}
+  if(m._tip&&m._late){const old=m._tip.querySelector&&m._tip.querySelector('.late');if(old)old.remove();const q=document.createElement('div');q.className='late '+(/late/.test(m._late)?'l-late':'l-ok');q.style.cssText='font-weight:600;margin-top:3px';q.textContent='Running '+m._late;m._tip.append(q);if(m.isPopupOpen())m.getPopup().update()}
   const nxk=Math.min(cut+1,pts.length-1);
   pts.forEach((a,k)=>L.circleMarker(ll(a),{radius:k<=cut?4:6,weight:1.5,color:'#fff',fillColor:k<=cut?'#999':'#1a73e8',fillOpacity:1,interactive:false}).addTo(routeLayer));
   // The stop list in the bottom panel: times are the timetable plus how late the bus is running.
@@ -836,26 +870,31 @@ function followTrip(r){
 }
 function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
-  const h=document.createElement('b');h.textContent=st[3]+(st[4]?' ('+st[4]+')':'');box.append(h);
+  const h=document.createElement('b');h.className='bst';h.textContent=st[3]+(st[4]?' ('+st[4]+')':'');box.append(h);
   const rows=rowsFor(si,buses);
-  if(!rows.length){const d=document.createElement('div');d.textContent='No buses in the next hour.';box.append(d)}
+  if(!rows.length){const d=document.createElement('div');d.className='bnone';d.textContent='No buses in the next hour.';box.append(d)}
   // First 8 rows, plus any row with a live bus so a tracked bus is never cut off the end of a busy stop.
   for(const r of rows.filter((r,i)=>i<8||r.v)){
-    const d=document.createElement('div');d.style.margin='3px 0';
+    const d=document.createElement('div');d.className='brow';
     const mins=Math.max(0,Math.round(r.eta/60)),when=r.eta<45?'Due':mins+' min';
-    const a=document.createElement('b');a.textContent=r.tr[0];
-    let txt=` to ${r.tr[1]||'?'} · `;
-    if(r.ok){const m=Math.round(r.delay/60);txt+=`${when} (sched ${hhmm(r.ts)}${m>=2?', '+m+' min late':m<=-2?', early':', on time'})`}
-    else txt+=`${hhmm(r.ts)} scheduled${r.guess?' · nearest bus heading here':r.near?' · bus is on its way':''}`;
-    d.append(a,txt);if(r.ok)d.style.fontWeight='600';
+    const a=document.createElement('span');a.className='rt';a.textContent=r.tr[0];a.style.background=tagCol(r.tr[0]);
+    const mid=document.createElement('div');mid.className='bmid';
+    const dn=document.createElement('b');dn.textContent='to '+(r.tr[1]||'?');
+    const sub=document.createElement('small');
+    if(r.ok){const m=Math.round(r.delay/60);sub.textContent=`scheduled ${hhmm(r.ts)}${m>=2?' · '+m+' min late':m<=-2?' · running early':' · on time'}`;if(m>=2)sub.className='late'}
+    else sub.textContent=r.guess?'nearest bus heading here':r.near?'bus is on its way':'scheduled';
+    mid.append(dn,sub);
+    const eta=document.createElement('span');eta.className='eta'+(r.ok?' live':'')+(r.ok&&r.eta<45?' due':'');eta.textContent=r.ok?when:hhmm(r.ts);
+    d.append(a,mid,eta);
     // A bus that is live and matched to this trip can be shown and followed from here.
     if(r.v){
-      a.style.cssText='cursor:pointer;text-decoration:underline';a.title='Show and follow this bus';
-      const go=document.createElement('button');go.className='follow';go.style.cssText='margin:0 4px;padding:2px 8px;font-size:12px';go.textContent=r.guess?'Follow nearest':'Follow';go.title=r.guess?'Show and follow the nearest bus heading to this stop':'Show and follow this bus';
-      a.onclick=go.onclick=()=>followTrip(r);d.append(go);    }else{
+      a.style.cursor='pointer';a.title='Show and follow this bus';
+      const go=document.createElement('button');go.className='follow sm';go.textContent=r.guess?'Follow nearest':'Follow';go.title=r.guess?'Show and follow the nearest bus heading to this stop':'Show and follow this bus';
+      a.onclick=go.onclick=()=>followTrip(r);d.append(go);
+    }else{
       // No live bus matched to this trip yet: tapping shows the buses on this route so you can see what is coming.
-      a.style.cssText='cursor:pointer;text-decoration:underline';a.title='Show the buses on this route';
-      const go=document.createElement('button');go.className='follow';go.style.cssText='margin:0 4px;padding:2px 8px;font-size:12px;background:#5f6368';go.textContent='Show buses';go.title='Show the buses on this route';
+      a.style.cursor='pointer';a.title='Show the buses on this route';
+      const go=document.createElement('button');go.className='follow sm grey';go.textContent='Show buses';go.title='Show the buses on this route';
       a.onclick=go.onclick=()=>{setRoute(r.tr[0]);if(map.getZoom()>15)map.setZoom(15);status.textContent=`Showing route ${r.tr[0]} buses. This one is not live yet, so it may not be on the map.`};d.append(go);
     }
     const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
@@ -879,15 +918,15 @@ function renderBoard(si,buses){
   const n=document.createElement('div');n.style.cssText='font-size:11px;color:#777;margin-top:4px';
   n.textContent=(TT.date!==ukDate()?`Timetable is from ${TT.date}: run the nightly job. `:'')+'Live = timetable plus how late the bus is running. Can be a minute or two out.';
   box.append(n);
-  const pr=document.createElement('div');pr.style.marginTop='6px';
+  const pr=document.createElement('div');pr.className='bacts';
   for(const [kind,icon,name] of [['home','🏠','home'],['work','💼','work']]){
-    const hb=document.createElement('button');hb.className='follow';hb.style.marginRight='6px';
+    const hb=document.createElement('button');hb.className='follow grey2';
     const set=()=>places[kind]===st[0],lab=()=>{hb.textContent=set()?`${icon} Your ${name} stop`:`${icon} Set as ${name} stop`};lab();
     hb.onclick=()=>{if(set())delete places[kind];else places[kind]=st[0];savePlaces();lab();drawChips()};
     pr.append(hb);
   }
   {
-    const fb=document.createElement('button');fb.className='follow';
+    const fb=document.createElement('button');fb.className='follow grey2';
     const has=()=>favStops().some(x=>x.id===st[0]),lab=()=>{fb.textContent=has()?'⭐ Saved (tap to remove)':'⭐ Save stop'};lab();
     fb.onclick=()=>{if(has())places.stops=favStops().filter(x=>x.id!==st[0]);else{if(favStops().length>=20){status.textContent='You can save up to 20 stops.';return}favStops().push({id:st[0],name:st[3]+(st[4]?' ('+st[4]+')':'')})}savePlaces();lab();drawChips()};
     pr.append(fb);
