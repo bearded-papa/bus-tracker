@@ -62,10 +62,10 @@ const map=L.map('map',{renderer:L.canvas({tolerance:8}),zoomControl:false}).setV
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
 if(hp.get('route'))lineBox.value=hp.get('route');
 // A link from an alert can carry follow=<vehicle>: start following that bus as soon as it appears.
-let wantFollow=hp.get('follow')||null,followTries=0;
+let wantFollow=hp.get('follow')||null,followTries=0,wantSheet=false;
 function tryFollow(){
   if(!wantFollow)return;
-  for(const [k,m] of markers)if(k.split('|')[0]===wantFollow){wantFollow=null;startFollow(m);return}
+  for(const [k,m] of markers)if(k.split('|')[0]===wantFollow){wantFollow=null;startFollow(m);if(wantSheet){wantSheet=false;openSheet(m)}return}
   if(++followTries>8)wantFollow=null;
 }
 // Map styles, chosen from the layers button like on bustimes.org.
@@ -554,7 +554,7 @@ function rowsFor(si,buses){
     let eta=ts-now,ok=false,delay=0,near=false;
     if(v){const e=estimate(tr,v,j);if(e==='passed')continue;if(e){delay=e.delay;eta=ts+delay-now;ok=true}else near=true}
     if(ok?(eta<-60||eta>5400):(ts<now-60||ts>now+3600))continue;
-    rows.push({ti,tr,ts,eta,ok,delay,near});
+    rows.push({ti,tr,ts,eta,ok,delay,near,v});
   }
   rows.sort((a,b)=>a.eta-b.eta);
   return rows;
@@ -575,6 +575,16 @@ async function toggleAlert(si,ti,tr){
   else{watches.set(key,{si,ti,label,miss:0});try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
   updateWake();drawAlerts();
 }
+// From a stop board: show and follow the bus that is due at the stop on that row.
+function followTrip(r){
+  const v=r.v;if(!v)return;
+  const m=markers.get((v.id||'')+'|'+v.line);
+  if(m){startFollow(m);openSheet(m);return}
+  // Not on the map right now (outside the view, or hidden by the route filter): go to it and follow it when it loads.
+  const f=parseF(lineBox.value);if(f.length&&!f.includes(String(v.line).toLowerCase()))setRoute('');
+  wantFollow=v.id;wantSheet=true;followTries=0;
+  map.setView([v.lat,v.lon],Math.max(map.getZoom(),15),{animate:false});load(true);
+}
 function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
   const h=document.createElement('b');h.textContent=st[3]+(st[4]?' ('+st[4]+')':'');box.append(h);
@@ -588,6 +598,12 @@ function renderBoard(si,buses){
     if(r.ok){const m=Math.round(r.delay/60);txt+=`${when} (sched ${hhmm(r.ts)}${m>=2?', '+m+' min late':m<=-2?', early':', on time'})`}
     else txt+=`${hhmm(r.ts)} scheduled${r.near?' · bus is on its way':''}`;
     d.append(a,txt);if(r.ok)d.style.fontWeight='600';
+    // A bus that is live and matched to this trip can be shown and followed from here.
+    if(r.v){
+      a.style.cssText='cursor:pointer;text-decoration:underline';a.title='Show and follow this bus';
+      const go=document.createElement('button');go.className='follow';go.style.cssText='margin:0 4px;padding:2px 8px;font-size:12px';go.textContent='Follow';go.title='Show and follow this bus';
+      a.onclick=go.onclick=()=>followTrip(r);d.append(go);
+    }
     const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
     bell.onclick=async()=>{
       if(API){
