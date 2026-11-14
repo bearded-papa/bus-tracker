@@ -120,6 +120,7 @@ function relabel(){
 }
 let ctl=null,timer=null,lastBox=null,routeNote='',lastAll=[];
 function wc(){try{return watches.size}catch(e){return 0}}
+function alertCount(){try{return API?srv.alerts.length:wc()}catch(e){return 0}}
 const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
 async function load(user){
@@ -204,7 +205,7 @@ lineBox.addEventListener('input',soon);map.on('zoomend',relabel);
 // ---- Route search helpers: clear button, search everywhere, saved routes, routes near here ----
 const clr=document.getElementById('clr'),fav=document.getElementById('fav'),chips=document.getElementById('chips'),near=document.getElementById('near');
 let favs=[];try{favs=JSON.parse(localStorage.getItem('bt-fav')||'[]').filter(x=>typeof x==='string')}catch(e){}
-const saveFavs=()=>{try{localStorage.setItem('bt-fav',JSON.stringify(favs))}catch(e){}};
+const saveFavs=()=>{try{localStorage.setItem('bt-fav',JSON.stringify(favs))}catch(e){}if(API)api('PUT','/favs',favs).catch(()=>{})};
 const norm=()=>parseF(lineBox.value).join(' ');
 function setRoute(v){lineBox.value=v;lineBox.dispatchEvent(new Event('input'))}
 function drawChips(){
@@ -212,7 +213,7 @@ function drawChips(){
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
   chips.innerHTML='';
   const nb=document.createElement('button');nb.textContent='Stops near me';nb.onclick=toggleNear;chips.append(nb);
-  const ab=document.createElement('button');ab.textContent='🔔 Alerts'+(wc()?` (${wc()})`:'');ab.onclick=()=>{const a=document.getElementById('alerts');a.hidden=!a.hidden;drawAlerts()};chips.append(ab);
+  const ab=document.createElement('button');ab.textContent='🔔 Alerts'+(alertCount()?` (${alertCount()})`:'');ab.onclick=()=>{const a=document.getElementById('alerts');a.hidden=!a.hidden;drawAlerts()};chips.append(ab);
   for(const f of favs){const b=document.createElement('button');b.textContent=f;if(f===cur)b.className='on';b.onclick=()=>setRoute(f===cur?'':f);chips.append(b)}
 }
 clr.onclick=()=>setRoute('');
@@ -328,8 +329,16 @@ function renderBoard(si,buses){
     if(r.ok){const m=Math.round(r.delay/60);txt+=`${when} (sched ${hhmm(r.ts)}${m>=2?', '+m+' min late':m<=-2?', early':', on time'})`}
     else txt+=`${hhmm(r.ts)} scheduled${r.near?' · bus is on its way':''}`;
     d.append(a,txt);if(r.ok)d.style.fontWeight='600';
-    const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.className=watches.has(key)?'bell on':'bell';
-    bell.onclick=()=>{
+    const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
+    bell.onclick=async()=>{
+      if(API){
+        try{
+          const k=tripKey(si,r.tr),ex=srv.alerts.find(x=>akey(x)===k);
+          const res=ex?await api('DELETE','/alerts/'+ex.id):await api('POST','/alerts',{stop:st[0],route:r.tr[0],origin:r.tr[3],start:r.tr[4],label:`${r.tr[0]} to ${r.tr[1]||'?'} at ${st[3]}`,date:TT.date});
+          srv.alerts=res.alerts;srv.notify=res.notify;
+        }catch(e){status.textContent='Could not reach the alert server: '+e.message}
+        bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';drawAlerts();return;
+      }
       unlockAudio();
       if(watches.has(key))watches.delete(key);
       else{watches.set(key,{si,ti:r.ti,label:`${r.tr[0]} to ${r.tr[1]||'?'} at ${st[3]}`,miss:0});try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
@@ -363,21 +372,24 @@ function showAlert(txt){
 }
 // The Alerts panel: everything that is set, with its latest time, a cancel button and a test.
 function drawAlerts(){
-  const a=document.getElementById('alerts');drawChips.n!==watches.size&&(drawChips.n=watches.size,drawChips());
+  const a=document.getElementById('alerts');drawChips.n!==alertCount()&&(drawChips.n=alertCount(),drawChips());
   if(a.hidden)return;
   a.innerHTML='';
-  const h=document.createElement('div');h.textContent=watches.size?`${watches.size} alert${watches.size>1?'s':''} set (about 3 min before the bus):`:'No alerts set. Open a stop, then tap 🔔 on a bus.';a.append(h);
-  for(const [k,w] of watches){
+  const items=API?srv.alerts.map(x=>({label:x.label,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
+  const h=document.createElement('div');
+  h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set (about 3 min before the bus)${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':'. Gotify is not set up on the server yet, so nothing will be sent.'):''}:`:'No alerts set. Open a stop, then tap 🔔 on a bus.';
+  a.append(h);
+  for(const it of items){
     const r=document.createElement('div');r.className='arow';
     const t=document.createElement('span');
-    t.textContent=w.label+' · '+(w.eta==null?'checking…':(w.eta<45?'due':Math.max(0,Math.round(w.eta/60))+' min')+(w.ok?' (live)':' (scheduled)'));
-    const x=document.createElement('button');x.textContent='Cancel';x.onclick=()=>{watches.delete(k);drawAlerts();updateWake()};
+    t.textContent=it.label+' · '+(it.eta==null?'checking…':(it.eta<45?'due':Math.max(0,Math.round(it.eta/60))+' min')+(it.ok?' (live)':' (scheduled)'));
+    const x=document.createElement('button');x.textContent='Cancel';x.onclick=it.cancel;
     r.append(t,x);a.append(r);
   }
 }
 let watchBusy=false;
 async function watchTick(){
-  if(!watches.size||!TT||watchBusy)return;
+  if(API||!watches.size||!TT||watchBusy)return;
   watchBusy=true;
   try{
     for(const si of new Set([...watches.values()].map(w=>w.si))){
@@ -457,6 +469,26 @@ async function nearTick(){
   }finally{nearBusy=false}
 }
 setInterval(()=>{if(!near.hidden)nearTick()},C.REFRESH_SECONDS*1000);
+// ---- Optional server (deploy/api): saved routes and alerts shared between devices, alerts pushed through Gotify ----
+let API=false;const srv={alerts:[],notify:false};
+async function api(method,path,body){
+  const r=await fetch('api'+path,{method,cache:'no-store',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined});
+  if(!r.ok)throw new Error('api '+r.status);
+  return r.json();
+}
+const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start;
+const tripKey=(si,tr)=>TT.stops[si][0]+'|'+tr[0]+'|'+tr[3]+'|'+tr[4];
+const isWatched=(si,ti,tr)=>API?srv.alerts.some(a=>akey(a)===tripKey(si,tr)):watches.has(si+'|'+ti);
+function applySrv(s,first){
+  srv.alerts=s.alerts||[];srv.notify=!!s.notify;
+  if(first){
+    if((s.favs||[]).length){favs=s.favs;try{localStorage.setItem('bt-fav',JSON.stringify(favs))}catch(e){}}
+    else if(favs.length)api('PUT','/favs',favs).catch(()=>{});
+  }
+  drawChips();drawAlerts();
+}
+api('GET','/state').then(s=>{API=true;applySrv(s,true)}).catch(()=>{});
+setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);
 // Remember the view on this device and keep the address bar a shareable link.
 let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}

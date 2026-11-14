@@ -23,3 +23,14 @@ The stop board shows a warning if the file is not from today.
 
 Zoom in to street level and tap a stop. Each bus shows its scheduled time and, when the live feed identifies
 the trip, a live time: the scheduled time plus how late or early the bus is running now.
+
+## Saved routes and alerts on the server (optional)
+
+`deploy/api/server.py` (python3 standard library only) keeps your ★ saved routes and bus alerts on the server and
+sends alerts through Gotify about 3 minutes before the bus, even with the page closed. nginx proxies `/api/` to it
+(container `bus-tracker-api`, port 8000), so it sits behind the same Pangolin login as the page. If the container is
+not running the page falls back to storing everything on the device.
+
+Environment: `BODS_API_KEY`, `GOTIFY_URL`, `GOTIFY_TOKEN`, `DATA_DIR` (state.json), `TIMETABLE`
+(the timetable.json from make-timetable.py), optional `ALERT_LEAD_SECONDS` (180) and `POLL_SECONDS` (10).
+To check Gotify: `docker exec bus-tracker-api python3 -c "import urllib.request as u;print(u.urlopen(u.Request('http://127.0.0.1:8000/api/notify-test',method='POST')).read())"`
