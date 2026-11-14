@@ -251,6 +251,12 @@ lineBox.addEventListener('input',soon);map.on('zoomend',relabel);
 const clr=document.getElementById('clr'),fav=document.getElementById('fav'),chips=document.getElementById('chips'),near=document.getElementById('near');
 let favs=[];try{favs=JSON.parse(localStorage.getItem('bt-fav')||'[]').filter(x=>typeof x==='string')}catch(e){}
 const saveFavs=()=>{try{localStorage.setItem('bt-fav',JSON.stringify(favs))}catch(e){}if(API)api('PUT','/favs',favs).catch(()=>{})};
+// Saved places (home and work stops), kept on this device and synced to the server when it is there.
+let places={};try{places=JSON.parse(localStorage.getItem('bt-places')||'null')||{};const old=localStorage.getItem('bt-home');if(old&&!places.home)places.home=old}catch(e){places={}}
+function homeId(){return places.home||''}
+function savePlaces(){try{localStorage.setItem('bt-places',JSON.stringify(places))}catch(e){}if(API)api('PUT','/places',places).catch(()=>{})}
+// Morning: you leave home, so show the home stop. Afternoon: you are at work, so show the work stop.
+const commuteKind=()=>new Date().getHours()<13?'home':'work';
 const norm=()=>parseF(lineBox.value).join(' ');
 function setRoute(v){lineBox.value=v;lineBox.dispatchEvent(new Event('input'))}
 function drawChips(){
@@ -258,7 +264,8 @@ function drawChips(){
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
   chips.innerHTML='';
   const nb=document.createElement('button');nb.textContent='Stops near me';nb.onclick=toggleNear;chips.append(nb);
-  if(homeId()){const hb=document.createElement('button');hb.textContent='🏠 Home';hb.onclick=goHome;chips.append(hb)}
+  if(places.home&&places.work){const cb=document.createElement('button');cb.textContent=commuteKind()==='home'?'🚌 To work':'🚌 To home';cb.onclick=()=>goPlace(commuteKind());chips.append(cb)}
+  for(const [kind,label] of [['home','🏠 Home'],['work','💼 Work']])if(places[kind]){const pb=document.createElement('button');pb.textContent=label;pb.onclick=()=>goPlace(kind);chips.append(pb)}
   const ab=document.createElement('button');ab.textContent='🔔 Alerts'+(alertCount()?` (${alertCount()})`:'');ab.onclick=()=>{const a=document.getElementById('alerts');a.hidden=!a.hidden;drawAlerts()};chips.append(ab);
   for(const f of favs){const b=document.createElement('button');b.textContent=f;if(f===cur)b.className='on';b.onclick=()=>setRoute(f===cur?'':f);chips.append(b)}
 }
@@ -457,16 +464,20 @@ function renderBoard(si,buses){
   const n=document.createElement('div');n.style.cssText='font-size:11px;color:#777;margin-top:4px';
   n.textContent=(TT.date!==ukDate()?`Timetable is from ${TT.date}: run the nightly job. `:'')+'Live = timetable plus how late the bus is running. Can be a minute or two out.';
   box.append(n);
-  const hb=document.createElement('button');hb.className='follow';hb.style.marginTop='6px';
-  const isHome=()=>homeId()===st[0];hb.textContent=isHome()?'🏠 This is your home stop':'🏠 Set as my home stop';
-  hb.onclick=()=>{try{if(isHome())localStorage.removeItem('bt-home');else localStorage.setItem('bt-home',st[0])}catch(e){}hb.textContent=isHome()?'🏠 This is your home stop':'🏠 Set as my home stop';drawChips()};
-  box.append(hb);
+  const pr=document.createElement('div');pr.style.marginTop='6px';
+  for(const [kind,icon,name] of [['home','🏠','home'],['work','💼','work']]){
+    const hb=document.createElement('button');hb.className='follow';hb.style.marginRight='6px';
+    const set=()=>places[kind]===st[0],lab=()=>{hb.textContent=set()?`${icon} Your ${name} stop`:`${icon} Set as ${name} stop`};lab();
+    hb.onclick=()=>{if(set())delete places[kind];else places[kind]=st[0];savePlaces();lab();drawChips()};
+    pr.append(hb);
+  }
+  box.append(pr);
   return box;
 }
-function homeId(){try{return localStorage.getItem('bt-home')||''}catch(e){return ''}}
-async function goHome(){
+
+async function goPlace(kind){
   if(!await loadTT())return;
-  const si=TT.stops.findIndex(x=>x[0]===homeId());if(si<0)return;
+  const si=TT.stops.findIndex(x=>x[0]===places[kind]);if(si<0)return;
   const st=TT.stops[si];map.setView([st[1],st[2]],17);addStop(si);const m=stopMk.get(si);if(m)m.openPopup();
 }
 const watches=new Map(),stopMk=new Map();let lastMe=null,nearBusy=false;
@@ -604,6 +615,8 @@ function applySrv(s,first){
   if(first){
     if((s.favs||[]).length){favs=s.favs;try{localStorage.setItem('bt-fav',JSON.stringify(favs))}catch(e){}}
     else if(favs.length)api('PUT','/favs',favs).catch(()=>{});
+    if(s.places&&Object.keys(s.places).length){places=s.places;try{localStorage.setItem('bt-places',JSON.stringify(places))}catch(e){}}
+    else if(Object.keys(places).length)api('PUT','/places',places).catch(()=>{});
   }
   drawChips();drawAlerts();
 }
