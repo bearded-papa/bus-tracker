@@ -28,7 +28,6 @@ html,body{height:100%;margin:0;font-family:system-ui,sans-serif}#map{position:ab
 .stops{margin-top:8px;border-top:1px solid #eee}.stops .sr{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #f0f0f0;font-size:14px}
 .sr .t{width:44px;font-variant-numeric:tabular-nums;color:#333;flex:none}.sr .n{flex:1}.sr.passed{color:#aaa}.sr.passed .t{color:#aaa}.sr.next{background:#e8f0fe;font-weight:600;border-radius:6px}
 .sr .bell{opacity:.5}.sr .bell.on{opacity:1}
-.leaflet-layer.t-light{filter:grayscale(1) brightness(1.12) contrast(.8)}.leaflet-layer.t-dark{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
 #laymenu{position:fixed;top:68px;right:64px;z-index:1050;background:#222;color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:8px;padding:6px 8px;box-shadow:0 1px 8px #0008;font-size:16px}#laymenu[hidden]{display:none}#laymenu label{display:flex;align-items:center;gap:8px;padding:9px 6px;cursor:pointer;white-space:nowrap}#laymenu input{width:18px;height:18px;margin:0}
 body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfollow{bottom:calc(var(--sh,0px) + 14px)}body.sheet-open #legend{display:none}
 #clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden],#alerts[hidden]{display:none}#alerts{flex:1 0 100%;font-size:13px;color:#202124}#alerts button.on{background:#1a73e8;color:#fff}#alerts select,#alerts input{font:inherit;font-size:13px;padding:3px}#alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
@@ -70,12 +69,12 @@ function tryFollow(){
   if(++followTries>8)wantFollow=null;
 }
 // Map styles, chosen from the layers button like on bustimes.org.
-// Light and dark use the same free OpenStreetMap tiles recoloured with CSS, so no API key is needed.
-const osm=cls=>L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,attribution:'© OpenStreetMap',className:cls});
+// Esri's light and dark grey canvases: plain bases that make the buses stand out (tiles stop at zoom 16, then scale up).
+const esriGrey=n=>L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${n}/MapServer/tile/{z}/{y}/{x}`,{maxZoom:19,maxNativeZoom:16,updateWhenZooming:false,attribution:'Tiles © Esri'});
 const STYLES={
-  street:{name:'Street map',layer:osm('')},
-  light:{name:'Light',layer:osm('t-light')},
-  dark:{name:'Dark',layer:osm('t-dark')},
+  street:{name:'Street map',layer:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,attribution:'© OpenStreetMap'})},
+  light:{name:'Light grey',layer:esriGrey('World_Light_Gray_Base')},
+  dark:{name:'Dark grey',layer:esriGrey('World_Dark_Gray_Base')},
   sat:{name:'Satellite',layer:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,updateWhenZooming:false,attribution:'Tiles © Esri'})}
 };
 let styleKey='street';try{const k=localStorage.getItem('bt-style');if(STYLES[k])styleKey=k;else if(localStorage.getItem('bt-sat')==='1')styleKey='sat'}catch(e){}
