@@ -38,9 +38,16 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfoll
 #pdata .dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#pdata .dstat{background:#f8f9fa;border-radius:8px;padding:7px 8px;min-width:0}#pdata .dstat small{display:block;font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.03em}#pdata .dstat span{font-size:14px;font-weight:600;word-break:break-word}#pdata .dsub{font-size:13px;color:#555}#pdata .dhint{font-size:13px;color:#666;margin:-2px 0 4px}#pdata .dbtn{background:#1a73e8!important;color:#fff!important;text-align:center!important;font-weight:600}#pdata .dbtn:disabled{opacity:.5}
 #pdata .dhelp{margin:4px 0 2px;font-size:13px;color:#555}#pdata .dhelp summary{cursor:pointer;font-weight:600}#pdata .dhelp ul{margin:6px 0 0;padding-left:20px;line-height:1.5}
 #pdata .dsum{font-size:14px;color:#444;line-height:1.4}#pdata .drow{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid #eee;font-size:15px}#pdata .drow input[type=checkbox]{width:22px;height:22px;flex:none}#pdata .drow .dn{flex:1}#pdata .drow small{display:block;color:#666;font-size:12px;margin-top:1px}#pdata .dbar{height:8px;background:#e3e3e3;border-radius:4px;overflow:hidden;margin:6px 0}#pdata .dbar i{display:block;height:100%;background:#1a73e8;width:0}#pdata .dmsg{font-size:14px;padding:8px 10px;border-radius:8px;background:#e8f0fe}#pdata .dmsg.err{background:#fce8e6;color:#b3261e}#pdata .dadd{display:flex;flex-direction:column;gap:6px;padding:8px;background:#f8f9fa;border-radius:8px}#pdata .dadd input,#pdata .dadd select{font:inherit;font-size:14px;padding:7px;border:1px solid #bbb;border-radius:6px;box-sizing:border-box;max-width:100%}#pdata .dhead{padding:4px}#pdata .dhead .dtg{flex:1;display:flex;align-items:center;gap:8px;background:none;padding:6px 4px}#pdata .dhead .dar{width:14px;color:#666}#pdata .dkid{padding-left:34px}#pdata h4{margin:10px 0 2px;font-size:13px;color:#666;font-weight:600}
+#pbody .hero{display:flex;align-items:center;gap:12px;color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:4px}#pbody .hero .hi{font-size:26px;width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex:none}#pbody .hero b{display:block;font-size:18px;margin-bottom:2px}#pbody .hero div span{font-size:13px;opacity:.94;line-height:1.35}
+#pbody .hero.t-amber{background:linear-gradient(135deg,#f9ab00,#e8710a)}#pbody .hero.t-purple{background:linear-gradient(135deg,#8e5bd9,#5b3fc4)}#pbody .hero.t-blue{background:linear-gradient(135deg,#1a73e8,#1558b0)}#pbody .hero.t-teal{background:linear-gradient(135deg,#12a594,#0b6e8a)}
+#pbody .prow{display:flex;align-items:stretch;gap:6px;background:#f8f9fa;border-radius:12px;padding:4px;transition:background .12s}#pbody .prow:hover{background:#f1f3f4}
+#pbody .prow .pmain{flex:1;display:flex;align-items:center;gap:12px;background:transparent;padding:8px 8px;text-align:left;min-width:0}#pbody .pmain.pon{background:#e8f0fe}
+#pbody .ptile{width:38px;height:38px;border-radius:10px;background:#fff3d6;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}#pbody .ptx{flex:1;min-width:0;display:flex;flex-direction:column}#pbody .ptx b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis}#pbody .ptx small{font-size:12px;color:#666;margin-top:1px}#pbody .pch{color:#9aa0a6;font-size:20px;flex:none}
+#pbody .rtag{min-width:46px;text-align:center;color:#fff;font-weight:700;font-size:16px;border-radius:8px;padding:6px 8px;flex:none}
+#pbody .pi{width:38px;flex:none;text-align:center!important;padding:0!important;background:transparent!important;color:#5f6368}#pbody .pi.x{color:#d93025}#pbody .pi:hover{background:#e8eaed!important}
 #pbody .pintro{font-size:14px;color:#555;line-height:1.4;margin-bottom:4px}#pbody .phead2{font-size:15px;font-weight:600;margin-top:4px}#pbody .pempty{text-align:center;padding:26px 16px;color:#555;font-size:14px;line-height:1.45;background:#f8f9fa;border-radius:12px}#pbody .pempty .pei{font-size:28px;margin-bottom:4px}#pbody .pempty b{display:block;font-size:16px;color:#202124;margin-bottom:2px}
 #pbody .srow{background:#f8f9fa;border-radius:10px;padding:2px}#pbody .srow button{background:transparent}#pbody .srow button:active{background:#e8eaed}
-#alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
+#alerts .arow{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#f8f9fa;border-radius:12px;border:0}#alerts .arow::before{content:'🔔';width:34px;height:34px;border-radius:9px;background:#e1ecfd;display:flex;align-items:center;justify-content:center;flex:none}#alerts .arow.crow::before{content:'🚌';background:#e2f4e8}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
 #chips.menu{flex-direction:column;gap:2px}#chips.menu button{text-align:left;border:0;background:#f8f9fa;color:#202124;border-radius:8px;padding:9px 10px;font-size:14px}#chips.menu button.on{background:#1a73e8;color:#fff}#chips.menu button.mi{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border-radius:10px;padding:9px 10px}#chips.menu button.mi:active{background:#f1f3f4}#chips .mic{width:34px;height:34px;border-radius:9px;background:#e8f0fe;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}#chips .mtx{flex:1;min-width:0;display:flex;flex-direction:column}#chips .mtx b{font-size:15px;font-weight:600;color:#202124}#chips .mtx small{font-size:12px;color:#666;margin-top:1px}#chips .mbd{background:#1a73e8;color:#fff;border-radius:10px;font-size:12px;font-weight:700;padding:1px 8px}#chips .mch{color:#9aa0a6;font-size:20px}#chips .mlab{font-size:11px;font-weight:700;color:#80868b;text-transform:uppercase;letter-spacing:.06em;padding:8px 6px 2px}
 #chips .mhead{background:linear-gradient(135deg,#1a73e8,#6f42c1);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:4px;display:flex;flex-direction:column;gap:2px}#chips .mhead b{font-size:17px}#chips .mhead span{font-size:12px;opacity:.9}
 #chips .mic.t-red{background:#fde7e9}#chips .mic.t-green{background:#e2f4e8}#chips .mic.t-amber{background:#fff3d6}#chips .mic.t-purple{background:#efe6fb}#chips .mic.t-blue{background:#e1ecfd}#chips .mic.t-teal{background:#dcf3f1}
@@ -435,14 +442,22 @@ function renderPage(){
 }
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pageOpen)closePage();else if(menuOpen){menuOpen=false;drawChips()}else if(sheetOwner)closeSheet()});
+const hero=(d,icon,title,text,tone)=>{const h=document.createElement('div');h.className='hero '+tone;const i=document.createElement('span');i.className='hi';i.textContent=icon;const t=document.createElement('div');const b=document.createElement('b');b.textContent=title;const u=document.createElement('span');u.textContent=text;t.append(b,u);h.append(i,t);d.append(h)};
 const pintro=(d,t)=>{const e=document.createElement('div');e.className='pintro';e.textContent=t;d.append(e)};
 const pempty=(d,icon,title,t)=>{const e=document.createElement('div');e.className='pempty';const a=document.createElement('div');a.className='pei';a.textContent=icon;const b=document.createElement('b');b.textContent=title;const c=document.createElement('div');c.textContent=t;e.append(a,b,c);d.append(e)};
 function drawStopsPage(){
-  const d=document.getElementById('pstops');d.innerHTML='';pintro(d,'Quick access to the stops you use. Tap one to see its next buses. ✎ renames it, ✕ removes it.');
+  const d=document.getElementById('pstops');d.innerHTML='';hero(d,'⭐','Favourite stops','Quick access to the stops you use. Tap one for its next buses. ✎ renames it, ✕ removes it.','t-amber');
   const nameOf=id=>{const x=TT&&TT.stops.find(q=>q[0]===id);return x?x[3]+(x[4]?' ('+x[4]+')':''):id};
-  const row=(label,id,remove,rename)=>{const r=document.createElement('div');r.className='srow';pbtn(r,label,()=>{closePage();goStop(id)});if(rename)pbtn(r,'✎',rename);if(remove)pbtn(r,'✕',remove,'x');d.append(r)};
-  for(const [kind,icon] of [['home','🏠'],['work','💼']])if(places[kind])row(`${icon} ${nameOf(places[kind])}`,places[kind],()=>{delete places[kind];savePlaces();drawChips()});
-  for(const f of favStops())row(f.name,f.id,()=>{places.stops=favStops().filter(x=>x.id!==f.id);savePlaces();drawChips()},()=>{
+  const row=(icon,label,sub,id,remove,rename)=>{
+    const r=document.createElement('div');r.className='prow';
+    const b=document.createElement('button');b.className='pmain';b.onclick=()=>{closePage();goStop(id)};
+    const t=document.createElement('span');t.className='ptile';t.textContent=icon;
+    const x=document.createElement('span');x.className='ptx';const n=document.createElement('b');n.textContent=label;const u=document.createElement('small');u.textContent=sub;x.append(n,u);
+    const c=document.createElement('span');c.className='pch';c.textContent='›';b.append(t,x,c);r.append(b);
+    if(rename)pbtn(r,'✎',rename,'pi');if(remove)pbtn(r,'✕',remove,'pi x');d.append(r);
+  };
+  for(const [kind,icon] of [['home','🏠'],['work','💼']])if(places[kind])row(icon,nameOf(places[kind]),kind==='home'?'Home stop':'Work stop',places[kind],()=>{delete places[kind];savePlaces();drawChips()});
+  for(const f of favStops())row('⭐',f.name,'Saved stop',f.id,()=>{places.stops=favStops().filter(x=>x.id!==f.id);savePlaces();drawChips()},()=>{
     // Give a saved stop your own name, e.g. "Work - front gate". Empty puts the stop's own name back.
     const v=prompt('Name for this stop',f.name);if(v===null)return;
     const x=TT&&TT.stops.find(q=>q[0]===f.id);f.name=v.trim().slice(0,60)||(x?x[3]+(x[4]?' ('+x[4]+')':''):f.id);savePlaces();drawChips();
@@ -471,7 +486,7 @@ function drawDataPage(){
   dataWasRunning=busy;
   d.innerHTML='';
   const el=(tag,cls,txt,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;(parent||d).append(e);return e};
-  el('div','dintro','Timetables for the stop boards and live arrival times. Download the places you use.');
+  hero(d,'🗺','Map data','Timetables for the stop boards and live arrival times. Download the places you use.','t-teal');
   // Status card: update info first.
   const ukToday=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});
   let tone='grey',head='Nothing downloaded yet';
@@ -543,8 +558,16 @@ function drawDataPage(){
   }
 }
 function drawRoutesPage(){
-  const d=document.getElementById('proutes');d.innerHTML='';const cur=norm();pintro(d,'Tap a route to show only its buses on the map. Tap it again to show everything.');
-  for(const f of favs)pbtn(d,f,()=>{closePage();setRoute(f===cur?'':f)},f===cur?'on':'');
+  const d=document.getElementById('proutes');d.innerHTML='';const cur=norm();hero(d,'★','Saved routes','Tap a route to show only its buses on the map. Tap it again to show everything.','t-purple');
+  for(const f of favs){
+    const on=f===cur,r=document.createElement('div');r.className='prow';
+    const b=document.createElement('button');b.className='pmain'+(on?' pon':'');b.onclick=()=>{closePage();setRoute(on?'':f)};
+    let h=0;for(const ch of f)h=(h*31+ch.charCodeAt(0))%360;
+    const tg=document.createElement('span');tg.className='rtag';tg.textContent=f;tg.style.background=`hsl(${h},55%,40%)`;
+    const x=document.createElement('span');x.className='ptx';const n=document.createElement('b');n.textContent=on?'Showing only this route':'Show only this route';const u=document.createElement('small');u.textContent=on?'Tap to show all buses again':'Hides all other buses';x.append(n,u);
+    const c=document.createElement('span');c.className='pch';c.textContent=on?'✓':'›';b.append(tg,x,c);r.append(b);
+    pbtn(r,'✕',()=>{favs.splice(favs.indexOf(f),1);saveFavs();drawChips();drawRoutesPage()},'pi x');d.append(r);
+  }
   if(!favs.length)pempty(d,'★','No saved routes yet','Type a route number at the top, then tap ☆ beside it to save it here.');
 }
 function drawChips(){
@@ -902,10 +925,10 @@ function drawAlerts(){
   if(a.hidden)return;
   a.innerHTML='';
   const items=API?srv.alerts.map(x=>({label:x.label,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
-  pintro(a,'Alerts send you a message about 3 minutes before a bus reaches a stop. Commutes set them for you on the days and times you choose.');
+  hero(a,'🔔','Alerts & commutes','A message about 3 minutes before your bus reaches a stop. Commutes set alerts for you on the days and times you choose.','t-blue');
   const h=document.createElement('div');h.className='phead2';
   h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set (about 3 min before the bus)${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':'. Gotify is not set up on the server yet, so nothing will be sent.'):''}:`:'No alerts set yet. Open a stop, then tap 🔔 beside a bus.';
-  a.append(h);
+  if(items.length)a.append(h);else pempty(a,'🔔','No alerts yet','Open a stop on the map, then tap 🔔 beside a bus to get a message when it is nearly there.');
   for(const it of items){
     const r=document.createElement('div');r.className='arow';
     const t=document.createElement('span');
@@ -925,7 +948,7 @@ function nearestStop(lat,lon){
 }
 const whereAmI=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(new Error('location unavailable')),{enableHighAccuracy:true,timeout:15000}):no(new Error('no location support')));
 function buildCommuteForm(){
-  const f=document.createElement('div');f.style.cssText='margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+  const f=document.createElement('div');f.style.cssText='margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;background:#f8f9fa;border-radius:12px';
   const nm=document.createElement('input');nm.placeholder='Name (e.g. To work)';nm.style.width='100%';nm.maxLength=30;
   const from=document.createElement('select'),to=document.createElement('select');
   const rt=document.createElement('input');rt.placeholder='Route (optional)';rt.style.width='150px';rt.maxLength=30;
@@ -956,7 +979,7 @@ function drawCommutes(a){
   h.textContent='Regular commutes';a.append(h);
   const hs=document.createElement('div');hs.className='pintro';hs.style.marginTop='-2px';hs.textContent=(srv.commutes||[]).length?'Each one sets an alert for the first bus after the time you choose.':'Set up your daily journey once and the alert is created for you. Choose where from and to, the time, and the days.';a.append(hs);
   for(const c of srv.commutes||[]){
-    const r=document.createElement('div');r.className='arow';
+    const r=document.createElement('div');r.className='arow crow';
     const t=document.createElement('span'),sn=TT&&TT.stops.find(x=>x[0]===c.stop);
     const tn=c.to&&TT&&TT.stops.find(x=>x[0]===c.to);
     t.textContent=`${c.name}: ${c.days.map(d=>DAYN[d]).join(' ')} ${c.mode==='arrive'?'arrive by':'leave at'} ${hhmm(c.time)}${c.route?' · route '+c.route:''} · ${sn?sn[3]:c.stop}${c.to?' → '+(tn?tn[3]:c.to):''}${c.on===false?' · paused':''}`;
