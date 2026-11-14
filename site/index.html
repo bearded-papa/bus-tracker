@@ -36,7 +36,8 @@ html,body{height:100%;margin:0;font-family:system-ui,sans-serif}#map{position:ab
 body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfollow{bottom:calc(var(--sh,0px) + 14px)}body.sheet-open #legend{display:none}
 #clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden],#alerts[hidden]{display:none}#alerts{flex:1 0 100%;font-size:13px;color:#202124}#alerts button.on{background:#1a73e8;color:#fff}#alerts select,#alerts input{font:inherit;font-size:13px;padding:3px}#pdata .dsum{font-size:14px;color:#444;line-height:1.4}#pdata .drow{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid #eee;font-size:15px}#pdata .drow input[type=checkbox]{width:22px;height:22px;flex:none}#pdata .drow .dn{flex:1}#pdata .drow small{display:block;color:#666;font-size:12px;margin-top:1px}#pdata .dbar{height:8px;background:#e3e3e3;border-radius:4px;overflow:hidden;margin:6px 0}#pdata .dbar i{display:block;height:100%;background:#1a73e8;width:0}#pdata .dmsg{font-size:14px;padding:8px 10px;border-radius:8px;background:#e8f0fe}#pdata .dmsg.err{background:#fce8e6;color:#b3261e}#pdata .dadd{display:flex;flex-direction:column;gap:6px;padding:8px;background:#f8f9fa;border-radius:8px}#pdata .dadd input,#pdata .dadd select{font:inherit;font-size:14px;padding:7px;border:1px solid #bbb;border-radius:6px;box-sizing:border-box;max-width:100%}#pdata .dhead{padding:4px}#pdata .dhead .dtg{flex:1;display:flex;align-items:center;gap:8px;background:none;padding:6px 4px}#pdata .dhead .dar{width:14px;color:#666}#pdata .dkid{padding-left:34px}#pdata h4{margin:10px 0 2px;font-size:13px;color:#666;font-weight:600}
 #alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
-#chips.menu{flex-direction:column;gap:2px;max-height:55vh;overflow:auto}#chips.menu button{text-align:left;border:0;background:#f8f9fa;color:#202124;border-radius:8px;padding:9px 10px;font-size:14px}#chips.menu button.on{background:#1a73e8;color:#fff}#chips .sub{display:flex;flex-direction:column;gap:2px;padding-left:12px}#chips .srow{display:flex;gap:2px}#chips .srow button:first-child{flex:1}#chips .srow button.x{color:#d93025}#chips .hint{font-size:12px;color:#777;padding:4px 8px}
+#chips.menu{flex-direction:column;gap:2px;max-height:55vh;overflow:auto}#chips.menu button{text-align:left;border:0;background:#f8f9fa;color:#202124;border-radius:8px;padding:9px 10px;font-size:14px}#chips.menu button.on{background:#1a73e8;color:#fff}#chips.menu button.mi{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border-radius:10px;padding:9px 10px}#chips.menu button.mi:active{background:#f1f3f4}#chips .mic{width:34px;height:34px;border-radius:9px;background:#e8f0fe;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}#chips .mtx{flex:1;min-width:0;display:flex;flex-direction:column}#chips .mtx b{font-size:15px;font-weight:600;color:#202124}#chips .mtx small{font-size:12px;color:#666;margin-top:1px}#chips .mbd{background:#1a73e8;color:#fff;border-radius:10px;font-size:12px;font-weight:700;padding:1px 8px}#chips .mch{color:#9aa0a6;font-size:20px}#chips .mlab{font-size:11px;font-weight:700;color:#80868b;text-transform:uppercase;letter-spacing:.06em;padding:8px 6px 2px}
+#chips .sub{display:flex;flex-direction:column;gap:2px;padding-left:12px}#chips .srow{display:flex;gap:2px}#chips .srow button:first-child{flex:1}#chips .srow button.x{color:#d93025}#chips .hint{font-size:12px;color:#777;padding:4px 8px}
 .fm{background:#fff;border:1.5px solid #f9ab00;border-radius:12px;padding:0 4px;font:600 10px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px #0006;width:max-content;max-width:96px;overflow:hidden;text-overflow:ellipsis;transform:translate(-2px,-2px)}.fm span{display:none}.fm-labels .fm span{display:inline}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
 #loc:active,#share:active{background:#dde}
@@ -523,14 +524,24 @@ function drawChips(){
   const cur=norm();
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
   chips.innerHTML='';chips.className='menu';
-  const add=(parent,text,fn,o={})=>{const b=document.createElement('button');b.textContent=text;if(o.cls)b.className=o.cls;b.onclick=()=>{if(!o.keep)menuOpen=false;fn();drawChips()};parent.append(b);return b};
-  add(chips,'📍 Stops near me',toggleNear);
-  if(places.home&&places.work)add(chips,commuteKind()==='home'?'🚌 Commute: to work':'🚌 Commute: to home',()=>goStop(places[commuteKind()]));
+  const item=(icon,title,sub,fn,badge)=>{
+    const b=document.createElement('button');b.className='mi';b.onclick=()=>{menuOpen=false;fn();drawChips()};
+    const ic=document.createElement('span');ic.className='mic';ic.textContent=icon;
+    const tx=document.createElement('span');tx.className='mtx';const t=document.createElement('b');t.textContent=title;const u=document.createElement('small');u.textContent=sub;tx.append(t,u);
+    b.append(ic,tx);
+    if(badge){const g=document.createElement('span');g.className='mbd';g.textContent=badge;b.append(g)}
+    const ch=document.createElement('span');ch.className='mch';ch.textContent='›';b.append(ch);chips.append(b);
+  };
+  const label=t=>{const l=document.createElement('div');l.className='mlab';l.textContent=t;chips.append(l)};
+  label('Now');
+  item('📍','Stops near me','Departures at the closest stops',toggleNear);
+  if(places.home&&places.work)item('🚌',commuteKind()==='home'?'Commute: to work':'Commute: to home','Opens the stop for your usual journey',()=>goStop(places[commuteKind()]));
+  label('Saved');
   const nStops=favStops().length+(places.home?1:0)+(places.work?1:0);
-  add(chips,`⭐ Favourite stops${nStops?' ('+nStops+')':''} ›`,()=>openPage('stops'));
-  add(chips,`★ Saved routes${favs.length?' ('+favs.length+')':''} ›`,()=>openPage('routes'));
-  if(API)add(chips,'🗺 Map data ›',()=>openPage('data'));
-  add(chips,'🔔 Alerts & commutes'+(alertCount()?` (${alertCount()})`:'')+' ›',()=>openPage('alerts'));
+  item('⭐','Favourite stops','Home, work and stops you starred',()=>openPage('stops'),nStops||'');
+  item('★','Saved routes','Routes you check often',()=>openPage('routes'),favs.length||'');
+  item('🔔','Alerts & commutes','A message when your bus is nearly there',()=>openPage('alerts'),alertCount()||'');
+  if(API){label('Data');item('🗺','Map data','Download timetables for your area',()=>openPage('data'))}
   chips.hidden=!menuOpen;
   if(pageOpen==='stops'||pageOpen==='routes')renderPage();
   drawFavMarks();
