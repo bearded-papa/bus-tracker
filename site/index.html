@@ -554,7 +554,7 @@ function drawRoute(){
     const list=document.createElement('div');list.className='stops';
     pts.forEach((a,k)=>{
       const r=document.createElement('div');r.className='sr'+(k<=cut?' passed':k===nxk?' next':'');
-      const t=document.createElement('span');t.className='t';t.textContent=hhmm(tm[k]+(delay||0));
+      const t=document.createElement('span');t.className='t';t.textContent=hhmm(tm[k]+Math.max(0,delay||0));
       const nm=document.createElement('span');nm.className='n';nm.textContent=a[3]+(a[4]?' ('+a[4]+')':'');
       r.append(t,nm);
       if(k>cut){
@@ -596,7 +596,7 @@ function rowsFor(si,buses){
   for(const ti of tripsAt.get(si)||[]){
     const tr=TT.trips[ti],j=tr[5].indexOf(si),ts=tr[6][j],v=live.get(ti);
     let eta=ts-now,ok=false,delay=0,near=false;
-    if(v){const e=estimate(tr,v,j);if(e==='passed')continue;if(e){delay=e.delay;eta=ts+delay-now;ok=true}else near=true}
+    if(v){const e=estimate(tr,v,j);if(e==='passed')continue;if(e){delay=e.delay;eta=ts+Math.max(0,delay)-now;ok=true}else near=true}
     // eta already includes how late the bus is running when that is known (ts+delay-now), otherwise it is the scheduled time.
     // Once that time has passed (1 minute of grace so a bus at the stop still shows "Due") the trip is not shown.
     // A bus that is live on this trip is listed however far away; scheduled-only trips get a 1 hour window.
