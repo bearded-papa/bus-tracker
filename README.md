@@ -34,3 +34,5 @@ not running the page falls back to storing everything on the device.
 Environment: `BODS_API_KEY`, `GOTIFY_URL`, `GOTIFY_TOKEN`, `DATA_DIR` (state.json), `TIMETABLE`
 (the timetable.json from make-timetable.py), optional `ALERT_LEAD_SECONDS` (180) and `POLL_SECONDS` (10).
 To check Gotify: `docker exec bus-tracker-api python3 -c "import urllib.request as u;print(u.urlopen(u.Request('http://127.0.0.1:8000/api/notify-test',method='POST')).read())"`
+
+If `timetable.json` is missing or more than 36 hours old, the API sends one Gotify message a day until it is refreshed.

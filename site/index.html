@@ -125,7 +125,7 @@ function relabel(){
     if(m._lab!==want)sizeBus(m,want);
   }
 }
-let ctl=null,timer=null,lastBox=null,routeNote='',lastAll=[];
+let ctl=null,timer=null,lastBox=null,routeNote='',routeInfo='',lastAll=[];
 function wc(){try{return watches.size}catch(e){return 0}}
 function alertCount(){try{return API?srv.alerts.length:wc()}catch(e){return 0}}
 const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
@@ -173,11 +173,13 @@ async function load(user){
           m._pos={lat:v.lat,lon:v.lon,t:tms};glide(m,v.lat,v.lon);
         }
         m._tip=tip;m._dest=v.dest;
+        m._v=v;
         m._miss=0;
         if(m._col!==col){m._col=col;m.setStyle({fillColor:col})}
         if(m.isPopupOpen())m.getPopup().update();
       }else{
         m=new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
+        m._v=v;m.on('popupopen',()=>showRoute(m));m.on('popupclose',()=>{if(routeM===m&&followed!==m)clearRoute()});
         m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;m._pos={lat:v.lat,lon:v.lon,t:tms};
         m._brg=isNaN(v.bearing)?null:v.bearing;markers.set(k,m);
       }
@@ -185,20 +187,22 @@ async function load(user){
     drawLegend(ops);
     for(const [k,m] of markers)if(!seen.has(k)){if(m===followed&&(m._miss=(m._miss||0)+1)<=3)continue;if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
     if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
-    relabel();raiseBuses();tryFollow();
+    relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
-    else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}`;
+    else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}${routeInfo?' · '+routeInfo:''}`;
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
 }
 const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
 let followed=null;
+const routeLayer=L.layerGroup().addTo(map);let routeM=null;
 function startFollow(m){
   followed=m;
   if(map.getZoom()<15)map.setZoom(15);
   map.setView(m.getLatLng(),map.getZoom(),{animate:false});
   unfollowBtn.textContent=`Stop following ${m._line||'bus'} ✕`;unfollowBtn.hidden=false;
   status.textContent=`Following ${m._line||'bus'} · the card can be closed`;
+  showRoute(m);
 }
 // An alert link opened in a tab that is already open only changes the #hash and does not reload the page: apply it here.
 window.addEventListener('hashchange',()=>{
@@ -207,7 +211,7 @@ window.addEventListener('hashchange',()=>{
   if(p.has('route')){lineBox.value=p.get('route')||'';try{drawChips()}catch(e){}}
   stopFollow();wantFollow=p.get('follow')||null;followTries=0;load(true);
 });
-function stopFollow(){if(followed){followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
+function stopFollow(){if(followed){if(routeM===followed&&!followed.isPopupOpen())clearRoute();followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
 const unfollowBtn=document.getElementById('unfollow');
 unfollowBtn.onclick=stopFollow;
 map.on('dragstart',stopFollow);
@@ -318,6 +322,27 @@ function matchLive(buses){
     if(best>=0&&!live.has(best))live.set(best,v);
   }
   return live;
+}
+// ---- Whole route of a selected bus: drawn from the timetable trip the bus is matched to ----
+function clearRoute(){routeLayer.clearLayers();routeM=null}
+async function showRoute(m){routeM=m;if(!await loadTT()){if(routeM===m)clearRoute();return}if(routeM===m)drawRoute()}
+function drawRoute(){
+  const m=routeM;routeLayer.clearLayers();routeInfo='';
+  if(m&&m._v&&markers.get((m._v.id||'')+'|'+m._v.line)!==m)routeM=null;
+  if(!m||!m._v||!TT||routeM!==m)return;
+  const v=m._v,ti=[...matchLive([v]).keys()][0];if(ti==null)return;
+  const tr=TT.trips[ti],pts=tr[5].map(i=>TT.stops[i]);
+  // How far along the trip is the bus (index + fraction), by nearest point on the stop polyline.
+  let p=0,bd=1e12;
+  for(let k=0;k<pts.length-1;k++){const f=segFrac(v,pts[k],pts[k+1]),d=distM(v.lat,v.lon,pts[k][1]+(pts[k+1][1]-pts[k][1])*f,pts[k][2]+(pts[k+1][2]-pts[k][2])*f);if(d<bd){bd=d;p=k+f}}
+  const cut=Math.min(pts.length-1,Math.floor(p)),ll=a=>[a[1],a[2]];
+  const done=pts.slice(0,cut+1).map(ll),ahead=pts.slice(cut).map(ll);
+  if(done.length>1)L.polyline(done,{color:'#888',weight:4,opacity:.7,dashArray:'6 6',interactive:false}).addTo(routeLayer);
+  L.polyline(ahead,{color:'#1a73e8',weight:5,opacity:.8,interactive:false}).addTo(routeLayer);
+  pts.forEach((a,k)=>L.circleMarker(ll(a),{radius:3,weight:1,color:'#fff',fillColor:k<=cut?'#999':'#1a73e8',fillOpacity:1,interactive:false}).addTo(routeLayer));
+  const nx=pts[Math.min(cut+1,pts.length-1)];
+  routeInfo=`${m._line||'bus'} next stop: ${nx[3]}`;
+  raiseBuses();
 }
 function rowsFor(si,buses){
   const now=ukSecs(new Date()),live=matchLive(buses),rows=[];
