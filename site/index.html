@@ -2,8 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live Buses</title>
-<!-- Leaflet is served from vendor/leaflet when present (see deploy/vendor-leaflet.sh) and falls back to the CDN. -->
-<link rel="stylesheet" href="vendor/leaflet/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #bar{position:absolute;z-index:1000;top:10px;left:50px;background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px #0004;display:flex;gap:8px;align-items:center;max-width:calc(100% - 70px)}
@@ -18,8 +17,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 <div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25"><span id="status">Loading…</span></div>
 <div id="map"></div><div id="legend" hidden></div>
 <script src="config.js"></script>
-<script src="vendor/leaflet/leaflet.js"></script>
-<script>window.L||document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>')</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,LABELZ=C.LABEL_ZOOM||14,MAXAGE=(C.MAX_AGE_MINUTES||8)*60,STOPRADIUS=C.STOP_RADIUS_M||700,STOPZ=C.STOPS_MIN_ZOOM||16,OSM=C.OSM_BASE||'',BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
 // preferCanvas: buses are drawn on one canvas instead of one DOM element each, which keeps zooming smooth.
