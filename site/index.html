@@ -10,6 +10,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #bar input{width:90px;padding:4px}#status{font-size:12px;color:#555;flex:1 0 100%}#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden],#alerts[hidden]{display:none}#alerts{flex:1 0 100%;font-size:13px;color:#202124}#alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
 #loc:active,#share:active{background:#dde}
+#tobus{position:absolute;z-index:1000;right:10px;bottom:76px;border:0;border-radius:22px;background:#fff;color:#1a73e8;font:600 14px system-ui,sans-serif;padding:11px 16px;box-shadow:0 2px 8px #0006;cursor:pointer}
 #unfollow{position:absolute;z-index:1000;right:10px;bottom:24px;border:0;border-radius:22px;background:#1a73e8;color:#fff;font:600 14px system-ui,sans-serif;padding:11px 16px;box-shadow:0 2px 8px #0006;cursor:pointer}
 .follow{margin-top:6px;border:0;background:#1a73e8;color:#fff;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
 #legend{position:absolute;z-index:1000;bottom:24px;left:10px;max-width:60%;max-height:40%;overflow:auto;background:#fff;padding:6px 8px;border-radius:8px;box-shadow:0 2px 8px #0004;font-size:12px}
@@ -17,7 +18,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
 </style></head><body>
 <div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25 or 25, 314"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><span id="status">Loading…</span><div id="chips"></div><div id="near" hidden></div><div id="alerts" hidden></div></div><div id="alertb" hidden></div>
-<div id="map"></div><button id="unfollow" hidden></button><div id="legend" hidden></div>
+<div id="map"></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -200,8 +201,12 @@ async function load(user){
       }
       if(m===followed&&(m._miss=(m._miss||0)+1)<=6)continue;if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
     // Snap back only when the followed bus has reported a new position, not on every refresh.
-    if(followed&&(followed._fresh||!freeLook)){freeLook=false;map.setView(followed.getLatLng(),map.getZoom(),{animate:false})}
-    if(followed)followed._fresh=false;
+    if(followed){
+      const bp=followed.getLatLng();
+      if(!freeLook){map.setView(bp,map.getZoom(),{animate:false});followed._fresh=false}
+      // While you look elsewhere the map stays put. It returns to the bus only if the bus has moved, is out of view, and 30 s have passed since you last dragged.
+      else if(followed._fresh&&Date.now()>freeUntil&&!map.getBounds().contains(bp)){freeLook=false;followed._fresh=false;map.setView(bp,map.getZoom(),{animate:false})}
+    }
     relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
     else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}${routeInfo?' · '+routeInfo:''}`;
@@ -209,7 +214,7 @@ async function load(user){
   finally{if(ctl===mine)ctl=null}
 }
 const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
-let followed=null,freeLook=false;
+let followed=null,freeLook=false,freeUntil=0;
 const routeLayer=L.layerGroup().addTo(map);let routeM=null;
 function startFollow(m){
   followed=m;freeLook=false;
@@ -227,10 +232,15 @@ window.addEventListener('hashchange',()=>{
   stopFollow();wantFollow=p.get('follow')||null;followTries=0;load(true);
 });
 function stopFollow(){freeLook=false;if(followed){if(routeM===followed&&!followed.isPopupOpen())clearRoute();followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
-const unfollowBtn=document.getElementById('unfollow');
+const unfollowBtn=document.getElementById('unfollow'),tobus=document.getElementById('tobus');
+// "Back to bus" shows while you are looking elsewhere during a follow.
+function syncToBus(){tobus.hidden=!(followed&&freeLook)}
+tobus.onclick=()=>{if(!followed)return;freeLook=false;freeUntil=0;map.setView(followed.getLatLng(),map.getZoom(),{animate:false});syncToBus()};
+setInterval(syncToBus,500);
 unfollowBtn.onclick=stopFollow;
-// Dragging the map while following lets you look around; the map snaps back to the bus at the next update.
-map.on('dragstart',()=>{if(followed)freeLook=true});
+// Dragging the map while following lets you look around. If the bus is still in view you just watch it move; if it has left the view the map returns to it, at least 30 s after your last drag.
+map.on('dragstart',()=>{if(followed){freeLook=true;freeUntil=Date.now()+30000}});
+map.on('dragend',()=>{if(followed&&freeLook)freeUntil=Date.now()+30000});
 // Debounce reloads after a pan. While following a bus the map moves constantly, so fire on a steady beat instead.
 const soon=()=>{if(followed&&timer)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;load(true)},400)};
 // Moves that stay inside the area already loaded (a popup nudging the map, zooming in) need no new fetch.
