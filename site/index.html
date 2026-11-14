@@ -278,9 +278,13 @@ function drawChips(){
   add(chips,`⭐ Favourite stops${nStops?' ('+nStops+')':''} ${menuSub==='stops'?'▾':'▸'}`,()=>{menuSub=menuSub==='stops'?null:'stops'},{keep:true});
   if(menuSub==='stops'){
     const d=sub(),nameOf=id=>{const x=TT&&TT.stops.find(q=>q[0]===id);return x?x[3]+(x[4]?' ('+x[4]+')':''):id};
-    const row=(label,id,remove)=>{const r=document.createElement('div');r.className='srow';add(r,label,()=>goStop(id));if(remove)add(r,'✕',remove,{keep:true,cls:'x'});d.append(r)};
+    const row=(label,id,remove,rename)=>{const r=document.createElement('div');r.className='srow';add(r,label,()=>goStop(id));if(rename)add(r,'✎',rename,{keep:true});if(remove)add(r,'✕',remove,{keep:true,cls:'x'});d.append(r)};
     for(const [kind,icon] of [['home','🏠'],['work','💼']])if(places[kind])row(`${icon} ${nameOf(places[kind])}`,places[kind],()=>{delete places[kind];savePlaces()});
-    for(const f of favStops())row(f.name,f.id,()=>{places.stops=favStops().filter(x=>x.id!==f.id);savePlaces()});
+    for(const f of favStops())row(f.name,f.id,()=>{places.stops=favStops().filter(x=>x.id!==f.id);savePlaces()},()=>{
+      // Give a saved stop your own name, e.g. "Work - front gate". Empty puts the stop's own name back.
+      const v=prompt('Name for this stop',f.name);if(v===null)return;
+      const x=TT&&TT.stops.find(q=>q[0]===f.id);f.name=v.trim().slice(0,60)||(x?x[3]+(x[4]?' ('+x[4]+')':''):f.id);savePlaces();
+    });
     if(!nStops){const e=document.createElement('div');e.className='hint';e.textContent='Open a stop on the map and tap ⭐ to save it here.';d.append(e)}
   }
   add(chips,`★ Saved routes${favs.length?' ('+favs.length+')':''} ${menuSub==='routes'?'▾':'▸'}`,()=>{menuSub=menuSub==='routes'?null:'routes'},{keep:true});
