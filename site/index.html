@@ -9,6 +9,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #bar input{width:90px;padding:4px}#status{font-size:12px;color:#555}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
 #loc:active,#share:active{background:#dde}
+#unfollow{position:absolute;z-index:1000;right:10px;bottom:24px;border:0;border-radius:22px;background:#1a73e8;color:#fff;font:600 14px system-ui,sans-serif;padding:11px 16px;box-shadow:0 2px 8px #0006;cursor:pointer}
 .follow{margin-top:6px;border:0;background:#1a73e8;color:#fff;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
 .stopbus{margin:2px 0}.small{font-size:11px;color:#666}
 #legend{position:absolute;z-index:1000;bottom:24px;left:10px;max-width:60%;max-height:40%;overflow:auto;background:#fff;padding:6px 8px;border-radius:8px;box-shadow:0 2px 8px #0004;font-size:12px}
@@ -16,7 +17,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
 </style></head><body>
 <div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25"><span id="status">Loading…</span></div>
-<div id="map"></div><div id="legend" hidden></div>
+<div id="map"></div><button id="unfollow" hidden></button><div id="legend" hidden></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -156,7 +157,6 @@ async function load(user){
         if(!isNaN(v.bearing))m._brg=v.bearing;
         if(!prev||tms>prev.t){
           m._pos={lat:v.lat,lon:v.lon,t:tms};glide(m,v.lat,v.lon);
-          const h=m._hist||(m._hist=[]);h.push([v.lat,v.lon]);if(h.length>120)h.shift();
         }
         m._tip=tip;m._dest=v.dest;
         if(m._col!==col){m._col=col;m.setStyle({fillColor:col})}
@@ -164,16 +164,15 @@ async function load(user){
       }else{
         m=new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
         m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;m._pos={lat:v.lat,lon:v.lon,t:tms};
-        m._brg=isNaN(v.bearing)?null:v.bearing;m._hist=[[v.lat,v.lon]];markers.set(k,m);
+        m._brg=isNaN(v.bearing)?null:v.bearing;markers.set(k,m);
         m.on('popupopen',()=>showRoute(m));
       }
     }
     drawLegend(ops);
-    for(const [k,m] of markers)if(!seen.has(k)){if(m===followed){followed=null;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
+    for(const [k,m] of markers)if(!seen.has(k)){if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
     if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
     relabel();raiseBuses();
     if(openStop&&openStop.isPopupOpen())openStop.getPopup().update();
-    if(selectedBus)drawTrail();
     status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}`;
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
@@ -193,22 +192,19 @@ const osmQuery=async q=>{
   }
   throw err;
 };
-const stopLayer=L.layerGroup().addTo(map),stopIds=new Set(),routeLayer=L.layerGroup().addTo(map),trailLayer=L.layerGroup().addTo(map);
-let selectedBus=null,followed=null;
+const stopLayer=L.layerGroup().addTo(map),stopIds=new Set(),routeLayer=L.layerGroup().addTo(map);
+let followed=null;
 function startFollow(m){
   followed=m;
   if(map.getZoom()<15)map.setZoom(15);
   map.setView(m.getLatLng(),map.getZoom(),{animate:false});
-  status.textContent=`Following ${m._line||'bus'} · drag the map to stop`;
+  unfollowBtn.textContent=`Stop following ${m._line||'bus'} ✕`;unfollowBtn.hidden=false;
+  status.textContent=`Following ${m._line||'bus'} · the card can be closed`;
 }
-function stopFollow(){if(followed){followed=null;status.textContent=`${markers.size} buses`}}
+function stopFollow(){if(followed){followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
+const unfollowBtn=document.getElementById('unfollow');
+unfollowBtn.onclick=stopFollow;
 map.on('dragstart',stopFollow);
-function drawTrail(){
-  trailLayer.clearLayers();
-  const m=selectedBus;if(!m||!m._hist||m._hist.length<2)return;
-  L.polyline(m._hist,{color:m._col,weight:4,opacity:.9,dashArray:'6 6',interactive:false}).addTo(trailLayer);
-  raiseBuses();
-}
 let stopBox=null,stopBusy=false,routeSeq=0,openStop=null;
 const stopStyle={radius:5,weight:1.5,color:'#fff',fillColor:'#c62828',fillOpacity:1};
 function addStop(el){
@@ -291,11 +287,9 @@ async function loadStops(){
   }catch(e){/* stops are optional; try again in a minute if still zoomed in */setTimeout(loadStops,60000)}
   finally{stopBusy=false}
 }
-function clearRoute(){routeLayer.clearLayers();trailLayer.clearLayers();selectedBus=null;routeNote=''}
+function clearRoute(){routeLayer.clearLayers();routeNote=''}
 async function showRoute(m){
   clearRoute();
-  selectedBus=m;drawTrail();
-  if(!m._hist||m._hist.length<2)status.textContent='Dashed trail appears once this bus has moved (positions are recorded while the page is open)';
   if(!OSM||!m._line)return;
   const my=++routeSeq,ll=m.getLatLng(),line=String(m._line).replace(/["\\]/g,'');
   const was=status.textContent;routeNote='';status.textContent=`Finding route ${line}…`;
@@ -303,7 +297,7 @@ async function showRoute(m){
     const j=await osmQuery(`[out:json][timeout:25];relation["route"="bus"]["ref"="${line}"](around:300,${ll.lat.toFixed(5)},${ll.lng.toFixed(5)});out geom;`);
     if(my!==routeSeq)return;
     const rels=(j.elements||[]).filter(r=>r.type==='relation');
-    if(!rels.length){routeNote=`no mapped route for ${line} (dashed line = where it has been)`;status.textContent=`${markers.size} buses · ${routeNote}`;return}
+    if(!rels.length){routeNote=`no mapped route for ${line}`;status.textContent=`${markers.size} buses · ${routeNote}`;return}
     const col=m._col,seenWay=new Set();
     for(const r of rels)for(const mb of r.members||[]){
       if(mb.type==='way'&&mb.geometry&&!seenWay.has(mb.ref)){
@@ -316,7 +310,7 @@ async function showRoute(m){
     raiseBuses();
     routeNote=`route ${line}: ${rels.length} variant${rels.length>1?'s':''}`;
     status.textContent=`${markers.size} buses · ${routeNote}`;
-  }catch(e){if(my===routeSeq)status.textContent=(e.message||was)+' · dashed line = where this bus has been'}
+  }catch(e){if(my===routeSeq)status.textContent=(e.message||was)}
 }
 map.on('popupclose',e=>{if(markers.size&&[...markers.values()].includes(e.popup._source)){routeSeq++;clearRoute()}});
 let stopTimer=null;
