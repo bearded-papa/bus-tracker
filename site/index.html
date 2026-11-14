@@ -116,7 +116,7 @@ let lastSet=0;
 sbody.addEventListener('scroll',()=>{if(sheetOwner&&Date.now()-lastSet>150)sheetOwner._sc=sbody.scrollTop});
 function setSheetContent(n){
   const m=sheetOwner,top=(m&&m._sc)||0;lastSet=Date.now();sbody.replaceChildren(n);
-  const nx=m&&m._needScroll&&sbody.querySelector('.next');
+  const nx=m&&m._needScroll&&m._showPast&&sbody.querySelector('.next');
   if(nx){sbody.scrollTop+=nx.getBoundingClientRect().top-sbody.getBoundingClientRect().top-60;m._sc=sbody.scrollTop;m._needScroll=false}else sbody.scrollTop=top;lastSet=Date.now();
   sheetSize();
 }
