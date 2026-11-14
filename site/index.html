@@ -94,7 +94,7 @@ function tick(now){
     m.setLatLng([w.a.lat+(w.lat-w.a.lat)*k,w.a.lng+(w.lon-w.a.lng)*k]);
     if(k>=1)m._tw=null;else any=true;
   }
-  if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
+  if(followed&&!freeLook)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
   if(any)requestAnimationFrame(tick);else animating=false;
 }
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -186,7 +186,7 @@ async function load(user){
     }
     drawLegend(ops);
     for(const [k,m] of markers)if(!seen.has(k)){if(m===followed&&(m._miss=(m._miss||0)+1)<=3)continue;if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
-    if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
+    freeLook=false;if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
     relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
     else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}${routeInfo?' · '+routeInfo:''}`;
@@ -194,10 +194,10 @@ async function load(user){
   finally{if(ctl===mine)ctl=null}
 }
 const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
-let followed=null;
+let followed=null,freeLook=false;
 const routeLayer=L.layerGroup().addTo(map);let routeM=null;
 function startFollow(m){
-  followed=m;
+  followed=m;freeLook=false;
   if(map.getZoom()<15)map.setZoom(15);
   map.setView(m.getLatLng(),map.getZoom(),{animate:false});
   unfollowBtn.textContent=`Stop following ${m._line||'bus'} ✕`;unfollowBtn.hidden=false;
@@ -211,10 +211,11 @@ window.addEventListener('hashchange',()=>{
   if(p.has('route')){lineBox.value=p.get('route')||'';try{drawChips()}catch(e){}}
   stopFollow();wantFollow=p.get('follow')||null;followTries=0;load(true);
 });
-function stopFollow(){if(followed){if(routeM===followed&&!followed.isPopupOpen())clearRoute();followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
+function stopFollow(){freeLook=false;if(followed){if(routeM===followed&&!followed.isPopupOpen())clearRoute();followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
 const unfollowBtn=document.getElementById('unfollow');
 unfollowBtn.onclick=stopFollow;
-map.on('dragstart',stopFollow);
+// Dragging the map while following lets you look around; the map snaps back to the bus at the next update.
+map.on('dragstart',()=>{if(followed)freeLook=true});
 // Debounce reloads after a pan. While following a bus the map moves constantly, so fire on a steady beat instead.
 const soon=()=>{if(followed&&timer)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;load(true)},400)};
 // Moves that stay inside the area already loaded (a popup nudging the map, zooming in) need no new fetch.
