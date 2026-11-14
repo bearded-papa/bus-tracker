@@ -24,6 +24,17 @@ The stop board shows a warning if the file is not from today.
 Zoom in to street level and tap a stop. Each bus shows its scheduled time and, when the live feed identifies
 the trip, a live time: the scheduled time plus how late or early the bus is running now.
 
+## Map data page (menu > Map data)
+
+With the API container running, the menu has a **Map data** page: tick an area to download its timetable from BODS,
+untick it to delete it, see how much space each area uses, and add your own area (name, BODS region, centre, radius).
+Areas are grouped by BODS region (England); a region's tick box selects all its areas, or open it to pick towns.
+Downloaded areas are kept in `DATA_DIR/areas/` and joined into `site/data/timetable.json`; every downloaded area
+refreshes itself nightly after 03:30, so the systemd timer is no longer needed once you use this page. The API
+container needs `site/data` mounted read-write and enough memory to build a regional timetable (768 MB is plenty).
+The region files are downloaded with `BODS_API_KEY` and deleted after each build. Only the `yorkshire` file name has been
+used so far; the other regions follow the same pattern. `GTFS_URL_TEMPLATE` can point the download somewhere else (for tests).
+
 ## Saved routes and alerts on the server (optional)
 
 `deploy/api/server.py` (python3 standard library only) keeps your ★ saved routes and bus alerts on the server and

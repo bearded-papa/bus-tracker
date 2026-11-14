@@ -1,0 +1,270 @@
+"""Map data areas for the bus tracker: which timetable areas are downloaded, their sizes, install/delete, nightly refresh.
+
+Each area is stored as DATA_DIR/areas/<id>.json; the page loads their merge, written to TIMETABLE (site/data/timetable.json).
+A region's GTFS zip is downloaded to DATA_DIR/tmp, turned into area files by gtfs.py in a separate process, then deleted.
+"""
+import datetime, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gtfs
+
+LON = ZoneInfo("Europe/London")
+URL = os.environ.get("GTFS_URL_TEMPLATE", "https://data.bus-data.dft.gov.uk/timetable/download/gtfs-file/{}/")
+# BODS regional GTFS files (England). Only "yorkshire" has been used so far; the other names are my best guess at the
+# same pattern, and a wrong one fails with a clear message. Each town is (id, name, lat, lon, radius_km).
+REGION_TOWNS = {
+    "yorkshire": ("Yorkshire and the Humber", [
+        ("huddersfield", "Huddersfield", 53.6458, -1.7850, 12), ("halifax", "Halifax", 53.7248, -1.8658, 8), ("bradford", "Bradford", 53.7960, -1.7594, 10),
+        ("leeds", "Leeds", 53.8008, -1.5491, 12), ("wakefield", "Wakefield", 53.6830, -1.4977, 10), ("sheffield", "Sheffield", 53.3811, -1.4701, 12),
+        ("doncaster", "Doncaster", 53.5228, -1.1285, 10), ("york", "York", 53.9600, -1.0873, 10), ("hull", "Hull", 53.7457, -0.3367, 10)]),
+    "north_west": ("North West", [
+        ("manchester", "Manchester", 53.4808, -2.2426, 12), ("liverpool", "Liverpool", 53.4084, -2.9916, 12), ("preston", "Preston", 53.7632, -2.7031, 10),
+        ("blackpool", "Blackpool", 53.8175, -3.0357, 8), ("bolton", "Bolton", 53.5769, -2.4282, 8), ("stockport", "Stockport", 53.4106, -2.1575, 8),
+        ("warrington", "Warrington", 53.3900, -2.5970, 8), ("lancaster", "Lancaster", 54.0466, -2.8007, 8), ("carlisle", "Carlisle", 54.8925, -2.9329, 8)]),
+    "north_east": ("North East", [
+        ("newcastle", "Newcastle", 54.9783, -1.6178, 12), ("sunderland", "Sunderland", 54.9069, -1.3838, 10), ("middlesbrough", "Middlesbrough", 54.5742, -1.2350, 10),
+        ("durham", "Durham", 54.7761, -1.5733, 8), ("darlington", "Darlington", 54.5233, -1.5530, 8)]),
+    "east_midlands": ("East Midlands", [
+        ("nottingham", "Nottingham", 52.9540, -1.1550, 12), ("leicester", "Leicester", 52.6369, -1.1398, 12), ("derby", "Derby", 52.9225, -1.4746, 10),
+        ("lincoln", "Lincoln", 53.2307, -0.5406, 8), ("northampton", "Northampton", 52.2405, -0.9027, 10), ("chesterfield", "Chesterfield", 53.2350, -1.4210, 8),
+        ("mansfield", "Mansfield", 53.1470, -1.1970, 8)]),
+    "west_midlands": ("West Midlands", [
+        ("birmingham", "Birmingham", 52.4862, -1.8904, 14), ("coventry", "Coventry", 52.4068, -1.5197, 10), ("wolverhampton", "Wolverhampton", 52.5870, -2.1288, 8),
+        ("stoke", "Stoke-on-Trent", 53.0027, -2.1794, 10), ("worcester", "Worcester", 52.1920, -2.2200, 8), ("telford", "Telford", 52.6766, -2.4493, 8),
+        ("shrewsbury", "Shrewsbury", 52.7073, -2.7553, 8), ("hereford", "Hereford", 52.0565, -2.7160, 8)]),
+    "east_anglia": ("East of England", [
+        ("norwich", "Norwich", 52.6309, 1.2974, 10), ("cambridge", "Cambridge", 52.2053, 0.1218, 10), ("peterborough", "Peterborough", 52.5695, -0.2405, 10),
+        ("ipswich", "Ipswich", 52.0567, 1.1482, 10), ("colchester", "Colchester", 51.8959, 0.8919, 8), ("chelmsford", "Chelmsford", 51.7356, 0.4685, 8),
+        ("southend", "Southend-on-Sea", 51.5459, 0.7077, 8), ("luton", "Luton", 51.8787, -0.4200, 8), ("watford", "Watford", 51.6565, -0.3903, 8)]),
+    "london": ("London", [
+        ("london_central", "Central London", 51.5074, -0.1278, 10), ("london_north", "North London", 51.5900, -0.1000, 10), ("london_south", "South London", 51.4500, -0.1000, 10),
+        ("london_east", "East London", 51.5300, 0.0500, 10), ("london_west", "West London", 51.5100, -0.3000, 10), ("croydon", "Croydon", 51.3762, -0.0982, 8)]),
+    "south_east": ("South East", [
+        ("brighton", "Brighton", 50.8225, -0.1372, 10), ("southampton", "Southampton", 50.9097, -1.4044, 10), ("portsmouth", "Portsmouth", 50.8198, -1.0880, 10),
+        ("oxford", "Oxford", 51.7520, -1.2577, 10), ("reading", "Reading", 51.4543, -0.9781, 10), ("milton_keynes", "Milton Keynes", 52.0406, -0.7594, 10),
+        ("canterbury", "Canterbury", 51.2802, 1.0789, 8), ("guildford", "Guildford", 51.2362, -0.5704, 8), ("maidstone", "Maidstone", 51.2720, 0.5290, 8)]),
+    "south_west": ("South West", [
+        ("bristol", "Bristol", 51.4545, -2.5879, 12), ("plymouth", "Plymouth", 50.3755, -4.1427, 10), ("exeter", "Exeter", 50.7184, -3.5339, 8),
+        ("bath", "Bath", 51.3811, -2.3590, 8), ("swindon", "Swindon", 51.5558, -1.7797, 8), ("bournemouth", "Bournemouth", 50.7192, -1.8808, 10),
+        ("gloucester", "Gloucester", 51.8642, -2.2380, 8), ("truro", "Truro", 50.2632, -5.0510, 10)]),
+}
+REGIONS = {k: v[0] for k, v in REGION_TOWNS.items()}
+PRESETS = [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": r} for k, (_, ts) in REGION_TOWNS.items() for i, n, la, lo, r in ts]
+DATA = "/data"; TT_PATH = "/site/data/timetable.json"; KEY = ""
+LOCK = threading.RLock()
+JOB = {"running": False, "phase": "", "done": 0, "total": 0, "region": "", "error": None, "msg": "", "finished": 0}
+REMOTE = {}          # region -> {"size": bytes or None, "at": time}
+LAST_AUTO = [0.0]
+_log = print
+
+
+def init(data_dir, tt_path, key, log):
+    global DATA, TT_PATH, KEY, _log
+    DATA, TT_PATH, KEY, _log = data_dir, tt_path, key, log
+    os.makedirs(adir(), exist_ok=True)
+
+
+def adir(): return os.path.join(DATA, "areas")
+def afile(i): return os.path.join(adir(), i + ".json")
+def cfile(): return os.path.join(adir(), "custom.json")
+
+
+def customs():
+    try:
+        with open(cfile()) as f: return [c for c in json.load(f) if isinstance(c, dict)]
+    except Exception:
+        return []
+
+
+def all_areas():
+    return PRESETS + [dict(c, custom=True) for c in customs()]
+
+
+def installed_ids():
+    return [a["id"] for a in all_areas() if os.path.exists(afile(a["id"]))]
+
+
+def read_meta(path):
+    try:
+        with open(path) as f: d = json.load(f)
+        return d.get("made"), d.get("date")
+    except Exception:
+        return None, None
+
+
+def size(p):
+    try: return os.path.getsize(p)
+    except OSError: return 0
+
+
+def probe(region):
+    """Ask BODS how big a region's file is (HEAD request). Runs in the background; None if BODS will not say."""
+    def go():
+        n = None
+        try:
+            url = URL.format(region) + ("?api_key=" + urllib.parse.quote(KEY) if KEY else "")
+            r = urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers={"User-Agent": "bus-tracker/1.0"}), timeout=20)
+            n = int(r.headers.get("Content-Length") or 0) or None
+        except Exception:
+            pass
+        REMOTE[region] = {"size": n, "at": time.time()}
+    r = REMOTE.get(region)
+    if r is None or time.time() - r["at"] > 6 * 3600:
+        REMOTE[region] = {"size": r["size"] if r else None, "at": time.time()}
+        threading.Thread(target=go, daemon=True).start()
+
+
+def status():
+    out = []
+    regions = set()
+    for a in all_areas():
+        p = afile(a["id"]); inst = os.path.exists(p); made, date = read_meta(p) if inst else (None, None)
+        out.append({"id": a["id"], "name": a["name"], "region": a["region"], "lat": a["lat"], "lon": a["lon"],
+                    "radius_km": a["radius_km"], "custom": bool(a.get("custom")), "installed": inst,
+                    "size": size(p) if inst else 0, "made": made, "date": date})
+        regions.add(a["region"])
+    for r in regions: probe(r)
+    merged = size(TT_PATH)
+    managed = sum(x["size"] for x in out)
+    mm, md = read_meta(TT_PATH) if merged else (None, None)
+    with LOCK: job = dict(JOB)
+    return {"areas": out, "regions": [{"slug": k, "name": v, "download": (REMOTE.get(k) or {}).get("size")} for k, v in REGIONS.items()],
+            "merged_size": merged, "managed_size": managed, "made": mm, "date": md,
+            "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "key": bool(KEY)}
+
+
+def remerge():
+    ids = installed_ids()
+    if not ids:
+        try: os.remove(TT_PATH)
+        except OSError: pass
+        return
+    ds = []
+    for i in sorted(ids):
+        try:
+            with open(afile(i)) as f: ds.append(json.load(f))
+        except Exception as e:
+            _log("area file unreadable:", i, e)
+    m = gtfs.merge(ds)
+    if m: gtfs.write_json(TT_PATH, m)
+
+
+def today():
+    return datetime.datetime.now(LON).date()
+
+
+def download(region, dest):
+    if not KEY: raise RuntimeError("BODS_API_KEY is not set in the API container")
+    url = URL.format(region) + "?api_key=" + urllib.parse.quote(KEY)
+    with LOCK: JOB.update(phase="downloading", done=0, total=0, region=REGIONS.get(region, region), msg="")
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    req = urllib.request.Request(url, headers={"User-Agent": "bus-tracker/1.0"})
+    try:
+        r = urllib.request.urlopen(req, timeout=120)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError({404: f"BODS has no timetable file called '{region}' (the region name may be wrong)",
+                            401: "BODS refused the API key", 403: "BODS refused the API key"}.get(e.code, f"BODS returned HTTP {e.code}"))
+    with r, open(dest, "wb") as f:
+        with LOCK: JOB["total"] = int(r.headers.get("Content-Length") or 0)
+        while True:
+            c = r.read(1 << 20)
+            if not c: break
+            f.write(c)
+            with LOCK: JOB["done"] += len(c)
+
+
+def run_job(ids):
+    try:
+        by = {}
+        for a in all_areas():
+            if a["id"] in ids: by.setdefault(a["region"], []).append(a)
+        for region, lst in by.items():
+            z = os.path.join(DATA, "tmp", region + ".zip")
+            try:
+                download(region, z)
+                with LOCK: JOB.update(phase="building", msg=", ".join(a["name"] for a in lst))
+                spec = [{"id": a["id"], "lat": a["lat"], "lon": a["lon"], "radius_km": a["radius_km"]} for a in lst]
+                p = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtfs.py"), "build", z,
+                                    str(today()), adir(), json.dumps(spec)], capture_output=True, text=True, timeout=3600)
+                if p.returncode: raise RuntimeError((p.stderr.strip().splitlines() or ["build failed"])[-1][:200])
+            finally:
+                try: os.remove(z)
+                except OSError: pass
+        with LOCK: JOB.update(phase="merging")
+        remerge()
+        with LOCK: JOB.update(phase="done", error=None)
+        _log("map data updated:", ", ".join(ids))
+    except Exception as e:
+        _log("map data job failed:", e)
+        with LOCK: JOB.update(phase="failed", error=str(e)[:300])
+    finally:
+        with LOCK: JOB.update(running=False, finished=time.time())
+
+
+def start(ids):
+    ids = [i for i in ids if any(a["id"] == i for a in all_areas())]
+    if not ids: raise ValueError("no such area")
+    with LOCK:
+        if JOB["running"]: raise RuntimeError("busy")
+        JOB.update(running=True, phase="starting", done=0, total=0, error=None, msg="", region="")
+    threading.Thread(target=run_job, args=(ids,), daemon=True).start()
+
+
+def delete(aid):
+    with LOCK:
+        if JOB["running"]: raise RuntimeError("busy")
+    if aid == "legacy":
+        try: os.remove(TT_PATH)
+        except OSError: pass
+        return
+    if not any(a["id"] == aid for a in all_areas()): raise ValueError("no such area")
+    try: os.remove(afile(aid))
+    except OSError: pass
+    cs = [c for c in customs() if c["id"] != aid]
+    if len(cs) != len(customs()):
+        gtfs.write_json(cfile(), cs)
+    remerge()
+
+
+def delete_many(ids):
+    with LOCK:
+        if JOB["running"]: raise RuntimeError("busy")
+    known = {a["id"] for a in all_areas()}
+    cs = customs(); drop = {i for i in ids if i in known}
+    if not drop: raise ValueError("no such area")
+    for i in drop:
+        try: os.remove(afile(i))
+        except OSError: pass
+    if any(c["id"] in drop for c in cs): gtfs.write_json(cfile(), [c for c in cs if c["id"] not in drop])
+    remerge()
+
+
+def add_custom(b):
+    name = str(b.get("name", "")).strip()[:40]
+    region = str(b.get("region", ""))
+    lat, lon, rad = float(b["lat"]), float(b["lon"]), float(b.get("radius_km", 10))
+    if not name or region not in REGIONS or not (49 <= lat <= 61) or not (-9 <= lon <= 2.5) or not (1 <= rad <= 30): raise ValueError("bad area")
+    cs = customs()
+    if len(cs) >= 10: raise ValueError("too many custom areas")
+    a = {"id": "c" + uuid.uuid4().hex[:8], "name": name, "region": region, "lat": round(lat, 4), "lon": round(lon, 4), "radius_km": round(rad, 1)}
+    gtfs.write_json(cfile(), cs + [a])
+    return a["id"]
+
+
+def nightly_loop():
+    """Refresh every downloaded area after 03:30 (UK) each day, retrying every 30 minutes if it fails."""
+    while True:
+        time.sleep(60)
+        try:
+            now = datetime.datetime.now(LON)
+            ids = installed_ids()
+            if not ids or now.hour * 60 + now.minute < 3 * 60 + 30 or time.time() - LAST_AUTO[0] < 1800: continue
+            if all(read_meta(afile(i))[1] == str(now.date()) for i in ids): continue
+            with LOCK:
+                if JOB["running"]: continue
+            LAST_AUTO[0] = time.time()
+            _log("nightly map data refresh:", ids)
+            start(ids)
+        except Exception as e:
+            _log("nightly refresh error:", e)

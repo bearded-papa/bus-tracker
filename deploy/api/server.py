@@ -10,10 +10,11 @@ Environment:
   GOTIFY_TOKEN     a Gotify application token
   DATA_DIR         where state.json lives (default /data)
   TIMETABLE        path to timetable.json made by make-timetable.py (default /site/data/timetable.json)
+                   (the Map data page also writes it, so mount that folder read-write; areas live in DATA_DIR/areas)
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import re, datetime, json, math, os, sys, threading, time, urllib.parse, urllib.request, uuid
+import areas, re, datetime, json, math, os, sys, threading, time, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -54,6 +55,7 @@ def save_state(s):
 
 
 STATE = load_state()
+areas.init(DATA, TT_PATH, KEY, log)
 
 
 # ---------- timetable ----------
@@ -326,6 +328,7 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
+        if self.path.split("?")[0] == "/api/areas": return self.send(200, areas.status())
         self.send(404, {"error": "not found"})
 
     def do_PUT(self):
@@ -352,6 +355,22 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
+            if self.path.startswith("/api/areas"):
+                try:
+                    if self.path == "/api/areas/custom":
+                        aid = areas.add_custom(self.body()); areas.start([aid])
+                    elif self.path == "/api/areas/update": areas.start(areas.installed_ids())
+                    elif self.path in ("/api/areas/install", "/api/areas/delete"):
+                        ids = [str(x) for x in self.body().get("ids", []) if re.fullmatch(r"[A-Za-z0-9_]{1,24}", str(x))][:80]
+                        if self.path.endswith("/install"): areas.start(ids)
+                        else: areas.delete_many(ids)
+                    else:
+                        m = re.fullmatch(r"/api/areas/([A-Za-z0-9_]{1,24})/install", self.path)
+                        if not m: return self.send(404, {"error": "not found"})
+                        areas.start([m.group(1)])
+                except RuntimeError: return self.send(409, {"error": "A download is already running"})
+                except ValueError as e: return self.send(400, {"error": str(e)})
+                return self.send(200, areas.status())
             if self.path == "/api/alerts":
                 b = self.body()
                 al = {"stop": str(b["stop"])[:30], "route": str(b["route"])[:12], "origin": str(b["origin"])[:30],
@@ -398,6 +417,11 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def do_DELETE(self):
+        if self.path.startswith("/api/areas/"):
+            try: areas.delete(self.path.rsplit("/", 1)[-1])
+            except RuntimeError: return self.send(409, {"error": "A download is running, try again when it has finished"})
+            except ValueError as e: return self.send(400, {"error": str(e)})
+            return self.send(200, areas.status())
         if self.path.startswith("/api/alerts/"):
             aid = self.path.rsplit("/", 1)[-1]
             with LOCK:
@@ -414,5 +438,6 @@ class H(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     threading.Thread(target=watcher, daemon=True).start()
+    threading.Thread(target=areas.nightly_loop, daemon=True).start()
     log(f"bus-tracker API on :{port}; Gotify {'on' if GURL and GTOK else 'NOT configured'}; BODS key {'set' if KEY else 'MISSING'}")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
