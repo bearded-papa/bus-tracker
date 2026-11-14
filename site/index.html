@@ -425,7 +425,7 @@ function drawStopsPage(){
   if(!d.children.length){const e=document.createElement('div');e.className='hint';e.textContent='Open a stop on the map and tap ⭐ to save it here.';d.append(e)}
 }
 // Map data page: which timetable areas are downloaded (tick to download, untick to delete), sizes, progress.
-let dataTimer=null,dataState=null,dataOpen=new Set(),dataWasRunning=false,dataNote='',dataErr='';
+let dataChecks=0,dataTimer=null,dataState=null,dataOpen=new Set(),dataWasRunning=false,dataNote='',dataErr='';
 const fmtT=iso=>{if(!iso)return '';const d=new Date(iso);if(isNaN(d))return '';const t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),n=new Date(),day=new Date(n);
   if(d.toDateString()===n.toDateString())return 'today '+t;day.setDate(n.getDate()+1);if(d.toDateString()===day.toDateString())return 'tomorrow '+t;day.setDate(n.getDate()-1);if(d.toDateString()===day.toDateString())return 'yesterday '+t;
   return d.toLocaleDateString([],{day:'numeric',month:'short'})+' '+t};
@@ -447,6 +447,7 @@ function drawDataPage(){
   d.innerHTML='';
   const el=(tag,cls,txt,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;(parent||d).append(e);return e};
   el('div','dsum',`Using ${fmtB(st.managed_size||st.merged_size)} on the server. The map loads one ${fmtB(st.merged_size)} timetable${st.date?' (for '+st.date+')':''}.`);
+  if(!st.next&&st.legacy)el('div','dsum',`Last updated ${fmtT(st.made)||'unknown'}. It is only refreshed by your own timer; download an area below and it will update itself every night.`);
   if(st.next)el('div','dsum',`Last updated ${fmtT(st.last)||'unknown'}. ${st.due_now?'An update is due now (it retries every 30 minutes).':'Next update '+fmtT(st.next)+'.'}`);
   if(!st.key)el('div','dmsg err','BODS_API_KEY is not set for the API container, so nothing can be downloaded.');
   if(busy){
@@ -465,6 +466,7 @@ function drawDataPage(){
   el('h4','','Regions of England (tick a region for all its areas, or open it to pick towns)');
   el('div','dsum','Timetables come from BODS region files. The size shown is the whole region file; only the stops near each area you pick are kept. Ticking several areas in one region downloads that file once.');
   const dl={};for(const g of st.regions||[])dl[g.slug]=g;
+  if(!busy&&(st.regions||[]).some(g=>!g.download&&!g.checked)&&dataChecks++<6){clearTimeout(dataTimer);dataTimer=setTimeout(loadData,2500)}
   // One collapsible group per BODS region; its tick box selects every area in it, or just open it and pick towns.
   for(const g of st.regions||[]){
     const list=st.areas.filter(a=>a.region===g.slug);if(!list.length)continue;
@@ -475,7 +477,7 @@ function drawDataPage(){
     const tg=el('button','dtg',null,h);tg.type='button';
     el('span','dar',open?'▾':'▸',tg);
     const n=el('span','dn',null,tg);n.append(g.name);
-    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))}${g.download?' · region file '+fmtB(g.download):''}`:`${list.length} areas · region file ${g.download?fmtB(g.download):'size not known yet'}`,n);
+    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))}${g.download?' · region file '+fmtB(g.download):''}`:`${list.length} areas · region file ${g.download?fmtB(g.download):g.checked?'size not reported by BODS':'checking size…'}`,n);
     tg.onclick=()=>{open?dataOpen.delete(g.slug):dataOpen.add(g.slug);drawDataPage()};
     cb.onchange=()=>{
       const todo=list.filter(a=>!a.installed);
@@ -495,6 +497,8 @@ function drawDataPage(){
       };
     }
   }
+  {const sz=(st.regions||[]).map(g=>`${g.name}: ${g.download?fmtB(g.download):g.checked?'not reported':'checking…'}`);
+   el('h4','','Region file sizes (what BODS sends when you download)');el('div','dsum',sz.join(' · '))}
   if(st.areas.some(a=>a.installed)){const b=pbtn(d,'↻ Update all downloaded areas now',()=>{dataNote='';dataCall('POST','/areas/update')});b.disabled=busy;
     el('div','dsum','Downloaded areas refresh themselves every night after 03:30.')}
   el('h4','','Add your own area');
