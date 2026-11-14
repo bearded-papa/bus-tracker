@@ -377,10 +377,6 @@ function drawAlerts(){
     const x=document.createElement('button');x.textContent='Cancel';x.onclick=()=>{watches.delete(k);drawAlerts();updateWake()};
     r.append(t,x);a.append(r);
   }
-  const tb=document.createElement('button');tb.textContent='Test alert now';tb.style.marginTop='6px';
-  tb.onclick=()=>{unlockAudio();showAlert('Test: this is how an alert looks, sounds and feels')};a.append(tb);
-  const st=document.createElement('div');st.style.cssText='font-size:11px;color:#777;margin-top:4px';
-  st.textContent='Vibration: '+(navigator.vibrate?'available (Android only, needs the screen on)':'not supported by this browser (iPhone)')+' · Notifications: '+('Notification' in window?Notification.permission:'not supported')+' · Keep this page open and the screen on.';a.append(st);
 }
 let watchBusy=false;
 async function watchTick(){
