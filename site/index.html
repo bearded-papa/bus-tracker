@@ -463,7 +463,7 @@ function renderBoard(si,buses){
   box.append(hb);
   return box;
 }
-const homeId=()=>{try{return localStorage.getItem('bt-home')||''}catch(e){return ''}};
+function homeId(){try{return localStorage.getItem('bt-home')||''}catch(e){return ''}}
 async function goHome(){
   if(!await loadTT())return;
   const si=TT.stops.findIndex(x=>x[0]===homeId());if(si<0)return;
