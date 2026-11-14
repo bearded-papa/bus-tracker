@@ -34,7 +34,10 @@ html,body{height:100%;margin:0;font-family:system-ui,sans-serif}#map{position:ab
 .sr .bell{opacity:.5}.sr .bell.on{opacity:1}
 #laymenu{position:fixed;top:68px;right:64px;z-index:1050;background:#222;color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:8px;padding:6px 8px;box-shadow:0 1px 8px #0008;font-size:16px}#laymenu[hidden]{display:none}#laymenu label{display:flex;align-items:center;gap:8px;padding:9px 6px;cursor:pointer;white-space:nowrap}#laymenu input{width:18px;height:18px;margin:0}
 body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfollow{bottom:calc(var(--sh,0px) + 14px)}body.sheet-open #legend{display:none}
-#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden],#alerts[hidden]{display:none}#alerts{flex:1 0 100%;font-size:13px;color:#202124}#alerts button.on{background:#1a73e8;color:#fff}#alerts select,#alerts input{font:inherit;font-size:13px;padding:3px}#pdata .dsum{font-size:14px;color:#444;line-height:1.4}#pdata .drow{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid #eee;font-size:15px}#pdata .drow input[type=checkbox]{width:22px;height:22px;flex:none}#pdata .drow .dn{flex:1}#pdata .drow small{display:block;color:#666;font-size:12px;margin-top:1px}#pdata .dbar{height:8px;background:#e3e3e3;border-radius:4px;overflow:hidden;margin:6px 0}#pdata .dbar i{display:block;height:100%;background:#1a73e8;width:0}#pdata .dmsg{font-size:14px;padding:8px 10px;border-radius:8px;background:#e8f0fe}#pdata .dmsg.err{background:#fce8e6;color:#b3261e}#pdata .dadd{display:flex;flex-direction:column;gap:6px;padding:8px;background:#f8f9fa;border-radius:8px}#pdata .dadd input,#pdata .dadd select{font:inherit;font-size:14px;padding:7px;border:1px solid #bbb;border-radius:6px;box-sizing:border-box;max-width:100%}#pdata .dhead{padding:4px}#pdata .dhead .dtg{flex:1;display:flex;align-items:center;gap:8px;background:none;padding:6px 4px}#pdata .dhead .dar{width:14px;color:#666}#pdata .dkid{padding-left:34px}#pdata h4{margin:10px 0 2px;font-size:13px;color:#666;font-weight:600}
+#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden],#alerts[hidden]{display:none}#alerts{flex:1 0 100%;font-size:13px;color:#202124}#alerts button.on{background:#1a73e8;color:#fff}#alerts select,#alerts input{font:inherit;font-size:13px;padding:3px}#pdata .dintro{font-size:14px;color:#555;margin-bottom:2px}#pdata .dcard{background:#fff;border:1px solid #e3e3e3;border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px #0001;display:flex;flex-direction:column;gap:8px}#pdata .dtop{display:flex;align-items:center;gap:8px;font-size:17px}#pdata .ddot{width:10px;height:10px;border-radius:50%;background:#9aa0a6}#pdata .ddot.green{background:#1e8e3e}#pdata .ddot.amber{background:#f29900}#pdata .ddot.blue{background:#1a73e8}
+#pdata .dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#pdata .dstat{background:#f8f9fa;border-radius:8px;padding:7px 8px;min-width:0}#pdata .dstat small{display:block;font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.03em}#pdata .dstat span{font-size:14px;font-weight:600;word-break:break-word}#pdata .dsub{font-size:13px;color:#555}#pdata .dhint{font-size:13px;color:#666;margin:-2px 0 4px}#pdata .dbtn{background:#1a73e8!important;color:#fff!important;text-align:center!important;font-weight:600}#pdata .dbtn:disabled{opacity:.5}
+#pdata .dhelp{margin-top:14px;font-size:13px;color:#555}#pdata .dhelp summary{cursor:pointer;font-weight:600}#pdata .dhelp ul{margin:6px 0 0;padding-left:20px;line-height:1.5}
+#pdata .dsum{font-size:14px;color:#444;line-height:1.4}#pdata .drow{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid #eee;font-size:15px}#pdata .drow input[type=checkbox]{width:22px;height:22px;flex:none}#pdata .drow .dn{flex:1}#pdata .drow small{display:block;color:#666;font-size:12px;margin-top:1px}#pdata .dbar{height:8px;background:#e3e3e3;border-radius:4px;overflow:hidden;margin:6px 0}#pdata .dbar i{display:block;height:100%;background:#1a73e8;width:0}#pdata .dmsg{font-size:14px;padding:8px 10px;border-radius:8px;background:#e8f0fe}#pdata .dmsg.err{background:#fce8e6;color:#b3261e}#pdata .dadd{display:flex;flex-direction:column;gap:6px;padding:8px;background:#f8f9fa;border-radius:8px}#pdata .dadd input,#pdata .dadd select{font:inherit;font-size:14px;padding:7px;border:1px solid #bbb;border-radius:6px;box-sizing:border-box;max-width:100%}#pdata .dhead{padding:4px}#pdata .dhead .dtg{flex:1;display:flex;align-items:center;gap:8px;background:none;padding:6px 4px}#pdata .dhead .dar{width:14px;color:#666}#pdata .dkid{padding-left:34px}#pdata h4{margin:10px 0 2px;font-size:13px;color:#666;font-weight:600}
 #alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
 #chips.menu{flex-direction:column;gap:2px;max-height:55vh;overflow:auto}#chips.menu button{text-align:left;border:0;background:#f8f9fa;color:#202124;border-radius:8px;padding:9px 10px;font-size:14px}#chips.menu button.on{background:#1a73e8;color:#fff}#chips .sub{display:flex;flex-direction:column;gap:2px;padding-left:12px}#chips .srow{display:flex;gap:2px}#chips .srow button:first-child{flex:1}#chips .srow button.x{color:#d93025}#chips .hint{font-size:12px;color:#777;padding:4px 8px}
 .fm{background:#fff;border:1.5px solid #f9ab00;border-radius:12px;padding:0 4px;font:600 10px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px #0006;width:max-content;max-width:96px;overflow:hidden;text-overflow:ellipsis;transform:translate(-2px,-2px)}.fm span{display:none}.fm-labels .fm span{display:inline}
@@ -441,17 +444,31 @@ async function loadData(){
 function drawDataPage(){
   const d=document.getElementById('pdata');if(!d||pageOpen!=='data')return;
   if(!dataState){d.textContent='Loading…';loadData();return}
-  const st=dataState,job=st.job||{},busy=!!job.running;
+  const st=dataState,job=st.job||{},busy=!!job.running,managed=st.areas.some(a=>a.installed);
   if(dataWasRunning&&!busy&&job.phase==='done')dataNote='Finished. Reload the page to use the new data.';
   dataWasRunning=busy;
   d.innerHTML='';
   const el=(tag,cls,txt,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;(parent||d).append(e);return e};
-  el('div','dsum',`Using ${fmtB(st.managed_size||st.merged_size)} on the server. The map loads one ${fmtB(st.merged_size)} timetable${st.date?' (for '+st.date+')':''}.`);
-  if(!st.next&&st.legacy)el('div','dsum',`Last updated ${fmtT(st.made)||'unknown'}. It is only refreshed by your own timer; download an area below and it will update itself every night.`);
-  if(st.next)el('div','dsum',`Last updated ${fmtT(st.last)||'unknown'}. ${st.due_now?'An update is due now (it retries every 30 minutes).':'Next update '+fmtT(st.next)+'.'}`);
+  el('div','dintro','Timetables for the stop boards and live arrival times. Download the places you use.');
+  // Status card: update info first.
+  const ukToday=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});
+  let tone='grey',head='Nothing downloaded yet';
+  if(busy){tone='blue';head='Updating…'}
+  else if(managed){tone=st.due_now?'amber':st.date===ukToday?'green':'amber';head=st.due_now?'Update due':st.date===ukToday?'Up to date':'Waiting for the nightly update'}
+  else if(st.legacy){tone='grey';head='Timetable not managed here'}
+  const card=el('div','dcard'),top=el('div','dtop',null,card);
+  el('i','ddot '+tone,null,top);el('b',null,head,top);
+  const grid=el('div','dgrid',null,card);
+  const stat=(k,v)=>{const x=el('div','dstat',null,grid);el('small',null,k,x);el('span',null,v,x)};
+  stat('Last updated',fmtT(managed?st.last:st.made)||'—');
+  stat('Next update',managed?(st.due_now?'due now':fmtT(st.next)):'—');
+  stat('Space used',fmtB(st.managed_size||st.merged_size));
+  el('div','dsub',st.merged_size?`The map loads one ${fmtB(st.merged_size)} timetable${st.date?', dated '+st.date:''}.`:'The map has no timetable yet.',card);
+  if(managed){const b=pbtn(card,'↻ Update now',()=>{dataNote='';dataCall('POST','/areas/update')},'dbtn');b.disabled=busy}
+  else if(st.legacy)el('div','dsub','Made by your own script. Download an area below and it will update itself every night.',card);
   if(!st.key)el('div','dmsg err','BODS_API_KEY is not set for the API container, so nothing can be downloaded.');
   if(busy){
-    const m=el('div','dmsg',job.phase==='downloading'?`Downloading ${job.region||'timetable'}…`+(job.total?` ${fmtB(job.done)} of ${fmtB(job.total)}`:` ${fmtB(job.done)}`):job.phase==='building'?`Building ${job.msg||'areas'} (this can take a few minutes)…`:'Working…');
+    const m=el('div','dmsg',job.phase==='downloading'?`Downloading ${job.region||'timetable'}…`+(job.total?` ${fmtB(job.done)} of ${fmtB(job.total)}`:` ${fmtB(job.done)}`):job.phase==='building'?`Building ${job.msg||'areas'} (a few minutes)…`:'Working…');
     const bar=el('div','dbar',null,m);const i=el('i',null,null,bar);
     i.style.width=job.phase==='downloading'&&job.total?Math.min(100,job.done/job.total*100)+'%':job.phase==='building'?'100%':'5%';
     if(job.phase==='building')i.style.opacity='.45';
@@ -459,12 +476,8 @@ function drawDataPage(){
   }else if(job.phase==='failed'&&job.error)el('div','dmsg err','Last download failed: '+job.error);
   if(dataErr)el('div','dmsg err',dataErr);
   if(dataNote&&!busy){const m=el('div','dmsg',dataNote);pbtn(m,'Reload now',()=>location.reload())}
-  if(st.legacy){
-    const r=el('div','drow');const n=el('div','dn',null,r);n.append('Existing timetable (made by the script)');el('small',null,fmtB(st.merged_size)+(st.date?' · for '+st.date:'')+'. Downloading an area below replaces it.',n);
-    pbtn(r,'Delete',()=>{if(confirm('Delete the existing timetable data?'))dataCall('DELETE','/areas/legacy')},'x').disabled=busy;
-  }
-  el('h4','','Regions of England (tick a region for all its areas, or open it to pick towns)');
-  el('div','dsum','Timetables come from BODS region files. The size shown is the whole region file; only the stops near each area you pick are kept. Ticking several areas in one region downloads that file once.');
+  el('h4','','Areas');
+  el('div','dhint','Tick a region for all its towns, or open it to choose. Unticking deletes that data.');
   const dl={};for(const g of st.regions||[])dl[g.slug]=g;
   if(!busy&&(st.regions||[]).some(g=>!g.download&&!g.checked)&&dataChecks++<6){clearTimeout(dataTimer);dataTimer=setTimeout(loadData,2500)}
   // One collapsible group per BODS region; its tick box selects every area in it, or just open it and pick towns.
@@ -477,7 +490,8 @@ function drawDataPage(){
     const tg=el('button','dtg',null,h);tg.type='button';
     el('span','dar',open?'▾':'▸',tg);
     const n=el('span','dn',null,tg);n.append(g.name);
-    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))}${g.download?' · region file '+fmtB(g.download):''}`:`${list.length} areas · region file ${g.download?fmtB(g.download):g.checked?'size not reported by BODS':'checking size…'}`,n);
+    const fs=g.download?fmtB(g.download):g.checked?'size not reported':'checking size…';
+    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))} used · BODS file ${fs}`:`${list.length} areas · BODS file ${fs}`,n);
     tg.onclick=()=>{open?dataOpen.delete(g.slug):dataOpen.add(g.slug);drawDataPage()};
     cb.onchange=()=>{
       const todo=list.filter(a=>!a.installed);
@@ -489,7 +503,7 @@ function drawDataPage(){
     for(const a of list){
       const r=el('label','drow dkid',null,gr);const c2=document.createElement('input');c2.type='checkbox';c2.checked=a.installed;c2.disabled=busy;r.append(c2);
       const m=el('div','dn',null,r);m.append(a.name+(a.custom?' (yours)':''));
-      el('small',null,a.installed?`${fmtB(a.size)} · updated ${fmtT(a.made)||'unknown'}${st.next&&!busy?' · next '+fmtT(st.next):''}`:`Not downloaded${g.download?' · needs the '+fmtB(g.download)+' region file':''}`,m);
+      el('small',null,a.installed?`${fmtB(a.size)} · updated ${fmtT(a.made)||'unknown'}`:'Not downloaded',m);
       c2.onchange=()=>{
         if(c2.checked){dataNote='';dataCall('POST','/areas/'+a.id+'/install')}
         else if(confirm('Delete the '+a.name+' timetable data?'))dataCall('DELETE','/areas/'+a.id);
@@ -497,22 +511,14 @@ function drawDataPage(){
       };
     }
   }
-  {const sz=(st.regions||[]).map(g=>`${g.name}: ${g.download?fmtB(g.download):g.checked?'not reported':'checking…'}`);
-   el('h4','','Region file sizes (what BODS sends when you download)');el('div','dsum',sz.join(' · '))}
-  if(st.areas.some(a=>a.installed)){const b=pbtn(d,'↻ Update all downloaded areas now',()=>{dataNote='';dataCall('POST','/areas/update')});b.disabled=busy;
-    el('div','dsum','Downloaded areas refresh themselves every night after 03:30.')}
-  el('h4','','Add your own area');
-  const f=el('div','dadd');
-  const nm=el('input',null,null,f);nm.placeholder='Name, e.g. Skipton';
-  const rg=el('select',null,null,f);for(const g of st.regions){const o=document.createElement('option');o.value=g.slug;o.textContent=g.name;rg.append(o)}
-  const row=el('div','arow',null,f);const lat=el('input',null,null,row),lon=el('input',null,null,row),rad=el('input',null,null,row);
-  lat.placeholder='Latitude';lon.placeholder='Longitude';rad.placeholder='Radius km';rad.value='10';for(const x of [lat,lon,rad]){x.inputMode='decimal';x.style.width='30%'}
-  pbtn(f,'Use the centre of the map',()=>{const c=map.getCenter();lat.value=c.lat.toFixed(4);lon.value=c.lng.toFixed(4)});
-  pbtn(f,'Add and download',()=>{
-    if(!nm.value.trim()||!lat.value||!lon.value){dataErr='Give it a name and a position.';drawDataPage();return}
-    dataNote='';dataCall('POST','/areas/custom',{name:nm.value,region:rg.value,lat:lat.value,lon:lon.value,radius_km:rad.value});
-  }).disabled=busy;
-  el('div','dsum','Pick the region that contains the area (BODS publishes timetables by region). The radius is how far from the centre stops are kept.');
+  if(st.legacy){
+    el('h4','','Old timetable');
+    const r=el('div','drow');const n=el('div','dn',null,r);n.append('Made by your own script');el('small',null,fmtB(st.merged_size)+'. Replaced when you download your first area.',n);
+    pbtn(r,'Delete',()=>{if(confirm('Delete the old timetable data?'))dataCall('DELETE','/areas/legacy')},'x').disabled=busy;
+  }
+  const dt=el('details','dhelp');el('summary',null,'How this works',dt);
+  const ul=el('ul',null,null,dt);
+  for(const t of ['Timetables come from the Bus Open Data Service, one file per region of England.','Only the stops and trips near the towns you tick are kept, so the map stays quick.','Ticking several towns in one region downloads that region file once.','Downloaded areas refresh themselves every night after 03:30.','Live bus positions need no download.'])el('li',null,t,ul);
 }
 function drawRoutesPage(){
   const d=document.getElementById('proutes');d.innerHTML='';const cur=norm();
