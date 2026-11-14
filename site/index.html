@@ -211,12 +211,6 @@ function drawChips(){
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
   chips.innerHTML='';
   const nb=document.createElement('button');nb.textContent='Routes near here';nb.onclick=()=>{near.hidden?(near.hidden=false,showNear()):near.hidden=true};chips.append(nb);
-  const db=document.createElement('button');db.textContent='🚏 Live departures';db.title='Open live departure times for the stops on this part of the map';
-  db.onclick=()=>{
-    const c=map.getCenter(),z=Math.max(16,Math.min(18,map.getZoom()));
-    const u=(C.DEPARTURES_URL||'https://bustimes.org/map#{z}/{lat}/{lon}').replace('{z}',z).replace('{lat}',c.lat.toFixed(5)).replace('{lon}',c.lng.toFixed(5));
-    window.open(u,'_blank','noopener');
-  };chips.append(db);
   if(installEv){const ib=document.createElement('button');ib.textContent='Install app';ib.onclick=()=>{installEv.prompt();installEv=null;drawChips()};chips.append(ib)}
   for(const f of favs){const b=document.createElement('button');b.textContent=f;if(f===cur)b.className='on';b.onclick=()=>setRoute(f===cur?'':f);chips.append(b)}
 }
