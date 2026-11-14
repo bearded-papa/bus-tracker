@@ -573,7 +573,8 @@ function rowsFor(si,buses){
     let eta=ts-now,ok=false,delay=0,near=false;
     if(v){const e=estimate(tr,v,j);if(e==='passed')continue;if(e){delay=e.delay;eta=ts+delay-now;ok=true}else near=true}
     // A bus that is live on this trip is always listed (however far away); scheduled-only trips get a 1 hour window.
-    if(v?(ok?eta<-60:ts<now-1800):(ts<now-60||ts>now+3600))continue;
+    // Unmatched trips scheduled up to 30 min ago stay for now: a late bus may still turn out to be on one.
+    if(v?(ok?eta<-60:ts<now-1800):(ts<now-1800||ts>now+3600))continue;
     rows.push({ti,tr,ts,eta,ok,delay,near,v});
   }
   rows.sort((a,b)=>a.eta-b.eta);
@@ -589,7 +590,7 @@ function rowsFor(si,buses){
     }
     if(best){r.v=best.b;r.guess=true;used.add(best.b.id)}
   }
-  return rows;
+  return rows.filter(r=>r.v||r.ts>=now-60);
 }
 // Set or remove the alert for one trip at one stop (same as the 🔔 on a stop board).
 async function toggleAlert(si,ti,tr){
