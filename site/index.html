@@ -43,8 +43,9 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfoll
 #legend{position:absolute;z-index:1000;bottom:24px;left:10px;max-width:60%;max-height:40%;overflow:auto;background:#fff;padding:6px 8px;border-radius:8px;box-shadow:0 2px 8px #0004;font-size:12px}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
+#neartop{display:none}#drop:has(#near:not([hidden])) #neartop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:14px}#nearclose{border:0;background:#f1f3f4;color:#202124;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
 </style></head><body>
-<div id="bar"><span id="title">Bus tracker</span><input id="line" placeholder="Route e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="near" hidden></div><div id="alerts" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
+<div id="bar"><span id="title">Bus tracker</span><input id="line" placeholder="Route e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="alerts" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
@@ -849,6 +850,7 @@ function toggleNear(){
   near.hidden=false;
   if(lastMe)nearTick();else{near.textContent='Finding you…';locate()}
 }
+document.getElementById('nearclose').onclick=()=>{near.hidden=true};
 async function nearTick(){
   if(near.hidden||nearBusy||!lastMe)return;
   nearBusy=true;
