@@ -213,7 +213,6 @@ function drawChips(){
   chips.innerHTML='';
   const nb=document.createElement('button');nb.textContent='Stops near me';nb.onclick=toggleNear;chips.append(nb);
   const ab=document.createElement('button');ab.textContent='🔔 Alerts'+(wc()?` (${wc()})`:'');ab.onclick=()=>{const a=document.getElementById('alerts');a.hidden=!a.hidden;drawAlerts()};chips.append(ab);
-  if(installEv){const ib=document.createElement('button');ib.textContent='Install app';ib.onclick=()=>{installEv.prompt();installEv=null;drawChips()};chips.append(ib)}
   for(const f of favs){const b=document.createElement('button');b.textContent=f;if(f===cur)b.className='on';b.onclick=()=>setRoute(f===cur?'':f);chips.append(b)}
 }
 clr.onclick=()=>setRoute('');
@@ -240,9 +239,7 @@ lineBox.addEventListener('keydown',async e=>{
     map.setView([best.lat,best.lon],Math.max(map.getZoom(),14));
   }catch(err){status.textContent=err.message}
 });
-// ---- Install as an app ----
-let installEv=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;drawChips()});
+// ---- Service worker (lets the browser's own 'Install app' / 'Add to Home screen' menu option work) ----
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Keep the screen awake while following a bus.
 let wl=null;
