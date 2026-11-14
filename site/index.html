@@ -30,7 +30,7 @@ let start=hv.length===3?{z:hv[0],lat:hv[1],lon:hv[2]}:null;
 const fromLink=okView(start);
 if(!fromLink){start=null;try{const sv=JSON.parse(localStorage.getItem('bt-view')||'null');if(okView(sv))start=sv}catch(e){}}
 if(!start)start={z:C.ZOOM,lat:C.LAT,lon:C.LON};
-const map=L.map('map',{preferCanvas:true}).setView([start.lat,start.lon],start.z),markers=new Map(),hidden=new Set();
+const map=L.map('map',{renderer:L.canvas({tolerance:8})}).setView([start.lat,start.lon],start.z),markers=new Map(),hidden=new Set();
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
 if(hp.get('route'))lineBox.value=hp.get('route');
 // A link from an alert can carry follow=<vehicle>: start following that bus as soon as it appears.
@@ -421,9 +421,12 @@ async function boardTick(){
   let buses=[];try{buses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}
   if(openStop&&openStop.m===m&&m.isPopupOpen())m.getPopup().setContent(renderBoard(si,buses));
 }
+// Stop dots grow as you zoom in so they are easy to tap on a phone.
+function stopR(){const z=map.getZoom();return z>=19?18:z>=18?14:z>=17?11:8}
+map.on('zoomend',()=>{const r=stopR();for(const m of stopMk.values())m.setRadius(r)});
 function addStop(si){
   const st=TT.stops[si];if(stopIds.has(si))return;stopIds.add(si);
-  const m=L.circleMarker([st[1],st[2]],{radius:5,weight:1.5,color:'#fff',fillColor:'#c62828',fillOpacity:1}).addTo(stopLayer);stopMk.set(si,m);
+  const m=L.circleMarker([st[1],st[2]],{radius:stopR(),weight:2,color:'#fff',fillColor:'#c62828',fillOpacity:1}).addTo(stopLayer);stopMk.set(si,m);
   m.bindPopup(()=>renderBoard(si,null),{minWidth:220});
   m.on('popupopen',()=>{openStop={m,si};boardTick()});
   m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});
