@@ -38,6 +38,8 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfoll
 #pdata .dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#pdata .dstat{background:#f8f9fa;border-radius:8px;padding:7px 8px;min-width:0}#pdata .dstat small{display:block;font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.03em}#pdata .dstat span{font-size:14px;font-weight:600;word-break:break-word}#pdata .dsub{font-size:13px;color:#555}#pdata .dhint{font-size:13px;color:#666;margin:-2px 0 4px}#pdata .dbtn{background:#1a73e8!important;color:#fff!important;text-align:center!important;font-weight:600}#pdata .dbtn:disabled{opacity:.5}
 #pdata .dhelp{margin:4px 0 2px;font-size:13px;color:#555}#pdata .dhelp summary{cursor:pointer;font-weight:600}#pdata .dhelp ul{margin:6px 0 0;padding-left:20px;line-height:1.5}
 #pdata .dsum{font-size:14px;color:#444;line-height:1.4}#pdata .drow{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid #eee;font-size:15px}#pdata .drow input[type=checkbox]{width:22px;height:22px;flex:none}#pdata .drow .dn{flex:1}#pdata .drow small{display:block;color:#666;font-size:12px;margin-top:1px}#pdata .dbar{height:8px;background:#e3e3e3;border-radius:4px;overflow:hidden;margin:6px 0}#pdata .dbar i{display:block;height:100%;background:#1a73e8;width:0}#pdata .dmsg{font-size:14px;padding:8px 10px;border-radius:8px;background:#e8f0fe}#pdata .dmsg.err{background:#fce8e6;color:#b3261e}#pdata .dadd{display:flex;flex-direction:column;gap:6px;padding:8px;background:#f8f9fa;border-radius:8px}#pdata .dadd input,#pdata .dadd select{font:inherit;font-size:14px;padding:7px;border:1px solid #bbb;border-radius:6px;box-sizing:border-box;max-width:100%}#pdata .dhead{padding:4px}#pdata .dhead .dtg{flex:1;display:flex;align-items:center;gap:8px;background:none;padding:6px 4px}#pdata .dhead .dar{width:14px;color:#666}#pdata .dkid{padding-left:34px}#pdata h4{margin:10px 0 2px;font-size:13px;color:#666;font-weight:600}
+#pbody .pintro{font-size:14px;color:#555;line-height:1.4;margin-bottom:4px}#pbody .phead2{font-size:15px;font-weight:600;margin-top:4px}#pbody .pempty{text-align:center;padding:26px 16px;color:#555;font-size:14px;line-height:1.45;background:#f8f9fa;border-radius:12px}#pbody .pempty .pei{font-size:28px;margin-bottom:4px}#pbody .pempty b{display:block;font-size:16px;color:#202124;margin-bottom:2px}
+#pbody .srow{background:#f8f9fa;border-radius:10px;padding:2px}#pbody .srow button{background:transparent}#pbody .srow button:active{background:#e8eaed}
 #alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
 #chips.menu{flex-direction:column;gap:2px;max-height:55vh;overflow:auto}#chips.menu button{text-align:left;border:0;background:#f8f9fa;color:#202124;border-radius:8px;padding:9px 10px;font-size:14px}#chips.menu button.on{background:#1a73e8;color:#fff}#chips.menu button.mi{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border-radius:10px;padding:9px 10px}#chips.menu button.mi:active{background:#f1f3f4}#chips .mic{width:34px;height:34px;border-radius:9px;background:#e8f0fe;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}#chips .mtx{flex:1;min-width:0;display:flex;flex-direction:column}#chips .mtx b{font-size:15px;font-weight:600;color:#202124}#chips .mtx small{font-size:12px;color:#666;margin-top:1px}#chips .mbd{background:#1a73e8;color:#fff;border-radius:10px;font-size:12px;font-weight:700;padding:1px 8px}#chips .mch{color:#9aa0a6;font-size:20px}#chips .mlab{font-size:11px;font-weight:700;color:#80868b;text-transform:uppercase;letter-spacing:.06em;padding:8px 6px 2px}
 #chips .sub{display:flex;flex-direction:column;gap:2px;padding-left:12px}#chips .srow{display:flex;gap:2px}#chips .srow button:first-child{flex:1}#chips .srow button.x{color:#d93025}#chips .hint{font-size:12px;color:#777;padding:4px 8px}
@@ -416,8 +418,10 @@ function renderPage(){
 }
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pageOpen)closePage()});
+const pintro=(d,t)=>{const e=document.createElement('div');e.className='pintro';e.textContent=t;d.append(e)};
+const pempty=(d,icon,title,t)=>{const e=document.createElement('div');e.className='pempty';const a=document.createElement('div');a.className='pei';a.textContent=icon;const b=document.createElement('b');b.textContent=title;const c=document.createElement('div');c.textContent=t;e.append(a,b,c);d.append(e)};
 function drawStopsPage(){
-  const d=document.getElementById('pstops');d.innerHTML='';
+  const d=document.getElementById('pstops');d.innerHTML='';pintro(d,'Quick access to the stops you use. Tap one to see its next buses. ✎ renames it, ✕ removes it.');
   const nameOf=id=>{const x=TT&&TT.stops.find(q=>q[0]===id);return x?x[3]+(x[4]?' ('+x[4]+')':''):id};
   const row=(label,id,remove,rename)=>{const r=document.createElement('div');r.className='srow';pbtn(r,label,()=>{closePage();goStop(id)});if(rename)pbtn(r,'✎',rename);if(remove)pbtn(r,'✕',remove,'x');d.append(r)};
   for(const [kind,icon] of [['home','🏠'],['work','💼']])if(places[kind])row(`${icon} ${nameOf(places[kind])}`,places[kind],()=>{delete places[kind];savePlaces();drawChips()});
@@ -426,7 +430,7 @@ function drawStopsPage(){
     const v=prompt('Name for this stop',f.name);if(v===null)return;
     const x=TT&&TT.stops.find(q=>q[0]===f.id);f.name=v.trim().slice(0,60)||(x?x[3]+(x[4]?' ('+x[4]+')':''):f.id);savePlaces();drawChips();
   });
-  if(!d.children.length){const e=document.createElement('div');e.className='hint';e.textContent='Open a stop on the map and tap ⭐ to save it here.';d.append(e)}
+  if(d.children.length<2)pempty(d,'⭐','No favourite stops yet','Zoom in, tap a stop on the map, then tap ⭐ Save (or set it as your home or work stop).');
 }
 // Map data page: which timetable areas are downloaded (tick to download, untick to delete), sizes, progress.
 let dataChecks=0,dataTimer=null,dataState=null,dataOpen=new Set(),dataWasRunning=false,dataNote='',dataErr='';
@@ -446,7 +450,7 @@ function drawDataPage(){
   const d=document.getElementById('pdata');if(!d||pageOpen!=='data')return;
   if(!dataState){d.textContent='Loading…';loadData();return}
   const st=dataState,job=st.job||{},busy=!!job.running,managed=st.areas.some(a=>a.installed);
-  if(dataWasRunning&&!busy&&job.phase==='done')dataNote='Finished. Reload the page to use the new data.';
+  if(dataWasRunning&&!busy&&job.phase==='done'){dataNote='Map data ready. Reloading…';setTimeout(()=>location.reload(),1200)}
   dataWasRunning=busy;
   d.innerHTML='';
   const el=(tag,cls,txt,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;(parent||d).append(e);return e};
@@ -476,7 +480,7 @@ function drawDataPage(){
     clearTimeout(dataTimer);dataTimer=setTimeout(loadData,1500);
   }else if(job.phase==='failed'&&job.error)el('div','dmsg err','Last download failed: '+job.error);
   if(dataErr)el('div','dmsg err',dataErr);
-  if(dataNote&&!busy){const m=el('div','dmsg',dataNote);pbtn(m,'Reload now',()=>location.reload())}
+  if(dataNote&&!busy)el('div','dmsg',dataNote);
   const dt=el('details','dhelp');el('summary',null,'How this works',dt);
   const ul=el('ul',null,null,dt);
   for(const t of ['Timetables come from the Bus Open Data Service, one file per region of England.','Only the stops and trips near the towns you tick are kept, so the map stays quick.','Ticking several towns in one region downloads that region file once.','Downloaded areas refresh themselves every night after 03:30.','Live bus positions need no download.'])el('li',null,t,ul);
@@ -522,9 +526,9 @@ function drawDataPage(){
   }
 }
 function drawRoutesPage(){
-  const d=document.getElementById('proutes');d.innerHTML='';const cur=norm();
+  const d=document.getElementById('proutes');d.innerHTML='';const cur=norm();pintro(d,'Tap a route to show only its buses on the map. Tap it again to show everything.');
   for(const f of favs)pbtn(d,f,()=>{closePage();setRoute(f===cur?'':f)},f===cur?'on':'');
-  if(!favs.length){const e=document.createElement('div');e.className='hint';e.textContent='Type a route, then tap ☆ next to it to save it.';d.append(e)}
+  if(!favs.length)pempty(d,'★','No saved routes yet','Type a route number at the top, then tap ☆ beside it to save it here.');
 }
 function drawChips(){
   const cur=norm();
@@ -604,9 +608,19 @@ const cellOf=(la,lo)=>Math.floor(la*100)+','+Math.floor(lo*100);
 let TT=null,ttP=null;const stopGrid=new Map(),tripsAt=new Map(),byKey=new Map(),byRoute=new Map();
 const stopLayer=L.layerGroup().addTo(map),stopIds=new Set();
 const push=(m,k,v)=>(m.get(k)||m.set(k,[]).get(k)).push(v);
+let ttTag='';
+// A nightly refresh replaces the timetable file: when it changes and nothing is being used, reload to pick it up.
+setInterval(async()=>{
+  if(!ttTag)return;
+  try{
+    const r=await fetch('data/timetable.json',{method:'HEAD',cache:'no-store'});if(!r.ok)return;
+    const t=r.headers.get('etag')||r.headers.get('last-modified')||'';
+    if(t&&t!==ttTag&&!followed&&sheet.hidden&&!pageOpen)location.reload();
+  }catch(e){}
+},300000);
 const loadTT=()=>ttP||(ttP=(async()=>{
   try{
-    const r=await fetch('data/timetable.json',{cache:'no-cache'});if(!r.ok)return null;
+    const r=await fetch('data/timetable.json',{cache:'no-cache'});if(!r.ok)return null;ttTag=r.headers.get('etag')||r.headers.get('last-modified')||'';
     const j=await r.json();if(!j||j.v!==1)return null;
     j.stops.forEach((st,i)=>push(stopGrid,cellOf(st[1],st[2]),i));
     j.trips.forEach((tr,ti)=>{for(const si of tr[5])push(tripsAt,si,ti);const r0=String(tr[0]).toLowerCase();push(byKey,r0+'|'+tr[3],ti);push(byRoute,r0,ti)});
@@ -866,8 +880,9 @@ function drawAlerts(){
   if(a.hidden)return;
   a.innerHTML='';
   const items=API?srv.alerts.map(x=>({label:x.label,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
-  const h=document.createElement('div');
-  h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set (about 3 min before the bus)${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':'. Gotify is not set up on the server yet, so nothing will be sent.'):''}:`:'No alerts set. Open a stop, then tap 🔔 on a bus.';
+  pintro(a,'Alerts send you a message about 3 minutes before a bus reaches a stop. Commutes set them for you on the days and times you choose.');
+  const h=document.createElement('div');h.className='phead2';
+  h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set (about 3 min before the bus)${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':'. Gotify is not set up on the server yet, so nothing will be sent.'):''}:`:'No alerts set yet. Open a stop, then tap 🔔 beside a bus.';
   a.append(h);
   for(const it of items){
     const r=document.createElement('div');r.className='arow';
@@ -889,13 +904,13 @@ function nearestStop(lat,lon){
 const whereAmI=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(new Error('location unavailable')),{enableHighAccuracy:true,timeout:15000}):no(new Error('no location support')));
 function buildCommuteForm(){
   const f=document.createElement('div');f.style.cssText='margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
-  const nm=document.createElement('input');nm.placeholder='Name (e.g. To work)';nm.style.width='130px';nm.maxLength=30;
+  const nm=document.createElement('input');nm.placeholder='Name (e.g. To work)';nm.style.width='100%';nm.maxLength=30;
   const from=document.createElement('select'),to=document.createElement('select');
-  const rt=document.createElement('input');rt.placeholder='Route (optional)';rt.style.width='110px';rt.maxLength=30;
+  const rt=document.createElement('input');rt.placeholder='Route (optional)';rt.style.width='150px';rt.maxLength=30;
   const mode=document.createElement('select');for(const [v,l] of [['depart','Leave at'],['arrive','Arrive by']]){const o=document.createElement('option');o.value=v;o.textContent=l;mode.append(o)}
   const days=new Set([0,1,2,3,4]),dr=document.createElement('div');dr.style.cssText='display:flex;gap:4px;flex-wrap:wrap';
   DAYN.forEach((d,i)=>{const b=document.createElement('button');b.textContent=d;b.className=days.has(i)?'on':'';b.onclick=()=>{if(days.has(i))days.delete(i);else days.add(i);b.className=days.has(i)?'on':''};dr.append(b)});
-  const tm=document.createElement('input');tm.type='time';tm.value='07:30';tm.style.width='96px';
+  const tm=document.createElement('input');tm.type='time';tm.value='07:30';tm.style.width='120px';
   const add=document.createElement('button');add.textContent='Add commute';
   const lab=t=>{const l=document.createElement('span');l.textContent=t;l.style.cssText='font-size:12px;color:#555';return l};
   add.onclick=async()=>{
@@ -915,8 +930,9 @@ function buildCommuteForm(){
   f.append(nm,lab('From'),from,lab('To'),to,rt,mode,tm,dr,add);f._from=from;f._to=to;return f;
 }
 function drawCommutes(a){
-  const h=document.createElement('div');h.style.cssText='margin-top:10px;font-weight:600';
-  h.textContent='Regular commutes (an alert is set for the first bus after the time)';a.append(h);
+  const h=document.createElement('div');h.className='phead2';h.style.marginTop='14px';
+  h.textContent='Regular commutes';a.append(h);
+  const hs=document.createElement('div');hs.className='pintro';hs.style.marginTop='-2px';hs.textContent=(srv.commutes||[]).length?'Each one sets an alert for the first bus after the time you choose.':'Set up your daily journey once and the alert is created for you. Choose where from and to, the time, and the days.';a.append(hs);
   for(const c of srv.commutes||[]){
     const r=document.createElement('div');r.className='arow';
     const t=document.createElement('span'),sn=TT&&TT.stops.find(x=>x[0]===c.stop);
