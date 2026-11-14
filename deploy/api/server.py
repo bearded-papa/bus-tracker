@@ -10,6 +10,7 @@ Environment:
   GOTIFY_TOKEN     a Gotify application token
   DATA_DIR         where state.json lives (default /data)
   TIMETABLE        path to timetable.json made by make-timetable.py (default /site/data/timetable.json)
+  PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
 import datetime, json, math, os, sys, threading, time, urllib.parse, urllib.request, uuid
@@ -22,6 +23,7 @@ TT_PATH = os.environ.get("TIMETABLE", "/site/data/timetable.json")
 KEY = os.environ.get("BODS_API_KEY", "")
 GURL = os.environ.get("GOTIFY_URL", "").rstrip("/")
 GTOK = os.environ.get("GOTIFY_TOKEN", "")
+PUBLIC = os.environ.get("PUBLIC_URL", "").rstrip("/")
 LEAD = int(os.environ.get("ALERT_LEAD_SECONDS", "180"))
 EVERY = int(os.environ.get("POLL_SECONDS", "10"))
 BODS = "https://data.bus-data.dft.gov.uk/api/v1/datafeed/"
@@ -137,7 +139,7 @@ def fetch_buses(lat, lon):
         for e in va.iter():
             f.setdefault(e.tag.rsplit("}", 1)[-1], (e.text or "").strip())
         try:
-            out.append({"line": f.get("PublishedLineName") or f.get("LineRef", ""), "origin": f.get("OriginRef", ""),
+            out.append({"id": f.get("VehicleRef", ""), "line": f.get("PublishedLineName") or f.get("LineRef", ""), "origin": f.get("OriginRef", ""),
                         "aimed": f.get("OriginAimedDepartureTime", ""), "lat": float(f["Latitude"]), "lon": float(f["Longitude"]),
                         "time": f.get("RecordedAtTime", "")})
         except (KeyError, ValueError):
@@ -158,11 +160,16 @@ def match_bus(buses, route, origin, start):
 
 
 # ---------- notify ----------
-def notify(title, message):
+def notify(title, message, link=None):
     if not (GURL and GTOK):
         log("Gotify not configured; would send:", message); return False
+    body = {"title": title, "message": message, "priority": 8}
+    if link:
+        body["message"] = f"{message}\n\n[Open the map]({link})"
+        body["extras"] = {"client::display": {"contentType": "text/markdown"},
+                          "client::notification": {"click": {"url": link}}}
     req = urllib.request.Request(GURL + "/message", method="POST",
-                                 data=json.dumps({"title": title, "message": message, "priority": 8}).encode(),
+                                 data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json", "X-Gotify-Key": GTOK})
     try:
         with urllib.request.urlopen(req, timeout=15) as r: return 200 <= r.status < 300
@@ -201,7 +208,13 @@ def check_alerts():
         if eta <= LEAD and eta > -600:
             mins = max(1, round(eta / 60))
             msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
-            if notify("Bus coming", msg):
+            if bus and PUBLIC:
+                link = f"{PUBLIC}/#map=17/{bus['lat']:.5f}/{bus['lon']:.5f}&route={urllib.parse.quote(trip[0])}" + (f"&follow={urllib.parse.quote(bus['id'])}" if bus.get("id") else "")
+            elif PUBLIC:
+                st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}"
+            else:
+                link = None
+            if notify("Bus coming", msg, link):
                 log("alert sent:", msg); drop.add(al["id"])
             else:
                 al["fails"] = al.get("fails", 0) + 1

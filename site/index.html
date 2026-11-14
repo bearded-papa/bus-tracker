@@ -33,6 +33,13 @@ if(!start)start={z:C.ZOOM,lat:C.LAT,lon:C.LON};
 const map=L.map('map',{preferCanvas:true}).setView([start.lat,start.lon],start.z),markers=new Map(),hidden=new Set();
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
 if(hp.get('route'))lineBox.value=hp.get('route');
+// A link from an alert can carry follow=<vehicle>: start following that bus as soon as it appears.
+let wantFollow=hp.get('follow')||null,followTries=0;
+function tryFollow(){
+  if(!wantFollow)return;
+  for(const [k,m] of markers)if(k.split('|')[0]===wantFollow){wantFollow=null;startFollow(m);return}
+  if(++followTries>8)wantFollow=null;
+}
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,attribution:'© OpenStreetMap'}).addTo(map);
 function colour(op){let h=0;for(const c of op||'?')h=(h*31+c.charCodeAt(0))>>>0;return `hsl(${(h*137)%360} 70% 38%)`}
 function drawLegend(ops){legend.hidden=!ops.size;legend.innerHTML='';[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${esc(o)}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load(true)};legend.appendChild(d)})}
@@ -177,7 +184,7 @@ async function load(user){
     drawLegend(ops);
     for(const [k,m] of markers)if(!seen.has(k)){if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
     if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
-    relabel();raiseBuses();
+    relabel();raiseBuses();tryFollow();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
     else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}`;
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
