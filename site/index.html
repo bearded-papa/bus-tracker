@@ -7,7 +7,7 @@
 <style>
 html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #bar{flex-wrap:wrap;position:absolute;z-index:1000;top:10px;left:50px;background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px #0004;display:flex;gap:8px;align-items:center;max-width:calc(100% - 70px)}
-#bar input{width:90px;padding:4px}#status{font-size:12px;color:#555;flex:1 0 100%}#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden]{display:none}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
+#bar input{width:90px;padding:4px}#status{font-size:12px;color:#555;flex:1 0 100%}#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden],#alerts[hidden]{display:none}#alerts{flex:1 0 100%;font-size:13px;color:#202124}#alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
 #loc:active,#share:active{background:#dde}
 #unfollow{position:absolute;z-index:1000;right:10px;bottom:24px;border:0;border-radius:22px;background:#1a73e8;color:#fff;font:600 14px system-ui,sans-serif;padding:11px 16px;box-shadow:0 2px 8px #0006;cursor:pointer}
@@ -16,7 +16,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
 </style></head><body>
-<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25 or 25, 314"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><span id="status">Loading…</span><div id="chips"></div><div id="near" hidden></div></div><div id="alertb" hidden></div>
+<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25 or 25, 314"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><span id="status">Loading…</span><div id="chips"></div><div id="near" hidden></div><div id="alerts" hidden></div></div><div id="alertb" hidden></div>
 <div id="map"></div><button id="unfollow" hidden></button><div id="legend" hidden></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -119,6 +119,7 @@ function relabel(){
   }
 }
 let ctl=null,timer=null,lastBox=null,routeNote='',lastAll=[];
+function wc(){try{return watches.size}catch(e){return 0}}
 const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
 async function load(user){
@@ -211,6 +212,7 @@ function drawChips(){
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
   chips.innerHTML='';
   const nb=document.createElement('button');nb.textContent='Stops near me';nb.onclick=toggleNear;chips.append(nb);
+  const ab=document.createElement('button');ab.textContent='🔔 Alerts'+(wc()?` (${wc()})`:'');ab.onclick=()=>{const a=document.getElementById('alerts');a.hidden=!a.hidden;drawAlerts()};chips.append(ab);
   if(installEv){const ib=document.createElement('button');ib.textContent='Install app';ib.onclick=()=>{installEv.prompt();installEv=null;drawChips()};chips.append(ib)}
   for(const f of favs){const b=document.createElement('button');b.textContent=f;if(f===cur)b.className='on';b.onclick=()=>setRoute(f===cur?'':f);chips.append(b)}
 }
@@ -245,7 +247,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 // Keep the screen awake while following a bus.
 let wl=null;
 async function updateWake(){
-  const need=!!followed||(typeof watches!=='undefined'&&watches.size>0);
+  const need=!!followed||wc()>0;
   try{
     if(need&&!wl&&navigator.wakeLock&&!document.hidden){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}
     else if(!need&&wl){const w=wl;wl=null;await w.release()}
@@ -331,9 +333,10 @@ function renderBoard(si,buses){
     d.append(a,txt);if(r.ok)d.style.fontWeight='600';
     const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.className=watches.has(key)?'bell on':'bell';
     bell.onclick=()=>{
+      unlockAudio();
       if(watches.has(key))watches.delete(key);
       else{watches.set(key,{si,ti:r.ti,label:`${r.tr[0]} to ${r.tr[1]||'?'} at ${st[3]}`,miss:0});try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
-      bell.className=watches.has(key)?'bell on':'bell';updateWake();
+      bell.className=watches.has(key)?'bell on':'bell';updateWake();drawAlerts();
     };
     d.append(bell);
     box.append(d);
@@ -346,11 +349,38 @@ function renderBoard(si,buses){
 const watches=new Map(),stopMk=new Map();let lastMe=null,nearBusy=false;
 const alertb=document.getElementById('alertb');
 alertb.onclick=()=>{alertb.hidden=true};
+let audio=null;
+function unlockAudio(){try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}catch(e){}}
+function beep(){
+  try{
+    if(!audio)return;
+    for(let i=0;i<3;i++){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.2;o.connect(g);g.connect(audio.destination);o.start(audio.currentTime+i*.45);o.stop(audio.currentTime+i*.45+.25)}
+  }catch(e){}
+}
 function showAlert(txt){
   alertb.textContent='🔔 '+txt;alertb.hidden=false;
-  try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
+  beep();
   try{if('Notification' in window&&Notification.permission==='granted')new Notification('Bus coming',{body:txt})}catch(e){}
-  clearTimeout(showAlert.t);showAlert.t=setTimeout(()=>{alertb.hidden=true},20000);
+  clearTimeout(showAlert.t);showAlert.t=setTimeout(()=>{alertb.hidden=true},30000);
+}
+// The Alerts panel: everything that is set, with its latest time, a cancel button and a test.
+function drawAlerts(){
+  const a=document.getElementById('alerts');drawChips.n!==watches.size&&(drawChips.n=watches.size,drawChips());
+  if(a.hidden)return;
+  a.innerHTML='';
+  const h=document.createElement('div');h.textContent=watches.size?`${watches.size} alert${watches.size>1?'s':''} set (about 3 min before the bus):`:'No alerts set. Open a stop, then tap 🔔 on a bus.';a.append(h);
+  for(const [k,w] of watches){
+    const r=document.createElement('div');r.className='arow';
+    const t=document.createElement('span');
+    t.textContent=w.label+' · '+(w.eta==null?'checking…':(w.eta<45?'due':Math.max(0,Math.round(w.eta/60))+' min')+(w.ok?' (live)':' (scheduled)'));
+    const x=document.createElement('button');x.textContent='Cancel';x.onclick=()=>{watches.delete(k);drawAlerts();updateWake()};
+    r.append(t,x);a.append(r);
+  }
+  const tb=document.createElement('button');tb.textContent='Test alert now';tb.style.marginTop='6px';
+  tb.onclick=()=>{unlockAudio();showAlert('Test: this is how an alert looks, sounds and feels')};a.append(tb);
+  const st=document.createElement('div');st.style.cssText='font-size:11px;color:#777;margin-top:4px';
+  st.textContent='Vibration: '+(navigator.vibrate?'available (Android only, needs the screen on)':'not supported by this browser (iPhone)')+' · Notifications: '+('Notification' in window?Notification.permission:'not supported')+' · Keep this page open and the screen on.';a.append(st);
 }
 let watchBusy=false;
 async function watchTick(){
@@ -365,11 +395,11 @@ async function watchTick(){
         if(w.si!==si)continue;
         const r=rows.find(x=>x.ti===w.ti);
         if(!r){if(++w.miss>=3)watches.delete(k);continue}
-        w.miss=0;
+        w.miss=0;w.eta=r.eta;w.ok=r.ok;
         if(r.eta<=180){showAlert(`${w.label}: ${r.eta<45?'due now':'about '+Math.max(1,Math.round(r.eta/60))+' min'}${r.ok?'':' (scheduled)'}`);watches.delete(k)}
       }
     }
-  }finally{watchBusy=false;updateWake()}
+  }finally{watchBusy=false;updateWake();drawAlerts()}
 }
 setInterval(watchTick,C.REFRESH_SECONDS*1000);
 let openStop=null;
