@@ -185,7 +185,12 @@ async function load(user){
       }
     }
     drawLegend(ops);
-    for(const [k,m] of markers)if(!seen.has(k)){if(m===followed&&(m._miss=(m._miss||0)+1)<=3)continue;if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
+    for(const [k,m] of markers)if(!seen.has(k)){if(m===followed&&m._v&&m._v.id){
+        // Same vehicle now reporting under another route label (end of trip, next journey): keep following it.
+        const alt=[...markers].find(([k2,m2])=>m2!==m&&seen.has(k2)&&k2.split('|')[0]===m._v.id);
+        if(alt){followed=alt[1];followed._miss=0;if(routeM===m)routeM=followed;unfollowBtn.textContent=`Stop following ${followed._line||'bus'} ✕`}
+      }
+      if(m===followed&&(m._miss=(m._miss||0)+1)<=6)continue;if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
     // Snap back only when the followed bus has reported a new position, not on every refresh.
     if(followed&&(followed._fresh||!freeLook)){freeLook=false;map.setView(followed.getLatLng(),map.getZoom(),{animate:false})}
     if(followed)followed._fresh=false;
