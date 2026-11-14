@@ -13,5 +13,5 @@ window.BUS_CONFIG = {
   // Route numbers are drawn on the buses from this zoom level.
   LABEL_ZOOM: 14,
   // Buses whose last recorded position is older than this are hidden (they are probably not running).
-  MAX_AGE_MINUTES: 10
+  MAX_AGE_MINUTES: 5
 };

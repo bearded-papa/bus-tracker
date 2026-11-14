@@ -18,7 +18,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,LABELZ=C.LABEL_ZOOM||14,MAXAGE=(C.MAX_AGE_MINUTES||10)*60,STOPZ=C.STOPS_MIN_ZOOM||16,OSM=C.OSM_BASE||'',BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
+const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,LABELZ=C.LABEL_ZOOM||14,MAXAGE=(C.MAX_AGE_MINUTES||5)*60,STOPZ=C.STOPS_MIN_ZOOM||16,OSM=C.OSM_BASE||'',BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
 // preferCanvas: buses are drawn on one canvas instead of one DOM element each, which keeps zooming smooth.
 const map=L.map('map',{preferCanvas:true}).setView([C.LAT,C.LON],C.ZOOM),markers=new Map(),hidden=new Set();
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
