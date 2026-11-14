@@ -41,7 +41,18 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfoll
 #pbody .pintro{font-size:14px;color:#555;line-height:1.4;margin-bottom:4px}#pbody .phead2{font-size:15px;font-weight:600;margin-top:4px}#pbody .pempty{text-align:center;padding:26px 16px;color:#555;font-size:14px;line-height:1.45;background:#f8f9fa;border-radius:12px}#pbody .pempty .pei{font-size:28px;margin-bottom:4px}#pbody .pempty b{display:block;font-size:16px;color:#202124;margin-bottom:2px}
 #pbody .srow{background:#f8f9fa;border-radius:10px;padding:2px}#pbody .srow button{background:transparent}#pbody .srow button:active{background:#e8eaed}
 #alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
-#chips.menu{flex-direction:column;gap:2px;max-height:55vh;overflow:auto}#chips.menu button{text-align:left;border:0;background:#f8f9fa;color:#202124;border-radius:8px;padding:9px 10px;font-size:14px}#chips.menu button.on{background:#1a73e8;color:#fff}#chips.menu button.mi{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border-radius:10px;padding:9px 10px}#chips.menu button.mi:active{background:#f1f3f4}#chips .mic{width:34px;height:34px;border-radius:9px;background:#e8f0fe;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}#chips .mtx{flex:1;min-width:0;display:flex;flex-direction:column}#chips .mtx b{font-size:15px;font-weight:600;color:#202124}#chips .mtx small{font-size:12px;color:#666;margin-top:1px}#chips .mbd{background:#1a73e8;color:#fff;border-radius:10px;font-size:12px;font-weight:700;padding:1px 8px}#chips .mch{color:#9aa0a6;font-size:20px}#chips .mlab{font-size:11px;font-weight:700;color:#80868b;text-transform:uppercase;letter-spacing:.06em;padding:8px 6px 2px}
+#chips.menu{flex-direction:column;gap:2px}#chips.menu button{text-align:left;border:0;background:#f8f9fa;color:#202124;border-radius:8px;padding:9px 10px;font-size:14px}#chips.menu button.on{background:#1a73e8;color:#fff}#chips.menu button.mi{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border-radius:10px;padding:9px 10px}#chips.menu button.mi:active{background:#f1f3f4}#chips .mic{width:34px;height:34px;border-radius:9px;background:#e8f0fe;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}#chips .mtx{flex:1;min-width:0;display:flex;flex-direction:column}#chips .mtx b{font-size:15px;font-weight:600;color:#202124}#chips .mtx small{font-size:12px;color:#666;margin-top:1px}#chips .mbd{background:#1a73e8;color:#fff;border-radius:10px;font-size:12px;font-weight:700;padding:1px 8px}#chips .mch{color:#9aa0a6;font-size:20px}#chips .mlab{font-size:11px;font-weight:700;color:#80868b;text-transform:uppercase;letter-spacing:.06em;padding:8px 6px 2px}
+#chips .mhead{background:linear-gradient(135deg,#1a73e8,#6f42c1);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:4px;display:flex;flex-direction:column;gap:2px}#chips .mhead b{font-size:17px}#chips .mhead span{font-size:12px;opacity:.9}
+#chips .mic.t-red{background:#fde7e9}#chips .mic.t-green{background:#e2f4e8}#chips .mic.t-amber{background:#fff3d6}#chips .mic.t-purple{background:#efe6fb}#chips .mic.t-blue{background:#e1ecfd}#chips .mic.t-teal{background:#dcf3f1}
+#drop{animation:dropin .16s ease-out}@keyframes dropin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}#chips.menu button.mi{transition:background .12s,transform .12s}#chips.menu button.mi:hover{background:#f1f3f4}#chips.menu button.mi:active{transform:scale(.985)}
+@media (min-width:820px){
+  #sheet{left:12px;right:auto;bottom:12px;width:400px;max-height:calc(100% - 52px - 24px);border-radius:14px;box-shadow:0 4px 22px #0007}
+  body.sheet-open #tobus{bottom:76px}body.sheet-open #unfollow{bottom:24px}body.sheet-open #legend{display:block;left:424px}
+  #drop{left:auto;right:12px;width:380px;top:58px;border-radius:14px;max-height:calc(100% - 76px);box-shadow:0 8px 28px #0006}
+  #bar input{flex:0 1 320px}#title{font-size:21px}
+  #status{top:60px;left:12px;border-radius:8px;box-shadow:0 1px 5px #0003}
+  #pbody{padding:24px}#page{background:#f1f3f4!important}#pbody>div{background:#fff;border-radius:14px;padding:18px;box-shadow:0 1px 4px #0002}
+}
 #chips .sub{display:flex;flex-direction:column;gap:2px;padding-left:12px}#chips .srow{display:flex;gap:2px}#chips .srow button:first-child{flex:1}#chips .srow button.x{color:#d93025}#chips .hint{font-size:12px;color:#777;padding:4px 8px}
 .fm{background:#fff;border:1.5px solid #f9ab00;border-radius:12px;padding:0 4px;font:600 10px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px #0006;width:max-content;max-width:96px;overflow:hidden;text-overflow:ellipsis;transform:translate(-2px,-2px)}.fm span{display:none}.fm-labels .fm span{display:inline}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
@@ -113,12 +124,14 @@ document.getElementById('zin').onclick=()=>map.zoomIn();document.getElementById(
 const sheet=document.getElementById('sheet'),sbody=document.getElementById('sbody');
 let sheetOwner=null,lastMarkerTap=0;
 // Centre the map on a point in the part of the screen not covered by the bottom panel.
+const wide=()=>window.matchMedia('(min-width:820px)').matches;   // desktop layout: the panel sits on the left, not along the bottom
 function centreBus(ll,z){
-  z=z||map.getZoom();const h=(typeof sheet!=='undefined'&&!sheet.hidden)?sheet.offsetHeight:0;
-  if(!h){map.setView(ll,z,{animate:false});return}
-  map.setView(map.unproject(map.project(ll,z).add([0,h/2]),z),z,{animate:false});
+  z=z||map.getZoom();const has=typeof sheet!=='undefined'&&!sheet.hidden;
+  if(!has){map.setView(ll,z,{animate:false});return}
+  const off=wide()?[-(sheet.offsetWidth+12)/2,0]:[0,sheet.offsetHeight/2];
+  map.setView(map.unproject(map.project(ll,z).add(off),z),z,{animate:false});
 }
-function sheetSize(){document.body.style.setProperty('--sh',(sheet.hidden?0:sheet.offsetHeight)+'px');document.body.classList.toggle('sheet-open',!sheet.hidden)}
+function sheetSize(){document.body.style.setProperty('--sh',(sheet.hidden||wide()?0:sheet.offsetHeight)+'px');document.body.classList.toggle('sheet-open',!sheet.hidden)}
 let lastSet=0;
 sbody.addEventListener('scroll',()=>{if(sheetOwner&&Date.now()-lastSet>150)sheetOwner._sc=sbody.scrollTop});
 function setSheetContent(n){
@@ -139,7 +152,11 @@ function openSheet(m){
   m.fire('popupopen');
   // Keep the tapped bus or stop above the panel.
   if(followed===m&&!freeLook){centreBus(m.getLatLng());return}
-  try{const pt=map.latLngToContainerPoint(m.getLatLng()),free=map.getSize().y-sheet.offsetHeight;if(pt.y>free-30||pt.y<20)map.panBy([0,pt.y-free/2])}catch(e){}
+  try{
+    const pt=map.latLngToContainerPoint(m.getLatLng());
+    if(wide()){const sw=sheet.offsetWidth+24;if(pt.x<sw)map.panBy([pt.x-(map.getSize().x+sw)/2,0])}
+    else{const free=map.getSize().y-sheet.offsetHeight;if(pt.y>free-30||pt.y<20)map.panBy([0,pt.y-free/2])}
+  }catch(e){}
 }
 function closeSheet(){const m=sheetOwner;if(!m)return;sheetOwner=null;sheet.hidden=true;sheetSize();m.fire('popupclose')}
 // Gives a marker the bits of the popup API the rest of the page uses, but shows its content in the bottom panel.
@@ -417,7 +434,7 @@ function renderPage(){
   if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();
 }
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pageOpen)closePage()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pageOpen)closePage();else if(menuOpen){menuOpen=false;drawChips()}else if(sheetOwner)closeSheet()});
 const pintro=(d,t)=>{const e=document.createElement('div');e.className='pintro';e.textContent=t;d.append(e)};
 const pempty=(d,icon,title,t)=>{const e=document.createElement('div');e.className='pempty';const a=document.createElement('div');a.className='pei';a.textContent=icon;const b=document.createElement('b');b.textContent=title;const c=document.createElement('div');c.textContent=t;e.append(a,b,c);d.append(e)};
 function drawStopsPage(){
@@ -534,24 +551,29 @@ function drawChips(){
   const cur=norm();
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
   chips.innerHTML='';chips.className='menu';
-  const item=(icon,title,sub,fn,badge)=>{
+  const item=(icon,title,sub,fn,badge,tone)=>{
     const b=document.createElement('button');b.className='mi';b.onclick=()=>{menuOpen=false;fn();drawChips()};
-    const ic=document.createElement('span');ic.className='mic';ic.textContent=icon;
+    const ic=document.createElement('span');ic.className='mic '+(tone||'');ic.textContent=icon;
     const tx=document.createElement('span');tx.className='mtx';const t=document.createElement('b');t.textContent=title;const u=document.createElement('small');u.textContent=sub;tx.append(t,u);
     b.append(ic,tx);
     if(badge){const g=document.createElement('span');g.className='mbd';g.textContent=badge;b.append(g)}
     const ch=document.createElement('span');ch.className='mch';ch.textContent='›';b.append(ch);chips.append(b);
   };
   const label=t=>{const l=document.createElement('div');l.className='mlab';l.textContent=t;chips.append(l)};
+  const ttDate=()=>{try{return TT&&TT.date||''}catch(e){return ''}};
+  const mh=document.createElement('div');mh.className='mhead';
+  const mt=document.createElement('b');mt.textContent='Bus tracker';const ms=document.createElement('span');
+  ms.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'Live buses and timetables')+(ttDate()?' · timetable '+ttDate():'');
+  mh.append(mt,ms);chips.append(mh);
   label('Now');
-  item('📍','Stops near me','Departures at the closest stops',toggleNear);
-  if(places.home&&places.work)item('🚌',commuteKind()==='home'?'Commute: to work':'Commute: to home','Opens the stop for your usual journey',()=>goStop(places[commuteKind()]));
+  item('📍','Stops near me','Departures at the closest stops',toggleNear,'','t-red');
+  if(places.home&&places.work)item('🚌',commuteKind()==='home'?'Commute: to work':'Commute: to home','Opens the stop for your usual journey',()=>goStop(places[commuteKind()]),'','t-green');
   label('Saved');
   const nStops=favStops().length+(places.home?1:0)+(places.work?1:0);
-  item('⭐','Favourite stops','Home, work and stops you starred',()=>openPage('stops'),nStops||'');
-  item('★','Saved routes','Routes you check often',()=>openPage('routes'),favs.length||'');
-  item('🔔','Alerts & commutes','A message when your bus is nearly there',()=>openPage('alerts'),alertCount()||'');
-  if(API){label('Data');item('🗺','Map data','Download timetables for your area',()=>openPage('data'))}
+  item('⭐','Favourite stops','Home, work and stops you starred',()=>openPage('stops'),nStops||'','t-amber');
+  item('★','Saved routes','Routes you check often',()=>openPage('routes'),favs.length||'','t-purple');
+  item('🔔','Alerts & commutes','A message when your bus is nearly there',()=>openPage('alerts'),alertCount()||'','t-blue');
+  if(API){label('Data');item('🗺','Map data','Download timetables for your area',()=>openPage('data'),'','t-teal')}
   chips.hidden=!menuOpen;
   if(pageOpen==='stops'||pageOpen==='routes')renderPage();
   drawFavMarks();

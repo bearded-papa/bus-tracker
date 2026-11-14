@@ -93,6 +93,11 @@ def read_meta(path):
         return None, None
 
 
+def mtime_iso(p):
+    try: return datetime.datetime.fromtimestamp(os.path.getmtime(p), LON).isoformat(timespec="seconds")
+    except OSError: return None
+
+
 def size(p):
     try: return os.path.getsize(p)
     except OSError: return 0
@@ -145,7 +150,7 @@ def status():
         p = afile(a["id"]); inst = os.path.exists(p); made, date = read_meta(p) if inst else (None, None)
         out.append({"id": a["id"], "name": a["name"], "region": a["region"], "lat": a["lat"], "lon": a["lon"],
                     "radius_km": a["radius_km"], "custom": bool(a.get("custom")), "installed": inst,
-                    "size": size(p) if inst else 0, "made": made, "date": date})
+                    "size": size(p) if inst else 0, "made": made or (mtime_iso(p) if inst else None), "date": date})
         regions.add(a["region"])
     for r in regions: probe(r)
     merged = size(TT_PATH)
@@ -155,7 +160,7 @@ def status():
     ln = learned(); nxt, late = next_update([x["id"] for x in out if x["installed"]])
     return {"areas": out, "regions": [{"slug": k, "name": v, "download": (REMOTE.get(k) or {}).get("size") or ln.get(k), "checked": bool((REMOTE.get(k) or {}).get("checked"))} for k, v in REGIONS.items()],
             "next": nxt, "due_now": late, "last": max([x["made"] for x in out if x["made"]], default=None),
-            "merged_size": merged, "managed_size": managed, "made": mm, "date": md,
+            "merged_size": merged, "managed_size": managed, "made": mm or (mtime_iso(TT_PATH) if merged else None), "date": md,
             "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "key": bool(KEY)}
 
 
