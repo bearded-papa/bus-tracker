@@ -53,10 +53,13 @@ server {
         limit_except GET { deny all; }
         if ($arg_data = "") { return 400; }
 
-        proxy_pass https://overpass-api.de/api/interpreter;
+        proxy_pass https://overpass.private.coffee/api/interpreter;
         proxy_ssl_server_name on;
-        proxy_set_header Host overpass-api.de;
-        proxy_set_header User-Agent "bus-tracker/1.0 (private homelab)";
+        proxy_set_header Host overpass.private.coffee;
+        # Public Overpass servers want a descriptive User-Agent with a contact, and a Referer.
+        proxy_set_header User-Agent "bus-tracker/1.0 (https://pauloakes.uk)";
+        proxy_set_header Referer "https://pauloakes.uk/";
+        proxy_set_header Accept "*/*";
         proxy_set_header Accept-Encoding "";
         gzip on;
         gzip_types application/json;
