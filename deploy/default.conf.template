@@ -1,7 +1,6 @@
 # Rendered by the nginx image's envsubst step (only variables defined in the container
 # environment are substituted, so BODS_API_KEY must be set or nginx fails to start).
 proxy_cache_path /tmp/bods levels=1 keys_zone=bods:1m max_size=10m inactive=1m;
-proxy_cache_path /tmp/osm levels=1 keys_zone=osm:5m max_size=100m inactive=7d;
 
 server {
     listen 80;
@@ -22,7 +21,9 @@ server {
         # Reject callers that bring their own key or no bounding box (stops a
         # full-country feed pull through this proxy).
         if ($args ~* "(^|&)api_key=") { return 400; }
-        if ($arg_boundingBox = "")    { return 400; }
+        # A bounding box, or a single short route number (lineRef) for "find this route anywhere".
+        if ("$arg_boundingBox$arg_lineRef" = "") { return 400; }
+        if ($arg_lineRef !~ "^[A-Za-z0-9-]{0,8}$") { return 400; }
 
         set $args "${args}&api_key=${BODS_API_KEY}";
 
@@ -35,7 +36,7 @@ server {
         gzip_types application/xml text/xml application/json;
 
         proxy_cache bods;
-        proxy_cache_key "$arg_boundingBox";
+        proxy_cache_key "$arg_boundingBox|$arg_lineRef";
         proxy_cache_valid 200 8s;
         proxy_cache_lock on;
         proxy_cache_use_stale error timeout updating http_502 http_503;
@@ -46,89 +47,6 @@ server {
         proxy_hide_header Set-Cookie;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "no-store";
-        add_header X-Cache $upstream_cache_status;
-    }
-
-    # OpenStreetMap Overpass (bus stops and route lines). The public servers are often at capacity,
-    # so try three in turn (/osm -> /osm2 -> /osm3) and keep every good answer for 24 hours
-    # (stale copies are served if all three fail). GET with a ?data= query only.
-    location = /osm {
-        limit_except GET { deny all; }
-        if ($arg_data = "") { return 400; }
-        proxy_pass https://overpass-api.de/api/interpreter;
-        proxy_ssl_server_name on;
-        proxy_set_header Host overpass-api.de;
-        # Public Overpass servers want a descriptive User-Agent with a contact, and a Referer.
-        proxy_set_header User-Agent "bus-tracker/1.0 (https://pauloakes.uk)";
-        proxy_set_header Referer "https://pauloakes.uk/";
-        proxy_set_header Accept "*/*";
-        proxy_set_header Accept-Encoding "";
-        gzip on;
-        gzip_types application/json;
-        proxy_connect_timeout 5s;
-        proxy_read_timeout 10s;
-        proxy_intercept_errors on;
-        error_page 429 500 502 503 504 = /osm2;
-
-        proxy_cache osm;
-        proxy_cache_key "$arg_data";
-        proxy_cache_valid 200 24h;
-        proxy_cache_lock on;
-        proxy_cache_lock_timeout 20s;
-        proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504 updating;
-        proxy_ignore_headers Cache-Control Expires Set-Cookie;
-        add_header X-Cache $upstream_cache_status;
-    }
-
-    location = /osm2 {
-        internal;
-        proxy_pass https://lz4.overpass-api.de/api/interpreter;
-        proxy_ssl_server_name on;
-        proxy_set_header Host lz4.overpass-api.de;
-        # Public Overpass servers want a descriptive User-Agent with a contact, and a Referer.
-        proxy_set_header User-Agent "bus-tracker/1.0 (https://pauloakes.uk)";
-        proxy_set_header Referer "https://pauloakes.uk/";
-        proxy_set_header Accept "*/*";
-        proxy_set_header Accept-Encoding "";
-        gzip on;
-        gzip_types application/json;
-        proxy_connect_timeout 5s;
-        proxy_read_timeout 10s;
-        proxy_intercept_errors on;
-        error_page 429 500 502 503 504 = /osm3;
-
-        proxy_cache osm;
-        proxy_cache_key "$arg_data";
-        proxy_cache_valid 200 24h;
-        proxy_cache_lock on;
-        proxy_cache_lock_timeout 20s;
-        proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504 updating;
-        proxy_ignore_headers Cache-Control Expires Set-Cookie;
-        add_header X-Cache $upstream_cache_status;
-    }
-
-    location = /osm3 {
-        internal;
-        proxy_pass https://overpass.private.coffee/api/interpreter;
-        proxy_ssl_server_name on;
-        proxy_set_header Host overpass.private.coffee;
-        # Public Overpass servers want a descriptive User-Agent with a contact, and a Referer.
-        proxy_set_header User-Agent "bus-tracker/1.0 (https://pauloakes.uk)";
-        proxy_set_header Referer "https://pauloakes.uk/";
-        proxy_set_header Accept "*/*";
-        proxy_set_header Accept-Encoding "";
-        gzip on;
-        gzip_types application/json;
-        proxy_connect_timeout 5s;
-        proxy_read_timeout 15s;
-
-        proxy_cache osm;
-        proxy_cache_key "$arg_data";
-        proxy_cache_valid 200 24h;
-        proxy_cache_lock on;
-        proxy_cache_lock_timeout 20s;
-        proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504 updating;
-        proxy_ignore_headers Cache-Control Expires Set-Cookie;
         add_header X-Cache $upstream_cache_status;
     }
 }

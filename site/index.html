@@ -5,23 +5,22 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
-#bar{position:absolute;z-index:1000;top:10px;left:50px;background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px #0004;display:flex;gap:8px;align-items:center;max-width:calc(100% - 70px)}
-#bar input{width:90px;padding:4px}#status{font-size:12px;color:#555}
+#bar{flex-wrap:wrap;position:absolute;z-index:1000;top:10px;left:50px;background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px #0004;display:flex;gap:8px;align-items:center;max-width:calc(100% - 70px)}
+#bar input{width:90px;padding:4px}#status{font-size:12px;color:#555;flex:1 0 100%}#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden]{display:none}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
 #loc:active,#share:active{background:#dde}
 #unfollow{position:absolute;z-index:1000;right:10px;bottom:24px;border:0;border-radius:22px;background:#1a73e8;color:#fff;font:600 14px system-ui,sans-serif;padding:11px 16px;box-shadow:0 2px 8px #0006;cursor:pointer}
 .follow{margin-top:6px;border:0;background:#1a73e8;color:#fff;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
-.stopbus{margin:2px 0}.small{font-size:11px;color:#666}
 #legend{position:absolute;z-index:1000;bottom:24px;left:10px;max-width:60%;max-height:40%;overflow:auto;background:#fff;padding:6px 8px;border-radius:8px;box-shadow:0 2px 8px #0004;font-size:12px}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
 </style></head><body>
-<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25"><span id="status">Loading…</span></div>
+<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25 or 25, 314"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><span id="status">Loading…</span><div id="chips"></div><div id="near" hidden></div></div>
 <div id="map"></div><button id="unfollow" hidden></button><div id="legend" hidden></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,LABELZ=C.LABEL_ZOOM||14,MAXAGE=(C.MAX_AGE_MINUTES||8)*60,STOPRADIUS=C.STOP_RADIUS_M||700,STOPZ=C.STOPS_MIN_ZOOM||16,OSM=C.OSM_BASE||'',BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
+const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,LABELZ=C.LABEL_ZOOM||14,MAXAGE=(C.MAX_AGE_MINUTES||8)*60,BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
 // preferCanvas: buses are drawn on one canvas instead of one DOM element each, which keeps zooming smooth.
 // Start view: a shared link (#map=zoom/lat/lon&route=25) wins, then the last view on this device, then config.js.
 const hp=new URLSearchParams(location.hash.slice(1)),hv=(hp.get('map')||'').split('/').map(Number);
@@ -92,12 +91,16 @@ function tick(now){
 }
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const t=(n,tag)=>{const e=n.getElementsByTagName(tag)[0];return e?e.textContent:null};
-async function fetchBuses(b,signal){
-  if(b.getEast()-b.getWest()>MAXSPAN||b.getNorth()-b.getSouth()>MAXSPAN)throw new Error('Zoom in further');
-  const bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(x=>x.toFixed(5)).join(',');
+async function fetchBuses(b,signal,lineRef){
+  let q;
+  if(lineRef)q='lineRef='+encodeURIComponent(lineRef);
+  else{
+    if(b.getEast()-b.getWest()>MAXSPAN||b.getNorth()-b.getSouth()>MAXSPAN)throw new Error('Zoom in further');
+    q='boundingBox='+[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(x=>x.toFixed(5)).join(',');
+  }
   let url;
-  if(C.API_BASE)url=`${C.API_BASE}?boundingBox=${bbox}`;
-  else if(C.API_KEY)url=`${BODS}?boundingBox=${bbox}&api_key=${encodeURIComponent(C.API_KEY)}`;
+  if(C.API_BASE)url=`${C.API_BASE}?${q}`;
+  else if(C.API_KEY)url=`${BODS}?${q}&api_key=${encodeURIComponent(C.API_KEY)}`;
   else throw new Error('Set API_KEY or API_BASE in config.js');
   const r=await fetch(url,{signal,cache:'no-store'});if(!r.ok)throw new Error('Feed error '+r.status);
   const doc=new DOMParser().parseFromString(await r.text(),'application/xml');
@@ -114,7 +117,8 @@ function relabel(){
     if(m._lab!==want)sizeBus(m,want);
   }
 }
-let ctl=null,timer=null,lastBox=null,routeNote='';
+let ctl=null,timer=null,lastBox=null,routeNote='',lastAll=[];
+const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
 async function load(user){
   if(ctl&&!user)return;
@@ -125,12 +129,12 @@ async function load(user){
     const box=map.getBounds();
     const d=await fetchBuses(box,mine.signal);
     lastBox=box;
-    const f=lineBox.value.trim().toLowerCase(),seen=new Set(),ops=new Set();let newest=0;
+    const f=new Set(parseF(lineBox.value)),seen=new Set(),ops=new Set(),all=[];let newest=0;
     for(const v of d){
       // A position recorded long ago means the bus is probably not running now: don't show it.
       if(v.time&&(Date.now()-new Date(v.time))/1000>MAXAGE)continue;
-      ops.add(v.operator||'?');
-      if(f&&(v.line||'').toLowerCase()!==f)continue;
+      ops.add(v.operator||'?');all.push(v);
+      if(f.size&&!f.has((v.line||'').toLowerCase()))continue;
       if(hidden.has(v.operator||'?'))continue;
       const k=v.id+'|'+v.line;seen.add(k);
       const col=colour(v.operator);
@@ -165,34 +169,18 @@ async function load(user){
         m=new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
         m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;m._pos={lat:v.lat,lon:v.lon,t:tms};
         m._brg=isNaN(v.bearing)?null:v.bearing;markers.set(k,m);
-        m.on('popupopen',()=>showRoute(m));
       }
     }
     drawLegend(ops);
     for(const [k,m] of markers)if(!seen.has(k)){if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
     if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
-    relabel();raiseBuses();
-    if(openStop&&openStop.isPopupOpen())openStop.getPopup().update();
-    status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}`;
+    relabel();raiseBuses();lastAll=all;if(!near.hidden)showNear();
+    if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
+    else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}`;
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
 }
-// ---- OpenStreetMap data (via the /osm proxy): bus stops and the selected bus's route ----
 const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
-// The public OpenStreetMap servers are often busy, so retry a couple of times with a pause.
-const osmQuery=async q=>{
-  let err;
-  for(let i=0;i<3;i++){
-    if(i)await new Promise(r=>setTimeout(r,i*4000));
-    try{
-      const r=await fetch(`${OSM}?data=${encodeURIComponent(q)}`);
-      if(r.ok)return await r.json();
-      err=new Error(r.status===404?'Map data proxy not found (restart the container)':'OpenStreetMap servers are busy (error '+r.status+'), try again soon');
-    }catch(e){err=new Error('Map data unavailable: '+e.message)}
-  }
-  throw err;
-};
-const stopLayer=L.layerGroup().addTo(map),stopIds=new Set(),routeLayer=L.layerGroup().addTo(map);
 let followed=null;
 function startFollow(m){
   followed=m;
@@ -205,121 +193,57 @@ function stopFollow(){if(followed){followed=null;unfollowBtn.hidden=true;status.
 const unfollowBtn=document.getElementById('unfollow');
 unfollowBtn.onclick=stopFollow;
 map.on('dragstart',stopFollow);
-let stopBox=null,stopBusy=false,routeSeq=0,openStop=null;
-const stopStyle={radius:5,weight:1.5,color:'#fff',fillColor:'#c62828',fillOpacity:1};
-function addStop(el){
-  if(stopIds.has(el.id)||el.lat==null)return;
-  stopIds.add(el.id);
-  const tg=el.tags||{},name=tg.name||'Bus stop';
-  const m=L.circleMarker([el.lat,el.lon],stopStyle).addTo(stopLayer);
-  m.bindPopup(()=>stopBoard(el,name,tg));
-  m.on('popupopen',()=>{openStop=m});
-  m.on('popupclose',()=>{if(openStop===m)openStop=null});
-}
-// Buses close to a stop and pointing towards it, from the live positions. An estimate, not a timetable.
-function stopBoard(el,name,tg){
-  const d=document.createElement('div'),b=document.createElement('b');b.textContent=name;d.append(b);
-  const ind=tg.indicator||tg.naptan_Indicator;
-  if(ind)d.append(` (${ind})`);
-  if(tg['naptan:AtcoCode']){const c=document.createElement('div');c.className='small';c.textContent=tg['naptan:AtcoCode'];d.append(c)}
-  const near=[];
-  for(const m of markers.values()){
-    const p=m._pos;if(!p)continue;
-    const dist=distM(el.lat,el.lon,p.lat,p.lon);if(dist>STOPRADIUS)continue;
-    if(m._brg!=null){
-      const diff=Math.abs(((bearingTo(p.lat,p.lon,el.lat,el.lon)-m._brg+540)%360)-180);
-      if(diff>60)continue;
-    }
-    near.push({m,dist,eta:m._speed>1.5?dist/m._speed:null});
-  }
-  near.sort((x,y)=>x.dist-y.dist);
-  const h=document.createElement('div');h.className='stopbus';
-  h.textContent=near.length?'Buses heading this way:':`No buses heading here within ${STOPRADIUS} m.`;
-  d.append(h);
-  for(const n of near.slice(0,6)){
-    const r=document.createElement('div');r.className='stopbus';
-    const bb=document.createElement('b');bb.textContent=n.m._line||'?';
-    r.append(bb,` to ${n.m._dest||'unknown'} · ${Math.round(n.dist)} m`+(n.eta!=null?` · ~${Math.max(1,Math.round(n.eta/60))} min`:''));
-    d.append(r);
-  }
-  const f=document.createElement('div');f.className='small';f.textContent='Straight-line estimate from live positions, not a timetable.';d.append(f);
-  return d;
-}
-// Bus stops from data/stops.json (made from the official NaPTAN list by deploy/make-stops.py): no live server needed.
-let stopGrid=null,stopFileP=null;
-const cell=(la,lo)=>Math.floor(la*100)+','+Math.floor(lo*100);
-const loadStopFile=()=>stopFileP||(stopFileP=(async()=>{
-  try{
-    const r=await fetch('data/stops.json',{cache:'no-cache'});
-    if(!r.ok)return false;
-    const j=await r.json();
-    stopGrid=new Map();
-    for(const a of j.stops||[]){const k=cell(a[0],a[1]);(stopGrid.get(k)||stopGrid.set(k,[]).get(k)).push(a)}
-    return true;
-  }catch(e){return false}
-})());
-function showFileStops(){
-  const b=map.getBounds();let n=0;
-  if(stopIds.size>3000){stopLayer.clearLayers();stopIds.clear()}
-  for(let la=Math.floor(b.getSouth()*100);la<=Math.floor(b.getNorth()*100);la++)
-    for(let lo=Math.floor(b.getWest()*100);lo<=Math.floor(b.getEast()*100);lo++)
-      for(const a of stopGrid.get(la+','+lo)||[]){
-        if(n++>800)return;
-        addStop({id:a[4]||a[0]+','+a[1],lat:a[0],lon:a[1],tags:{name:a[2]||'Bus stop',indicator:a[3]||'','naptan:AtcoCode':a[4]||''}});
-      }
-}
-async function loadStops(){
-  if(map.getZoom()<STOPZ){stopLayer.clearLayers();stopIds.clear();stopBox=null;return}
-  if(await loadStopFile()){showFileStops();raiseBuses();return}
-  if(!OSM)return;
-  const b=map.getBounds();
-  // Snap the box outwards to a 0.005 degree grid so nearby pans reuse the proxy cache.
-  const g=0.005,s=Math.floor(b.getSouth()/g)*g,w=Math.floor(b.getWest()/g)*g,n=Math.ceil(b.getNorth()/g)*g,e=Math.ceil(b.getEast()/g)*g;
-  const key=[s,w,n,e].map(x=>x.toFixed(3)).join(',');
-  if(key===stopBox||stopBusy)return;
-  stopBusy=true;
-  try{
-    const j=await osmQuery(`[out:json][timeout:20];node["highway"="bus_stop"](${key});out 400;`);
-    stopBox=key;
-    if(stopIds.size>3000){stopLayer.clearLayers();stopIds.clear()}
-    for(const el of j.elements||[])addStop(el);
-    raiseBuses();
-  }catch(e){/* stops are optional; try again in a minute if still zoomed in */setTimeout(loadStops,60000)}
-  finally{stopBusy=false}
-}
-function clearRoute(){routeLayer.clearLayers();routeNote=''}
-async function showRoute(m){
-  clearRoute();
-  if(!OSM||!m._line)return;
-  const my=++routeSeq,ll=m.getLatLng(),line=String(m._line).replace(/["\\]/g,'');
-  const was=status.textContent;routeNote='';status.textContent=`Finding route ${line}…`;
-  try{
-    const j=await osmQuery(`[out:json][timeout:25];relation["route"="bus"]["ref"="${line}"](around:300,${ll.lat.toFixed(5)},${ll.lng.toFixed(5)});out geom;`);
-    if(my!==routeSeq)return;
-    const rels=(j.elements||[]).filter(r=>r.type==='relation');
-    if(!rels.length){routeNote=`no mapped route for ${line}`;status.textContent=`${markers.size} buses · ${routeNote}`;return}
-    const col=m._col,seenWay=new Set();
-    for(const r of rels)for(const mb of r.members||[]){
-      if(mb.type==='way'&&mb.geometry&&!seenWay.has(mb.ref)){
-        seenWay.add(mb.ref);
-        L.polyline(mb.geometry.map(p=>[p.lat,p.lon]),{color:col,weight:5,opacity:.75,interactive:false}).addTo(routeLayer);
-      }else if(mb.type==='node'&&/^(stop|platform)/.test(mb.role||'')&&mb.lat!=null){
-        L.circleMarker([mb.lat,mb.lon],{...stopStyle,fillColor:col,radius:5,interactive:false}).addTo(routeLayer);
-      }
-    }
-    raiseBuses();
-    routeNote=`route ${line}: ${rels.length} variant${rels.length>1?'s':''}`;
-    status.textContent=`${markers.size} buses · ${routeNote}`;
-  }catch(e){if(my===routeSeq)status.textContent=(e.message||was)}
-}
-map.on('popupclose',e=>{if(markers.size&&[...markers.values()].includes(e.popup._source)){routeSeq++;clearRoute()}});
-let stopTimer=null;
-map.on('moveend',()=>{clearTimeout(stopTimer);stopTimer=setTimeout(loadStops,300)});
 // Debounce reloads after a pan. While following a bus the map moves constantly, so fire on a steady beat instead.
 const soon=()=>{if(followed&&timer)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;load(true)},400)};
 // Moves that stay inside the area already loaded (a popup nudging the map, zooming in) need no new fetch.
 map.on('moveend',()=>{if(lastBox&&lastBox.contains(map.getBounds()))return;soon()});
 lineBox.addEventListener('input',soon);map.on('zoomend',relabel);
+
+// ---- Route search helpers: clear button, search everywhere, saved routes, routes near here ----
+const clr=document.getElementById('clr'),fav=document.getElementById('fav'),chips=document.getElementById('chips'),near=document.getElementById('near');
+let favs=[];try{favs=JSON.parse(localStorage.getItem('bt-fav')||'[]').filter(x=>typeof x==='string')}catch(e){}
+const saveFavs=()=>{try{localStorage.setItem('bt-fav',JSON.stringify(favs))}catch(e){}};
+const norm=()=>parseF(lineBox.value).join(' ');
+function setRoute(v){lineBox.value=v;lineBox.dispatchEvent(new Event('input'))}
+function drawChips(){
+  const cur=norm();
+  clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
+  chips.innerHTML='';
+  const nb=document.createElement('button');nb.textContent='Routes near here';nb.onclick=()=>{near.hidden?(near.hidden=false,showNear()):near.hidden=true};chips.append(nb);
+  for(const f of favs){const b=document.createElement('button');b.textContent=f;if(f===cur)b.className='on';b.onclick=()=>setRoute(f===cur?'':f);chips.append(b)}
+}
+function showNear(){
+  const c=meDot?meDot.getLatLng():map.getCenter(),n=new Map();
+  for(const v of lastAll)if(distM(c.lat,c.lng,v.lat,v.lon)<=1000){const k=v.line||'?';n.set(k,(n.get(k)||0)+1)}
+  near.innerHTML='';
+  const h=document.createElement('span');h.textContent=n.size?`Within 1 km of ${meDot?'you':'the map centre'}:`:`No buses within 1 km of ${meDot?'you':'the map centre'}.`;near.append(h);
+  [...n].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(b[0],undefined,{numeric:true})).forEach(([l,c2])=>{const b=document.createElement('button');b.textContent=`${l} (${c2})`;b.onclick=()=>{near.hidden=true;setRoute(String(l))};near.append(b)});
+}
+clr.onclick=()=>setRoute('');
+fav.onclick=()=>{const cur=norm();if(!cur)return;const i=favs.indexOf(cur);if(i<0)favs.push(cur);else favs.splice(i,1);saveFavs();drawChips()};
+lineBox.addEventListener('input',drawChips);
+// Enter: if nothing matching is in view, look the route up nationally and jump to the nearest bus.
+lineBox.addEventListener('keydown',async e=>{
+  if(e.key!=='Enter')return;
+  lineBox.blur();
+  const refs=parseF(lineBox.value).slice(0,3);
+  if(!refs.length||markers.size)return;
+  status.textContent=`Searching for ${refs.join(', ')}…`;
+  try{
+    const c=map.getCenter();let best=null,bd=Infinity;
+    for(const r of refs){
+      for(const v of await fetchBuses(null,undefined,r)){
+        if(v.time&&(Date.now()-new Date(v.time))/1000>MAXAGE)continue;
+        if((v.line||'').toLowerCase()!==r)continue;
+        const d=distM(c.lat,c.lng,v.lat,v.lon);if(d<bd){bd=d;best=v}
+      }
+    }
+    if(!best){status.textContent=`No ${refs.join(', ')} buses are running right now.`;return}
+    status.textContent=`Nearest ${best.line} is ${bd<1500?Math.round(bd)+' m':(bd/1000).toFixed(1)+' km'} away`;
+    map.setView([best.lat,best.lon],Math.max(map.getZoom(),14));
+  }catch(err){status.textContent=err.message}
+});
+drawChips();
 // Remember the view on this device and keep the address bar a shareable link.
 let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}
@@ -346,5 +270,5 @@ map.on('locationfound',e=>{
   meDot=L.circleMarker(e.latlng,{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(map);
 });
 map.on('locationerror',e=>{status.textContent='Location unavailable: '+e.message});
-persistNow();load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);
+persistNow();load(true);setInterval(load,C.REFRESH_SECONDS*1000);
 </script></body></html>
