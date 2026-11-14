@@ -9,9 +9,6 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #bar input{width:90px;padding:4px}#status{font-size:12px;color:#555}
 #loc{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
 #loc:active{background:#dde}
-/* Route label drawn over a bus dot (only when zoomed in): no box, no arrow */
-.leaflet-tooltip.bl{background:transparent;border:0;box-shadow:none;color:#fff;font:700 11px system-ui;padding:0;text-shadow:0 0 2px #000}
-.leaflet-tooltip.bl:before{display:none}
 #legend{position:absolute;z-index:1000;bottom:24px;left:10px;max-width:60%;max-height:40%;overflow:auto;background:#fff;padding:6px 8px;border-radius:8px;box-shadow:0 2px 8px #0004;font-size:12px}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
@@ -21,13 +18,42 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,STOPZ=C.STOPS_MIN_ZOOM||16,OSM=C.OSM_BASE||'',BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
+const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,LABELZ=C.LABEL_ZOOM||14,STOPZ=C.STOPS_MIN_ZOOM||16,OSM=C.OSM_BASE||'',BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
 // preferCanvas: buses are drawn on one canvas instead of one DOM element each, which keeps zooming smooth.
 const map=L.map('map',{preferCanvas:true}).setView([C.LAT,C.LON],C.ZOOM),markers=new Map(),hidden=new Set();
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,attribution:'© OpenStreetMap'}).addTo(map);
 function colour(op){let h=0;for(const c of op||'?')h=(h*31+c.charCodeAt(0))>>>0;return `hsl(${(h*137)%360} 70% 38%)`}
 function drawLegend(ops){legend.hidden=!ops.size;legend.innerHTML='';[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${esc(o)}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load(true)};legend.appendChild(d)})}
+// A bus drawn straight onto the map canvas: rounded body, windscreen, wheels, and the route number when zoomed in.
+const mctx=document.createElement('canvas').getContext('2d');
+L.Canvas.include({_updateBus(l){
+  if(!this._drawing||l._empty())return;
+  const ctx=this._ctx,p=l._point,w=l._w,h=l._h;
+  ctx.save();ctx.translate(p.x,p.y);
+  ctx.fillStyle='#222';
+  for(const x of[-w*.27,w*.27]){ctx.beginPath();ctx.arc(x,h/2,2.2,0,6.3);ctx.fill()}
+  ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,-w/2,-h/2,w,h,3);
+  ctx.fillStyle=l.options.fillColor;ctx.fill();
+  ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();
+  if(l._lab){
+    ctx.font='700 11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#fff';ctx.fillText(l._lab,0,.5);
+  }else{
+    ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(w/2-5,-h/2+2,3,h/2-1);
+  }
+  ctx.restore();
+}});
+const BusMarker=L.CircleMarker.extend({
+  _updatePath(){this._renderer._updateBus(this)},
+  _containsPoint(p){return Math.abs(p.x-this._point.x)<=this._w/2+3&&Math.abs(p.y-this._point.y)<=this._h/2+3}
+});
+function sizeBus(m,label){
+  m._lab=label;
+  if(label){mctx.font='700 11px system-ui,sans-serif';m._w=Math.max(26,Math.ceil(mctx.measureText(label).width)+10);m._h=17}
+  else{m._w=18;m._h=11}
+  m.setRadius(m._w/2+3);
+}
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const t=(n,tag)=>{const e=n.getElementsByTagName(tag)[0];return e?e.textContent:null};
 async function fetchBuses(b,signal){
@@ -44,15 +70,12 @@ async function fetchBuses(b,signal){
     operator:t(va,'OperatorRef'),lat:parseFloat(t(va,'Latitude')),lon:parseFloat(t(va,'Longitude')),time:t(va,'RecordedAtTime')
   })).filter(v=>!isNaN(v.lat)&&!isNaN(v.lon));
 }
-// Route numbers are shown on the dots only when zoomed in and there are few buses (labels are DOM, so keep them rare).
+// Route numbers are drawn on the buses from LABEL_ZOOM (default 14) and closer.
 function relabel(){
-  const on=map.getZoom()>=15&&markers.size<=120;
+  const on=map.getZoom()>=LABELZ;
   for(const m of markers.values()){
     const want=on?(m._line||'?'):null;
-    if(m._lab===want)continue;
-    m._lab=want;
-    if(want){m.setRadius(12);m.bindTooltip(want,{permanent:true,direction:'center',className:'bl'})}
-    else{m.unbindTooltip();m.setRadius(6)}
+    if(m._lab!==want)sizeBus(m,want);
   }
 }
 let ctl=null,timer=null,lastBox=null,routeNote='';
@@ -82,8 +105,8 @@ async function load(user){
         if(m._col!==col){m._col=col;m.setStyle({fillColor:col})}
         if(m.isPopupOpen())m.getPopup().update();
       }else{
-        m=L.circleMarker([v.lat,v.lon],{radius:6,weight:2,color:'#fff',fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
-        m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;markers.set(k,m);
+        m=new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
+        m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;markers.set(k,m);
         m.on('popupopen',()=>showRoute(m));
       }
     }
