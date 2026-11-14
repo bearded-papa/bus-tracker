@@ -569,7 +569,8 @@ function rowsFor(si,buses){
     const tr=TT.trips[ti],j=tr[5].indexOf(si),ts=tr[6][j],v=live.get(ti);
     let eta=ts-now,ok=false,delay=0,near=false;
     if(v){const e=estimate(tr,v,j);if(e==='passed')continue;if(e){delay=e.delay;eta=ts+delay-now;ok=true}else near=true}
-    if(ok?(eta<-60||eta>5400):(ts<now-60||ts>now+3600))continue;
+    // A bus that is live on this trip is always listed (however far away); scheduled-only trips get a 1 hour window.
+    if(v?(ok&&eta<-60):(ts<now-60||ts>now+3600))continue;
     rows.push({ti,tr,ts,eta,ok,delay,near,v});
   }
   rows.sort((a,b)=>a.eta-b.eta);
@@ -618,7 +619,8 @@ function renderBoard(si,buses){
   const h=document.createElement('b');h.textContent=st[3]+(st[4]?' ('+st[4]+')':'');box.append(h);
   const rows=rowsFor(si,buses);
   if(!rows.length){const d=document.createElement('div');d.textContent='No buses in the next hour.';box.append(d)}
-  for(const r of rows.slice(0,8)){
+  // First 8 rows, plus any row with a live bus so a tracked bus is never cut off the end of a busy stop.
+  for(const r of rows.filter((r,i)=>i<8||r.v)){
     const d=document.createElement('div');d.style.margin='3px 0';
     const mins=Math.max(0,Math.round(r.eta/60)),when=r.eta<45?'Due':mins+' min';
     const a=document.createElement('b');a.textContent=r.tr[0];
