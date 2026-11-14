@@ -121,10 +121,10 @@ def probe(region):
             except Exception:
                 pass
             if n: break
-        REMOTE[region] = {"size": n, "at": time.time()}
+        REMOTE[region] = {"size": n, "at": time.time(), "checked": True}
     r = REMOTE.get(region)
-    if r is None or time.time() - r["at"] > 6 * 3600:
-        REMOTE[region] = {"size": r["size"] if r else None, "at": time.time()}
+    if r is None or time.time() - r["at"] > (6 * 3600 if r.get("size") else 300):
+        REMOTE[region] = {"size": r["size"] if r else None, "at": time.time(), "checked": False}
         threading.Thread(target=go, daemon=True).start()
 
 
@@ -153,7 +153,7 @@ def status():
     mm, md = read_meta(TT_PATH) if merged else (None, None)
     with LOCK: job = dict(JOB)
     ln = learned(); nxt, late = next_update([x["id"] for x in out if x["installed"]])
-    return {"areas": out, "regions": [{"slug": k, "name": v, "download": (REMOTE.get(k) or {}).get("size") or ln.get(k)} for k, v in REGIONS.items()],
+    return {"areas": out, "regions": [{"slug": k, "name": v, "download": (REMOTE.get(k) or {}).get("size") or ln.get(k), "checked": bool((REMOTE.get(k) or {}).get("checked"))} for k, v in REGIONS.items()],
             "next": nxt, "due_now": late, "last": max([x["made"] for x in out if x["made"]], default=None),
             "merged_size": merged, "managed_size": managed, "made": mm, "date": md,
             "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "key": bool(KEY)}
