@@ -239,20 +239,30 @@ def check_commutes():
     now = nowdt.hour * 3600 + nowdt.minute * 60 + nowdt.second
     for r in rules:
         if not r.get("on", True) or r.get("last") == today or nowdt.weekday() not in r["days"]: continue
-        if now < r["time"] or now > r["time"] + 45 * 60: continue
+        mode = r.get("mode", "depart"); to = r.get("to") or ""
+        lo, hi = (r["time"], r["time"] + 45 * 60) if mode == "depart" else (r["time"] - 90 * 60, r["time"])
+        if now < lo or now > hi: continue
         if time.time() - _last_try.get(r["id"], 0) < 60: continue
         _last_try[r["id"]] = time.time()
-        si = TT.stops.get(r["stop"])
-        if si is None: continue
+        si = TT.stops.get(r["stop"]); tsi = TT.stops.get(to) if to else None
+        if si is None or (to and tsi is None): continue
         want = {x.lower() for x in re.split(r"[ ,]+", r.get("route", "")) if x}
         best = None
         for t in d["trips"]:
             if want and str(t[0]).lower() not in want: continue
             if si not in t[5]: continue
-            ts = t[6][t[5].index(si)]
-            if ts >= max(r["time"], now) - 60 and (best is None or ts < best[0]): best = (ts, t)
+            j = t[5].index(si); ts = t[6][j]
+            if tsi is not None:
+                if tsi not in t[5] or t[5].index(tsi) <= j: continue
+                arr = t[6][t[5].index(tsi)]
+            else:
+                arr = None
+            if mode == "depart":
+                if ts >= max(r["time"], now) - 60 and (best is None or ts < best[0]): best = (ts, t, arr)
+            else:
+                if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr)
         if best is None: continue
-        ts, t = best; st = d["stops"][si]
+        ts, t, arr = best; st = d["stops"][si]
         al = {"stop": r["stop"], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
         with LOCK:
@@ -262,7 +272,7 @@ def check_commutes():
                 if x["id"] == r["id"]: x["last"] = today
             save_state(STATE)
         link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(str(t[0]))}" if PUBLIC else None
-        notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}", link)
+        notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][tsi][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link)
 
 
 STALE_AFTER = 36 * 3600   # the timetable is rebuilt nightly; older than this means the job is failing
@@ -355,10 +365,12 @@ class H(BaseHTTPRequestHandler):
                 stop = str(b["stop"]); route = str(b.get("route", "")).strip()[:30]
                 days = sorted({int(x) for x in b["days"] if 0 <= int(x) <= 6})
                 hh, mm = str(b["time"]).split(":"); secs = int(hh) * 3600 + int(mm) * 60
+                to = str(b.get("to") or ""); mode = "arrive" if b.get("mode") == "arrive" else "depart"
                 if not re.fullmatch(r"[A-Za-z0-9]{1,24}", stop) or not re.fullmatch(r"[A-Za-z0-9 ,-]*", route) or not days or not 0 <= secs < 86400: raise ValueError
+                if (to and not re.fullmatch(r"[A-Za-z0-9]{1,24}", to)) or (mode == "arrive" and not to): raise ValueError
                 with LOCK:
                     if len(STATE["commutes"]) >= 10: return self.send(400, {"error": "too many commutes"})
-                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "route": route, "days": days, "time": secs, "on": True}); save_state(STATE)
+                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True}); save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
                 cid = self.path.split("/")[3]
