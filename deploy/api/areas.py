@@ -3,7 +3,7 @@
 Each area is stored as DATA_DIR/areas/<id>.json; the page loads their merge, written to TIMETABLE (site/data/timetable.json).
 A region's GTFS zip is downloaded to DATA_DIR/tmp, turned into area files by gtfs.py in a separate process, then deleted.
 """
-import datetime, json, os, re, subprocess, sys, threading, time, urllib.parse, urllib.request, uuid
+import datetime, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,21 +11,46 @@ import gtfs
 
 LON = ZoneInfo("Europe/London")
 URL = os.environ.get("GTFS_URL_TEMPLATE", "https://data.bus-data.dft.gov.uk/timetable/download/gtfs-file/{}/")
-# BODS regional GTFS files. Only "yorkshire" has been used so far; the other names follow the same pattern.
-REGIONS = {"yorkshire": "Yorkshire and the Humber", "east_midlands": "East Midlands", "east_anglia": "East of England",
-           "london": "London", "north_east": "North East", "north_west": "North West", "south_east": "South East",
-           "south_west": "South West", "west_midlands": "West Midlands", "wales": "Wales", "scotland": "Scotland"}
-PRESETS = [
-    {"id": "huddersfield", "name": "Huddersfield", "region": "yorkshire", "lat": 53.6458, "lon": -1.7850, "radius_km": 12},
-    {"id": "halifax", "name": "Halifax", "region": "yorkshire", "lat": 53.7248, "lon": -1.8658, "radius_km": 8},
-    {"id": "bradford", "name": "Bradford", "region": "yorkshire", "lat": 53.7960, "lon": -1.7594, "radius_km": 10},
-    {"id": "leeds", "name": "Leeds", "region": "yorkshire", "lat": 53.8008, "lon": -1.5491, "radius_km": 12},
-    {"id": "wakefield", "name": "Wakefield", "region": "yorkshire", "lat": 53.6830, "lon": -1.4977, "radius_km": 10},
-    {"id": "sheffield", "name": "Sheffield", "region": "yorkshire", "lat": 53.3811, "lon": -1.4701, "radius_km": 12},
-    {"id": "doncaster", "name": "Doncaster", "region": "yorkshire", "lat": 53.5228, "lon": -1.1285, "radius_km": 10},
-    {"id": "york", "name": "York", "region": "yorkshire", "lat": 53.9600, "lon": -1.0873, "radius_km": 10},
-    {"id": "hull", "name": "Hull", "region": "yorkshire", "lat": 53.7457, "lon": -0.3367, "radius_km": 10},
-]
+# BODS regional GTFS files (England). Only "yorkshire" has been used so far; the other names are my best guess at the
+# same pattern, and a wrong one fails with a clear message. Each town is (id, name, lat, lon, radius_km).
+REGION_TOWNS = {
+    "yorkshire": ("Yorkshire and the Humber", [
+        ("huddersfield", "Huddersfield", 53.6458, -1.7850, 12), ("halifax", "Halifax", 53.7248, -1.8658, 8), ("bradford", "Bradford", 53.7960, -1.7594, 10),
+        ("leeds", "Leeds", 53.8008, -1.5491, 12), ("wakefield", "Wakefield", 53.6830, -1.4977, 10), ("sheffield", "Sheffield", 53.3811, -1.4701, 12),
+        ("doncaster", "Doncaster", 53.5228, -1.1285, 10), ("york", "York", 53.9600, -1.0873, 10), ("hull", "Hull", 53.7457, -0.3367, 10)]),
+    "north_west": ("North West", [
+        ("manchester", "Manchester", 53.4808, -2.2426, 12), ("liverpool", "Liverpool", 53.4084, -2.9916, 12), ("preston", "Preston", 53.7632, -2.7031, 10),
+        ("blackpool", "Blackpool", 53.8175, -3.0357, 8), ("bolton", "Bolton", 53.5769, -2.4282, 8), ("stockport", "Stockport", 53.4106, -2.1575, 8),
+        ("warrington", "Warrington", 53.3900, -2.5970, 8), ("lancaster", "Lancaster", 54.0466, -2.8007, 8), ("carlisle", "Carlisle", 54.8925, -2.9329, 8)]),
+    "north_east": ("North East", [
+        ("newcastle", "Newcastle", 54.9783, -1.6178, 12), ("sunderland", "Sunderland", 54.9069, -1.3838, 10), ("middlesbrough", "Middlesbrough", 54.5742, -1.2350, 10),
+        ("durham", "Durham", 54.7761, -1.5733, 8), ("darlington", "Darlington", 54.5233, -1.5530, 8)]),
+    "east_midlands": ("East Midlands", [
+        ("nottingham", "Nottingham", 52.9540, -1.1550, 12), ("leicester", "Leicester", 52.6369, -1.1398, 12), ("derby", "Derby", 52.9225, -1.4746, 10),
+        ("lincoln", "Lincoln", 53.2307, -0.5406, 8), ("northampton", "Northampton", 52.2405, -0.9027, 10), ("chesterfield", "Chesterfield", 53.2350, -1.4210, 8),
+        ("mansfield", "Mansfield", 53.1470, -1.1970, 8)]),
+    "west_midlands": ("West Midlands", [
+        ("birmingham", "Birmingham", 52.4862, -1.8904, 14), ("coventry", "Coventry", 52.4068, -1.5197, 10), ("wolverhampton", "Wolverhampton", 52.5870, -2.1288, 8),
+        ("stoke", "Stoke-on-Trent", 53.0027, -2.1794, 10), ("worcester", "Worcester", 52.1920, -2.2200, 8), ("telford", "Telford", 52.6766, -2.4493, 8),
+        ("shrewsbury", "Shrewsbury", 52.7073, -2.7553, 8), ("hereford", "Hereford", 52.0565, -2.7160, 8)]),
+    "east_anglia": ("East of England", [
+        ("norwich", "Norwich", 52.6309, 1.2974, 10), ("cambridge", "Cambridge", 52.2053, 0.1218, 10), ("peterborough", "Peterborough", 52.5695, -0.2405, 10),
+        ("ipswich", "Ipswich", 52.0567, 1.1482, 10), ("colchester", "Colchester", 51.8959, 0.8919, 8), ("chelmsford", "Chelmsford", 51.7356, 0.4685, 8),
+        ("southend", "Southend-on-Sea", 51.5459, 0.7077, 8), ("luton", "Luton", 51.8787, -0.4200, 8), ("watford", "Watford", 51.6565, -0.3903, 8)]),
+    "london": ("London", [
+        ("london_central", "Central London", 51.5074, -0.1278, 10), ("london_north", "North London", 51.5900, -0.1000, 10), ("london_south", "South London", 51.4500, -0.1000, 10),
+        ("london_east", "East London", 51.5300, 0.0500, 10), ("london_west", "West London", 51.5100, -0.3000, 10), ("croydon", "Croydon", 51.3762, -0.0982, 8)]),
+    "south_east": ("South East", [
+        ("brighton", "Brighton", 50.8225, -0.1372, 10), ("southampton", "Southampton", 50.9097, -1.4044, 10), ("portsmouth", "Portsmouth", 50.8198, -1.0880, 10),
+        ("oxford", "Oxford", 51.7520, -1.2577, 10), ("reading", "Reading", 51.4543, -0.9781, 10), ("milton_keynes", "Milton Keynes", 52.0406, -0.7594, 10),
+        ("canterbury", "Canterbury", 51.2802, 1.0789, 8), ("guildford", "Guildford", 51.2362, -0.5704, 8), ("maidstone", "Maidstone", 51.2720, 0.5290, 8)]),
+    "south_west": ("South West", [
+        ("bristol", "Bristol", 51.4545, -2.5879, 12), ("plymouth", "Plymouth", 50.3755, -4.1427, 10), ("exeter", "Exeter", 50.7184, -3.5339, 8),
+        ("bath", "Bath", 51.3811, -2.3590, 8), ("swindon", "Swindon", 51.5558, -1.7797, 8), ("bournemouth", "Bournemouth", 50.7192, -1.8808, 10),
+        ("gloucester", "Gloucester", 51.8642, -2.2380, 8), ("truro", "Truro", 50.2632, -5.0510, 10)]),
+}
+REGIONS = {k: v[0] for k, v in REGION_TOWNS.items()}
+PRESETS = [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": r} for k, (_, ts) in REGION_TOWNS.items() for i, n, la, lo, r in ts]
 DATA = "/data"; TT_PATH = "/site/data/timetable.json"; KEY = ""
 LOCK = threading.RLock()
 JOB = {"running": False, "phase": "", "done": 0, "total": 0, "region": "", "error": None, "msg": "", "finished": 0}
@@ -135,7 +160,12 @@ def download(region, dest):
     with LOCK: JOB.update(phase="downloading", done=0, total=0, region=REGIONS.get(region, region), msg="")
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": "bus-tracker/1.0"})
-    with urllib.request.urlopen(req, timeout=120) as r, open(dest, "wb") as f:
+    try:
+        r = urllib.request.urlopen(req, timeout=120)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError({404: f"BODS has no timetable file called '{region}' (the region name may be wrong)",
+                            401: "BODS refused the API key", 403: "BODS refused the API key"}.get(e.code, f"BODS returned HTTP {e.code}"))
+    with r, open(dest, "wb") as f:
         with LOCK: JOB["total"] = int(r.headers.get("Content-Length") or 0)
         while True:
             c = r.read(1 << 20)
@@ -194,6 +224,19 @@ def delete(aid):
     cs = [c for c in customs() if c["id"] != aid]
     if len(cs) != len(customs()):
         gtfs.write_json(cfile(), cs)
+    remerge()
+
+
+def delete_many(ids):
+    with LOCK:
+        if JOB["running"]: raise RuntimeError("busy")
+    known = {a["id"] for a in all_areas()}
+    cs = customs(); drop = {i for i in ids if i in known}
+    if not drop: raise ValueError("no such area")
+    for i in drop:
+        try: os.remove(afile(i))
+        except OSError: pass
+    if any(c["id"] in drop for c in cs): gtfs.write_json(cfile(), [c for c in cs if c["id"] not in drop])
     remerge()
 
 

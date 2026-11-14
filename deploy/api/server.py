@@ -360,8 +360,12 @@ class H(BaseHTTPRequestHandler):
                     if self.path == "/api/areas/custom":
                         aid = areas.add_custom(self.body()); areas.start([aid])
                     elif self.path == "/api/areas/update": areas.start(areas.installed_ids())
+                    elif self.path in ("/api/areas/install", "/api/areas/delete"):
+                        ids = [str(x) for x in self.body().get("ids", []) if re.fullmatch(r"[A-Za-z0-9_]{1,24}", str(x))][:80]
+                        if self.path.endswith("/install"): areas.start(ids)
+                        else: areas.delete_many(ids)
                     else:
-                        m = re.fullmatch(r"/api/areas/([A-Za-z0-9]{1,24})/install", self.path)
+                        m = re.fullmatch(r"/api/areas/([A-Za-z0-9_]{1,24})/install", self.path)
                         if not m: return self.send(404, {"error": "not found"})
                         areas.start([m.group(1)])
                 except RuntimeError: return self.send(409, {"error": "A download is already running"})

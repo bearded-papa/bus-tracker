@@ -28,6 +28,7 @@ the trip, a live time: the scheduled time plus how late or early the bus is runn
 
 With the API container running, the menu has a **Map data** page: tick an area to download its timetable from BODS,
 untick it to delete it, see how much space each area uses, and add your own area (name, BODS region, centre, radius).
+Areas are grouped by BODS region (England); a region's tick box selects all its areas, or open it to pick towns.
 Downloaded areas are kept in `DATA_DIR/areas/` and joined into `site/data/timetable.json`; every downloaded area
 refreshes itself nightly after 03:30, so the systemd timer is no longer needed once you use this page. The API
 container needs `site/data` mounted read-write and enough memory to build a regional timetable (768 MB is plenty).
