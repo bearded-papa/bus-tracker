@@ -578,9 +578,10 @@ function rowsFor(si,buses){
     const tr=TT.trips[ti],j=tr[5].indexOf(si),ts=tr[6][j],v=live.get(ti);
     let eta=ts-now,ok=false,delay=0,near=false;
     if(v){const e=estimate(tr,v,j);if(e==='passed')continue;if(e){delay=e.delay;eta=ts+delay-now;ok=true}else near=true}
-    // A bus that is live on this trip is always listed (however far away); scheduled-only trips get a 1 hour window.
-    // Unmatched trips scheduled up to 30 min ago stay for now: a late bus may still turn out to be on one.
-    if(v?(ok?eta<-60:ts<now-1800):(ts<now-1800||ts>now+3600))continue;
+    // eta already includes how late the bus is running when that is known (ts+delay-now), otherwise it is the scheduled time.
+    // Once that time has passed (1 minute of grace so a bus at the stop still shows "Due") the trip is not shown.
+    // A bus that is live on this trip is listed however far away; scheduled-only trips get a 1 hour window.
+    if(eta<-60||(!v&&ts>now+3600))continue;
     rows.push({ti,tr,ts,eta,ok,delay,near,v});
   }
   rows.sort((a,b)=>a.eta-b.eta);
