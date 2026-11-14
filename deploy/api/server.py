@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""bus-tracker API: keeps your saved routes and bus alerts on the server, and sends alerts through Gotify.
+
+Standard library only. Reached only through nginx (/api/), which sits behind Pangolin's login, so there is
+no login code here. Single user: everyone who gets through the login shares one state.
+
+Environment:
+  BODS_API_KEY     key for the live bus feed (same variable the nginx container uses)
+  GOTIFY_URL       e.g. https://gotify.example.com   (alerts are pushed here)
+  GOTIFY_TOKEN     a Gotify application token
+  DATA_DIR         where state.json lives (default /data)
+  TIMETABLE        path to timetable.json made by make-timetable.py (default /site/data/timetable.json)
+  ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
+"""
+import datetime, json, math, os, sys, threading, time, urllib.parse, urllib.request, uuid
+import xml.etree.ElementTree as ET
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from zoneinfo import ZoneInfo
+
+DATA = os.environ.get("DATA_DIR", "/data")
+TT_PATH = os.environ.get("TIMETABLE", "/site/data/timetable.json")
+KEY = os.environ.get("BODS_API_KEY", "")
+GURL = os.environ.get("GOTIFY_URL", "").rstrip("/")
+GTOK = os.environ.get("GOTIFY_TOKEN", "")
+LEAD = int(os.environ.get("ALERT_LEAD_SECONDS", "180"))
+EVERY = int(os.environ.get("POLL_SECONDS", "10"))
+BODS = "https://data.bus-data.dft.gov.uk/api/v1/datafeed/"
+LON = ZoneInfo("Europe/London")
+LOCK = threading.RLock()
+STATE_FILE = os.path.join(DATA, "state.json")
+
+
+def log(*a): print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+# ---------- state ----------
+def load_state():
+    try:
+        with open(STATE_FILE) as f:
+            s = json.load(f)
+    except Exception:
+        s = {}
+    s.setdefault("favs", []); s.setdefault("alerts", [])
+    return s
+
+
+def save_state(s):
+    os.makedirs(DATA, exist_ok=True)
+    tmp = STATE_FILE + ".tmp"
+    with open(tmp, "w") as f: json.dump(s, f)
+    os.replace(tmp, STATE_FILE)
+
+
+STATE = load_state()
+
+
+# ---------- timetable ----------
+class TT:
+    mtime = 0; data = None; stops = {}; trips = {}
+
+
+def timetable():
+    try:
+        m = os.path.getmtime(TT_PATH)
+    except OSError:
+        return None
+    if m != TT.mtime:
+        with open(TT_PATH) as f: d = json.load(f)
+        TT.data = d
+        TT.stops = {s[0]: i for i, s in enumerate(d["stops"])}
+        TT.trips = {}
+        for i, t in enumerate(d["trips"]):
+            TT.trips[(str(t[0]).lower(), t[3], t[4])] = i
+        TT.mtime = m
+        log("timetable loaded:", len(d["stops"]), "stops", len(d["trips"]), "trips", d.get("date"))
+    return TT.data
+
+
+# ---------- geometry (same maths as the page) ----------
+def rad(x): return x * math.pi / 180
+
+
+def dist_m(a, b, c, d):
+    x, y = rad(c - a), rad(d - b)
+    q = math.sin(x / 2) ** 2 + math.cos(rad(a)) * math.cos(rad(c)) * math.sin(y / 2) ** 2
+    return 12742000 * math.asin(math.sqrt(q))
+
+
+def seg_frac(lat, lon, a, b):
+    c = math.cos(rad(a[1])); ax, bx = a[2] * c, b[2] * c
+    dx, dy = bx - ax, b[1] - a[1]; q = dx * dx + dy * dy
+    if not q: return 0
+    return max(0, min(1, ((lon * c - ax) * dx + (lat - a[1]) * dy) / q))
+
+
+def uk_secs(dt):
+    d = dt.astimezone(LON)
+    return d.hour * 3600 + d.minute * 60 + d.second
+
+
+def parse_time(s):
+    try:
+        return datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except Exception:
+        return None
+
+
+def estimate(d, trip, bus, j):
+    """Seconds late (negative = early), 'passed', or None when the bus is not on the route near here."""
+    idx, tm = trip[5], trip[6]; stops = d["stops"]; best = None
+    for k in range(len(idx)):
+        a = stops[idx[k]]
+        if k + 1 < len(idx):
+            b = stops[idx[k + 1]]; f = seg_frac(bus["lat"], bus["lon"], a, b)
+            dd = dist_m(bus["lat"], bus["lon"], a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f)
+            if best is None or dd < best[0]: best = (dd, k + f, tm[k] + (tm[k + 1] - tm[k]) * f)
+        else:
+            dd = dist_m(bus["lat"], bus["lon"], a[1], a[2])
+            if best is None or dd < best[0]: best = (dd, k, tm[k])
+    if best is None or best[0] > 300: return None
+    if best[1] > j + 0.02: return "passed"
+    rec = parse_time(bus["time"]) if bus.get("time") else None
+    now = uk_secs(rec) if rec else uk_secs(datetime.datetime.now(datetime.timezone.utc))
+    return now - best[2]
+
+
+# ---------- live buses ----------
+def fetch_buses(lat, lon):
+    box = f"{lon-.07:.5f},{lat-.04:.5f},{lon+.07:.5f},{lat+.04:.5f}"
+    url = BODS + "?" + urllib.parse.urlencode({"boundingBox": box, "api_key": KEY})
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "bus-tracker-api/1.0"}), timeout=30) as r:
+        root = ET.fromstring(r.read())
+    out = []
+    for va in root.iter():
+        if not va.tag.endswith("VehicleActivity"): continue
+        f = {}
+        for e in va.iter():
+            f.setdefault(e.tag.rsplit("}", 1)[-1], (e.text or "").strip())
+        try:
+            out.append({"line": f.get("PublishedLineName") or f.get("LineRef", ""), "origin": f.get("OriginRef", ""),
+                        "aimed": f.get("OriginAimedDepartureTime", ""), "lat": float(f["Latitude"]), "lon": float(f["Longitude"]),
+                        "time": f.get("RecordedAtTime", "")})
+        except (KeyError, ValueError):
+            pass
+    return out
+
+
+def match_bus(buses, route, origin, start):
+    best, bd = None, 121
+    for b in buses:
+        if (b["line"] or "").lower() != route.lower(): continue
+        if b["origin"] and b["origin"] != origin: continue
+        t = parse_time(b["aimed"]) if b["aimed"] else None
+        if not t: continue
+        dd = abs(uk_secs(t) - start)
+        if dd < bd: best, bd = b, dd
+    return best
+
+
+# ---------- notify ----------
+def notify(title, message):
+    if not (GURL and GTOK):
+        log("Gotify not configured; would send:", message); return False
+    req = urllib.request.Request(GURL + "/message", method="POST",
+                                 data=json.dumps({"title": title, "message": message, "priority": 8}).encode(),
+                                 headers={"Content-Type": "application/json", "X-Gotify-Key": GTOK})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r: return 200 <= r.status < 300
+    except Exception as e:
+        log("Gotify failed:", e); return False
+
+
+# ---------- watcher ----------
+def check_alerts():
+    d = timetable()
+    with LOCK:
+        alerts = list(STATE["alerts"])
+    if not alerts or not d: return
+    today = datetime.datetime.now(LON).strftime("%Y-%m-%d")
+    now = uk_secs(datetime.datetime.now(datetime.timezone.utc))
+    cache, changed, drop = {}, False, set()
+    for al in alerts:
+        si = TT.stops.get(al["stop"]); ti = TT.trips.get((al["route"].lower(), al["origin"], al["start"]))
+        if al.get("date") != today or si is None or ti is None:
+            drop.add(al["id"]); continue
+        trip = d["trips"][ti]; j = trip[5].index(si) if si in trip[5] else -1
+        if j < 0: drop.add(al["id"]); continue
+        ts = trip[6][j]
+        if now > ts + 3600: drop.add(al["id"]); continue
+        if si not in cache:
+            st = d["stops"][si]
+            try: cache[si] = fetch_buses(st[1], st[2])
+            except Exception as e: log("BODS fetch failed:", e); cache[si] = []
+        bus = match_bus(cache[si], trip[0], trip[3], trip[4])
+        eta, ok = ts - now, False
+        if bus:
+            e = estimate(d, trip, bus, j)
+            if e == "passed": drop.add(al["id"]); continue
+            if e is not None: eta, ok = ts + e - now, True
+        al["eta"], al["ok"] = int(eta), ok
+        if eta <= LEAD and eta > -600:
+            mins = max(1, round(eta / 60))
+            msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
+            if notify("Bus coming", msg):
+                log("alert sent:", msg); drop.add(al["id"])
+            else:
+                al["fails"] = al.get("fails", 0) + 1
+                if al["fails"] >= 5: drop.add(al["id"])
+        changed = True
+    with LOCK:
+        live = {a["id"]: a for a in alerts}
+        STATE["alerts"] = [live[a["id"]] if a["id"] in live else a for a in STATE["alerts"] if a["id"] not in drop]
+        save_state(STATE)
+
+
+def watcher():
+    while True:
+        try: check_alerts()
+        except Exception as e: log("watcher error:", repr(e))
+        time.sleep(EVERY)
+
+
+# ---------- HTTP ----------
+class H(BaseHTTPRequestHandler):
+    server_version = "bus-tracker-api"
+
+    def log_message(self, *a): pass
+
+    def send(self, code, obj=None):
+        body = json.dumps(obj if obj is not None else {}).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store"); self.send_header("Content-Length", str(len(body)))
+        self.end_headers(); self.wfile.write(body)
+
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 8192: raise ValueError("too big")
+        return json.loads(self.rfile.read(n) or b"{}")
+
+    def view(self):
+        with LOCK:
+            return {"favs": STATE["favs"], "alerts": STATE["alerts"], "notify": bool(GURL and GTOK)}
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
+        self.send(404, {"error": "not found"})
+
+    def do_PUT(self):
+        try:
+            if self.path == "/api/favs":
+                favs = self.body()
+                if not isinstance(favs, list): raise ValueError
+                favs = [str(x)[:40] for x in favs if isinstance(x, str)][:50]
+                with LOCK: STATE["favs"] = favs; save_state(STATE)
+                return self.send(200, self.view())
+        except Exception:
+            return self.send(400, {"error": "bad request"})
+        self.send(404, {"error": "not found"})
+
+    def do_POST(self):
+        try:
+            if self.path == "/api/alerts":
+                b = self.body()
+                al = {"stop": str(b["stop"])[:30], "route": str(b["route"])[:12], "origin": str(b["origin"])[:30],
+                      "start": int(b["start"]), "label": str(b.get("label", ""))[:120], "date": str(b["date"])[:10]}
+                with LOCK:
+                    if len(STATE["alerts"]) >= 20: return self.send(400, {"error": "too many alerts"})
+                    for x in STATE["alerts"]:
+                        if all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")):
+                            return self.send(200, self.view())
+                    al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al); save_state(STATE)
+                return self.send(200, self.view())
+            if self.path == "/api/notify-test":
+                return self.send(200, {"sent": notify("Bus tracker", "Test message from the bus tracker")})
+        except Exception:
+            return self.send(400, {"error": "bad request"})
+        self.send(404, {"error": "not found"})
+
+    def do_DELETE(self):
+        if self.path.startswith("/api/alerts/"):
+            aid = self.path.rsplit("/", 1)[-1]
+            with LOCK:
+                STATE["alerts"] = [a for a in STATE["alerts"] if a["id"] != aid]; save_state(STATE)
+            return self.send(200, self.view())
+        self.send(404, {"error": "not found"})
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "8000"))
+    threading.Thread(target=watcher, daemon=True).start()
+    log(f"bus-tracker API on :{port}; Gotify {'on' if GURL and GTOK else 'NOT configured'}; BODS key {'set' if KEY else 'MISSING'}")
+    ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
