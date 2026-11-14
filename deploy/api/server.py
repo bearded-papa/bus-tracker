@@ -284,7 +284,15 @@ class H(BaseHTTPRequestHandler):
                     al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al); save_state(STATE)
                 return self.send(200, self.view())
             if self.path == "/api/notify-test":
-                return self.send(200, {"sent": notify("Bus tracker", "Test message from the bus tracker", (PUBLIC + "/") if PUBLIC else None)})
+                link, msg = (PUBLIC + "/") if PUBLIC else None, "Test message from the bus tracker"
+                try:  # use a real live bus near the timetable centre so the test link also follows a bus
+                    c = timetable()["centre"]; bs = [b for b in fetch_buses(c[0], c[1]) if b["id"]]
+                    if bs and PUBLIC:
+                        b = bs[0]; link = f"{PUBLIC}/#map=17/{b['lat']:.5f}/{b['lon']:.5f}&route={urllib.parse.quote(b['line'])}&follow={urllib.parse.quote(b['id'])}"
+                        msg = f"Test: follow route {b['line']}"
+                except Exception:
+                    pass
+                return self.send(200, {"sent": notify("Bus tracker", msg, link)})
         except Exception:
             return self.send(400, {"error": "bad request"})
         self.send(404, {"error": "not found"})
