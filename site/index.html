@@ -13,7 +13,7 @@ html,body{height:100%;margin:0;font-family:system-ui,sans-serif}#map{position:ab
 #menu .dot{position:absolute;top:-6px;right:-4px;background:#1a73e8;color:#fff;border-radius:9px;font:600 10px system-ui;padding:1px 5px}
 #menu{border:0;background:none;color:#fff;font-size:24px;padding:0 6px;cursor:pointer;position:relative;line-height:1}
 #drop{position:fixed;top:52px;left:0;right:0;z-index:1090;background:#fff;box-shadow:0 4px 10px #0005;max-height:calc(100% - 52px);overflow:auto;padding:8px 10px;box-sizing:border-box}
-#drop:not(:has(#chips:not([hidden]),#near:not([hidden]),#alerts:not([hidden]))){display:none}
+#drop:not(:has(#chips:not([hidden]),#near:not([hidden]))){display:none}
 #status{position:fixed;top:52px;left:0;z-index:1000;max-width:75%;background:rgba(255,255,255,.88);color:#333;font-size:14px;padding:6px 10px;border-radius:0 0 8px 0}#status:empty{display:none}
 #ctl{position:fixed;top:68px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:10px}
 #ctl button{width:44px;height:44px;border:2px solid rgba(255,255,255,.85);border-radius:8px;background:#222;color:#fff;font:600 26px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 6px #0007}
@@ -43,11 +43,17 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfoll
 #legend{position:absolute;z-index:1000;bottom:24px;left:10px;max-width:60%;max-height:40%;overflow:auto;background:#fff;padding:6px 8px;border-radius:8px;box-shadow:0 2px 8px #0004;font-size:12px}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
+#page{position:fixed;inset:0;z-index:1200;background:#fff;display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#202124}#page[hidden]{display:none}
+#phead{height:52px;flex:none;box-sizing:border-box;background:#444;color:#fff;display:flex;align-items:center;gap:8px;padding:0 10px;box-shadow:0 1px 4px #0006}#phead b{flex:1;font-size:17px}#phead button{border:0;background:none;color:#fff;font:inherit;font-size:15px;padding:8px;cursor:pointer}#pclose{font-size:20px!important}
+#pbody{flex:1;overflow:auto;padding:12px;box-sizing:border-box}#pbody>div{display:flex;flex-direction:column;gap:6px;max-width:640px;margin:0 auto}#pbody>div[hidden]{display:none}
+#pbody button{border:0;background:#f1f3f4;color:#202124;border-radius:8px;padding:10px 12px;font:inherit;font-size:14px;text-align:left;cursor:pointer}#pbody button.on{background:#1a73e8;color:#fff}#pbody .srow{display:flex;gap:4px}#pbody .srow button:first-child{flex:1}#pbody .srow button.x{color:#d93025}#pbody .hint{font-size:13px;color:#777;padding:4px 2px}
+#alerts .arow{display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}#alerts .arow span{flex:1}#alerts input,#alerts select{font:inherit;font-size:14px;padding:6px;border:1px solid #bbb;border-radius:6px;max-width:100%;box-sizing:border-box}
 </style></head><body>
-<div id="bar"><span id="title">Bus tracker</span><input id="line" placeholder="Route e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="near" hidden></div><div id="alerts" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
+<div id="bar"><span id="title">Bus tracker</span><input id="line" placeholder="Route e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="near" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
+<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div></div></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -380,38 +386,50 @@ function drawFavMarks(){
   }catch(e){}
 }
 map.on('zoomend',()=>map.getContainer().classList.toggle('fm-labels',map.getZoom()>=16));
-let menuSub=null;
 const favStops=()=>places.stops||(places.stops=[]);
+// Menu pages: the menu is a plain list; Favourite stops, Saved routes and Alerts each open a full page with a button back to the map.
+let pageOpen=null;
+const PAGES={stops:['Favourite stops','pstops'],routes:['Saved routes','proutes'],alerts:['Alerts & commutes','alerts']};
+const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
+function openPage(k){menuOpen=false;pageOpen=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips()}
+function closePage(){pageOpen=null;renderPage()}
+function renderPage(){
+  document.getElementById('page').hidden=!pageOpen;
+  for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
+  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();
+}
+document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pageOpen)closePage()});
+function drawStopsPage(){
+  const d=document.getElementById('pstops');d.innerHTML='';
+  const nameOf=id=>{const x=TT&&TT.stops.find(q=>q[0]===id);return x?x[3]+(x[4]?' ('+x[4]+')':''):id};
+  const row=(label,id,remove,rename)=>{const r=document.createElement('div');r.className='srow';pbtn(r,label,()=>{closePage();goStop(id)});if(rename)pbtn(r,'✎',rename);if(remove)pbtn(r,'✕',remove,'x');d.append(r)};
+  for(const [kind,icon] of [['home','🏠'],['work','💼']])if(places[kind])row(`${icon} ${nameOf(places[kind])}`,places[kind],()=>{delete places[kind];savePlaces();drawChips()});
+  for(const f of favStops())row(f.name,f.id,()=>{places.stops=favStops().filter(x=>x.id!==f.id);savePlaces();drawChips()},()=>{
+    // Give a saved stop your own name, e.g. "Work - front gate". Empty puts the stop's own name back.
+    const v=prompt('Name for this stop',f.name);if(v===null)return;
+    const x=TT&&TT.stops.find(q=>q[0]===f.id);f.name=v.trim().slice(0,60)||(x?x[3]+(x[4]?' ('+x[4]+')':''):f.id);savePlaces();drawChips();
+  });
+  if(!d.children.length){const e=document.createElement('div');e.className='hint';e.textContent='Open a stop on the map and tap ⭐ to save it here.';d.append(e)}
+}
+function drawRoutesPage(){
+  const d=document.getElementById('proutes');d.innerHTML='';const cur=norm();
+  for(const f of favs)pbtn(d,f,()=>{closePage();setRoute(f===cur?'':f)},f===cur?'on':'');
+  if(!favs.length){const e=document.createElement('div');e.className='hint';e.textContent='Type a route, then tap ☆ next to it to save it.';d.append(e)}
+}
 function drawChips(){
   const cur=norm();
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
   chips.innerHTML='';chips.className='menu';
   const add=(parent,text,fn,o={})=>{const b=document.createElement('button');b.textContent=text;if(o.cls)b.className=o.cls;b.onclick=()=>{if(!o.keep)menuOpen=false;fn();drawChips()};parent.append(b);return b};
-  const sub=()=>{const d=document.createElement('div');d.className='sub';chips.append(d);return d};
   add(chips,'📍 Stops near me',toggleNear);
   if(places.home&&places.work)add(chips,commuteKind()==='home'?'🚌 Commute: to work':'🚌 Commute: to home',()=>goStop(places[commuteKind()]));
-  // Favourite stops: home and work first, then any you have saved.
   const nStops=favStops().length+(places.home?1:0)+(places.work?1:0);
-  add(chips,`⭐ Favourite stops${nStops?' ('+nStops+')':''} ${menuSub==='stops'?'▾':'▸'}`,()=>{menuSub=menuSub==='stops'?null:'stops'},{keep:true});
-  if(menuSub==='stops'){
-    const d=sub(),nameOf=id=>{const x=TT&&TT.stops.find(q=>q[0]===id);return x?x[3]+(x[4]?' ('+x[4]+')':''):id};
-    const row=(label,id,remove,rename)=>{const r=document.createElement('div');r.className='srow';add(r,label,()=>goStop(id));if(rename)add(r,'✎',rename,{keep:true});if(remove)add(r,'✕',remove,{keep:true,cls:'x'});d.append(r)};
-    for(const [kind,icon] of [['home','🏠'],['work','💼']])if(places[kind])row(`${icon} ${nameOf(places[kind])}`,places[kind],()=>{delete places[kind];savePlaces()});
-    for(const f of favStops())row(f.name,f.id,()=>{places.stops=favStops().filter(x=>x.id!==f.id);savePlaces()},()=>{
-      // Give a saved stop your own name, e.g. "Work - front gate". Empty puts the stop's own name back.
-      const v=prompt('Name for this stop',f.name);if(v===null)return;
-      const x=TT&&TT.stops.find(q=>q[0]===f.id);f.name=v.trim().slice(0,60)||(x?x[3]+(x[4]?' ('+x[4]+')':''):f.id);savePlaces();
-    });
-    if(!nStops){const e=document.createElement('div');e.className='hint';e.textContent='Open a stop on the map and tap ⭐ to save it here.';d.append(e)}
-  }
-  add(chips,`★ Saved routes${favs.length?' ('+favs.length+')':''} ${menuSub==='routes'?'▾':'▸'}`,()=>{menuSub=menuSub==='routes'?null:'routes'},{keep:true});
-  if(menuSub==='routes'){
-    const d=sub();
-    for(const f of favs)add(d,f,()=>setRoute(f===cur?'':f),{cls:f===cur?'on':''});
-    if(!favs.length){const e=document.createElement('div');e.className='hint';e.textContent='Type a route, then tap ☆ next to it to save it.';d.append(e)}
-  }
-  add(chips,'🔔 Alerts & commutes'+(alertCount()?` (${alertCount()})`:''),()=>{const a=document.getElementById('alerts');a.hidden=!a.hidden;drawAlerts()});
+  add(chips,`⭐ Favourite stops${nStops?' ('+nStops+')':''} ›`,()=>openPage('stops'));
+  add(chips,`★ Saved routes${favs.length?' ('+favs.length+')':''} ›`,()=>openPage('routes'));
+  add(chips,'🔔 Alerts & commutes'+(alertCount()?` (${alertCount()})`:'')+' ›',()=>openPage('alerts'));
   chips.hidden=!menuOpen;
+  if(pageOpen==='stops'||pageOpen==='routes')renderPage();
   drawFavMarks();
   const n=alertCount();menuBtn.innerHTML='☰'+(n?`<span class="dot">${n}</span>`:'');
 }
