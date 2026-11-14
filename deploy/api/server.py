@@ -226,10 +226,29 @@ def check_alerts():
         save_state(STATE)
 
 
+STALE_AFTER = 36 * 3600   # the timetable is rebuilt nightly; older than this means the job is failing
+_last_stale_note = 0.0
+
+
+def check_timetable_age():
+    """Send one Gotify message a day while timetable.json is missing or stale."""
+    global _last_stale_note
+    now = time.time()
+    if now - _last_stale_note < 24 * 3600: return
+    try: age = now - os.path.getmtime(TT_PATH)
+    except OSError: age = None
+    if age is None or age > STALE_AFTER:
+        _last_stale_note = now
+        what = "is missing" if age is None else f"is {int(age // 3600)} hours old"
+        notify("Bus tracker", f"The timetable {what}, so stop boards may be out of date. Check bus-tracker-timetable.service.")
+
+
 def watcher():
     while True:
         try: check_alerts()
         except Exception as e: log("watcher error:", repr(e))
+        try: check_timetable_age()
+        except Exception as e: log("timetable age check error:", repr(e))
         time.sleep(EVERY)
 
 
