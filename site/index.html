@@ -547,6 +547,22 @@ function drawRoute(){
   routeInfo=`${m._line||'bus'} next stop: ${nx[3]}${m._late?' · '+m._late:''}`;
   raiseBuses();
 }
+// How many stops before stop number j on this trip is the bus, if it is on the route near here, has not passed j,
+// and is travelling in the trip's direction? Otherwise null.
+function approach(tr,v,j){
+  const idx=tr[5];let best=null;
+  for(let k=0;k+1<idx.length;k++){
+    const a=TT.stops[idx[k]],b=TT.stops[idx[k+1]],f=segFrac(v,a,b),dd=distM(v.lat,v.lon,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f);
+    if(!best||dd<best.dd)best={dd,p:k+f,k};
+  }
+  if(!best||best.dd>300||best.p>j+0.02||j-best.p>30)return null;
+  if(!isNaN(v.bearing)){
+    const a=TT.stops[idx[best.k]],b=TT.stops[idx[best.k+1]],sb=bearingTo(a[1],a[2],b[1],b[2]);
+    let d=Math.abs(v.bearing-sb)%360;if(d>180)d=360-d;
+    if(d>100)return null;
+  }
+  return j-best.p;
+}
 function rowsFor(si,buses){
   const now=ukSecs(new Date()),live=matchLive(buses),rows=[];
   for(const ti of tripsAt.get(si)||[]){
@@ -557,6 +573,18 @@ function rowsFor(si,buses){
     rows.push({ti,tr,ts,eta,ok,delay,near,v});
   }
   rows.sort((a,b)=>a.eta-b.eta);
+  // Trips with no bus matched by schedule: give each the nearest live bus on the same route that is still
+  // heading towards this stop (not yet past it, and pointing the same way as the route), earliest trip first.
+  const used=new Set(rows.filter(r=>r.v).map(r=>r.v.id));
+  for(const r of rows){
+    if(r.v)continue;
+    const line=String(r.tr[0]).toLowerCase(),j=r.tr[5].indexOf(si);let best=null;
+    for(const b of buses||[]){
+      if(!b.id||used.has(b.id)||String(b.line||'').toLowerCase()!==line)continue;
+      const g=approach(r.tr,b,j);if(g!=null&&(best==null||g<best.g))best={b,g};
+    }
+    if(best){r.v=best.b;r.guess=true;used.add(best.b.id)}
+  }
   return rows;
 }
 // Set or remove the alert for one trip at one stop (same as the 🔔 on a stop board).
@@ -596,12 +624,12 @@ function renderBoard(si,buses){
     const a=document.createElement('b');a.textContent=r.tr[0];
     let txt=` to ${r.tr[1]||'?'} · `;
     if(r.ok){const m=Math.round(r.delay/60);txt+=`${when} (sched ${hhmm(r.ts)}${m>=2?', '+m+' min late':m<=-2?', early':', on time'})`}
-    else txt+=`${hhmm(r.ts)} scheduled${r.near?' · bus is on its way':''}`;
+    else txt+=`${hhmm(r.ts)} scheduled${r.guess?' · nearest bus heading here':r.near?' · bus is on its way':''}`;
     d.append(a,txt);if(r.ok)d.style.fontWeight='600';
     // A bus that is live and matched to this trip can be shown and followed from here.
     if(r.v){
       a.style.cssText='cursor:pointer;text-decoration:underline';a.title='Show and follow this bus';
-      const go=document.createElement('button');go.className='follow';go.style.cssText='margin:0 4px;padding:2px 8px;font-size:12px';go.textContent='Follow';go.title='Show and follow this bus';
+      const go=document.createElement('button');go.className='follow';go.style.cssText='margin:0 4px;padding:2px 8px;font-size:12px';go.textContent=r.guess?'Follow nearest':'Follow';go.title=r.guess?'Show and follow the nearest bus heading to this stop':'Show and follow this bus';
       a.onclick=go.onclick=()=>followTrip(r);d.append(go);    }else{
       // No live bus matched to this trip yet: tapping shows the buses on this route so you can see what is coming.
       a.style.cssText='cursor:pointer;text-decoration:underline';a.title='Show the buses on this route';
