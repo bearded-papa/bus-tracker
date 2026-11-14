@@ -262,18 +262,28 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 const watch=new Set(),alerted=new Set(),pinHist=new Map();let pinBusy=false,pinList=[];
 coming.innerHTML='<div class="cr"><label><input type="checkbox" id="onlyto"> Only buses heading to the pin (map and list)</label></div><div class="cr"><input id="destf" type="text" placeholder="Going to, e.g. Huddersfield"></div><div class="cr"><button id="movepin">Move pin</button><button id="rmpin">Remove pin</button></div><div class="cr" id="pchips"></div><div id="plist"></div>';
 const plist=document.getElementById('plist'),pchips=document.getElementById('pchips');
-let pinRoutes=[],nearLines=new Map();
+let pinRoutes=[],nearLines=new Map(),passed={},showOther=false;
+try{passed=JSON.parse(localStorage.getItem('bt-passed')||'{}')||{}}catch(e){}
+const savePassed=()=>{try{localStorage.setItem('bt-passed',JSON.stringify(passed))}catch(e){}};
 try{pinRoutes=JSON.parse(localStorage.getItem('bt-pinroutes')||'[]').filter(x=>typeof x==='string')}catch(e){}
 function drawPinChips(){
   pchips.innerHTML='';
   const h=document.createElement('div');h.style.cssText='font-size:12px;color:#555;margin-bottom:3px';
-  h.textContent=pinRoutes.length?'Your routes at this pin (tap to change):':'Pick the routes you catch from this pin:';pchips.append(h);
-  const all=new Set([...pinRoutes,...nearLines.keys()]);
+  h.textContent=pinRoutes.length?'Your routes at this pin (tap to change):':'Routes seen passing this pin. Tap the ones you catch:';pchips.append(h);
+  const seenHere=new Set([...Object.keys(passed),...pinRoutes]),all=new Set(seenHere);
+  if(showOther)for(const k of nearLines.keys())all.add(k.toLowerCase());
+  if(!seenHere.size){const e=document.createElement('div');e.style.cssText='font-size:12px;color:#777;margin-bottom:3px';e.textContent='None seen passing yet. Keep this open for a few minutes, or add your route by hand.';pchips.append(e)}
   [...all].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(l=>{
-    const b=document.createElement('button');b.textContent=l;if(pinRoutes.includes(l.toLowerCase()))b.className='on';
+    const b=document.createElement('button');b.textContent=l;if(pinRoutes.includes(l.toLowerCase()))b.className='on';else if(!seenHere.has(l.toLowerCase()))b.style.opacity='.55';
     b.onclick=()=>{const k=l.toLowerCase(),i=pinRoutes.indexOf(k);if(i<0)pinRoutes.push(k);else pinRoutes.splice(i,1);try{localStorage.setItem('bt-pinroutes',JSON.stringify(pinRoutes))}catch(e){}drawPinChips();pinTick()};
     pchips.append(b);
   });
+  const row=document.createElement('div');row.style.marginTop='4px';
+  const inp=document.createElement('input');inp.type='text';inp.placeholder='Add route';inp.style.cssText='width:80px;padding:3px';
+  const add=document.createElement('button');add.textContent='Add';
+  add.onclick=()=>{const k=inp.value.trim().toLowerCase();if(k&&!pinRoutes.includes(k)){pinRoutes.push(k);try{localStorage.setItem('bt-pinroutes',JSON.stringify(pinRoutes))}catch(e){}}drawPinChips();pinTick()};
+  const so=document.createElement('button');so.textContent=showOther?'Hide other nearby routes':'Show other nearby routes';so.onclick=()=>{showOther=!showOther;drawPinChips()};
+  row.append(inp,add,so);pchips.append(row);
 }
 document.getElementById('onlyto').onchange=e=>{onlyToPin=e.target.checked;soon();pinTick()};
 document.getElementById('destf').oninput=e=>{destF=e.target.value.trim().toLowerCase();soon();pinTick()};
@@ -287,7 +297,7 @@ function drawPin(){
 function setPin(ll){
   pin=ll?{lat:+ll.lat.toFixed(5),lon:+ll.lng.toFixed(5)}:null;
   try{pin?localStorage.setItem('bt-pin',JSON.stringify(pin)):localStorage.removeItem('bt-pin')}catch(e){}
-  pinHist.clear();alerted.clear();drawPin();
+  pinHist.clear();alerted.clear();passed={};savePassed();pinRoutes=[];try{localStorage.setItem('bt-pinroutes','[]')}catch(e){}drawPin();
 }
 map.on('click',e=>{if(!placing)return;placing=false;setPin(e.latlng);coming.hidden=false;drawChips();status.textContent='Pin set';pinTick();updateWake();soon()});
 const routeSet=()=>new Set(pinRoutes);
@@ -304,12 +314,13 @@ async function pinTick(){
   pinBusy=true;
   try{
     const box=L.latLngBounds([pin.lat-.03,pin.lon-.05],[pin.lat+.03,pin.lon+.05]);
-    const d=await fetchBuses(box),rs=routeSet(),now=Date.now(),out=[],nl=new Map();let unk=0;
+    const d=await fetchBuses(box),rs=routeSet(),now=Date.now(),out=[],nl=new Map();let unk=0,gotNew=false;
     for(const v of d){
       if(v.time&&(now-new Date(v.time))/1000>MAXAGE)continue;
       const line=v.line||'?';
       const dist=distM(v.lat,v.lon,pin.lat,pin.lon);if(dist>3000)continue;
       nl.set(line,(nl.get(line)||0)+1);
+      if(dist<=150){const lk=line.toLowerCase();if(!passed[lk]){passed[lk]=Date.now();savePassed();gotNew=true}}
       if(!rs.has(line.toLowerCase()))continue;
       if(destF&&!(v.dest||'').toLowerCase().includes(destF))continue;
       const k=v.id+'|'+v.line,tms=v.time?+new Date(v.time):now,h=pinHist.get(k);
@@ -319,11 +330,14 @@ async function pinTick(){
         if(tms>h.t){const dm=distM(h.lat,h.lon,v.lat,v.lon);if(dm>8){if(isNaN(v.bearing))brg=bearingTo(h.lat,h.lon,v.lat,v.lon);spd=dm/((tms-h.t)/1000);pinHist.set(k,{lat:v.lat,lon:v.lon,t:tms,brg,spd})}}
       }else pinHist.set(k,{lat:v.lat,lon:v.lon,t:tms,brg,spd:null});
       if(brg==null){unk++;continue}
-      if(angTo(brg,v.lat,v.lon)>60)continue;
+      const ang=angTo(brg,v.lat,v.lon);
+      if(ang>60)continue;
+      // Must be on the pin's own road: the line it is heading along has to pass close to the pin.
+      if(dist*Math.sin(rad(ang))>100+0.08*dist)continue;
       out.push({k,line,dest:v.dest,dist,eta:dist/Math.min(Math.max(spd||5.5,3),18),lat:v.lat,lon:v.lon});
     }
     if(pinHist.size>600)pinHist.clear();
-    out.sort((a,b)=>a.eta-b.eta);pinList=out;nearLines=nl;drawPinChips();
+    out.sort((a,b)=>a.eta-b.eta);pinList=out;nearLines=nl;if((gotNew||!pchips.children.length||nl.size!==pinTick.n)&&!pchips.contains(document.activeElement)){pinTick.n=nl.size;drawPinChips()}
     for(const k of [...watch]){const it=out.find(x=>x.k===k);if(it&&(it.eta<=180||it.dist<=400)){showAlert(`${it.line} to ${it.dest||'?'} is about ${Math.max(1,Math.round(it.eta/60))} min away`);watch.delete(k);alerted.add(k)}}
     drawPinList(rs,unk);
   }catch(e){plist.textContent=e.message}
