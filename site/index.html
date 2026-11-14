@@ -9,6 +9,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #bar input{width:90px;padding:4px}#status{font-size:12px;color:#555}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
 #loc:active,#share:active{background:#dde}
+.follow{margin-top:6px;border:0;background:#1a73e8;color:#fff;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
 .stopbus{margin:2px 0}.small{font-size:11px;color:#666}
 #legend{position:absolute;z-index:1000;bottom:24px;left:10px;max-width:60%;max-height:40%;overflow:auto;background:#fff;padding:6px 8px;border-radius:8px;box-shadow:0 2px 8px #0004;font-size:12px}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
@@ -85,6 +86,7 @@ function tick(now){
     m.setLatLng([w.a.lat+(w.lat-w.a.lat)*k,w.a.lng+(w.lon-w.a.lng)*k]);
     if(k>=1)m._tw=null;else any=true;
   }
+  if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
   if(any)requestAnimationFrame(tick);else animating=false;
 }
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -137,6 +139,10 @@ async function load(user){
       if(when&&when>newest)newest=when;
       tip.append(b,` to ${v.dest||'unknown'}`,document.createElement('br'),`${v.operator||''} · ${v.id||''}`,document.createElement('br'),
         when?`Position recorded ${when.toLocaleTimeString()} (${age<90?age+' s':Math.round(age/60)+' min'} ago)`:'No position time');
+      const fb=document.createElement('button');
+      fb.className='follow';fb.textContent=followed===markers.get(k)&&followed?'Stop following':'Follow this bus';
+      fb.onclick=()=>{const bm=markers.get(k);if(!bm)return;if(followed===bm){stopFollow()}else{startFollow(bm)};fb.textContent=followed===bm?'Stop following':'Follow this bus'};
+      tip.append(document.createElement('br'),fb);
       let m=markers.get(k);
       const tms=when?+when:Date.now();
       if(m){
@@ -163,7 +169,8 @@ async function load(user){
       }
     }
     drawLegend(ops);
-    for(const [k,m] of markers)if(!seen.has(k)){map.removeLayer(m);markers.delete(k)}
+    for(const [k,m] of markers)if(!seen.has(k)){if(m===followed){followed=null;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
+    if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
     relabel();raiseBuses();
     if(openStop&&openStop.isPopupOpen())openStop.getPopup().update();
     if(selectedBus)drawTrail();
@@ -187,7 +194,15 @@ const osmQuery=async q=>{
   throw err;
 };
 const stopLayer=L.layerGroup().addTo(map),stopIds=new Set(),routeLayer=L.layerGroup().addTo(map),trailLayer=L.layerGroup().addTo(map);
-let selectedBus=null;
+let selectedBus=null,followed=null;
+function startFollow(m){
+  followed=m;
+  if(map.getZoom()<15)map.setZoom(15);
+  map.setView(m.getLatLng(),map.getZoom(),{animate:false});
+  status.textContent=`Following ${m._line||'bus'} · drag the map to stop`;
+}
+function stopFollow(){if(followed){followed=null;status.textContent=`${markers.size} buses`}}
+map.on('dragstart',stopFollow);
 function drawTrail(){
   trailLayer.clearLayers();
   const m=selectedBus;if(!m||!m._hist||m._hist.length<2)return;
@@ -280,6 +295,7 @@ function clearRoute(){routeLayer.clearLayers();trailLayer.clearLayers();selected
 async function showRoute(m){
   clearRoute();
   selectedBus=m;drawTrail();
+  if(!m._hist||m._hist.length<2)status.textContent='Dashed trail appears once this bus has moved (positions are recorded while the page is open)';
   if(!OSM||!m._line)return;
   const my=++routeSeq,ll=m.getLatLng(),line=String(m._line).replace(/["\\]/g,'');
   const was=status.textContent;routeNote='';status.textContent=`Finding route ${line}…`;
@@ -303,20 +319,24 @@ async function showRoute(m){
   }catch(e){if(my===routeSeq)status.textContent=(e.message||was)+' · dashed line = where this bus has been'}
 }
 map.on('popupclose',e=>{if(markers.size&&[...markers.values()].includes(e.popup._source)){routeSeq++;clearRoute()}});
-map.on('moveend',loadStops);
-const soon=()=>{clearTimeout(timer);timer=setTimeout(()=>load(true),400)};
+let stopTimer=null;
+map.on('moveend',()=>{clearTimeout(stopTimer);stopTimer=setTimeout(loadStops,300)});
+// Debounce reloads after a pan. While following a bus the map moves constantly, so fire on a steady beat instead.
+const soon=()=>{if(followed&&timer)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;load(true)},400)};
 // Moves that stay inside the area already loaded (a popup nudging the map, zooming in) need no new fetch.
 map.on('moveend',()=>{if(lastBox&&lastBox.contains(map.getBounds()))return;soon()});
 lineBox.addEventListener('input',soon);map.on('zoomend',relabel);
 // Remember the view on this device and keep the address bar a shareable link.
-function persist(){
+let persistTimer=null;
+function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}
+function persistNow(){
   const c=map.getCenter(),z=map.getZoom(),r=lineBox.value.trim();
   try{localStorage.setItem('bt-view',JSON.stringify({z,lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5)}))}catch(e){}
   try{history.replaceState(null,'','#map='+z+'/'+c.lat.toFixed(5)+'/'+c.lng.toFixed(5)+(r?'&route='+encodeURIComponent(r):''))}catch(e){}
 }
 map.on('moveend',persist);lineBox.addEventListener('input',persist);
 document.getElementById('share').onclick=async()=>{
-  persist();
+  persistNow();
   try{await navigator.clipboard.writeText(location.href);status.textContent='Link to this view copied'}
   catch(e){status.textContent='Could not copy: the address bar holds the link'}
 };
@@ -332,5 +352,5 @@ map.on('locationfound',e=>{
   meDot=L.circleMarker(e.latlng,{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(map);
 });
 map.on('locationerror',e=>{status.textContent='Location unavailable: '+e.message});
-persist();load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);
+persistNow();load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);
 </script></body></html>
