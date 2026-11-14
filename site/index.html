@@ -5,8 +5,8 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
-#bar{position:absolute;z-index:1000;top:10px;left:50px;background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px #0004;display:flex;gap:8px;align-items:center;max-width:calc(100% - 70px)}
-#bar input{width:90px;padding:4px}#status{font-size:12px;color:#555}
+#bar{flex-wrap:wrap;position:absolute;z-index:1000;top:10px;left:50px;background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px #0004;display:flex;gap:8px;align-items:center;max-width:calc(100% - 70px)}
+#bar input{width:90px;padding:4px}#status{font-size:12px;color:#555;flex:1 0 100%}#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden]{display:none}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
 #loc:active,#share:active{background:#dde}
 #unfollow{position:absolute;z-index:1000;right:10px;bottom:24px;border:0;border-radius:22px;background:#1a73e8;color:#fff;font:600 14px system-ui,sans-serif;padding:11px 16px;box-shadow:0 2px 8px #0006;cursor:pointer}
@@ -15,7 +15,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
 </style></head><body>
-<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25"><span id="status">Loading…</span></div>
+<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25 or 25, 314"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><span id="status">Loading…</span><div id="chips"></div><div id="near" hidden></div></div>
 <div id="map"></div><button id="unfollow" hidden></button><div id="legend" hidden></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -91,12 +91,16 @@ function tick(now){
 }
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const t=(n,tag)=>{const e=n.getElementsByTagName(tag)[0];return e?e.textContent:null};
-async function fetchBuses(b,signal){
-  if(b.getEast()-b.getWest()>MAXSPAN||b.getNorth()-b.getSouth()>MAXSPAN)throw new Error('Zoom in further');
-  const bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(x=>x.toFixed(5)).join(',');
+async function fetchBuses(b,signal,lineRef){
+  let q;
+  if(lineRef)q='lineRef='+encodeURIComponent(lineRef);
+  else{
+    if(b.getEast()-b.getWest()>MAXSPAN||b.getNorth()-b.getSouth()>MAXSPAN)throw new Error('Zoom in further');
+    q='boundingBox='+[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(x=>x.toFixed(5)).join(',');
+  }
   let url;
-  if(C.API_BASE)url=`${C.API_BASE}?boundingBox=${bbox}`;
-  else if(C.API_KEY)url=`${BODS}?boundingBox=${bbox}&api_key=${encodeURIComponent(C.API_KEY)}`;
+  if(C.API_BASE)url=`${C.API_BASE}?${q}`;
+  else if(C.API_KEY)url=`${BODS}?${q}&api_key=${encodeURIComponent(C.API_KEY)}`;
   else throw new Error('Set API_KEY or API_BASE in config.js');
   const r=await fetch(url,{signal,cache:'no-store'});if(!r.ok)throw new Error('Feed error '+r.status);
   const doc=new DOMParser().parseFromString(await r.text(),'application/xml');
@@ -113,7 +117,8 @@ function relabel(){
     if(m._lab!==want)sizeBus(m,want);
   }
 }
-let ctl=null,timer=null,lastBox=null,routeNote='';
+let ctl=null,timer=null,lastBox=null,routeNote='',lastAll=[];
+const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
 async function load(user){
   if(ctl&&!user)return;
@@ -124,12 +129,12 @@ async function load(user){
     const box=map.getBounds();
     const d=await fetchBuses(box,mine.signal);
     lastBox=box;
-    const f=lineBox.value.trim().toLowerCase(),seen=new Set(),ops=new Set();let newest=0;
+    const f=new Set(parseF(lineBox.value)),seen=new Set(),ops=new Set(),all=[];let newest=0;
     for(const v of d){
       // A position recorded long ago means the bus is probably not running now: don't show it.
       if(v.time&&(Date.now()-new Date(v.time))/1000>MAXAGE)continue;
-      ops.add(v.operator||'?');
-      if(f&&(v.line||'').toLowerCase()!==f)continue;
+      ops.add(v.operator||'?');all.push(v);
+      if(f.size&&!f.has((v.line||'').toLowerCase()))continue;
       if(hidden.has(v.operator||'?'))continue;
       const k=v.id+'|'+v.line;seen.add(k);
       const col=colour(v.operator);
@@ -169,8 +174,9 @@ async function load(user){
     drawLegend(ops);
     for(const [k,m] of markers)if(!seen.has(k)){if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
     if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
-    relabel();raiseBuses();
-    status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}`;
+    relabel();raiseBuses();lastAll=all;if(!near.hidden)showNear();
+    if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
+    else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}`;
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
 }
@@ -192,6 +198,52 @@ const soon=()=>{if(followed&&timer)return;clearTimeout(timer);timer=setTimeout((
 // Moves that stay inside the area already loaded (a popup nudging the map, zooming in) need no new fetch.
 map.on('moveend',()=>{if(lastBox&&lastBox.contains(map.getBounds()))return;soon()});
 lineBox.addEventListener('input',soon);map.on('zoomend',relabel);
+
+// ---- Route search helpers: clear button, search everywhere, saved routes, routes near here ----
+const clr=document.getElementById('clr'),fav=document.getElementById('fav'),chips=document.getElementById('chips'),near=document.getElementById('near');
+let favs=[];try{favs=JSON.parse(localStorage.getItem('bt-fav')||'[]').filter(x=>typeof x==='string')}catch(e){}
+const saveFavs=()=>{try{localStorage.setItem('bt-fav',JSON.stringify(favs))}catch(e){}};
+const norm=()=>parseF(lineBox.value).join(' ');
+function setRoute(v){lineBox.value=v;lineBox.dispatchEvent(new Event('input'))}
+function drawChips(){
+  const cur=norm();
+  clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
+  chips.innerHTML='';
+  const nb=document.createElement('button');nb.textContent='Routes near here';nb.onclick=()=>{near.hidden?(near.hidden=false,showNear()):near.hidden=true};chips.append(nb);
+  for(const f of favs){const b=document.createElement('button');b.textContent=f;if(f===cur)b.className='on';b.onclick=()=>setRoute(f===cur?'':f);chips.append(b)}
+}
+function showNear(){
+  const c=meDot?meDot.getLatLng():map.getCenter(),n=new Map();
+  for(const v of lastAll)if(distM(c.lat,c.lng,v.lat,v.lon)<=1000){const k=v.line||'?';n.set(k,(n.get(k)||0)+1)}
+  near.innerHTML='';
+  const h=document.createElement('span');h.textContent=n.size?`Within 1 km of ${meDot?'you':'the map centre'}:`:`No buses within 1 km of ${meDot?'you':'the map centre'}.`;near.append(h);
+  [...n].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(b[0],undefined,{numeric:true})).forEach(([l,c2])=>{const b=document.createElement('button');b.textContent=`${l} (${c2})`;b.onclick=()=>{near.hidden=true;setRoute(String(l))};near.append(b)});
+}
+clr.onclick=()=>setRoute('');
+fav.onclick=()=>{const cur=norm();if(!cur)return;const i=favs.indexOf(cur);if(i<0)favs.push(cur);else favs.splice(i,1);saveFavs();drawChips()};
+lineBox.addEventListener('input',drawChips);
+// Enter: if nothing matching is in view, look the route up nationally and jump to the nearest bus.
+lineBox.addEventListener('keydown',async e=>{
+  if(e.key!=='Enter')return;
+  lineBox.blur();
+  const refs=parseF(lineBox.value).slice(0,3);
+  if(!refs.length||markers.size)return;
+  status.textContent=`Searching for ${refs.join(', ')}…`;
+  try{
+    const c=map.getCenter();let best=null,bd=Infinity;
+    for(const r of refs){
+      for(const v of await fetchBuses(null,undefined,r)){
+        if(v.time&&(Date.now()-new Date(v.time))/1000>MAXAGE)continue;
+        if((v.line||'').toLowerCase()!==r)continue;
+        const d=distM(c.lat,c.lng,v.lat,v.lon);if(d<bd){bd=d;best=v}
+      }
+    }
+    if(!best){status.textContent=`No ${refs.join(', ')} buses are running right now.`;return}
+    status.textContent=`Nearest ${best.line} is ${bd<1500?Math.round(bd)+' m':(bd/1000).toFixed(1)+' km'} away`;
+    map.setView([best.lat,best.lon],Math.max(map.getZoom(),14));
+  }catch(err){status.textContent=err.message}
+});
+drawChips();
 // Remember the view on this device and keep the address bar a shareable link.
 let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}
