@@ -13,7 +13,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import datetime, json, math, os, sys, threading, time, urllib.parse, urllib.request, uuid
+import re, datetime, json, math, os, sys, threading, time, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -42,7 +42,7 @@ def load_state():
             s = json.load(f)
     except Exception:
         s = {}
-    s.setdefault("favs", []); s.setdefault("alerts", [])
+    s.setdefault("favs", []); s.setdefault("alerts", []); s.setdefault("places", {})
     return s
 
 
@@ -271,7 +271,7 @@ class H(BaseHTTPRequestHandler):
 
     def view(self):
         with LOCK:
-            return {"favs": STATE["favs"], "alerts": STATE["alerts"], "notify": bool(GURL and GTOK)}
+            return {"favs": STATE["favs"], "places": STATE["places"], "alerts": STATE["alerts"], "notify": bool(GURL and GTOK)}
 
     def do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
@@ -279,6 +279,12 @@ class H(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         try:
+            if self.path == "/api/places":
+                pl = self.body()
+                if not isinstance(pl, dict): raise ValueError
+                clean = {k: str(pl[k])[:24] for k in ("home", "work") if isinstance(pl.get(k), str) and re.fullmatch(r"[A-Za-z0-9]{1,24}", pl[k])}
+                with LOCK: STATE["places"] = clean; save_state(STATE)
+                return self.send(200, self.view())
             if self.path == "/api/favs":
                 favs = self.body()
                 if not isinstance(favs, list): raise ValueError
