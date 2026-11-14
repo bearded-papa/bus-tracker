@@ -22,7 +22,8 @@ server {
         # full-country feed pull through this proxy).
         if ($args ~* "(^|&)api_key=") { return 400; }
         # A bounding box, or a single short route number (lineRef) for "find this route anywhere".
-        if ("$arg_boundingBox$arg_lineRef" = "") { return 400; }
+        set $want "$arg_boundingBox$arg_lineRef";
+        if ($want = "") { return 400; }
         if ($arg_lineRef !~ "^[A-Za-z0-9-]{0,8}$") { return 400; }
 
         set $args "${args}&api_key=${BODS_API_KEY}";
