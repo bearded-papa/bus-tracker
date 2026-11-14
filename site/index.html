@@ -18,7 +18,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,LABELZ=C.LABEL_ZOOM||14,STOPZ=C.STOPS_MIN_ZOOM||16,OSM=C.OSM_BASE||'',BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
+const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,LABELZ=C.LABEL_ZOOM||14,MAXAGE=(C.MAX_AGE_MINUTES||10)*60,STOPZ=C.STOPS_MIN_ZOOM||16,OSM=C.OSM_BASE||'',BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
 // preferCanvas: buses are drawn on one canvas instead of one DOM element each, which keeps zooming smooth.
 const map=L.map('map',{preferCanvas:true}).setView([C.LAT,C.LON],C.ZOOM),markers=new Map(),hidden=new Set();
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
@@ -31,7 +31,6 @@ L.Canvas.include({_updateBus(l){
   if(!this._drawing||l._empty())return;
   const ctx=this._ctx,p=l._point,w=l._w,h=l._h;
   ctx.save();ctx.translate(p.x,p.y);
-  if(l._stale)ctx.globalAlpha=.45;
   ctx.fillStyle='#222';
   for(const x of[-w*.27,w*.27]){ctx.beginPath();ctx.arc(x,h/2,2.2,0,6.3);ctx.fill()}
   ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,-w/2,-h/2,w,h,3);
@@ -92,6 +91,8 @@ async function load(user){
     lastBox=box;
     const f=lineBox.value.trim().toLowerCase(),seen=new Set(),ops=new Set();let newest=0;
     for(const v of d){
+      // A position recorded long ago means the bus is probably not running now: don't show it.
+      if(v.time&&(Date.now()-new Date(v.time))/1000>MAXAGE)continue;
       ops.add(v.operator||'?');
       if(f&&(v.line||'').toLowerCase()!==f)continue;
       if(hidden.has(v.operator||'?'))continue;
@@ -103,15 +104,14 @@ async function load(user){
       if(when&&when>newest)newest=when;
       tip.append(b,` to ${v.dest||'unknown'}`,document.createElement('br'),`${v.operator||''} · ${v.id||''}`,document.createElement('br'),
         when?`Position recorded ${when.toLocaleTimeString()} (${age<90?age+' s':Math.round(age/60)+' min'} ago)`:'No position time');
-      const stale=age!=null&&age>300;
       let m=markers.get(k);
       if(m){
-        m.setLatLng([v.lat,v.lon]);m._tip=tip;m._dest=v.dest;m._stale=stale;
+        m.setLatLng([v.lat,v.lon]);m._tip=tip;m._dest=v.dest;
         if(m._col!==col){m._col=col;m.setStyle({fillColor:col})}
         if(m.isPopupOpen())m.getPopup().update();
       }else{
         m=new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
-        m._w=18;m._h=11;m._stale=stale;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;markers.set(k,m);
+        m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;markers.set(k,m);
         m.on('popupopen',()=>showRoute(m));
       }
     }
