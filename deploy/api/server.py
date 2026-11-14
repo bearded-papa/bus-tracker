@@ -334,6 +334,10 @@ class H(BaseHTTPRequestHandler):
                 pl = self.body()
                 if not isinstance(pl, dict): raise ValueError
                 clean = {k: str(pl[k])[:24] for k in ("home", "work") if isinstance(pl.get(k), str) and re.fullmatch(r"[A-Za-z0-9]{1,24}", pl[k])}
+                stops = pl.get("stops")
+                if isinstance(stops, list):
+                    clean["stops"] = [{"id": x["id"], "name": str(x.get("name", ""))[:60]} for x in stops[:20]
+                                      if isinstance(x, dict) and isinstance(x.get("id"), str) and re.fullmatch(r"[A-Za-z0-9]{1,24}", x["id"])]
                 with LOCK: STATE["places"] = clean; save_state(STATE)
                 return self.send(200, self.view())
             if self.path == "/api/favs":
