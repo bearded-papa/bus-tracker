@@ -564,13 +564,16 @@ function approach(tr,v,j){
   return j-best.p;
 }
 function rowsFor(si,buses){
-  const now=ukSecs(new Date()),live=matchLive(buses),rows=[];
+  const now=ukSecs(new Date()),rows=[];
+  // Ignore stale reports: only buses recorded within the max age count as live.
+  buses=(buses||[]).filter(b=>!b.time||isNaN(+new Date(b.time))||Date.now()-new Date(b.time)<=MAXAGE*1000);
+  const live=matchLive(buses);
   for(const ti of tripsAt.get(si)||[]){
     const tr=TT.trips[ti],j=tr[5].indexOf(si),ts=tr[6][j],v=live.get(ti);
     let eta=ts-now,ok=false,delay=0,near=false;
     if(v){const e=estimate(tr,v,j);if(e==='passed')continue;if(e){delay=e.delay;eta=ts+delay-now;ok=true}else near=true}
     // A bus that is live on this trip is always listed (however far away); scheduled-only trips get a 1 hour window.
-    if(v?(ok&&eta<-60):(ts<now-60||ts>now+3600))continue;
+    if(v?(ok?eta<-60:ts<now-1800):(ts<now-60||ts>now+3600))continue;
     rows.push({ti,tr,ts,eta,ok,delay,near,v});
   }
   rows.sort((a,b)=>a.eta-b.eta);
