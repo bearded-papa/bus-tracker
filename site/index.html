@@ -21,7 +21,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,LABELZ=C.LABEL_ZOOM||14,MAXAGE=(C.MAX_AGE_MINUTES||8)*60,STOPRADIUS=C.STOP_RADIUS_M||700,STOPZ=C.STOPS_MIN_ZOOM||16,OSM=C.OSM_BASE||'',BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
+const C=window.BUS_CONFIG,MAXSPAN=C.MAX_SPAN||0.3,LABELZ=C.LABEL_ZOOM||14,MAXAGE=(C.MAX_AGE_MINUTES||8)*60,STOPRADIUS=C.STOP_RADIUS_M||700,STOPZ=C.STOPS_MIN_ZOOM||16,BODS='https://data.bus-data.dft.gov.uk/api/v1/datafeed/';
 // preferCanvas: buses are drawn on one canvas instead of one DOM element each, which keeps zooming smooth.
 // Start view: a shared link (#map=zoom/lat/lon&route=25) wins, then the last view on this device, then config.js.
 const hp=new URLSearchParams(location.hash.slice(1)),hv=(hp.get('map')||'').split('/').map(Number);
@@ -165,7 +165,6 @@ async function load(user){
         m=new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
         m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;m._pos={lat:v.lat,lon:v.lon,t:tms};
         m._brg=isNaN(v.bearing)?null:v.bearing;markers.set(k,m);
-        m.on('popupopen',()=>showRoute(m));
       }
     }
     drawLegend(ops);
@@ -177,22 +176,9 @@ async function load(user){
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
 }
-// ---- OpenStreetMap data (via the /osm proxy): bus stops and the selected bus's route ----
+// ---- Bus stops (from data/stops.json) ----
 const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
-// The public OpenStreetMap servers are often busy, so retry a couple of times with a pause.
-const osmQuery=async q=>{
-  let err;
-  for(let i=0;i<3;i++){
-    if(i)await new Promise(r=>setTimeout(r,i*4000));
-    try{
-      const r=await fetch(`${OSM}?data=${encodeURIComponent(q)}`);
-      if(r.ok)return await r.json();
-      err=new Error(r.status===404?'Map data proxy not found (restart the container)':'OpenStreetMap servers are busy (error '+r.status+'), try again soon');
-    }catch(e){err=new Error('Map data unavailable: '+e.message)}
-  }
-  throw err;
-};
-const stopLayer=L.layerGroup().addTo(map),stopIds=new Set(),routeLayer=L.layerGroup().addTo(map);
+const stopLayer=L.layerGroup().addTo(map),stopIds=new Set();
 let followed=null;
 function startFollow(m){
   followed=m;
@@ -205,7 +191,7 @@ function stopFollow(){if(followed){followed=null;unfollowBtn.hidden=true;status.
 const unfollowBtn=document.getElementById('unfollow');
 unfollowBtn.onclick=stopFollow;
 map.on('dragstart',stopFollow);
-let stopBox=null,stopBusy=false,routeSeq=0,openStop=null;
+let openStop=null;
 const stopStyle={radius:5,weight:1.5,color:'#fff',fillColor:'#c62828',fillOpacity:1};
 function addStop(el){
   if(stopIds.has(el.id)||el.lat==null)return;
@@ -269,50 +255,9 @@ function showFileStops(){
       }
 }
 async function loadStops(){
-  if(map.getZoom()<STOPZ){stopLayer.clearLayers();stopIds.clear();stopBox=null;return}
+  if(map.getZoom()<STOPZ){stopLayer.clearLayers();stopIds.clear();return}
   if(await loadStopFile()){showFileStops();raiseBuses();return}
-  if(!OSM)return;
-  const b=map.getBounds();
-  // Snap the box outwards to a 0.005 degree grid so nearby pans reuse the proxy cache.
-  const g=0.005,s=Math.floor(b.getSouth()/g)*g,w=Math.floor(b.getWest()/g)*g,n=Math.ceil(b.getNorth()/g)*g,e=Math.ceil(b.getEast()/g)*g;
-  const key=[s,w,n,e].map(x=>x.toFixed(3)).join(',');
-  if(key===stopBox||stopBusy)return;
-  stopBusy=true;
-  try{
-    const j=await osmQuery(`[out:json][timeout:20];node["highway"="bus_stop"](${key});out 400;`);
-    stopBox=key;
-    if(stopIds.size>3000){stopLayer.clearLayers();stopIds.clear()}
-    for(const el of j.elements||[])addStop(el);
-    raiseBuses();
-  }catch(e){/* stops are optional; try again in a minute if still zoomed in */setTimeout(loadStops,60000)}
-  finally{stopBusy=false}
 }
-function clearRoute(){routeLayer.clearLayers();routeNote=''}
-async function showRoute(m){
-  clearRoute();
-  if(!OSM||!m._line)return;
-  const my=++routeSeq,ll=m.getLatLng(),line=String(m._line).replace(/["\\]/g,'');
-  const was=status.textContent;routeNote='';status.textContent=`Finding route ${line}…`;
-  try{
-    const j=await osmQuery(`[out:json][timeout:25];relation["route"="bus"]["ref"="${line}"](around:300,${ll.lat.toFixed(5)},${ll.lng.toFixed(5)});out geom;`);
-    if(my!==routeSeq)return;
-    const rels=(j.elements||[]).filter(r=>r.type==='relation');
-    if(!rels.length){routeNote=`no mapped route for ${line}`;status.textContent=`${markers.size} buses · ${routeNote}`;return}
-    const col=m._col,seenWay=new Set();
-    for(const r of rels)for(const mb of r.members||[]){
-      if(mb.type==='way'&&mb.geometry&&!seenWay.has(mb.ref)){
-        seenWay.add(mb.ref);
-        L.polyline(mb.geometry.map(p=>[p.lat,p.lon]),{color:col,weight:5,opacity:.75,interactive:false}).addTo(routeLayer);
-      }else if(mb.type==='node'&&/^(stop|platform)/.test(mb.role||'')&&mb.lat!=null){
-        L.circleMarker([mb.lat,mb.lon],{...stopStyle,fillColor:col,radius:5,interactive:false}).addTo(routeLayer);
-      }
-    }
-    raiseBuses();
-    routeNote=`route ${line}: ${rels.length} variant${rels.length>1?'s':''}`;
-    status.textContent=`${markers.size} buses · ${routeNote}`;
-  }catch(e){if(my===routeSeq)status.textContent=(e.message||was)}
-}
-map.on('popupclose',e=>{if(markers.size&&[...markers.values()].includes(e.popup._source)){routeSeq++;clearRoute()}});
 let stopTimer=null;
 map.on('moveend',()=>{clearTimeout(stopTimer);stopTimer=setTimeout(loadStops,300)});
 // Debounce reloads after a pan. While following a bus the map moves constantly, so fire on a steady beat instead.
