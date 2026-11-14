@@ -602,7 +602,11 @@ function renderBoard(si,buses){
     if(r.v){
       a.style.cssText='cursor:pointer;text-decoration:underline';a.title='Show and follow this bus';
       const go=document.createElement('button');go.className='follow';go.style.cssText='margin:0 4px;padding:2px 8px;font-size:12px';go.textContent='Follow';go.title='Show and follow this bus';
-      a.onclick=go.onclick=()=>followTrip(r);d.append(go);
+      a.onclick=go.onclick=()=>followTrip(r);d.append(go);    }else{
+      // No live bus matched to this trip yet: tapping shows the buses on this route so you can see what is coming.
+      a.style.cssText='cursor:pointer;text-decoration:underline';a.title='Show the buses on this route';
+      const go=document.createElement('button');go.className='follow';go.style.cssText='margin:0 4px;padding:2px 8px;font-size:12px;background:#5f6368';go.textContent='Show buses';go.title='Show the buses on this route';
+      a.onclick=go.onclick=()=>{setRoute(r.tr[0]);if(map.getZoom()>15)map.setZoom(15);status.textContent=`Showing route ${r.tr[0]} buses. This one is not live yet, so it may not be on the map.`};d.append(go);
     }
     const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
     bell.onclick=async()=>{
