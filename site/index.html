@@ -4,7 +4,8 @@
 <title>Live Buses</title>
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#444"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>.sr .exp{font-weight:600;color:#b3261e}.sr .exp.early{color:#1a7f37}
+<style>.stops .sr.passed{display:none}.stops.showpast .sr.passed{display:flex}.pasttg{display:block;width:100%;text-align:left;border:0;background:#f3f3f3;color:#1a73e8;font:600 13px system-ui,sans-serif;padding:7px 8px;margin:4px 0;border-radius:6px;cursor:pointer}
+.sr .exp{font-weight:600;color:#b3261e}.sr .exp.early{color:#1a7f37}
 
 html,body{height:100%;margin:0;font-family:system-ui,sans-serif}#map{position:absolute;top:52px;bottom:0;left:0;right:0}
 #bar{position:fixed;top:0;left:0;right:0;height:52px;box-sizing:border-box;background:#444;color:#fff;z-index:1100;display:flex;align-items:center;gap:8px;padding:0 10px;box-shadow:0 1px 4px #0006}
@@ -560,6 +561,16 @@ function drawRoute(){
   if(m._tip){
     const oldl=m._tip.querySelector('.stops');if(oldl)oldl.remove();
     const list=document.createElement('div');list.className='stops';
+    // Stops already passed are collapsed behind a toggle (remembered per bus across refreshes).
+    const npast=cut+1;
+    if(npast>=1){
+      const tg=document.createElement('button');tg.className='pasttg';
+      const lab=()=>(m._showPast?'▾ Hide ':'▸ Show ')+npast+' earlier stop'+(npast>1?'s':'');
+      tg.textContent=lab();
+      tg.onclick=()=>{m._showPast=!m._showPast;tg.textContent=lab();list.classList.toggle('showpast',!!m._showPast)};
+      list.append(tg);
+    }
+    list.classList.toggle('showpast',!!m._showPast);
     pts.forEach((a,k)=>{
       const r=document.createElement('div');r.className='sr'+(k<=cut?' passed':k===nxk?' next':'');
       const t=document.createElement('span');t.className='t';t.textContent=hhmm(tm[k]);
