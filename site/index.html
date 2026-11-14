@@ -173,6 +173,7 @@ async function load(user){
           m._pos={lat:v.lat,lon:v.lon,t:tms};glide(m,v.lat,v.lon);
         }
         m._tip=tip;m._dest=v.dest;
+        m._miss=0;
         if(m._col!==col){m._col=col;m.setStyle({fillColor:col})}
         if(m.isPopupOpen())m.getPopup().update();
       }else{
@@ -182,7 +183,7 @@ async function load(user){
       }
     }
     drawLegend(ops);
-    for(const [k,m] of markers)if(!seen.has(k)){if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
+    for(const [k,m] of markers)if(!seen.has(k)){if(m===followed&&(m._miss=(m._miss||0)+1)<=3)continue;if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
     if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
     relabel();raiseBuses();tryFollow();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
@@ -199,6 +200,13 @@ function startFollow(m){
   unfollowBtn.textContent=`Stop following ${m._line||'bus'} ✕`;unfollowBtn.hidden=false;
   status.textContent=`Following ${m._line||'bus'} · the card can be closed`;
 }
+// An alert link opened in a tab that is already open only changes the #hash and does not reload the page: apply it here.
+window.addEventListener('hashchange',()=>{
+  const p=new URLSearchParams(location.hash.slice(1)),v=(p.get('map')||'').split('/').map(Number);
+  if(v.length===3&&okView({z:v[0],lat:v[1],lon:v[2]}))map.setView([v[1],v[2]],v[0],{animate:false});
+  if(p.has('route')){lineBox.value=p.get('route')||'';try{drawChips()}catch(e){}}
+  stopFollow();wantFollow=p.get('follow')||null;followTries=0;load(true);
+});
 function stopFollow(){if(followed){followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
 const unfollowBtn=document.getElementById('unfollow');
 unfollowBtn.onclick=stopFollow;
