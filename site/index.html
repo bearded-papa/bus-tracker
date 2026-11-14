@@ -2,13 +2,35 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live Buses</title>
-<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#1a73e8"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#444"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
-#bar{flex-wrap:wrap;position:absolute;z-index:1000;top:10px;left:50px;background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px #0004;display:flex;gap:8px;align-items:center;max-width:calc(100% - 70px)}
-#bar input{width:90px;padding:4px}#status{font-size:12px;color:#555;flex:1 0 100%}#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden],#alerts[hidden]{display:none}#alerts{flex:1 0 100%;font-size:13px;color:#202124}#alerts button.on{background:#1a73e8;color:#fff}#alerts select,#alerts input{font:inherit;font-size:13px;padding:3px}#alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
-#menu{border:0;background:#f1f3f4;border-radius:6px;padding:4px 9px;cursor:pointer;font-size:18px;line-height:1;color:#3c4043;position:relative}#menu .dot{position:absolute;top:-4px;right:-4px;background:#1a73e8;color:#fff;border-radius:9px;font:600 10px system-ui;padding:1px 5px}
+html,body{height:100%;margin:0;font-family:system-ui,sans-serif}#map{position:absolute;top:52px;bottom:0;left:0;right:0}
+#bar{position:fixed;top:0;left:0;right:0;height:52px;box-sizing:border-box;background:#444;color:#fff;z-index:1100;display:flex;align-items:center;gap:8px;padding:0 10px;box-shadow:0 1px 4px #0006}
+#title{font:500 20px system-ui,sans-serif;white-space:nowrap;margin-right:auto}
+#bar input{width:130px;flex:0 1 190px;min-width:0;padding:7px 10px;border:0;border-radius:6px;font:inherit;font-size:15px}
+#bar #clr,#bar #fav{color:#fff}
+#menu .dot{position:absolute;top:-6px;right:-4px;background:#1a73e8;color:#fff;border-radius:9px;font:600 10px system-ui;padding:1px 5px}
+#menu{border:0;background:none;color:#fff;font-size:24px;padding:0 6px;cursor:pointer;position:relative;line-height:1}
+#drop{position:fixed;top:52px;left:0;right:0;z-index:1090;background:#fff;box-shadow:0 4px 10px #0005;max-height:calc(100% - 52px);overflow:auto;padding:8px 10px;box-sizing:border-box}
+#drop:not(:has(#chips:not([hidden]),#near:not([hidden]),#alerts:not([hidden]))){display:none}
+#status{position:fixed;top:52px;left:0;z-index:1000;max-width:75%;background:rgba(255,255,255,.88);color:#333;font-size:14px;padding:6px 10px;border-radius:0 0 8px 0}#status:empty{display:none}
+#ctl{position:fixed;top:68px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:10px}
+#ctl button{width:44px;height:44px;border:2px solid rgba(255,255,255,.85);border-radius:8px;background:#222;color:#fff;font:600 26px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 6px #0007}
+#ctl button:active{background:#555}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -2px 14px #0006;max-height:44vh;display:flex;flex-direction:column}
+#sheet[hidden]{display:none}
+#sgrab{width:40px;height:4px;border-radius:2px;background:#ccc;margin:7px auto 0;flex:none}
+#sclose{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;color:#555;cursor:pointer;padding:4px 8px}
+#sbody{overflow:auto;padding:6px 14px 14px;-webkit-overflow-scrolling:touch}
+.bh{display:flex;align-items:center;gap:8px;font-size:17px;padding-right:30px}.bh .tag{color:#fff;font-weight:700;padding:2px 9px;border-radius:5px;font-size:18px}.bh .bto{font-weight:600}
+.bsub{color:#555;font-size:13px;margin-top:3px}.late{font-weight:600;margin:3px 0}
+.stops{margin-top:8px;border-top:1px solid #eee}.stops .sr{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #f0f0f0;font-size:14px}
+.sr .t{width:44px;font-variant-numeric:tabular-nums;color:#333;flex:none}.sr .n{flex:1}.sr.passed{color:#aaa}.sr.passed .t{color:#aaa}.sr.next{background:#e8f0fe;font-weight:600;border-radius:6px}
+.sr .bell{opacity:.5}.sr .bell.on{opacity:1}
+#laymenu{position:fixed;top:68px;right:64px;z-index:1050;background:#222;color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:8px;padding:6px 8px;box-shadow:0 1px 8px #0008;font-size:16px}#laymenu[hidden]{display:none}#laymenu label{display:flex;align-items:center;gap:8px;padding:9px 6px;cursor:pointer;white-space:nowrap}#laymenu input{width:18px;height:18px;margin:0}
+body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfollow{bottom:calc(var(--sh,0px) + 14px)}body.sheet-open #legend{display:none}
+#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden],#alerts[hidden]{display:none}#alerts{flex:1 0 100%;font-size:13px;color:#202124}#alerts button.on{background:#1a73e8;color:#fff}#alerts select,#alerts input{font:inherit;font-size:13px;padding:3px}#alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
 #chips.menu{flex-direction:column;gap:2px;max-height:55vh;overflow:auto}#chips.menu button{text-align:left;border:0;background:#f8f9fa;color:#202124;border-radius:8px;padding:9px 10px;font-size:14px}#chips.menu button.on{background:#1a73e8;color:#fff}#chips .sub{display:flex;flex-direction:column;gap:2px;padding-left:12px}#chips .srow{display:flex;gap:2px}#chips .srow button:first-child{flex:1}#chips .srow button.x{color:#d93025}#chips .hint{font-size:12px;color:#777;padding:4px 8px}
 .fm{background:#fff;border:1.5px solid #f9ab00;border-radius:12px;padding:0 4px;font:600 10px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px #0006;width:max-content;max-width:96px;overflow:hidden;text-overflow:ellipsis;transform:translate(-2px,-2px)}.fm span{display:none}.fm-labels .fm span{display:inline}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
@@ -20,8 +42,10 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
 </style></head><body>
-<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><button id="menu" title="Menu" aria-label="Menu">☰</button><input id="line" placeholder="Route e.g. 25 or 25, 314"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><span id="status">Loading…</span><div id="chips"></div><div id="near" hidden></div><div id="alerts" hidden></div></div><div id="alertb" hidden></div>
-<div id="map"></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
+<div id="bar"><span id="title">Bus tracker</span><input id="line" placeholder="Route e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="near" hidden></div><div id="alerts" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
+<div id="map"></div>
+<div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
+<div id="sheet" hidden><div id="sgrab"></div><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -34,7 +58,7 @@ let start=hv.length===3?{z:hv[0],lat:hv[1],lon:hv[2]}:null;
 const fromLink=okView(start);
 if(!fromLink){start=null;try{const sv=JSON.parse(localStorage.getItem('bt-view')||'null');if(okView(sv))start=sv}catch(e){}}
 if(!start)start={z:C.ZOOM,lat:C.LAT,lon:C.LON};
-const map=L.map('map',{renderer:L.canvas({tolerance:8})}).setView([start.lat,start.lon],start.z),markers=new Map(),hidden=new Set();
+const map=L.map('map',{renderer:L.canvas({tolerance:8}),zoomControl:false}).setView([start.lat,start.lon],start.z),markers=new Map(),hidden=new Set();
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
 if(hp.get('route'))lineBox.value=hp.get('route');
 // A link from an alert can carry follow=<vehicle>: start following that bus as soon as it appears.
@@ -44,7 +68,62 @@ function tryFollow(){
   for(const [k,m] of markers)if(k.split('|')[0]===wantFollow){wantFollow=null;startFollow(m);return}
   if(++followTries>8)wantFollow=null;
 }
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,attribution:'© OpenStreetMap'}).addTo(map);
+// Map styles, chosen from the layers button like on bustimes.org.
+const carto=n=>L.tileLayer(`https://{s}.basemaps.cartocdn.com/${n}/{z}/{x}/{y}{r}.png`,{maxZoom:19,subdomains:'abcd',updateWhenZooming:false,attribution:'© OpenStreetMap © CARTO'});
+const STYLES={
+  street:{name:'Street map',layer:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,attribution:'© OpenStreetMap'})},
+  light:{name:'Light',layer:carto('light_all')},
+  dark:{name:'Dark',layer:carto('dark_all')},
+  sat:{name:'Satellite',layer:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,updateWhenZooming:false,attribution:'Tiles © Esri'})}
+};
+let styleKey='street';try{const k=localStorage.getItem('bt-style');if(STYLES[k])styleKey=k;else if(localStorage.getItem('bt-sat')==='1')styleKey='sat'}catch(e){}
+STYLES[styleKey].layer.addTo(map);
+const laymenu=document.createElement('div');laymenu.id='laymenu';laymenu.hidden=true;document.body.append(laymenu);
+function drawLayMenu(){
+  laymenu.innerHTML='';
+  for(const [k,v] of Object.entries(STYLES)){
+    const l=document.createElement('label'),r=document.createElement('input');r.type='radio';r.name='style';r.checked=k===styleKey;
+    r.onchange=()=>{map.removeLayer(STYLES[styleKey].layer);styleKey=k;STYLES[k].layer.addTo(map);try{localStorage.setItem('bt-style',k)}catch(e){}laymenu.hidden=true};
+    l.append(r,' '+v.name);laymenu.append(l);
+  }
+}
+document.getElementById('lay').onclick=e=>{e.stopPropagation();drawLayMenu();laymenu.hidden=!laymenu.hidden};
+map.on('click',()=>{laymenu.hidden=true});
+document.getElementById('zin').onclick=()=>map.zoomIn();document.getElementById('zout').onclick=()=>map.zoomOut();
+// ---- Bottom panel (instead of popups): bus and stop details slide up from the bottom, like bustimes.org ----
+const sheet=document.getElementById('sheet'),sbody=document.getElementById('sbody');
+let sheetOwner=null,lastMarkerTap=0;
+function sheetSize(){document.body.style.setProperty('--sh',(sheet.hidden?0:sheet.offsetHeight)+'px');document.body.classList.toggle('sheet-open',!sheet.hidden)}
+let lastSet=0;
+sbody.addEventListener('scroll',()=>{if(sheetOwner&&Date.now()-lastSet>150)sheetOwner._sc=sbody.scrollTop});
+function setSheetContent(n){
+  const m=sheetOwner,top=(m&&m._sc)||0;lastSet=Date.now();sbody.replaceChildren(n);
+  const nx=m&&m._needScroll&&sbody.querySelector('.next');
+  if(nx){sbody.scrollTop+=nx.getBoundingClientRect().top-sbody.getBoundingClientRect().top-60;m._sc=sbody.scrollTop;m._needScroll=false}else sbody.scrollTop=top;lastSet=Date.now();
+  sheetSize();
+}
+function openSheet(m){
+  const prev=sheetOwner;
+  if(prev&&prev!==m){sheetOwner=null;prev.fire('popupclose')}
+  sheetOwner=m;m._needScroll=true;m._sc=0;sheet.hidden=false;
+  setSheetContent(m._sheetFn());
+  m.fire('popupopen');
+  // Keep the tapped bus or stop above the panel.
+  try{const pt=map.latLngToContainerPoint(m.getLatLng()),free=map.getSize().y-sheet.offsetHeight;if(pt.y>free-30||pt.y<20)map.panBy([0,pt.y-free/2])}catch(e){}
+}
+function closeSheet(){const m=sheetOwner;if(!m)return;sheetOwner=null;sheet.hidden=true;sheetSize();m.fire('popupclose')}
+// Gives a marker the bits of the popup API the rest of the page uses, but shows its content in the bottom panel.
+function sheetify(m,fn){
+  m._sheetFn=fn;
+  m.on('click',()=>{lastMarkerTap=Date.now();openSheet(m)});
+  m.isPopupOpen=()=>sheetOwner===m;
+  m.openPopup=()=>{openSheet(m);return m};
+  m.closePopup=()=>{if(sheetOwner===m)closeSheet();return m};
+  m.getPopup=()=>({setContent(n){if(sheetOwner===m)setSheetContent(n)},update(){if(sheetOwner===m)setSheetContent(m._sheetFn())}});
+  return m;
+}
+document.getElementById('sclose').onclick=closeSheet;
+map.on('click',()=>{if(Date.now()-lastMarkerTap>300)closeSheet()});
 function colour(op){let h=0;for(const c of op||'?')h=(h*31+c.charCodeAt(0))>>>0;return `hsl(${(h*137)%360} 70% 38%)`}
 function drawLegend(ops){legend.hidden=!ops.size;legend.innerHTML='';[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${esc(o)}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load(true)};legend.appendChild(d)})}
 // A bus drawn straight onto the map canvas: rounded body, windscreen, wheels, and the route number when zoomed in.
@@ -53,21 +132,23 @@ L.Canvas.include({_updateBus(l){
   if(!this._drawing||l._empty())return;
   const ctx=this._ctx,p=l._point,w=l._w,h=l._h,known=l._brg!=null;
   ctx.save();ctx.translate(p.x,p.y);
-  // Body is drawn facing right, then turned to the bus's heading (0 = north).
-  if(known)ctx.rotate((l._brg-90)*Math.PI/180);
-  ctx.fillStyle='#222';
-  for(const x of[-w*.27,w*.27]){ctx.beginPath();ctx.arc(x,h/2,2.2,0,6.3);ctx.fill()}
+  // The whole tag turns to the bus's heading (like bustimes.org). If it would end up upside down it is flipped,
+  // so the number always reads left to right, and the arrow stays on the end the bus is heading towards.
+  let flip=false;
+  if(known){let a=(((l._brg-90)%360)+360)%360;if(a>90&&a<=270){a-=180;flip=true}ctx.rotate(a*Math.PI/180)}
   ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,-w/2,-h/2,w,h,3);
   ctx.fillStyle=l.options.fillColor;ctx.fill();
   ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();
-  if(known){ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(w/2-4.5,-h/2+2,3,h-4)}
-  ctx.restore();
-  if(l._lab){
-    ctx.save();ctx.translate(p.x,p.y);
-    ctx.font='700 11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#fff';ctx.fillText(l._lab,known?-1.5:0,.5);
-    ctx.restore();
+  if(known){
+    const d=flip?-1:1,x=d*(w/2+1.5);
+    ctx.beginPath();ctx.moveTo(x,-4.5);ctx.lineTo(x+d*6,0);ctx.lineTo(x,4.5);ctx.closePath();
+    ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#222';ctx.stroke();
   }
+  if(l._lab){
+    ctx.font='700 13px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#fff';ctx.fillText(l._lab,0,.5);
+  }
+  ctx.restore();
 }});
 const BusMarker=L.CircleMarker.extend({
   _updatePath(){this._renderer._updateBus(this)},
@@ -75,9 +156,9 @@ const BusMarker=L.CircleMarker.extend({
 });
 function sizeBus(m,label){
   m._lab=label;
-  if(label){mctx.font='700 11px system-ui,sans-serif';m._w=Math.max(26,Math.ceil(mctx.measureText(label).width)+10);m._h=17}
+  if(label){mctx.font='700 13px system-ui,sans-serif';m._w=Math.max(28,Math.ceil(mctx.measureText(label).width)+10);m._h=19}
   else{m._w=18;m._h=11}
-  m.setRadius(Math.max(m._w,m._h)/2+3);
+  m.setRadius(Math.max(m._w,m._h)/2+8);
 }
 const rad=x=>x*Math.PI/180;
 function distM(a,b,c,d){const x=rad(c-a),y=rad(d-b),q=Math.sin(x/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(y/2)**2;return 12742000*Math.asin(Math.sqrt(q))}
@@ -161,15 +242,18 @@ async function load(user){
       const k=v.id+'|'+v.line;seen.add(k);
       const col=colour(v.operator);
       const tip=document.createElement('div');
-      const b=document.createElement('b');b.textContent=v.line||'?';
       const when=v.time?new Date(v.time):null,age=when?Math.max(0,Math.round((Date.now()-when)/1000)):null;
       if(when&&when>newest)newest=when;
-      tip.append(b,` to ${v.dest||'unknown'}`,document.createElement('br'),`${v.operator||''} · ${v.id||''}`,document.createElement('br'),
-        when?`Position recorded ${when.toLocaleTimeString()} (${age<90?age+' s':Math.round(age/60)+' min'} ago)`:'No position time');
+      const head=document.createElement('div');head.className='bh';
+      const tg=document.createElement('span');tg.className='tag';tg.style.background=col;tg.textContent=v.line||'?';
+      const to=document.createElement('span');to.className='bto';to.textContent='to '+(v.dest||'unknown');head.append(tg,to);
+      const sub=document.createElement('div');sub.className='bsub';
+      sub.textContent=`${v.operator||''} · ${v.id||''} · `+(when?`updated ${age<90?age+' s':Math.round(age/60)+' min'} ago`:'no position time');
+      tip.append(head,sub);
       const fb=document.createElement('button');
       fb.className='follow';fb.textContent=followed===markers.get(k)&&followed?'Stop following':'Follow this bus';
       fb.onclick=()=>{const bm=markers.get(k);if(!bm)return;if(followed===bm){stopFollow()}else{startFollow(bm)};fb.textContent=followed===bm?'Stop following':'Follow this bus'};
-      tip.append(document.createElement('br'),fb);
+      tip.append(fb);
       let m=markers.get(k);
       const tms=when?+when:Date.now();
       if(m){
@@ -190,7 +274,7 @@ async function load(user){
         if(m._col!==col){m._col=col;m.setStyle({fillColor:col})}
         if(m.isPopupOpen())m.getPopup().update();
       }else{
-        m=new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
+        m=sheetify(new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}),()=>m._tip).addTo(map);
         m._v=v;m.on('popupopen',()=>showRoute(m));m.on('popupclose',()=>{setTimeout(()=>{if(routeM===m&&followed!==m&&!routeDotOpen&&!m.isPopupOpen())clearRoute()},0)});
         m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;m._pos={lat:v.lat,lon:v.lon,t:tms};
         m._brg=isNaN(v.bearing)?null:v.bearing;markers.set(k,m);
@@ -202,7 +286,7 @@ async function load(user){
         const alt=[...markers].find(([k2,m2])=>m2!==m&&seen.has(k2)&&k2.split('|')[0]===m._v.id);
         if(alt){followed=alt[1];followed._miss=0;if(routeM===m)routeM=followed;unfollowBtn.textContent=`Stop following ${followed._line||'bus'} ✕`}
       }
-      if(m===followed&&(m._miss=(m._miss||0)+1)<=6)continue;if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
+      if(m===followed&&(m._miss=(m._miss||0)+1)<=6)continue;if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}if(sheetOwner===m)closeSheet();map.removeLayer(m);markers.delete(k)}
     // Snap back only when the followed bus has reported a new position, not on every refresh.
     if(followed){
       const bp=followed.getLatLng();
@@ -282,7 +366,7 @@ function drawFavMarks(){
       const st=TT.stops[si];
       const html=document.createElement('div');html.className='fm';html.append(icon);const sp=document.createElement('span');sp.textContent=' '+name;html.append(sp);
       const m=L.marker([st[1],st[2]],{icon:L.divIcon({className:'',html:html.outerHTML,iconSize:null,iconAnchor:[8,8]})}).addTo(favLayer);
-      m.bindPopup(()=>renderBoard(si,null),{minWidth:220});
+      sheetify(m,()=>renderBoard(si,null));
       m.on('popupopen',()=>{openStop={m,si};boardTick()});
       m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});
     }
@@ -437,22 +521,27 @@ function drawRoute(){
   m._late=dmin==null?null:Math.abs(delay)<90?'on time':dmin>0?dmin+' min late':-dmin+' min early';
   if(m._tip&&m._late){const old=m._tip.querySelector&&m._tip.querySelector('.late');if(old)old.remove();const q=document.createElement('div');q.className='late';q.style.cssText='font-weight:600;margin-top:3px';q.textContent='Running '+m._late;m._tip.append(q);if(m.isPopupOpen())m.getPopup().update()}
   const nxk=Math.min(cut+1,pts.length-1);
-  pts.forEach((a,k)=>{
-    const dot=L.circleMarker(ll(a),{radius:k<=cut?4:6,weight:1.5,color:'#fff',fillColor:k<=cut?'#999':'#1a73e8',fillOpacity:1}).addTo(routeLayer);
-    if(k>cut){
-      const at=tm[k]+(delay||0);
-      dot.bindPopup(()=>{
-        const box=document.createElement('div'),b=document.createElement('b');b.textContent=a[3]+(a[4]?' ('+a[4]+')':'');
-        box.append(b,document.createElement('br'),`${m._line||'Bus'} ${delay==null?'scheduled':'expected'} ${hhmm(at)}${delay!=null&&Math.abs(delay)>=90?' (sched '+hhmm(tm[k])+')':''}`,document.createElement('br'));
-        const bt=document.createElement('button');bt.className='follow';
-        const si=tr[5][k],on=()=>isWatched(si,ti,tr);bt.textContent=on()?'🔔 Alert set (tap to remove)':'🔔 Alert me for this bus here';
-        bt.onclick=async()=>{await toggleAlert(si,ti,tr);bt.textContent=on()?'🔔 Alert set (tap to remove)':'🔔 Alert me for this bus here'};
-        box.append(bt);return box;
-      },{minWidth:190});
-      dot.on('popupopen',()=>{routeDotOpen=true});dot.on('popupclose',()=>{routeDotOpen=false;setTimeout(()=>{if(routeM&&followed!==routeM&&!routeM.isPopupOpen()&&!routeDotOpen)clearRoute()},0)});
-      if(k===nxk)dot.bindTooltip(`${a[3]} ${hhmm(at)}`,{permanent:true,direction:'top',offset:[0,-4]});
-    }
-  });
+  pts.forEach((a,k)=>L.circleMarker(ll(a),{radius:k<=cut?4:6,weight:1.5,color:'#fff',fillColor:k<=cut?'#999':'#1a73e8',fillOpacity:1,interactive:false}).addTo(routeLayer));
+  // The stop list in the bottom panel: times are the timetable plus how late the bus is running.
+  if(m._tip){
+    const oldl=m._tip.querySelector('.stops');if(oldl)oldl.remove();
+    const list=document.createElement('div');list.className='stops';
+    pts.forEach((a,k)=>{
+      const r=document.createElement('div');r.className='sr'+(k<=cut?' passed':k===nxk?' next':'');
+      const t=document.createElement('span');t.className='t';t.textContent=hhmm(tm[k]+(delay||0));
+      const nm=document.createElement('span');nm.className='n';nm.textContent=a[3]+(a[4]?' ('+a[4]+')':'');
+      r.append(t,nm);
+      if(k>cut){
+        const si=tr[5][k],bell=document.createElement('button');bell.textContent='🔔';bell.title='Alert me when this bus is about 3 minutes from here';
+        bell.className=isWatched(si,ti,tr)?'bell on':'bell';
+        bell.onclick=async()=>{await toggleAlert(si,ti,tr);bell.className=isWatched(si,ti,tr)?'bell on':'bell'};
+        r.append(bell);
+      }
+      list.append(r);
+    });
+    m._tip.append(list);
+    if(m.isPopupOpen())m.getPopup().update();
+  }
   const nx=pts[nxk];
   routeInfo=`${m._line||'bus'} next stop: ${nx[3]}${m._late?' · '+m._late:''}`;
   raiseBuses();
@@ -672,13 +761,13 @@ function stopR(){const z=map.getZoom();return z>=19?18:z>=18?14:z>=17?11:8}
 map.on('zoomend',()=>{const r=stopR();for(const m of stopMk.values())m.setRadius(r)});
 function addStop(si){
   const st=TT.stops[si];if(stopIds.has(si))return;stopIds.add(si);
-  const m=L.circleMarker([st[1],st[2]],{radius:stopR(),weight:2,color:'#fff',fillColor:'#c62828',fillOpacity:1}).addTo(stopLayer);stopMk.set(si,m);
-  m.bindPopup(()=>renderBoard(si,null),{minWidth:220});
+  const m=L.circleMarker([st[1],st[2]],{radius:stopR(),weight:2,color:'#fff',fillColor:'#c62828',fillOpacity:1}).addTo(stopLayer);m._isStop=true;stopMk.set(si,m);
+  sheetify(m,()=>renderBoard(si,null));
   m.on('popupopen',()=>{openStop={m,si};boardTick()});
   m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});
 }
 async function loadStops(){
-  if(map.getZoom()<STOPZ){stopLayer.clearLayers();stopIds.clear();stopMk.clear();openStop=null;return}
+  if(map.getZoom()<STOPZ){if(sheetOwner&&sheetOwner._isStop)closeSheet();stopLayer.clearLayers();stopIds.clear();stopMk.clear();openStop=null;return}
   if(!await loadTT())return;
   const b=map.getBounds();
   if(stopIds.size>3000){stopLayer.clearLayers();stopIds.clear()}
