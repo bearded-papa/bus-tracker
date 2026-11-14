@@ -7,7 +7,7 @@
 <style>
 html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #bar{flex-wrap:wrap;position:absolute;z-index:1000;top:10px;left:50px;background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px #0004;display:flex;gap:8px;align-items:center;max-width:calc(100% - 70px)}
-#bar input{width:90px;padding:4px}#status{font-size:12px;color:#555;flex:1 0 100%}#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden],#coming[hidden]{display:none}#coming{flex:1 0 100%;font-size:13px;max-height:40vh;overflow:auto}#coming .cr{margin:4px 0}#coming #destf{width:100%;box-sizing:border-box}#coming input[type=checkbox]{width:auto}#coming button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer;margin-right:6px}#plist .row{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #eee}#plist .row span{flex:1;cursor:pointer}#plist .row button{margin:0;padding:2px 8px}#plist .on{background:#1a73e8;color:#fff}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
+#bar input{width:90px;padding:4px}#status{font-size:12px;color:#555;flex:1 0 100%}#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden]{display:none}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
 #loc:active,#share:active{background:#dde}
 #unfollow{position:absolute;z-index:1000;right:10px;bottom:24px;border:0;border-radius:22px;background:#1a73e8;color:#fff;font:600 14px system-ui,sans-serif;padding:11px 16px;box-shadow:0 2px 8px #0006;cursor:pointer}
@@ -16,7 +16,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
 </style></head><body>
-<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25 or 25, 314"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><span id="status">Loading…</span><div id="chips"></div><div id="near" hidden></div><div id="coming" hidden></div></div><div id="alertb" hidden></div>
+<div id="bar"><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#3c4043" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3c4043" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><input id="line" placeholder="Route e.g. 25 or 25, 314"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><span id="status">Loading…</span><div id="chips"></div><div id="near" hidden></div></div>
 <div id="map"></div><button id="unfollow" hidden></button><div id="legend" hidden></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -119,9 +119,6 @@ function relabel(){
   }
 }
 let ctl=null,timer=null,lastBox=null,routeNote='',lastAll=[];
-let pin=null,pinMk=null,placing=false,onlyToPin=false,destF='';
-try{pin=JSON.parse(localStorage.getItem('bt-pin')||'null')}catch(e){}
-const angTo=(brg,la,lo)=>Math.abs(((bearingTo(la,lo,pin.lat,pin.lon)-brg+540)%360)-180);
 const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
 async function load(user){
@@ -139,8 +136,6 @@ async function load(user){
       if(v.time&&(Date.now()-new Date(v.time))/1000>MAXAGE)continue;
       ops.add(v.operator||'?');all.push(v);
       if(f.size&&!f.has((v.line||'').toLowerCase()))continue;
-      if(destF&&!(v.dest||'').toLowerCase().includes(destF))continue;
-      if(onlyToPin&&pin){const mm=markers.get(v.id+'|'+v.line),bg=!isNaN(v.bearing)?v.bearing:(mm&&mm._brg!=null?mm._brg:null);if(bg!=null&&angTo(bg,v.lat,v.lon)>90)continue}
       if(hidden.has(v.operator||'?'))continue;
       const k=v.id+'|'+v.line;seen.add(k);
       const col=colour(v.operator);
@@ -181,9 +176,8 @@ async function load(user){
     for(const [k,m] of markers)if(!seen.has(k)){if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}map.removeLayer(m);markers.delete(k)}
     if(followed)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
     relabel();raiseBuses();lastAll=all;if(!near.hidden)showNear();
-    if(!seen.size&&!f.size&&(destF||onlyToPin))status.textContent='No buses match the destination or direction filter in this view.';
-    else if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
-    else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}${destF?' · to '+destF:''}${onlyToPin&&pin?' · towards pin':''}`;
+    if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
+    else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}`;
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
 }
@@ -217,9 +211,6 @@ function drawChips(){
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
   chips.innerHTML='';
   const nb=document.createElement('button');nb.textContent='Routes near here';nb.onclick=()=>{near.hidden?(near.hidden=false,showNear()):near.hidden=true};chips.append(nb);
-  const pb=document.createElement('button');pb.textContent=pin?'🏠 Go to pin':'📌 Set pin';
-  pb.onclick=()=>{if(pin){map.setView([pin.lat,pin.lon],16)}else startPlacing()};chips.append(pb);
-  if(pin){const ab=document.createElement('button');ab.textContent='Arrivals at pin';if(!coming.hidden)ab.className='on';ab.onclick=()=>{coming.hidden=!coming.hidden;drawChips();if(!coming.hidden)pinTick();updateWake()};chips.append(ab)}
   if(installEv){const ib=document.createElement('button');ib.textContent='Install app';ib.onclick=()=>{installEv.prompt();installEv=null;drawChips()};chips.append(ib)}
   for(const f of favs){const b=document.createElement('button');b.textContent=f;if(f===cur)b.className='on';b.onclick=()=>setRoute(f===cur?'':f);chips.append(b)}
 }
@@ -254,126 +245,22 @@ lineBox.addEventListener('keydown',async e=>{
     map.setView([best.lat,best.lon],Math.max(map.getZoom(),14));
   }catch(err){status.textContent=err.message}
 });
-// ---- Waiting for a bus: a pin where you wait, buses heading to it, alerts, keep-awake, install ----
-const coming=document.getElementById('coming'),alertb=document.getElementById('alertb');
+// ---- Install as an app ----
 let installEv=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;drawChips()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const watch=new Set(),alerted=new Set(),pinHist=new Map();let pinBusy=false,pinList=[];
-coming.innerHTML='<div class="cr"><label><input type="checkbox" id="onlyto"> Only buses heading to the pin (map and list)</label></div><div class="cr"><input id="destf" type="text" placeholder="Going to, e.g. Huddersfield"></div><div class="cr"><button id="movepin">Move pin</button><button id="rmpin">Remove pin</button></div><div class="cr" id="pchips"></div><div id="plist"></div>';
-const plist=document.getElementById('plist'),pchips=document.getElementById('pchips');
-let pinRoutes=[],nearLines=new Map(),passed={},showOther=false;
-try{passed=JSON.parse(localStorage.getItem('bt-passed')||'{}')||{}}catch(e){}
-const savePassed=()=>{try{localStorage.setItem('bt-passed',JSON.stringify(passed))}catch(e){}};
-try{pinRoutes=JSON.parse(localStorage.getItem('bt-pinroutes')||'[]').filter(x=>typeof x==='string')}catch(e){}
-function drawPinChips(){
-  pchips.innerHTML='';
-  const h=document.createElement('div');h.style.cssText='font-size:12px;color:#555;margin-bottom:3px';
-  h.textContent=pinRoutes.length?'Your routes at this pin (tap to change):':'Routes seen passing this pin. Tap the ones you catch:';pchips.append(h);
-  const seenHere=new Set([...Object.keys(passed),...pinRoutes]),all=new Set(seenHere);
-  if(showOther)for(const k of nearLines.keys())all.add(k.toLowerCase());
-  if(!seenHere.size){const e=document.createElement('div');e.style.cssText='font-size:12px;color:#777;margin-bottom:3px';e.textContent='None seen passing yet. Keep this open for a few minutes, or add your route by hand.';pchips.append(e)}
-  [...all].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(l=>{
-    const b=document.createElement('button');b.textContent=l;if(pinRoutes.includes(l.toLowerCase()))b.className='on';else if(!seenHere.has(l.toLowerCase()))b.style.opacity='.55';
-    b.onclick=()=>{const k=l.toLowerCase(),i=pinRoutes.indexOf(k);if(i<0)pinRoutes.push(k);else pinRoutes.splice(i,1);try{localStorage.setItem('bt-pinroutes',JSON.stringify(pinRoutes))}catch(e){}drawPinChips();pinTick()};
-    pchips.append(b);
-  });
-  const row=document.createElement('div');row.style.marginTop='4px';
-  const inp=document.createElement('input');inp.type='text';inp.placeholder='Add route';inp.style.cssText='width:80px;padding:3px';
-  const add=document.createElement('button');add.textContent='Add';
-  add.onclick=()=>{const k=inp.value.trim().toLowerCase();if(k&&!pinRoutes.includes(k)){pinRoutes.push(k);try{localStorage.setItem('bt-pinroutes',JSON.stringify(pinRoutes))}catch(e){}}drawPinChips();pinTick()};
-  const so=document.createElement('button');so.textContent=showOther?'Hide other nearby routes':'Show other nearby routes';so.onclick=()=>{showOther=!showOther;drawPinChips()};
-  row.append(inp,add,so);pchips.append(row);
-}
-document.getElementById('onlyto').onchange=e=>{onlyToPin=e.target.checked;soon();pinTick()};
-document.getElementById('destf').oninput=e=>{destF=e.target.value.trim().toLowerCase();soon();pinTick()};
-document.getElementById('movepin').onclick=startPlacing;
-document.getElementById('rmpin').onclick=()=>{setPin(null);coming.hidden=true;drawChips();updateWake()};
-function startPlacing(){placing=true;status.textContent='Tap the map where you wait for the bus';}
-function drawPin(){
-  if(pinMk){map.removeLayer(pinMk);pinMk=null}
-  if(pin)pinMk=L.marker([pin.lat,pin.lon],{icon:L.divIcon({className:'',html:'<div style="font-size:28px;line-height:28px">📌</div>',iconSize:[28,28],iconAnchor:[6,26]}),interactive:false,keyboard:false}).addTo(map);
-}
-function setPin(ll){
-  pin=ll?{lat:+ll.lat.toFixed(5),lon:+ll.lng.toFixed(5)}:null;
-  try{pin?localStorage.setItem('bt-pin',JSON.stringify(pin)):localStorage.removeItem('bt-pin')}catch(e){}
-  pinHist.clear();alerted.clear();passed={};savePassed();pinRoutes=[];try{localStorage.setItem('bt-pinroutes','[]')}catch(e){}drawPin();
-}
-map.on('click',e=>{if(!placing)return;placing=false;setPin(e.latlng);coming.hidden=false;drawChips();status.textContent='Pin set';pinTick();updateWake();soon()});
-const routeSet=()=>new Set(pinRoutes);
-function showAlert(txt){
-  alertb.textContent='🔔 '+txt;alertb.hidden=false;
-  try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}
-  try{if('Notification' in window&&Notification.permission==='granted')new Notification('Bus coming',{body:txt})}catch(e){}
-  clearTimeout(showAlert.t);showAlert.t=setTimeout(()=>{alertb.hidden=true},20000);
-}
-alertb.onclick=()=>{alertb.hidden=true};
-const fmtD=d=>d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km';
-async function pinTick(){
-  if(!pin||pinBusy||(coming.hidden&&!watch.size))return;
-  pinBusy=true;
-  try{
-    const box=L.latLngBounds([pin.lat-.03,pin.lon-.05],[pin.lat+.03,pin.lon+.05]);
-    const d=await fetchBuses(box),rs=routeSet(),now=Date.now(),out=[],nl=new Map();let unk=0,gotNew=false;
-    for(const v of d){
-      if(v.time&&(now-new Date(v.time))/1000>MAXAGE)continue;
-      const line=v.line||'?';
-      const dist=distM(v.lat,v.lon,pin.lat,pin.lon);if(dist>3000)continue;
-      nl.set(line,(nl.get(line)||0)+1);
-      if(dist<=150){const lk=line.toLowerCase();if(!passed[lk]){passed[lk]=Date.now();savePassed();gotNew=true}}
-      if(!rs.has(line.toLowerCase()))continue;
-      if(destF&&!(v.dest||'').toLowerCase().includes(destF))continue;
-      const k=v.id+'|'+v.line,tms=v.time?+new Date(v.time):now,h=pinHist.get(k);
-      let brg=isNaN(v.bearing)?null:v.bearing,spd=null;
-      if(h){
-        if(brg==null)brg=h.brg;spd=h.spd;
-        if(tms>h.t){const dm=distM(h.lat,h.lon,v.lat,v.lon);if(dm>8){if(isNaN(v.bearing))brg=bearingTo(h.lat,h.lon,v.lat,v.lon);spd=dm/((tms-h.t)/1000);pinHist.set(k,{lat:v.lat,lon:v.lon,t:tms,brg,spd})}}
-      }else pinHist.set(k,{lat:v.lat,lon:v.lon,t:tms,brg,spd:null});
-      if(brg==null){unk++;continue}
-      const ang=angTo(brg,v.lat,v.lon);
-      if(ang>60)continue;
-      // Must be on the pin's own road: the line it is heading along has to pass close to the pin.
-      if(dist*Math.sin(rad(ang))>100+0.08*dist)continue;
-      out.push({k,line,dest:v.dest,dist,eta:dist/Math.min(Math.max(spd||5.5,3),18),lat:v.lat,lon:v.lon});
-    }
-    if(pinHist.size>600)pinHist.clear();
-    out.sort((a,b)=>a.eta-b.eta);pinList=out;nearLines=nl;if((gotNew||!pchips.children.length||nl.size!==pinTick.n)&&!pchips.contains(document.activeElement)){pinTick.n=nl.size;drawPinChips()}
-    for(const k of [...watch]){const it=out.find(x=>x.k===k);if(it&&(it.eta<=180||it.dist<=400)){showAlert(`${it.line} to ${it.dest||'?'} is about ${Math.max(1,Math.round(it.eta/60))} min away`);watch.delete(k);alerted.add(k)}}
-    drawPinList(rs,unk);
-  }catch(e){plist.textContent=e.message}
-  finally{pinBusy=false}
-}
-function drawPinList(rs,unk){
-  plist.innerHTML='';
-  const h=document.createElement('div');h.className='cr';
-  h.textContent=!rs.size?'Choose your routes above to see arrivals.':(pinList.length?`${pinList.length} heading to the pin`:'Nothing heading to the pin right now')+(unk?` · ${unk} with unknown heading hidden`:'');
-  plist.append(h);
-  for(const it of pinList.slice(0,12)){
-    const r=document.createElement('div');r.className='row';
-    const t=document.createElement('span');t.textContent=`${it.line} to ${it.dest||'?'} · ${fmtD(it.dist)} · about ${Math.max(1,Math.round(it.eta/60))} min`;
-    t.onclick=()=>map.setView([it.lat,it.lon],Math.max(map.getZoom(),15));
-    const b=document.createElement('button');b.textContent='🔔';b.title='Tell me when it is close';if(watch.has(it.k))b.className='on';
-    b.onclick=()=>{
-      if(watch.has(it.k))watch.delete(it.k);else{watch.add(it.k);alerted.delete(it.k);try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
-      b.className=watch.has(it.k)?'on':'';updateWake();
-    };
-    r.append(t,b);plist.append(r);
-  }
-  const n=document.createElement('div');n.className='small';n.style.cssText='font-size:11px;color:#777;margin-top:4px';n.textContent='Estimates from distance and speed, not a timetable. Keep this page open for alerts.';plist.append(n);
-}
-setInterval(pinTick,C.REFRESH_SECONDS*1000);
-// Keep the screen awake while following a bus, watching the pin list or waiting for an alert.
+// Keep the screen awake while following a bus.
 let wl=null;
 async function updateWake(){
-  const need=!!followed||(pin&&!coming.hidden)||watch.size>0;
+  const need=!!followed;
   try{
     if(need&&!wl&&navigator.wakeLock&&!document.hidden){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}
     else if(!need&&wl){const w=wl;wl=null;await w.release()}
   }catch(e){wl=null}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateWake();pinTick()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateWake()}});
 setInterval(updateWake,10000);
-drawPin();drawChips();drawPinChips();
+drawChips();
 // Remember the view on this device and keep the address bar a shareable link.
 let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}
