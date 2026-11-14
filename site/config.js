@@ -11,5 +11,7 @@ window.BUS_CONFIG = {
   OSM_BASE: "/osm",
   STOPS_MIN_ZOOM: 16,
   // Route numbers are drawn on the buses from this zoom level.
-  LABEL_ZOOM: 14
+  LABEL_ZOOM: 14,
+  // Buses whose last recorded position is older than this are hidden (they are probably not running).
+  MAX_AGE_MINUTES: 10
 };
