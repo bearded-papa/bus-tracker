@@ -103,6 +103,12 @@ document.getElementById('zin').onclick=()=>map.zoomIn();document.getElementById(
 // ---- Bottom panel (instead of popups): bus and stop details slide up from the bottom, like bustimes.org ----
 const sheet=document.getElementById('sheet'),sbody=document.getElementById('sbody');
 let sheetOwner=null,lastMarkerTap=0;
+// Centre the map on a point in the part of the screen not covered by the bottom panel.
+function centreBus(ll,z){
+  z=z||map.getZoom();const h=(typeof sheet!=='undefined'&&!sheet.hidden)?sheet.offsetHeight:0;
+  if(!h){map.setView(ll,z,{animate:false});return}
+  map.setView(map.unproject(map.project(ll,z).add([0,h/2]),z),z,{animate:false});
+}
 function sheetSize(){document.body.style.setProperty('--sh',(sheet.hidden?0:sheet.offsetHeight)+'px');document.body.classList.toggle('sheet-open',!sheet.hidden)}
 let lastSet=0;
 sbody.addEventListener('scroll',()=>{if(sheetOwner&&Date.now()-lastSet>150)sheetOwner._sc=sbody.scrollTop});
@@ -112,7 +118,7 @@ function setSheetContent(n){
   if(nx){sbody.scrollTop+=nx.getBoundingClientRect().top-sbody.getBoundingClientRect().top-60;m._sc=sbody.scrollTop;m._needScroll=false}else sbody.scrollTop=top;lastSet=Date.now();
   sheetSize();
 }
-function toggleSheet(){sheet.classList.toggle('min');sheetSize()}
+function toggleSheet(){sheet.classList.toggle('min');sheetSize();if(followed&&!freeLook)centreBus(followed.getLatLng())}
 const scolB=document.getElementById('scol'),sgrabB=document.getElementById('sgrab');
 scolB.onclick=toggleSheet;sgrabB.onclick=toggleSheet;
 {let y0=null;sgrabB.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});sgrabB.addEventListener('touchend',e=>{if(y0==null)return;const d=e.changedTouches[0].clientY-y0;y0=null;if(Math.abs(d)>25){e.preventDefault();sheet.classList.toggle('min',d>0);sheetSize()}});}
@@ -123,6 +129,7 @@ function openSheet(m){
   setSheetContent(m._sheetFn());
   m.fire('popupopen');
   // Keep the tapped bus or stop above the panel.
+  if(followed===m&&!freeLook){centreBus(m.getLatLng());return}
   try{const pt=map.latLngToContainerPoint(m.getLatLng()),free=map.getSize().y-sheet.offsetHeight;if(pt.y>free-30||pt.y<20)map.panBy([0,pt.y-free/2])}catch(e){}
 }
 function closeSheet(){const m=sheetOwner;if(!m)return;sheetOwner=null;sheet.hidden=true;sheetSize();m.fire('popupclose')}
@@ -193,7 +200,7 @@ function tick(now){
     m.setLatLng([w.a.lat+(w.lat-w.a.lat)*k,w.a.lng+(w.lon-w.a.lng)*k]);
     if(k>=1)m._tw=null;else any=true;
   }
-  if(followed&&!freeLook)map.setView(followed.getLatLng(),map.getZoom(),{animate:false});
+  if(followed&&!freeLook)centreBus(followed.getLatLng());
   if(any)requestAnimationFrame(tick);else animating=false;
 }
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -304,9 +311,9 @@ async function load(user){
     // Snap back only when the followed bus has reported a new position, not on every refresh.
     if(followed){
       const bp=followed.getLatLng();
-      if(!freeLook){map.setView(bp,map.getZoom(),{animate:false});followed._fresh=false}
+      if(!freeLook){centreBus(bp);followed._fresh=false}
       // While you look elsewhere the map stays put. It returns to the bus only if the bus has moved, is out of view, and 30 s have passed since you last dragged.
-      else if(followed._fresh&&Date.now()>freeUntil&&!map.getBounds().contains(bp)){freeLook=false;followed._fresh=false;map.setView(bp,map.getZoom(),{animate:false})}
+      else if(followed._fresh&&Date.now()>freeUntil&&!map.getBounds().contains(bp)){freeLook=false;followed._fresh=false;centreBus(bp)}
     }
     relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
@@ -320,7 +327,7 @@ const routeLayer=L.layerGroup().addTo(map);let routeM=null,routeDotOpen=false;
 function startFollow(m){
   followed=m;freeLook=false;
   if(map.getZoom()<15)map.setZoom(15);
-  map.setView(m.getLatLng(),map.getZoom(),{animate:false});
+  centreBus(m.getLatLng());
   unfollowBtn.textContent=`Stop following ${m._line||'bus'} ✕`;unfollowBtn.hidden=false;
   status.textContent=`Following ${m._line||'bus'} · the card can be closed`;
   showRoute(m);
@@ -336,7 +343,7 @@ function stopFollow(){freeLook=false;if(followed){if(routeM===followed&&!followe
 const unfollowBtn=document.getElementById('unfollow'),tobus=document.getElementById('tobus');
 // "Back to bus" shows while you are looking elsewhere during a follow.
 function syncToBus(){tobus.hidden=!(followed&&freeLook)}
-tobus.onclick=()=>{if(!followed)return;freeLook=false;freeUntil=0;map.setView(followed.getLatLng(),map.getZoom(),{animate:false});syncToBus()};
+tobus.onclick=()=>{if(!followed)return;freeLook=false;freeUntil=0;centreBus(followed.getLatLng());syncToBus()};
 setInterval(syncToBus,500);
 unfollowBtn.onclick=stopFollow;
 // Dragging the map while following lets you look around. If the bus is still in view you just watch it move; if it has left the view the map returns to it, at least 30 s after your last drag.
