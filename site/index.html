@@ -55,7 +55,7 @@ function relabel(){
     else{m.unbindTooltip();m.setRadius(6)}
   }
 }
-let ctl=null,timer=null;
+let ctl=null,timer=null,lastBox=null,routeNote='';
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
 async function load(user){
   if(ctl&&!user)return;
@@ -63,7 +63,9 @@ async function load(user){
   const mine=ctl=new AbortController();
   if(user===true)status.textContent='Loading…';
   try{
-    const d=await fetchBuses(map.getBounds(),mine.signal);
+    const box=map.getBounds();
+    const d=await fetchBuses(box,mine.signal);
+    lastBox=box;
     const f=lineBox.value.trim().toLowerCase(),seen=new Set(),ops=new Set();
     for(const v of d){
       ops.add(v.operator||'?');
@@ -88,7 +90,7 @@ async function load(user){
     drawLegend(ops);
     for(const [k,m] of markers)if(!seen.has(k)){map.removeLayer(m);markers.delete(k)}
     relabel();raiseBuses();
-    status.textContent=`${seen.size} buses · ${new Date().toLocaleTimeString()}`;
+    status.textContent=`${seen.size} buses · ${new Date().toLocaleTimeString()}${routeNote?' · '+routeNote:''}`;
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
 }
@@ -130,17 +132,17 @@ async function loadStops(){
   }catch(e){/* stops are optional; keep the buses working */}
   finally{stopBusy=false}
 }
-function clearRoute(){routeLayer.clearLayers()}
+function clearRoute(){routeLayer.clearLayers();routeNote=''}
 async function showRoute(m){
   clearRoute();
   if(!OSM||!m._line)return;
   const my=++routeSeq,ll=m.getLatLng(),line=String(m._line).replace(/["\\]/g,'');
-  const was=status.textContent;status.textContent=`Finding route ${line}…`;
+  const was=status.textContent;routeNote='';status.textContent=`Finding route ${line}…`;
   try{
     const j=await osmQuery(`[out:json][timeout:25];relation["route"="bus"]["ref"="${line}"](around:300,${ll.lat.toFixed(5)},${ll.lng.toFixed(5)});out geom;`);
     if(my!==routeSeq)return;
     const rels=(j.elements||[]).filter(r=>r.type==='relation');
-    if(!rels.length){status.textContent=`No route line found for ${line}`;return}
+    if(!rels.length){routeNote=`no route line for ${line}`;status.textContent=`${markers.size} buses · ${routeNote}`;return}
     const col=m._col,seenWay=new Set();
     for(const r of rels)for(const mb of r.members||[]){
       if(mb.type==='way'&&mb.geometry&&!seenWay.has(mb.ref)){
@@ -151,13 +153,16 @@ async function showRoute(m){
       }
     }
     raiseBuses();
-    status.textContent=`Route ${line}: ${rels.length} variant${rels.length>1?'s':''} (OpenStreetMap)`;
+    routeNote=`route ${line}: ${rels.length} variant${rels.length>1?'s':''}`;
+    status.textContent=`${markers.size} buses · ${routeNote}`;
   }catch(e){if(my===routeSeq)status.textContent=e.message||was}
 }
 map.on('popupclose',e=>{if(markers.size&&[...markers.values()].includes(e.popup._source)){routeSeq++;clearRoute()}});
 map.on('moveend',loadStops);
 const soon=()=>{clearTimeout(timer);timer=setTimeout(()=>load(true),400)};
-map.on('moveend',soon);lineBox.addEventListener('input',soon);map.on('zoomend',relabel);
+// Moves that stay inside the area already loaded (a popup nudging the map, zooming in) need no new fetch.
+map.on('moveend',()=>{if(lastBox&&lastBox.contains(map.getBounds()))return;soon()});
+lineBox.addEventListener('input',soon);map.on('zoomend',relabel);
 // "My location": one-shot (no continuous tracking, saves battery). Needs HTTPS, which Pangolin provides.
 let meDot=null,meAcc=null;
 document.getElementById('loc').onclick=()=>{status.textContent='Finding you…';map.locate({setView:true,maxZoom:15,enableHighAccuracy:true,timeout:15000})};
