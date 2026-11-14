@@ -188,7 +188,7 @@ async function load(user){
         if(m.isPopupOpen())m.getPopup().update();
       }else{
         m=new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}).bindPopup(()=>m._tip).addTo(map);
-        m._v=v;m.on('popupopen',()=>showRoute(m));m.on('popupclose',()=>{if(routeM===m&&followed!==m)clearRoute()});
+        m._v=v;m.on('popupopen',()=>showRoute(m));m.on('popupclose',()=>{setTimeout(()=>{if(routeM===m&&followed!==m&&!routeDotOpen&&!m.isPopupOpen())clearRoute()},0)});
         m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;m._pos={lat:v.lat,lon:v.lon,t:tms};
         m._brg=isNaN(v.bearing)?null:v.bearing;markers.set(k,m);
       }
@@ -215,7 +215,7 @@ async function load(user){
 }
 const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
 let followed=null,freeLook=false,freeUntil=0;
-const routeLayer=L.layerGroup().addTo(map);let routeM=null;
+const routeLayer=L.layerGroup().addTo(map);let routeM=null,routeDotOpen=false;
 function startFollow(m){
   followed=m;freeLook=false;
   if(map.getZoom()<15)map.setZoom(15);
@@ -258,6 +258,7 @@ function drawChips(){
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
   chips.innerHTML='';
   const nb=document.createElement('button');nb.textContent='Stops near me';nb.onclick=toggleNear;chips.append(nb);
+  if(homeId()){const hb=document.createElement('button');hb.textContent='🏠 Home';hb.onclick=goHome;chips.append(hb)}
   const ab=document.createElement('button');ab.textContent='🔔 Alerts'+(alertCount()?` (${alertCount()})`:'');ab.onclick=()=>{const a=document.getElementById('alerts');a.hidden=!a.hidden;drawAlerts()};chips.append(ab);
   for(const f of favs){const b=document.createElement('button');b.textContent=f;if(f===cur)b.className='on';b.onclick=()=>setRoute(f===cur?'':f);chips.append(b)}
 }
@@ -353,7 +354,9 @@ function matchLive(buses){
 function clearRoute(){routeLayer.clearLayers();routeM=null}
 async function showRoute(m){routeM=m;if(!await loadTT()){if(routeM===m)clearRoute();return}if(routeM===m)drawRoute()}
 function drawRoute(){
-  const m=routeM;routeLayer.clearLayers();routeInfo='';
+  const m=routeM;
+  if(routeDotOpen&&m)return;   // do not redraw under an open stop popup
+  routeLayer.clearLayers();routeInfo='';
   if(m&&m._v&&markers.get((m._v.id||'')+'|'+m._v.line)!==m)routeM=null;
   if(!m||!m._v||!TT||routeM!==m)return;
   const v=m._v,ti=[...matchLive([v]).keys()][0];if(ti==null)return;
@@ -365,9 +368,31 @@ function drawRoute(){
   const done=pts.slice(0,cut+1).map(ll),ahead=pts.slice(cut).map(ll);
   if(done.length>1)L.polyline(done,{color:'#888',weight:4,opacity:.7,dashArray:'6 6',interactive:false}).addTo(routeLayer);
   L.polyline(ahead,{color:'#1a73e8',weight:5,opacity:.8,interactive:false}).addTo(routeLayer);
-  pts.forEach((a,k)=>L.circleMarker(ll(a),{radius:3,weight:1,color:'#fff',fillColor:k<=cut?'#999':'#1a73e8',fillOpacity:1,interactive:false}).addTo(routeLayer));
-  const nx=pts[Math.min(cut+1,pts.length-1)];
-  routeInfo=`${m._line||'bus'} next stop: ${nx[3]}`;
+  // Delay: where the timetable says the bus should be right now versus where it is.
+  const tm=tr[6],k0=Math.min(cut,tm.length-2),sched=k0>=0?tm[k0]+(tm[k0+1]-tm[k0])*(p-k0):tm[0];
+  const rec=v.time&&!isNaN(+new Date(v.time))?ukSecs(new Date(v.time)):ukSecs(new Date());
+  const delay=bd<300?rec-sched:null,dmin=delay==null?null:Math.round(delay/60);
+  m._late=dmin==null?null:Math.abs(delay)<90?'on time':dmin>0?dmin+' min late':-dmin+' min early';
+  if(m._tip&&m._late){const old=m._tip.querySelector&&m._tip.querySelector('.late');if(old)old.remove();const q=document.createElement('div');q.className='late';q.style.cssText='font-weight:600;margin-top:3px';q.textContent='Running '+m._late;m._tip.append(q);if(m.isPopupOpen())m.getPopup().update()}
+  const nxk=Math.min(cut+1,pts.length-1);
+  pts.forEach((a,k)=>{
+    const dot=L.circleMarker(ll(a),{radius:k<=cut?4:6,weight:1.5,color:'#fff',fillColor:k<=cut?'#999':'#1a73e8',fillOpacity:1}).addTo(routeLayer);
+    if(k>cut){
+      const at=tm[k]+(delay||0);
+      dot.bindPopup(()=>{
+        const box=document.createElement('div'),b=document.createElement('b');b.textContent=a[3]+(a[4]?' ('+a[4]+')':'');
+        box.append(b,document.createElement('br'),`${m._line||'Bus'} ${delay==null?'scheduled':'expected'} ${hhmm(at)}${delay!=null&&Math.abs(delay)>=90?' (sched '+hhmm(tm[k])+')':''}`,document.createElement('br'));
+        const bt=document.createElement('button');bt.className='follow';
+        const si=tr[5][k],on=()=>isWatched(si,ti,tr);bt.textContent=on()?'🔔 Alert set (tap to remove)':'🔔 Alert me for this bus here';
+        bt.onclick=async()=>{await toggleAlert(si,ti,tr);bt.textContent=on()?'🔔 Alert set (tap to remove)':'🔔 Alert me for this bus here'};
+        box.append(bt);return box;
+      },{minWidth:190});
+      dot.on('popupopen',()=>{routeDotOpen=true});dot.on('popupclose',()=>{routeDotOpen=false;setTimeout(()=>{if(routeM&&followed!==routeM&&!routeM.isPopupOpen()&&!routeDotOpen)clearRoute()},0)});
+      if(k===nxk)dot.bindTooltip(`${a[3]} ${hhmm(at)}`,{permanent:true,direction:'top',offset:[0,-4]});
+    }
+  });
+  const nx=pts[nxk];
+  routeInfo=`${m._line||'bus'} next stop: ${nx[3]}${m._late?' · '+m._late:''}`;
   raiseBuses();
 }
 function rowsFor(si,buses){
@@ -381,6 +406,22 @@ function rowsFor(si,buses){
   }
   rows.sort((a,b)=>a.eta-b.eta);
   return rows;
+}
+// Set or remove the alert for one trip at one stop (same as the 🔔 on a stop board).
+async function toggleAlert(si,ti,tr){
+  const st=TT.stops[si],label=`${tr[0]} to ${tr[1]||'?'} at ${st[3]}`;
+  if(API){
+    try{
+      const k=tripKey(si,tr),ex=srv.alerts.find(x=>akey(x)===k);
+      const res=ex?await api('DELETE','/alerts/'+ex.id):await api('POST','/alerts',{stop:st[0],route:tr[0],origin:tr[3],start:tr[4],label,date:TT.date});
+      srv.alerts=res.alerts;srv.notify=res.notify;
+    }catch(e){status.textContent='Could not reach the alert server: '+e.message}
+    drawAlerts();return;
+  }
+  unlockAudio();const key=si+'|'+ti;
+  if(watches.has(key))watches.delete(key);
+  else{watches.set(key,{si,ti,label,miss:0});try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
+  updateWake();drawAlerts();
 }
 function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
@@ -416,7 +457,17 @@ function renderBoard(si,buses){
   const n=document.createElement('div');n.style.cssText='font-size:11px;color:#777;margin-top:4px';
   n.textContent=(TT.date!==ukDate()?`Timetable is from ${TT.date}: run the nightly job. `:'')+'Live = timetable plus how late the bus is running. Can be a minute or two out.';
   box.append(n);
+  const hb=document.createElement('button');hb.className='follow';hb.style.marginTop='6px';
+  const isHome=()=>homeId()===st[0];hb.textContent=isHome()?'🏠 This is your home stop':'🏠 Set as my home stop';
+  hb.onclick=()=>{try{if(isHome())localStorage.removeItem('bt-home');else localStorage.setItem('bt-home',st[0])}catch(e){}hb.textContent=isHome()?'🏠 This is your home stop':'🏠 Set as my home stop';drawChips()};
+  box.append(hb);
   return box;
+}
+const homeId=()=>{try{return localStorage.getItem('bt-home')||''}catch(e){return ''}};
+async function goHome(){
+  if(!await loadTT())return;
+  const si=TT.stops.findIndex(x=>x[0]===homeId());if(si<0)return;
+  const st=TT.stops[si];map.setView([st[1],st[2]],17);addStop(si);const m=stopMk.get(si);if(m)m.openPopup();
 }
 const watches=new Map(),stopMk=new Map();let lastMe=null,nearBusy=false;
 const alertb=document.getElementById('alertb');
