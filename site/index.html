@@ -10,6 +10,7 @@ html,body,#map{height:100%;margin:0;font-family:system-ui,sans-serif}
 #bar input{width:90px;padding:4px}#status{font-size:12px;color:#555;flex:1 0 100%}#clr,#fav{border:0;background:none;font-size:18px;padding:0 4px;cursor:pointer;color:#5f6368}#chips{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap}#chips button,#near button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}#chips button.on{background:#1a73e8;color:#fff}#near{flex:1 0 100%;display:flex;gap:6px;flex-wrap:wrap;max-height:30vh;overflow:auto;font-size:12px;color:#555}#near[hidden],#chips[hidden],#alerts[hidden]{display:none}#alerts{flex:1 0 100%;font-size:13px;color:#202124}#alerts button.on{background:#1a73e8;color:#fff}#alerts select,#alerts input{font:inherit;font-size:13px;padding:3px}#alerts .arow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #eee}#alerts .arow span{flex:1}#alerts button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.bell{border:0;background:none;font-size:15px;cursor:pointer;opacity:.4;padding:0 4px}.bell.on{opacity:1}#alertb{position:fixed;z-index:3000;left:10px;right:10px;top:10px;background:#d93025;color:#fff;padding:14px;border-radius:10px;font:600 16px system-ui,sans-serif;box-shadow:0 2px 12px #0008}#alertb[hidden]{display:none}
 #menu{border:0;background:#f1f3f4;border-radius:6px;padding:4px 9px;cursor:pointer;font-size:18px;line-height:1;color:#3c4043;position:relative}#menu .dot{position:absolute;top:-4px;right:-4px;background:#1a73e8;color:#fff;border-radius:9px;font:600 10px system-ui;padding:1px 5px}
 #chips.menu{flex-direction:column;gap:2px;max-height:55vh;overflow:auto}#chips.menu button{text-align:left;border:0;background:#f8f9fa;color:#202124;border-radius:8px;padding:9px 10px;font-size:14px}#chips.menu button.on{background:#1a73e8;color:#fff}#chips .sub{display:flex;flex-direction:column;gap:2px;padding-left:12px}#chips .srow{display:flex;gap:2px}#chips .srow button:first-child{flex:1}#chips .srow button.x{color:#d93025}#chips .hint{font-size:12px;color:#777;padding:4px 8px}
+.fm{background:#fff;border:2px solid #f9ab00;border-radius:16px;padding:2px 6px;font:600 13px system-ui;white-space:nowrap;box-shadow:0 1px 5px #0006;width:max-content;transform:translate(-4px,-4px)}.fm span{display:none}.fm-labels .fm span{display:inline}
 #loc,#share{border:0;background:#f1f3f4;border-radius:6px;padding:4px 6px;cursor:pointer;display:flex}
 #loc:active,#share:active{background:#dde}
 #tobus{position:absolute;z-index:1000;right:10px;bottom:76px;border:0;border-radius:22px;background:#fff;color:#1a73e8;font:600 14px system-ui,sans-serif;padding:11px 16px;box-shadow:0 2px 8px #0006;cursor:pointer}
@@ -263,6 +264,31 @@ const norm=()=>parseF(lineBox.value).join(' ');
 function setRoute(v){lineBox.value=v;lineBox.dispatchEvent(new Event('input'))}
 const menuBtn=document.getElementById('menu');let menuOpen=false;
 menuBtn.onclick=()=>{menuOpen=!menuOpen;drawChips()};
+// Saved stops (home, work, favourites) are marked on the map at every zoom.
+const favLayer=L.layerGroup().addTo(map);
+function drawFavMarks(){
+  try{
+    const items=[];
+    if(places.home)items.push(['🏠',places.home,'Home']);
+    if(places.work)items.push(['💼',places.work,'Work']);
+    for(const f of places.stops||[])items.push(['⭐',f.id,f.name]);
+    // Only redraw when something changed, so an open stop popup is not closed by an unrelated refresh.
+    const sig=JSON.stringify(items)+(TT?1:0);if(sig===drawFavMarks.sig)return;
+    if(!items.length){favLayer.clearLayers();drawFavMarks.sig=sig;return}
+    if(!TT){loadTT().then(j=>{if(j)drawFavMarks()});return}
+    drawFavMarks.sig=sig;favLayer.clearLayers();
+    for(const [icon,id,name] of items){
+      const si=TT.stops.findIndex(x=>x[0]===id);if(si<0)continue;
+      const st=TT.stops[si];
+      const html=document.createElement('div');html.className='fm';html.append(icon);const sp=document.createElement('span');sp.textContent=' '+name;html.append(sp);
+      const m=L.marker([st[1],st[2]],{icon:L.divIcon({className:'',html:html.outerHTML,iconSize:null,iconAnchor:[14,14]})}).addTo(favLayer);
+      m.bindPopup(()=>renderBoard(si,null),{minWidth:220});
+      m.on('popupopen',()=>{openStop={m,si};boardTick()});
+      m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});
+    }
+  }catch(e){}
+}
+map.on('zoomend',()=>map.getContainer().classList.toggle('fm-labels',map.getZoom()>=15));
 let menuSub=null;
 const favStops=()=>places.stops||(places.stops=[]);
 function drawChips(){
@@ -295,6 +321,7 @@ function drawChips(){
   }
   add(chips,'🔔 Alerts & commutes'+(alertCount()?` (${alertCount()})`:''),()=>{const a=document.getElementById('alerts');a.hidden=!a.hidden;drawAlerts()});
   chips.hidden=!menuOpen;
+  drawFavMarks();
   const n=alertCount();menuBtn.innerHTML='☰'+(n?`<span class="dot">${n}</span>`:'');
 }
 clr.onclick=()=>setRoute('');
