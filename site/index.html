@@ -426,6 +426,9 @@ function drawStopsPage(){
 }
 // Map data page: which timetable areas are downloaded (tick to download, untick to delete), sizes, progress.
 let dataTimer=null,dataState=null,dataOpen=new Set(),dataWasRunning=false,dataNote='',dataErr='';
+const fmtT=iso=>{if(!iso)return '';const d=new Date(iso);if(isNaN(d))return '';const t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),n=new Date(),day=new Date(n);
+  if(d.toDateString()===n.toDateString())return 'today '+t;day.setDate(n.getDate()+1);if(d.toDateString()===day.toDateString())return 'tomorrow '+t;day.setDate(n.getDate()-1);if(d.toDateString()===day.toDateString())return 'yesterday '+t;
+  return d.toLocaleDateString([],{day:'numeric',month:'short'})+' '+t};
 const fmtB=n=>!n?'0 KB':n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
 async function dataCall(method,path,body){
   dataErr='';try{dataState=await api(method,path,body)}catch(e){dataErr=/409/.test(e.message)?'A download is already running, wait for it to finish.':'Could not do that: '+e.message;try{dataState=await api('GET','/areas')}catch(_){}}
@@ -444,6 +447,7 @@ function drawDataPage(){
   d.innerHTML='';
   const el=(tag,cls,txt,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;(parent||d).append(e);return e};
   el('div','dsum',`Using ${fmtB(st.managed_size||st.merged_size)} on the server. The map loads one ${fmtB(st.merged_size)} timetable${st.date?' (for '+st.date+')':''}.`);
+  if(st.next)el('div','dsum',`Last updated ${fmtT(st.last)||'unknown'}. ${st.due_now?'An update is due now (it retries every 30 minutes).':'Next update '+fmtT(st.next)+'.'}`);
   if(!st.key)el('div','dmsg err','BODS_API_KEY is not set for the API container, so nothing can be downloaded.');
   if(busy){
     const m=el('div','dmsg',job.phase==='downloading'?`Downloading ${job.region||'timetable'}…`+(job.total?` ${fmtB(job.done)} of ${fmtB(job.total)}`:` ${fmtB(job.done)}`):job.phase==='building'?`Building ${job.msg||'areas'} (this can take a few minutes)…`:'Working…');
@@ -471,7 +475,7 @@ function drawDataPage(){
     const tg=el('button','dtg',null,h);tg.type='button';
     el('span','dar',open?'▾':'▸',tg);
     const n=el('span','dn',null,tg);n.append(g.name);
-    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))}`:`${list.length} areas${g.download?' · '+fmtB(g.download)+' region file':''}`,n);
+    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))}${g.download?' · region file '+fmtB(g.download):''}`:`${list.length} areas · region file ${g.download?fmtB(g.download):'size not known yet'}`,n);
     tg.onclick=()=>{open?dataOpen.delete(g.slug):dataOpen.add(g.slug);drawDataPage()};
     cb.onchange=()=>{
       const todo=list.filter(a=>!a.installed);
@@ -483,7 +487,7 @@ function drawDataPage(){
     for(const a of list){
       const r=el('label','drow dkid',null,gr);const c2=document.createElement('input');c2.type='checkbox';c2.checked=a.installed;c2.disabled=busy;r.append(c2);
       const m=el('div','dn',null,r);m.append(a.name+(a.custom?' (yours)':''));
-      el('small',null,a.installed?`${fmtB(a.size)}${a.date?' · for '+a.date:''}`:'Not downloaded',m);
+      el('small',null,a.installed?`${fmtB(a.size)} · updated ${fmtT(a.made)||'unknown'}${st.next&&!busy?' · next '+fmtT(st.next):''}`:`Not downloaded${g.download?' · needs the '+fmtB(g.download)+' region file':''}`,m);
       c2.onchange=()=>{
         if(c2.checked){dataNote='';dataCall('POST','/areas/'+a.id+'/install')}
         else if(confirm('Delete the '+a.name+' timetable data?'))dataCall('DELETE','/areas/'+a.id);

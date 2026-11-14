@@ -98,21 +98,44 @@ def size(p):
     except OSError: return 0
 
 
+def rfile(): return os.path.join(adir(), "regions.json")
+
+
+def learned():
+    try:
+        with open(rfile()) as f: return json.load(f)
+    except Exception:
+        return {}
+
+
 def probe(region):
-    """Ask BODS how big a region's file is (HEAD request). Runs in the background; None if BODS will not say."""
+    """Ask BODS how big a region's file is, in the background: a HEAD request, then the headers of a GET if HEAD says nothing."""
     def go():
         n = None
-        try:
-            url = URL.format(region) + ("?api_key=" + urllib.parse.quote(KEY) if KEY else "")
-            r = urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers={"User-Agent": "bus-tracker/1.0"}), timeout=20)
-            n = int(r.headers.get("Content-Length") or 0) or None
-        except Exception:
-            pass
+        url = URL.format(region) + ("?api_key=" + urllib.parse.quote(KEY) if KEY else "")
+        for method in ("HEAD", "GET"):
+            try:
+                r = urllib.request.urlopen(urllib.request.Request(url, method=method, headers={"User-Agent": "bus-tracker/1.0"}), timeout=20)
+                n = int(r.headers.get("Content-Length") or 0) or None
+                r.close()
+            except Exception:
+                pass
+            if n: break
         REMOTE[region] = {"size": n, "at": time.time()}
     r = REMOTE.get(region)
     if r is None or time.time() - r["at"] > 6 * 3600:
         REMOTE[region] = {"size": r["size"] if r else None, "at": time.time()}
         threading.Thread(target=go, daemon=True).start()
+
+
+def next_update(ids):
+    """When the nightly refresh next runs (UK time), and whether one is due right now."""
+    if not ids: return None, False
+    now = datetime.datetime.now(LON)
+    at = now.replace(hour=3, minute=30, second=0, microsecond=0)
+    late = now >= at and any(read_meta(afile(i))[1] != str(now.date()) for i in ids)
+    if now >= at: at += datetime.timedelta(days=1)
+    return at.isoformat(), late
 
 
 def status():
@@ -129,7 +152,9 @@ def status():
     managed = sum(x["size"] for x in out)
     mm, md = read_meta(TT_PATH) if merged else (None, None)
     with LOCK: job = dict(JOB)
-    return {"areas": out, "regions": [{"slug": k, "name": v, "download": (REMOTE.get(k) or {}).get("size")} for k, v in REGIONS.items()],
+    ln = learned(); nxt, late = next_update([x["id"] for x in out if x["installed"]])
+    return {"areas": out, "regions": [{"slug": k, "name": v, "download": (REMOTE.get(k) or {}).get("size") or ln.get(k)} for k, v in REGIONS.items()],
+            "next": nxt, "due_now": late, "last": max([x["made"] for x in out if x["made"]], default=None),
             "merged_size": merged, "managed_size": managed, "made": mm, "date": md,
             "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "key": bool(KEY)}
 
@@ -172,6 +197,10 @@ def download(region, dest):
             if not c: break
             f.write(c)
             with LOCK: JOB["done"] += len(c)
+    try:  # remember how big the file really was, to show next to areas that are not downloaded yet
+        ln = learned(); ln[region] = os.path.getsize(dest); gtfs.write_json(rfile(), ln)
+    except Exception:
+        pass
 
 
 def run_job(ids):
