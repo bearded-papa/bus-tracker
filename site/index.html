@@ -260,8 +260,21 @@ let installEv=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;drawChips()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const watch=new Set(),alerted=new Set(),pinHist=new Map();let pinBusy=false,pinList=[];
-coming.innerHTML='<div class="cr"><label><input type="checkbox" id="onlyto"> Only buses heading to the pin (map and list)</label></div><div class="cr"><input id="destf" type="text" placeholder="Going to, e.g. Huddersfield"></div><div class="cr"><button id="movepin">Move pin</button><button id="rmpin">Remove pin</button></div><div id="plist"></div>';
-const plist=document.getElementById('plist');
+coming.innerHTML='<div class="cr"><label><input type="checkbox" id="onlyto"> Only buses heading to the pin (map and list)</label></div><div class="cr"><input id="destf" type="text" placeholder="Going to, e.g. Huddersfield"></div><div class="cr"><button id="movepin">Move pin</button><button id="rmpin">Remove pin</button></div><div class="cr" id="pchips"></div><div id="plist"></div>';
+const plist=document.getElementById('plist'),pchips=document.getElementById('pchips');
+let pinRoutes=[],nearLines=new Map();
+try{pinRoutes=JSON.parse(localStorage.getItem('bt-pinroutes')||'[]').filter(x=>typeof x==='string')}catch(e){}
+function drawPinChips(){
+  pchips.innerHTML='';
+  const h=document.createElement('div');h.style.cssText='font-size:12px;color:#555;margin-bottom:3px';
+  h.textContent=pinRoutes.length?'Your routes at this pin (tap to change):':'Pick the routes you catch from this pin:';pchips.append(h);
+  const all=new Set([...pinRoutes,...nearLines.keys()]);
+  [...all].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(l=>{
+    const b=document.createElement('button');b.textContent=l;if(pinRoutes.includes(l.toLowerCase()))b.className='on';
+    b.onclick=()=>{const k=l.toLowerCase(),i=pinRoutes.indexOf(k);if(i<0)pinRoutes.push(k);else pinRoutes.splice(i,1);try{localStorage.setItem('bt-pinroutes',JSON.stringify(pinRoutes))}catch(e){}drawPinChips();pinTick()};
+    pchips.append(b);
+  });
+}
 document.getElementById('onlyto').onchange=e=>{onlyToPin=e.target.checked;soon();pinTick()};
 document.getElementById('destf').oninput=e=>{destF=e.target.value.trim().toLowerCase();soon();pinTick()};
 document.getElementById('movepin').onclick=startPlacing;
@@ -277,7 +290,7 @@ function setPin(ll){
   pinHist.clear();alerted.clear();drawPin();
 }
 map.on('click',e=>{if(!placing)return;placing=false;setPin(e.latlng);coming.hidden=false;drawChips();status.textContent='Pin set';pinTick();updateWake();soon()});
-const routeSet=()=>{const r=new Set(parseF(lineBox.value));if(!r.size)for(const f of favs)parseF(f).forEach(x=>r.add(x));return r};
+const routeSet=()=>new Set(pinRoutes);
 function showAlert(txt){
   alertb.textContent='🔔 '+txt;alertb.hidden=false;
   try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}
@@ -291,13 +304,14 @@ async function pinTick(){
   pinBusy=true;
   try{
     const box=L.latLngBounds([pin.lat-.03,pin.lon-.05],[pin.lat+.03,pin.lon+.05]);
-    const d=await fetchBuses(box),rs=routeSet(),now=Date.now(),out=[];let unk=0;
+    const d=await fetchBuses(box),rs=routeSet(),now=Date.now(),out=[],nl=new Map();let unk=0;
     for(const v of d){
       if(v.time&&(now-new Date(v.time))/1000>MAXAGE)continue;
       const line=v.line||'?';
-      if(rs.size&&!rs.has(line.toLowerCase()))continue;
-      if(destF&&!(v.dest||'').toLowerCase().includes(destF))continue;
       const dist=distM(v.lat,v.lon,pin.lat,pin.lon);if(dist>3000)continue;
+      nl.set(line,(nl.get(line)||0)+1);
+      if(!rs.has(line.toLowerCase()))continue;
+      if(destF&&!(v.dest||'').toLowerCase().includes(destF))continue;
       const k=v.id+'|'+v.line,tms=v.time?+new Date(v.time):now,h=pinHist.get(k);
       let brg=isNaN(v.bearing)?null:v.bearing,spd=null;
       if(h){
@@ -309,7 +323,7 @@ async function pinTick(){
       out.push({k,line,dest:v.dest,dist,eta:dist/Math.min(Math.max(spd||5.5,3),18),lat:v.lat,lon:v.lon});
     }
     if(pinHist.size>600)pinHist.clear();
-    out.sort((a,b)=>a.eta-b.eta);pinList=out;
+    out.sort((a,b)=>a.eta-b.eta);pinList=out;nearLines=nl;drawPinChips();
     for(const k of [...watch]){const it=out.find(x=>x.k===k);if(it&&(it.eta<=180||it.dist<=400)){showAlert(`${it.line} to ${it.dest||'?'} is about ${Math.max(1,Math.round(it.eta/60))} min away`);watch.delete(k);alerted.add(k)}}
     drawPinList(rs,unk);
   }catch(e){plist.textContent=e.message}
@@ -318,7 +332,7 @@ async function pinTick(){
 function drawPinList(rs,unk){
   plist.innerHTML='';
   const h=document.createElement('div');h.className='cr';
-  h.textContent=(pinList.length?`${pinList.length} heading to the pin`:'Nothing heading to the pin right now')+(rs.size?` · routes ${[...rs].join(', ')}`:' · all routes')+(unk?` · ${unk} with unknown heading hidden`:'');
+  h.textContent=!rs.size?'Choose your routes above to see arrivals.':(pinList.length?`${pinList.length} heading to the pin`:'Nothing heading to the pin right now')+(unk?` · ${unk} with unknown heading hidden`:'');
   plist.append(h);
   for(const it of pinList.slice(0,12)){
     const r=document.createElement('div');r.className='row';
@@ -345,7 +359,7 @@ async function updateWake(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateWake();pinTick()}});
 setInterval(updateWake,10000);
-drawPin();drawChips();
+drawPin();drawChips();drawPinChips();
 // Remember the view on this device and keep the address bar a shareable link.
 let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}
