@@ -284,7 +284,7 @@ class H(BaseHTTPRequestHandler):
                     al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al); save_state(STATE)
                 return self.send(200, self.view())
             if self.path == "/api/notify-test":
-                return self.send(200, {"sent": notify("Bus tracker", "Test message from the bus tracker")})
+                return self.send(200, {"sent": notify("Bus tracker", "Test message from the bus tracker", (PUBLIC + "/") if PUBLIC else None)})
         except Exception:
             return self.send(400, {"error": "bad request"})
         self.send(404, {"error": "not found"})
