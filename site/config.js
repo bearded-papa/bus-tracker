@@ -9,5 +9,7 @@ window.BUS_CONFIG = {
   MAX_SPAN: 0.3,
   // Bus stops and route lines come from OpenStreetMap through the /osm proxy (see deploy/). Set OSM_BASE to "" to turn them off.
   OSM_BASE: "/osm",
-  STOPS_MIN_ZOOM: 16
+  STOPS_MIN_ZOOM: 16,
+  // Route numbers are drawn on the buses from this zoom level.
+  LABEL_ZOOM: 14
 };
