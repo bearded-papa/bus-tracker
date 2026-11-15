@@ -450,9 +450,11 @@ def check_alerts():
         if bus:
             loc = locate(d, trip, bus)
             if loc and loc[0] <= 300: away = max(0, j - int(loc[1] + 0.02))
-        if eta <= LEAD and eta > -600:
+        lead = int(al.get("lead") or LEAD)
+        if eta <= lead and eta > -600:
             mins = max(1, round(eta / 60))
             msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
+            if al.get("lead"): msg = f"Time to leave: {al['label']}. Bus {'due now' if eta < 45 else 'in about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
             if away is not None and away > 0 and eta >= 45: msg += f" · {away} stop{'s' if away != 1 else ''} away"
             if bus and PUBLIC:
                 link = f"{PUBLIC}/#map=17/{bus['lat']:.5f}/{bus['lon']:.5f}&route={urllib.parse.quote(trip[0])}" + (f"&follow={urllib.parse.quote(bus['id'])}" if bus.get("id") else "")
@@ -460,7 +462,7 @@ def check_alerts():
                 st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}"
             else:
                 link = None
-            if notify("Bus coming", msg, link):
+            if notify("Time to leave" if al.get("lead") else "Bus coming", msg, link):
                 log("alert sent:", msg); drop.add(al["id"])
             else:
                 al["fails"] = al.get("fails", 0) + 1
@@ -658,10 +660,12 @@ class H(BaseHTTPRequestHandler):
                 b = self.body()
                 al = {"stop": str(b["stop"])[:30], "route": str(b["route"])[:12], "origin": str(b["origin"])[:30],
                       "start": int(b["start"]), "label": str(b.get("label", ""))[:120], "date": str(b["date"])[:10]}
+                if b.get("lead"):  # a "time to leave" alert: fires this many seconds before the bus reaches the stop
+                    al["lead"] = max(60, min(3600, int(b["lead"])))
                 with LOCK:
                     if len(STATE["alerts"]) >= 20: return self.send(400, {"error": "too many alerts"})
                     for x in STATE["alerts"]:
-                        if all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")):
+                        if all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")):
                             return self.send(200, self.view())
                     al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al); save_state(STATE)
                 return self.send(200, self.view())
