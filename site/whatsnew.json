@@ -115,6 +115,12 @@
    "date": "2026-11-15",
    "title": "Home and Work use journey options",
    "text": "The Home to Work and Work to Home buttons now plan from every stop within a mile of each, the same as a chosen place, rather than only your two saved stops."
+  },
+  {
+   "id": "2026-11-15.20",
+   "date": "2026-11-15",
+   "title": "Earlier and later buses",
+   "text": "Under a plan there are now Earlier and Later buttons that move the time by 30 minutes (or the arrival time, for Arrive by) and plan again."
   }
  ]
 }
