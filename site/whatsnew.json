@@ -121,6 +121,12 @@
    "date": "2026-11-15",
    "title": "Earlier and later buses",
    "text": "Under a plan there are now Earlier and Later buttons that move the time by 30 minutes (or the arrival time, for Arrive by) and plan again."
+  },
+  {
+   "id": "2026-11-15.21",
+   "date": "2026-11-15",
+   "title": "Route and times card",
+   "text": "Tap a journey option to see it alone on the map, each bus in its own colour, with a card listing every stop and time. Use the arrows to step through the other options."
   }
  ]
 }
