@@ -43,6 +43,12 @@
    "date": "2026-11-15",
    "title": "Set your own location",
    "text": "If the browser puts you in the wrong place (common on laptops), search for a place or pick on the map from the menu, under My location. You also get a prompt when the location looks rough."
+  },
+  {
+   "id": "2026-11-15.8",
+   "date": "2026-11-15",
+   "title": "Bell, and search for places",
+   "text": "The bell next to the search box holds your fired alerts, disruptions on your routes and a link to What's new. Type a place or postcode in the search box to jump there or use it as your location."
   }
  ]
 }
