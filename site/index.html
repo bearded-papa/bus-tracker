@@ -173,7 +173,8 @@ html.dark #pbody .jtool.sel{background:#1a73e8;color:#fff}html.dark #pbody .jtim
 html.dark .jwarn{background:#3b3115;color:#ffd98a;border-color:#6b5518}html.dark .jcard{background:#2d3240;color:#e8eaed}html.dark .jcard .jh small{color:#9aa0a6}html.dark .jchg{color:#f5c242}
 #updbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;font-weight:600;white-space:nowrap;max-width:calc(100% - 20px);animation:dropin .16s ease-out}#updbar[hidden]{display:none}
 #wnbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1290;display:flex;align-items:center;gap:8px;background:#5b3fc4;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;white-space:nowrap;max-width:calc(100% - 20px)}#wnbar[hidden]{display:none}#wnbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#wnbar button{border:0;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;font:600 13px system-ui;padding:6px 12px;cursor:pointer;flex:none}#wnbar button.x{padding:6px 10px}#updbar:not([hidden])~#wnbar{bottom:84px}
-.mcap .mnote{color:#1a73e8;font-weight:600;text-decoration:none;white-space:nowrap}html.dark .mcap .mnote{color:#8ab4f8}.ntimgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ntimgs img{height:88px;border-radius:8px;border:1px solid #dadce0;cursor:zoom-in}html.dark .ntimgs img{border-color:#464d5d}.ntx{white-space:pre-wrap;font-size:13px;line-height:1.4;overflow-wrap:anywhere}.ntbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ntrow{display:flex;justify-content:space-between;gap:8px;align-items:center}.ntrow button{padding:2px 8px}#pbody textarea.jin{min-height:84px;resize:vertical;margin-top:8px}.ntbadge{font-size:11px;color:#b06000}html.dark .ntbadge{color:#f2b04c}
+.mcap .mnote{color:#1a73e8;font-weight:600;text-decoration:none;white-space:nowrap}html.dark .mcap .mnote{color:#8ab4f8}#sharenote{position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}#sharenote .c{background:#fff;color:#202124;border-radius:16px;padding:16px;max-width:360px;font-size:14px;line-height:1.45}#sharenote .c b{display:block;font-size:16px;margin-bottom:6px}#sharenote .bar{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#sharenote button{border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:600;background:#e8f0fe;color:#1a73e8}#sharenote button.go{background:#1a73e8;color:#fff}html.dark #sharenote .c{background:#2d3240;color:#e8eaed}html.dark #sharenote button{background:#223656;color:#8ab4f8}html.dark #sharenote button.go{background:#1a73e8;color:#fff}
+.ntimgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ntimgs img{height:88px;border-radius:8px;border:1px solid #dadce0;cursor:zoom-in}html.dark .ntimgs img{border-color:#464d5d}.ntx{white-space:pre-wrap;font-size:13px;line-height:1.4;overflow-wrap:anywhere}.ntbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ntrow{display:flex;justify-content:space-between;gap:8px;align-items:center}.ntrow button{padding:2px 8px}#pbody textarea.jin{min-height:84px;resize:vertical;margin-top:8px}.ntbadge{font-size:11px;color:#b06000}html.dark .ntbadge{color:#f2b04c}
 .wncard{background:#f8f9fa;border-radius:12px;padding:10px 12px;margin:6px 0}.wncard.new{box-shadow:inset 3px 0 0 #5b3fc4}.wncard small{display:block;color:#5f6368;margin:2px 0 4px}.wntx{font-size:14px;line-height:1.4}html.dark .wncard{background:#2d3240;color:#e8eaed}html.dark .wncard small{color:#9aa0a6}
 #locbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1295;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;white-space:nowrap;max-width:calc(100% - 20px)}#locbar[hidden]{display:none}#wnbar:not([hidden])~#locbar{bottom:84px}#locbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#locbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:600 13px system-ui;padding:6px 12px;cursor:pointer;flex:none}#locbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
 #bell{border:0;background:none;color:#fff;font-size:20px;padding:0 6px;cursor:pointer;position:relative;line-height:1}#bell .dot{position:absolute;top:-6px;right:-2px;background:#1a73e8;color:#fff;border-radius:9px;font:600 10px system-ui;padding:1px 5px}
@@ -1474,7 +1475,7 @@ function notesAdd(kind,text){
   if(API)api('POST','/notes',{id:n.id,kind,text,t:n.t}).then(()=>{n.ok=1;notesSave();notesRedraw()}).catch(()=>{});
   return n;
 }
-const notesAll=()=>'BUS TRACKER BETA NOTES ('+NOTES.length+')\n\n'+NOTES.map((n,i)=>'--- #'+(i+1)+' '+(n.kind==='report'?'report':'note')+' · '+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' ---\n'+n.text+(n.imgs&&n.imgs.length?'\n['+n.imgs.length+' photo'+(n.imgs.length>1?'s':'')+' attached]':'')).join('\n\n');
+const notesAll=()=>'BUS TRACKER BETA NOTES ('+NOTES.length+')\n\n'+NOTES.map((n,i)=>'--- #'+(i+1)+' '+(n.kind==='report'?'report':'note')+' · '+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' ---\n'+n.text+(n.imgs&&n.imgs.length?'\n[photos: '+n.imgs.map((_,j)=>'note'+(i+1)+'-'+(j+1)+'.jpg').join(', ')+']':'')).join('\n\n');
 function notesShrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/jpeg',0.72)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('read'))};im.src=u})}
 async function notesPhoto(n,file){
   if(!API||!n.ok){toastMsg('Needs the Pi: this note has not synced yet');return}
@@ -1484,11 +1485,27 @@ async function notesPhoto(n,file){
     const j=await r.json(),sv=(j.items||[]).find(x=>x.id===n.id);if(sv)n.imgs=sv.imgs;notesSave();toastMsg('Photo added');notesRedraw();
   }catch(e){toastMsg(e.message==='409'?'4 photos per note at most':'Could not upload the photo')}
 }
+function notesNames(){const o=[];NOTES.forEach((n,i)=>(n.imgs||[]).forEach((nm,j)=>o.push({src:nm,name:'note'+(i+1)+'-'+(j+1)+'.jpg'})));return o}
+// Share all: the text is copied first (the share sheet usually drops it when photos are attached), then a card says what to do next.
 async function notesShare(){
-  const txt=notesAll(),names=NOTES.flatMap(n=>n.imgs||[]);let files=[];
-  try{files=await Promise.all(names.map(async nm=>new File([await(await fetch('api/notes/img/'+nm)).blob()],nm,{type:'image/jpeg'})))}catch(e){files=[]}
-  try{if(files.length&&navigator.canShare&&navigator.canShare({files})){await navigator.share({title:'Bus tracker beta notes',text:txt,files});return}}catch(e){if(e&&e.name==='AbortError')return}
-  await shareText(txt,'Bus tracker beta notes');if(names.length)toastMsg('Text only: the photos could not be attached');
+  const txt=notesAll(),list=notesNames();
+  if(!list.length){await shareText(txt,'Bus tracker beta notes');return}
+  let copied=false;const cp=navigator.clipboard.writeText(txt).then(()=>{copied=true}).catch(()=>{});
+  toastMsg('Getting the photos…');
+  let files;try{files=await Promise.all(list.map(async x=>{const r=await fetch('api/notes/img/'+x.src);if(!r.ok)throw 0;return new File([await r.blob()],x.name,{type:'image/jpeg'})}))}catch(e){toastMsg('Could not load the photos');return}
+  await cp;notesShareCard(files,txt,copied);
+}
+function notesShareCard(files,txt,copied){
+  const old=document.getElementById('sharenote');if(old)old.remove();
+  const ok=!!(navigator.canShare&&navigator.canShare({files})),o=document.createElement('div');o.id='sharenote';
+  const c=document.createElement('div');c.className='c';const h=document.createElement('b');h.textContent='Ready to share';c.append(h);
+  const p=document.createElement('div');
+  p.textContent=(copied?'The text of all '+NOTES.length+' notes is copied. ':'The text could not be copied, so it will be sent with the photos if the phone allows. ')+(ok?'Tap Open share sheet and choose Claude, then paste the text into the message box (long-press, Paste). The '+files.length+' photo'+(files.length>1?'s are':' is')+' named like note3-1.jpg to match #3 in the text.':'This phone cannot share photos from here. Paste the text into your message and add the photos from each note.');
+  c.append(p);const bar=document.createElement('div');bar.className='bar';
+  const cl=document.createElement('button');cl.textContent=ok?'Cancel':'Close';cl.onclick=()=>o.remove();bar.append(cl);
+  if(ok){const go=document.createElement('button');go.className='go';go.textContent='Open share sheet';
+    go.onclick=async()=>{try{await navigator.share(copied?{title:'Bus tracker beta notes',files}:{title:'Bus tracker beta notes',text:txt,files});o.remove()}catch(e){if(e&&e.name==='AbortError')return;toastMsg('Sharing failed')}};bar.append(go)}
+  c.append(bar);o.append(c);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);
 }
 async function shareText(txt,title){
   try{if(navigator.share){await navigator.share({title,text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
