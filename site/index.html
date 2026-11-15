@@ -201,6 +201,9 @@ html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:
 .cform,.pempty,.wncard{background:#f8f9fa}
 html.dark .cform,html.dark #pbody .pempty,html.dark .pempty,html.dark .wncard,html.dark #pbody .jsg button{background:#252a36;color:#cfd3d8}
 html.dark .cform select,html.dark .cform input{background:#323848;color:#e8eaed;border:1px solid #464d5d}html.dark .wncard small{color:#9aa0a6}
+#toastm{position:fixed;left:50%;bottom:calc(var(--nav,0px) + 24px);transform:translateX(-50%);z-index:1500;background:#202124;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toastm.show{opacity:1}
+#updbar{position:fixed;left:10px;right:10px;bottom:calc(var(--nav,0px) + 12px);z-index:1500;border:0;border-radius:12px;background:#1a73e8;color:#fff;font:700 15px system-ui;padding:14px;box-shadow:0 4px 16px #0006;cursor:pointer}
+#pbody .jtool.rep,.bacts .rep{font-size:13px}
 #nav{display:none}
 @media (max-width:819px){
 :root{--nav:58px}
@@ -834,7 +837,7 @@ function drawChips(){
   if(API)fb('🗺 Map data',()=>openPage('data'));
   fb('🌓 Theme: '+{auto:'auto',dark:'dark',light:'light'}[themePref],cycleTheme);
   const cap=document.createElement('div');cap.className='mcap';
-  cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'');chips.append(cap);
+  cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+WN.latest:'');chips.append(cap);
   const ky=document.createElement('div');ky.className='mkeys';ky.textContent='Keys: / search · P plan · N near me · S saved · A alerts · M menu';chips.append(ky);
   chips.hidden=!menuOpen;
   if(pageOpen==='stops'||pageOpen==='routes')renderPage();
@@ -1192,6 +1195,7 @@ function renderBoard(si,buses){
     box.append(d);
   }
   moreBoard(box,si);
+  box.append(reportBtn(()=>[`Stop board: ${st[3]}${scode(st)}`,'Shown rows: '+rows.slice(0,8).map(r=>`${r.tr[0]} ${hhmm(r.ts)}`).join(', '),'What I expected: (write here)'],'⚑ Report wrong times'));
   const n=document.createElement('div');n.style.cssText='font-size:11px;color:#777;margin-top:4px';
   n.textContent=(TT.date!==ukDate()?`Timetable is from ${TT.date}: run the nightly job. `:'')+'Live = timetable plus how late the bus is running. Can be a minute or two out.';
   box.append(n);
@@ -1439,10 +1443,27 @@ async function loadWn(){
   try{
     const r=await fetch('whatsnew.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
     const days=Math.max(1,+j.days||14),now=Date.now();
-    WN.days=days;WN.items=(j.items||[]).filter(x=>x&&x.id&&x.title&&now-new Date(x.date+'T12:00:00Z')<=days*864e5).sort((a,b)=>a.id<b.id?1:-1);
+    WN.latest=(j.items||[]).map(x=>x&&x.id).filter(Boolean).sort(idCmp).pop()||WN.latest;WN.days=days;WN.items=(j.items||[]).filter(x=>x&&x.id&&x.title&&now-new Date(x.date+'T12:00:00Z')<=days*864e5).sort((a,b)=>idCmp(b.id,a.id));
     drawChips();drawBell();
   }catch(e){}
 }
+
+// Beta tools: version string, "report a wrong time" and the "update available" banner.
+const appVer=()=>WN.latest||'?',idCmp=(a,b)=>a.localeCompare(b,'en',{numeric:true});
+function toastMsg(t){let e=document.getElementById('toastm');if(!e){e=document.createElement('div');e.id='toastm';document.body.append(e)}e.textContent=t;e.className='show';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',3500)}
+async function sendReport(lines){
+  const txt=['BUS TRACKER REPORT',...lines,'Version: '+appVer(),'Timetable: '+((typeof TT!=='undefined'&&TT&&TT.date)||'none'),'Sent: '+new Date().toLocaleString('en-GB',{timeZone:'Europe/London'})].join('\n');
+  try{if(navigator.share){await navigator.share({title:'Bus tracker report',text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt);toastMsg('Copied. Paste it into your message to Claude.')}catch(e){toastMsg('Could not copy. Take a screenshot instead.')}
+}
+function reportBtn(getLines,label){const b=document.createElement('button');b.className='jtool rep';b.textContent=label||'⚑ Report wrong time';b.onclick=e=>{e.stopPropagation();let l;try{l=getLines()}catch(x){l=['(could not read details)']}sendReport(l)};return b}
+let updShown=false;
+async function checkUpdate(){
+  if(updShown||!WN.latest)return;
+  try{const r=await fetch('whatsnew.json?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const ids=(j.items||[]).map(x=>x.id).sort(idCmp);const top=ids[ids.length-1];
+    if(top&&idCmp(top,WN.latest)>0){updShown=true;const b=document.createElement('button');b.id='updbar';b.textContent='A new version is ready. Tap to refresh';b.onclick=()=>location.reload();document.body.append(b)}}catch(e){}
+}
+setInterval(checkUpdate,600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 function drawWnPage(){
   const d=document.getElementById('pwn');d.innerHTML='';
   hero(d,'✨',"What's new",`Changes to the bus tracker from the last ${WN.days} days.`,'t-purple');
@@ -2394,6 +2415,9 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
      let inf;const getInf=()=>inf||(inf=W(()=>showJourney(x.legs,x.walk,ends,null,true)));
      mkb(()=>{const t=getInf();return t&&tripSaved(t)},()=>{const t=getInf();if(t)toggleTrip(t)},'★ Trip saved','☆ Save trip');
      if(cur)mkb(()=>!!exR(),()=>{const e=exR();if(e)savedJ=savedJ.filter(y=>y!==e);else savedJ.push({...cur,id:Date.now().toString(36)});saveJ()},'★ Journey saved','☆ Save journey');
+     sv.append(reportBtn(()=>{const L=[`Journey: ${fl} to ${tl}`,`When asked: ${jny.day?'tomorrow ':''}${later?(arr?'arrive by ':'leave after ')+hhmm(jny.when):'now'}`,`Option ${i+1}: leave ${hhmm(x.ts-wf)}, arrive ${hhmm(x.there)}, ${x.legs.length>1?'1 change':'direct'}`,`Board: ${stopName(x.f.i)} (${walkMin(x.f.d)} min walk) at ${hhmm(x.ts)}`];
+       if(x.legs.length===1)L.push(`Bus ${x.legs[0].tr[0]} to ${stopName(x.t.i)} at ${hhmm(x.arrT)}`);else{const c=x.c;L.push(`Bus ${c.r.tr[0]} to ${stopName(c.X)} at ${hhmm(c.a1)}`,`Change to ${c.o.tr[0]} at ${stopName(c.Y)} ${hhmm(c.d2)}, arrive ${hhmm(c.arr)}`)}
+       L.push(`What I expected: (write here)`,`Settings: sort ${jny.sort}, walk ${jny.maxWalk||'any'}, change wait ${jny.maxWait}, start stop ${jny.useStop||'nearest'}`);return L}));
      card.append(sv)}
     {const go=document.createElement('div');go.className='jgo';const l=document.createElement('span');l.textContent='🗺 Route & times ›';const r=document.createElement('small');
      const dl=LIVE.get(x.tis[0]),mn=dl==null?0:Math.round(dl/60);r.textContent=later||tb?'scheduled':dl==null?'scheduled':mn>=2?`live · ${mn} min late`:'live · on time';go.append(l,r);card.append(go)}
