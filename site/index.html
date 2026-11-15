@@ -174,7 +174,7 @@ html.dark .jwarn{background:#3b3115;color:#ffd98a;border-color:#6b5518}html.dark
 #locbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1295;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;white-space:nowrap;max-width:calc(100% - 20px)}#locbar[hidden]{display:none}#wnbar:not([hidden])~#locbar{bottom:84px}#locbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#locbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:600 13px system-ui;padding:6px 12px;cursor:pointer;flex:none}#locbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
 #bell{border:0;background:none;color:#fff;font-size:20px;padding:0 6px;cursor:pointer;position:relative;line-height:1}#bell .dot{position:absolute;top:-6px;right:-2px;background:#1a73e8;color:#fff;border-radius:9px;font:600 10px system-ui;padding:1px 5px}
 @media (max-width:520px){#title .tt{display:none}}
-#places{padding:2px 0}#places .plrow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #eee}#places .plgo{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;cursor:pointer;color:inherit}#places .plgo b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plgo small{display:block;color:#666;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plme{flex:none;border:0;border-radius:999px;background:#e8f0fe;color:#1a73e8;font:600 12px system-ui;padding:6px 10px;cursor:pointer}#places .plhd{font-size:12px;color:#666;padding:4px}
+#places{padding:2px 0}#places .jit{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#f1f3f4;color:inherit;border-radius:10px;padding:10px;margin-top:4px;font:inherit;cursor:pointer;text-align:left}#places .jit b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .jit small{flex:none;color:#666;font-size:11px}html.dark #places .jit{background:#2d3240}#places .plrow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #eee}#places .plgo{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;cursor:pointer;color:inherit}#places .plgo b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plgo small{display:block;color:#666;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plme{flex:none;border:0;border-radius:999px;background:#e8f0fe;color:#1a73e8;font:600 12px system-ui;padding:6px 10px;cursor:pointer}#places .plhd{font-size:12px;color:#666;padding:4px}
 html.dark #places .plrow{border-color:#3a4050}html.dark #places .plgo small,html.dark #places .plhd{color:#9aa0a6}html.dark #places .plme{background:#223656;color:#8ab4f8}
 .inrow{display:flex;gap:8px;align-items:baseline;padding:9px 12px;background:#f8f9fa;border-radius:12px;margin:5px 0;font-size:14px}.inrow time{flex:none;color:#5f6368;font-size:12px}.inrow.new{box-shadow:inset 3px 0 0 #1a73e8}
 .inlink{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#efe6fb;color:#3b2a82;border-radius:12px;padding:12px;margin:8px 0;font:600 15px system-ui;cursor:pointer}.inlink small{font-weight:400;opacity:.8;display:block}.inlink span.b{margin-left:auto;background:#5b3fc4;color:#fff;border-radius:9px;font:600 11px system-ui;padding:2px 7px}
@@ -193,7 +193,7 @@ html.dark #inboxp{background:#252a36;color:#e8eaed}html.dark #inboxp .inrow2{bor
 .jtip{font:700 11px system-ui;border:0;border-radius:6px;padding:2px 6px;box-shadow:0 1px 4px #0005}
 html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
 </style></head><body>
-<div id="bar"><span id="title"><span class="tt">Bus tracker</span></span><button id="bell" title="Notifications" aria-label="Notifications">🔔</button><input id="line" placeholder="Route e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="places" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
+<div id="bar"><span id="title"><span class="tt">Bus tracker</span></span><button id="bell" title="Notifications" aria-label="Notifications">🔔</button><input id="line" placeholder="Route or place, e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="places" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
@@ -549,7 +549,7 @@ function savePlaces(){try{localStorage.setItem('bt-places',JSON.stringify(places
 const commuteKind=()=>new Date().getHours()<13?'home':'work';
 // Text in the search box is a route filter (25, x63, 328 25) unless it looks like a place, which then offers a place search instead.
 const isRouteTok=r=>{if(/^[a-z]{0,2}\d{1,3}[a-z]?$/i.test(r))return true;try{return byRoute.has(r)}catch(e){return false}};
-function isPlaceText(q){const t=parseF(q);return String(q).trim().length>=3&&t.length>0&&!t.every(isRouteTok)}
+function isPlaceText(q){const t=parseF(q);if(/^[a-z]{1,2}\d[a-z\d]?\s+\d[a-z]{0,2}$/i.test(String(q).trim()))return true;return String(q).trim().length>=3&&t.length>0&&!t.every(isRouteTok)}
 const routeText=()=>isPlaceText(lineBox.value)?[]:parseF(lineBox.value);
 const norm=()=>routeText().join(' ');
 function setRoute(v){lineBox.value=v;lineBox.dispatchEvent(new Event('input'))}
@@ -777,13 +777,14 @@ clr.onclick=()=>setRoute('');
 fav.onclick=()=>{const cur=norm();if(!cur)return;const i=favs.indexOf(cur);if(i<0)favs.push(cur);else favs.splice(i,1);saveFavs();drawChips()};
 lineBox.addEventListener('input',drawChips);
 const placesBox=document.getElementById('places');let plSeq=0,plT=null;
-function placeQuery(){
+function placeQuery(go){
   clearTimeout(plT);const my=++plSeq,q=lineBox.value.trim();
   if(!isPlaceText(q)){placesBox.hidden=true;placesBox.innerHTML='';return}
   plT=setTimeout(async()=>{
     try{
-      const ps=await placeSearch(q);if(my!==plSeq)return;
-      placesBox.innerHTML='';const hd=document.createElement('div');hd.className='plhd';hd.textContent=ps.length?'Places':'No places found. Press Enter to look for a bus route instead.';placesBox.append(hd);
+      const ps=await placeSearch(q,go);if(my!==plSeq)return;
+      if(ps===null){placesBox.innerHTML='';const h=document.createElement('div');h.className='plhd';h.textContent='Type a postcode to jump straight to it, or search by name.';placesBox.append(h,placeHint(q,()=>placeQuery(true)));placesBox.hidden=false;return}
+      placesBox.innerHTML='';const hd=document.createElement('div');hd.className='plhd';hd.textContent=ps.length?'Places':'No places found. Try a postcode, or a bus route number.';placesBox.append(hd);
       for(const p of ps.slice(0,5)){
         const r=document.createElement('div');r.className='plrow';
         const g=document.createElement('button');g.className='plgo';g.innerHTML='<b></b><small></small>';g.children[0].textContent='📍 '+p.name;g.children[1].textContent=p.sub||'';
@@ -795,11 +796,12 @@ function placeQuery(){
     }catch(e){placesBox.hidden=true}
   },500);
 }
-lineBox.addEventListener('input',placeQuery);
+lineBox.addEventListener('input',()=>placeQuery(false));
 // Enter: if nothing matching is in view, look the route up nationally and jump to the nearest bus.
 lineBox.addEventListener('keydown',async e=>{
   if(e.key!=='Enter')return;
-  lineBox.blur();
+  if(!isPlaceText(lineBox.value))lineBox.blur();
+  if(isPlaceText(lineBox.value)){e.preventDefault();placeQuery(true);return}
   const refs=routeText().slice(0,3);
   if(!refs.length||markers.size)return;
   status.textContent=`Searching for ${refs.join(', ')}…`;
@@ -1460,12 +1462,29 @@ function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'S
 const jny={arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:''};let jseq=0;
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
-async function placeSearch(q){
+// Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
+// OpenStreetMap's Nominatim, whose usage policy forbids search-as-you-type, so that only runs when the person asks (go=true).
+// Returns null when it is waiting for the person to ask.
+const POSTCODE_RE=/^[a-z]{1,2}\d[a-z\d]?(\s*\d[a-z]{0,2})?$/i;
+async function placeSearch(q,go){
+  q=String(q).trim();
+  if(POSTCODE_RE.test(q)){
+    const r=await fetch('https://api.postcodes.io/postcodes?limit=5&q='+encodeURIComponent(q));
+    if(!r.ok)throw new Error('postcode search '+r.status);
+    let out=((await r.json()).result||[]).filter(x=>x.latitude!=null).map(x=>({name:x.postcode,sub:[x.admin_ward,x.admin_district].filter(Boolean).join(', '),lat:x.latitude,lon:x.longitude}));
+    if(!out.length&&!/\s/.test(q)){
+      const o=await fetch('https://api.postcodes.io/outcodes/'+encodeURIComponent(q));
+      if(o.ok){const x=(await o.json()).result;if(x&&x.latitude!=null)out=[{name:x.outcode,sub:[].concat(x.admin_district||[]).join(', '),lat:x.latitude,lon:x.longitude}]}
+    }
+    return out;
+  }
+  if(!go)return null;
   const c=map.getCenter();
   const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=gb&accept-language=en&viewbox='+[c.lng-.6,c.lat+.4,c.lng+.6,c.lat-.4].join(',')+'&q='+encodeURIComponent(q));
   if(!r.ok)throw new Error('place search '+r.status);
   return (await r.json()).map(x=>({name:x.name||String(x.display_name).split(',')[0],sub:String(x.display_name).split(',').slice(x.name?1:1,3).join(',').trim(),lat:+x.lat,lon:+x.lon}));
 }
+function placeHint(q,again){const b=document.createElement('button');b.className='jit';b.innerHTML='<span>🔍</span><b></b><small>Searches OpenStreetMap</small>';b.children[1].textContent='Search places for “'+q+'”';b.onclick=again;return b}
 // Pick on map: close the page, show a bar, and the next tap on the map chooses the nearest stop.
 let pickKey=null;const pickbar=document.createElement('div');pickbar.id='pickbar';pickbar.hidden=true;pickbar.innerHTML='<span></span><button>Cancel</button>';document.body.append(pickbar);
 function startPick(key){pickKey=key;closePage();closeSheet();pickbar.firstChild.textContent=key==='me'?'Tap the map to set where you are':key==='from'?'Tap the map to set where you leave from':'Tap the map to set where you are going';pickbar.hidden=false;document.body.classList.add('picking')}
@@ -1518,7 +1537,8 @@ async function drawJourney(){
       if(q.length<3)return;
       clearTimeout(inp._t);inp._t=setTimeout(async()=>{
         try{
-          const ps=await placeSearch(inp.value.trim());if(my!==seq)return;
+          const ps=await placeSearch(inp.value.trim(),inp._go);inp._go=false;if(my!==seq)return;
+          if(ps===null){sg.append(placeHint(inp.value.trim(),()=>{inp._go=true;inp.oninput()}));return}
           for(const p of ps.slice(0,4))item('📍',p.name,p.sub,()=>{const ns=nearestStopTo(p.lat,p.lon);choose(key,ns.i,p.name,walk(ns.i,p.lat,p.lon))});
           if(!sg.children.length){const e=document.createElement('div');e.className='bnone';e.textContent='Nothing found. Try a stop name, a place or a postcode.';sg.append(e)}
         }catch(e){if(my===seq&&!sg.children.length){const x=document.createElement('div');x.className='bnone';x.textContent='Place search is unavailable. You can still type a stop name or pick on the map.';sg.append(x)}}
@@ -1845,7 +1865,8 @@ function drawWherePage(){
     const q=inp.value.trim(),my=++seq;sg.innerHTML='';clearTimeout(inp._t);if(q.length<3)return;
     inp._t=setTimeout(async()=>{
       try{
-        const ps=await placeSearch(q);if(my!==seq)return;
+        const ps=await placeSearch(q,inp._go);inp._go=false;if(my!==seq)return;
+        if(ps===null){sg.append(placeHint(q,()=>{inp._go=true;inp.oninput()}));return}
         for(const p of ps.slice(0,5)){const b=document.createElement('button');b.className='jit';b.innerHTML='<span>📍</span><b></b><small></small>';b.children[1].textContent=p.name;b.children[2].textContent=p.sub||'';b.onclick=()=>setMyPlace(p.lat,p.lon,p.name);sg.append(b)}
         if(!ps.length){const e=document.createElement('div');e.className='bnone';e.textContent='Nothing found. Try a postcode or a street.';sg.append(e)}
       }catch(e){if(my===seq){const x=document.createElement('div');x.className='bnone';x.textContent='Place search is unavailable. You can still pick on the map.';sg.append(x)}}
