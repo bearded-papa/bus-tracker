@@ -337,6 +337,12 @@
    "date": "2026-11-15",
    "title": "New phone tab bar",
    "text": "The bottom bar on phones is now Map, Near me, Plan, Saved and More. The menu button moved from the top bar to More, and the alert count shows on it. Alerts is still the bell at the top."
+  },
+  {
+   "id": "2026-11-15.59",
+   "date": "2026-11-15",
+   "title": "Beta tools: report, version, update banner",
+   "text": "Each plan option and stop board has a Report wrong time button that copies or shares the details to send to Claude. The menu shows the app version. A banner appears when a newer version is ready to load."
   }
  ]
 }
