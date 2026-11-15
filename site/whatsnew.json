@@ -199,6 +199,12 @@
    "date": "2026-11-15",
    "title": "Shorter menu, side panel on laptops",
    "text": "The menu is now a compact grid with Saved and More that fold away. On a laptop, menu pages open in a panel at the side so the map stays visible."
+  },
+  {
+   "id": "2026-11-15.34",
+   "date": "2026-11-15",
+   "title": "Menu descriptions back",
+   "text": "Each menu tile has a short description again, and the header says how many buses are live on the map."
   }
  ]
 }
