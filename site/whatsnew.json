@@ -175,6 +175,12 @@
    "date": "2026-11-15",
    "title": "Pin places",
    "text": "Press and hold the map (or Menu > Pin a place) to pin a favourite spot that is not a stop. Pins show on the map, can be the start or end of a journey, and are listed under Favourite stops and places."
+  },
+  {
+   "id": "2026-11-15.30",
+   "date": "2026-11-15",
+   "title": "Pin Home and Work",
+   "text": "Press and hold the map and choose Pin as Home or Pin as Work, or make any pin your Home or Work. The Home to Work buttons in the planner use them."
   }
  ]
 }
