@@ -217,6 +217,12 @@
    "date": "2026-11-15",
    "title": "Slimmer Saved and Alerts pages",
    "text": "The big tabs and banners are gone. Saved has slim tabs for Places, Routes and Journeys, with one-off trips now listed under Journeys. Alerts is one page: your alerts and commutes first, then Disruptions below."
+  },
+  {
+   "id": "2026-11-15.37",
+   "date": "2026-11-15",
+   "title": "Nearest stop for arrive-by plans",
+   "text": "When you plan to arrive by a time, the planner now boards the same bus at the stop with the least walking, instead of a stop further along the route that the bus reaches later."
   }
  ]
 }

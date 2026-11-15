@@ -2181,7 +2181,9 @@ function planOptions(T,later,arr,nowS,ov){
   const lim=jny.maxWalk?jny.maxWalk*66:1e9;
   const FL=(fo?fo.list:[{i:jny.from,d:0,o:ov?ov.f0:jny.from}]).filter(x=>x.d<=lim).slice(0,OPTCAP),TL=(to?to.list:[{i:jny.to,d:0,o:ov?ov.t0:jny.to}]).filter(x=>x.d<=lim).slice(0,OPTCAP);
   const t0=later?T:nowS,best=new Map(),cxs=new Map(),started=performance.now();
-  const consider=x=>{const key=x.tis.join('>'),o=best.get(key);if(!o||x.sc<o.sc||(x.sc===o.sc&&x.legs.length<o.legs.length))best.set(key,x)};
+  // The same bus can be caught from several stops. Keep the way that gets you there earliest, then the one with the least walking.
+  const wk=v=>v.f.d+v.t.d+(v.c&&v.walk?v.c.dd:0);
+  const consider=x=>{const key=x.tis.join('>'),o=best.get(key);if(!o||x.there<o.there||(x.there===o.there&&(wk(x)<wk(o)||(wk(x)===wk(o)&&x.legs.length<o.legs.length))))best.set(key,x)};
   for(const f of FL){
     const wf=Math.round(f.d/WALKSPD),cand=[];
     for(const ti of tripsAt.get(f.i)||[]){
@@ -2197,7 +2199,7 @@ function planOptions(T,later,arr,nowS,ov){
         const jt=r.tr[5].lastIndexOf(t.i);
         if(jt>r.jf){
           const there=r.tr[6][jt]+wt;if(arr&&there>T)continue;
-          consider({f,t,legs:[{tr:r.tr,a:r.jf,b:jt}],walk:null,tis:[r.ti],ts:r.ts,arrT:r.tr[6][jt],there,sc:arr?-r.ts:there});
+          consider({f,t,legs:[{tr:r.tr,a:r.jf,b:jt}],walk:null,tis:[r.ti],ts:r.ts,arrT:r.tr[6][jt],there,sc:arr?-(r.ts-wf):there});
         }else rest.push(r);
       }
       if(!rest.length||performance.now()-started>800)continue; // stop looking for changes if it is taking too long (nearest stops are done first)
@@ -2205,7 +2207,7 @@ function planOptions(T,later,arr,nowS,ov){
       for(const c of oneChange(rest,f.i,t.i,cx)){
         const there=c.arr+wt;if(arr&&there>T)continue;
         const tr=c.r.tr;
-        consider({f,t,c,legs:[{tr,a:tr[5].indexOf(f.i),b:c.jx1},{tr:c.o.tr,a:c.o.jx,b:c.o.jb}],walk:c.Y!==c.X?[c.X,c.Y]:null,tis:[c.r.ti,c.o.ti],ts:c.r.ts,arrT:c.arr,there,sc:arr?-c.r.ts:there});
+        consider({f,t,c,legs:[{tr,a:tr[5].indexOf(f.i),b:c.jx1},{tr:c.o.tr,a:c.o.jx,b:c.o.jb}],walk:c.Y!==c.X?[c.X,c.Y]:null,tis:[c.r.ti,c.o.ti],ts:c.r.ts,arrT:c.arr,there,sc:arr?-(c.r.ts-wf):there});
       }
     }
   }
