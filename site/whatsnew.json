@@ -109,6 +109,12 @@
    "date": "2026-11-15",
    "title": "Journey options instead of stop picking",
    "text": "Choose a start and a destination, tap Find buses, and Plan a journey now works out the best ways to get there from any stop within a mile of each, walking included, direct or with one change. Tap an option to see it on the map, or Show all on map. There is also a Clear button to start again."
+  },
+  {
+   "id": "2026-11-15.19",
+   "date": "2026-11-15",
+   "title": "Home and Work use journey options",
+   "text": "The Home to Work and Work to Home buttons now plan from every stop within a mile of each, the same as a chosen place, rather than only your two saved stops."
   }
  ]
 }

@@ -1609,7 +1609,10 @@ async function drawJourney(){
     const q=document.createElement('div');q.className='jwhen';
     const idx=id=>TT.stops.findIndex(x=>x[0]===id);
     const go=(a,b)=>{const i=idx(places[a]),k=idx(places[b]);if(i<0||k<0){status.textContent='Home or Work is not in the downloaded timetable.';return}
-      jny.go=true;jny.from=i;jny.to=k;jny.fromLabel=jny.toLabel=null;jny.fromNote=jny.toNote='';jny.fromOpts=jny.toOpts=null;drawOpts('from');drawOpts('to');fields.from.value=stopName(i);fields.to.value=stopName(k);notes.from.textContent='';notes.to.textContent='';jRun()};
+      // Home and Work are treated as places (at their saved stop), so every stop within a mile of each is considered.
+      const lab={home:'Home',work:'Work'};jny.go=true;
+      for(const [key,si,pl] of [['from',i,a],['to',k,b]]){const x=TT.stops[si];setOpts(key,x[1],x[2],lab[pl]);jny[key]=si;jny[key+'Label']=lab[pl];jny[key+'Note']='';fields[key].value=lab[pl];notes[key].textContent=''}
+      jRun()};
     pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');d.append(q);
   }
   // When: now (live), later today, or tomorrow (both timetable only).
