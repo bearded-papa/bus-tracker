@@ -14,7 +14,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import areas, re, datetime, json, math, os, sys, threading, time, urllib.parse, urllib.request, uuid
+import areas, disruptions, re, datetime, json, math, os, sys, threading, time, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -56,6 +56,7 @@ def save_state(s):
 
 STATE = load_state()
 areas.init(DATA, TT_PATH, KEY, log)
+disruptions.init(KEY, log)
 
 
 # ---------- timetable ----------
@@ -329,6 +330,8 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
         if self.path.split("?")[0] == "/api/areas": return self.send(200, areas.status())
+        if self.path.split("?")[0] == "/api/disruptions": return self.send(200, disruptions.view())
+        if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
         self.send(404, {"error": "not found"})
 
     def do_PUT(self):
@@ -439,5 +442,6 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     threading.Thread(target=watcher, daemon=True).start()
     threading.Thread(target=areas.nightly_loop, daemon=True).start()
+    threading.Thread(target=disruptions.loop, daemon=True).start()
     log(f"bus-tracker API on :{port}; Gotify {'on' if GURL and GTOK else 'NOT configured'}; BODS key {'set' if KEY else 'MISSING'}")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

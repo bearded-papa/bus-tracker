@@ -11,7 +11,10 @@ server {
         try_files $uri $uri/ =404;
         add_header Cache-Control "no-cache";
         gzip on;
-        gzip_types application/json text/css application/javascript;
+        gzip_vary on;
+        gzip_min_length 1024;
+        gzip_comp_level 6;
+        gzip_types application/json application/manifest+json text/css application/javascript image/svg+xml;
     }
 
     # Saved routes and alerts live in the bus-tracker-api container (deploy/api). Only reachable through here,
