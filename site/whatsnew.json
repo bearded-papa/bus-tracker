@@ -127,6 +127,12 @@
    "date": "2026-11-15",
    "title": "Route and times card",
    "text": "Tap a journey option to see it alone on the map, each bus in its own colour, with a card listing every stop and time. Use the arrows to step through the other options."
+  },
+  {
+   "id": "2026-11-15.22",
+   "date": "2026-11-15",
+   "title": "Planner: tidier and smarter",
+   "text": "After Find buses the form folds into one line (tap to edit). Options show when they leave, live or scheduled, Fastest and Least walking tags, a sort, a longest-walk limit, Direct only, a tomorrow-morning button when nothing is running, and a Copy button on the route card."
   }
  ]
 }
