@@ -757,6 +757,10 @@ drawChips();
 const STOPZ=C.STOPS_MIN_ZOOM||16;
 const ukFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
 const ukSecs=d=>{const p={};for(const x of ukFmt.formatToParts(d))p[x.type]=+x.value;return p.hour*3600+p.minute*60+p.second};
+// Seconds on the timetable's own clock. Trips after midnight are stored as 24:10, 25:30 and so on in the previous day's
+// timetable, so until the nightly refresh a clock reading of 00:17 has to be compared as 24:17.
+const ukDay=d=>d.toLocaleDateString('en-CA',{timeZone:'Europe/London'});
+const ukSvc=d=>ukSecs(d)+(TT&&TT.date&&ukDay(d)!==TT.date&&ukDay(new Date(+d-864e5))===TT.date?86400:0);
 const ukDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London'}).format(new Date());
 const hhmm=t=>{t=Math.round(t/60)*60;return String(Math.floor(t/3600)%24).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')};
 const cellOf=(la,lo)=>Math.floor(la*100)+','+Math.floor(lo*100);
@@ -795,14 +799,15 @@ function estimate(tr,v,j){
   }
   if(!best||best.dd>300)return null;
   if(best.p>j+0.02)return 'passed';
-  const rec=v.time&&!isNaN(+new Date(v.time))?ukSecs(new Date(v.time)):ukSecs(new Date());
-  return {delay:rec-best.sched};
+  const rec=v.time&&!isNaN(+new Date(v.time))?ukSvc(new Date(v.time)):ukSvc(new Date());
+  const delay=rec-best.sched;
+  return Math.abs(delay)>10800?null:{delay};
 }
 function matchLive(buses){
   const live=new Map();
   for(const v of buses||[]){
     if(!v.aimed||isNaN(+new Date(v.aimed)))continue;
-    const a=ukSecs(new Date(v.aimed)),line=(v.line||'').toLowerCase();
+    const a=ukSvc(new Date(v.aimed)),line=(v.line||'').toLowerCase();
     const cands=(v.origin?byKey.get(line+'|'+v.origin):byRoute.get(line))||[];
     let best=-1,bd=v.origin?121:91;
     for(const ti of cands){const d=Math.abs(TT.trips[ti][4]-a);if(d<bd){bd=d;best=ti}}
@@ -830,7 +835,7 @@ function drawRoute(){
   L.polyline(ahead,{color:'#1a73e8',weight:5,opacity:.8,interactive:false}).addTo(routeLayer);
   // Delay: where the timetable says the bus should be right now versus where it is.
   const tm=tr[6],k0=Math.min(cut,tm.length-2),sched=k0>=0?tm[k0]+(tm[k0+1]-tm[k0])*(p-k0):tm[0];
-  const rec=v.time&&!isNaN(+new Date(v.time))?ukSecs(new Date(v.time)):ukSecs(new Date());
+  const rec=v.time&&!isNaN(+new Date(v.time))?ukSvc(new Date(v.time)):ukSvc(new Date());
   const delay=bd<300?rec-sched:null,dmin=delay==null?null:Math.round(delay/60);
   m._late=dmin==null?null:Math.abs(delay)<90?'on time':dmin>0?dmin+' min late':-dmin+' min early';
   if(m._tip&&m._late){const old=m._tip.querySelector&&m._tip.querySelector('.late');if(old)old.remove();const q=document.createElement('div');q.className='late '+(/late/.test(m._late)?'l-late':'l-ok');q.style.cssText='font-weight:600;margin-top:3px';q.textContent='Running '+m._late;m._tip.append(q);if(m.isPopupOpen())m.getPopup().update()}
@@ -889,7 +894,7 @@ function approach(tr,v,j){
   return j-best.p;
 }
 function rowsFor(si,buses){
-  const now=ukSecs(new Date()),rows=[];
+  const now=ukSvc(new Date()),rows=[];
   // Ignore stale reports: only buses recorded within the max age count as live.
   buses=(buses||[]).filter(b=>!b.time||isNaN(+new Date(b.time))||Date.now()-new Date(b.time)<=MAXAGE*1000);
   const live=matchLive(buses);
@@ -1276,7 +1281,7 @@ async function jRun(quiet){
   if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Direct buses between them will appear here.');return}
   if(jny.from===jny.to){res.innerHTML='';pempty(res,'🤔','Same stop','Pick a different stop to get to.');return}
   if(!quiet)skelInto(res,3);
-  const nowS=ukSecs(new Date()),later=jny.when!=null&&jny.when>nowS+300;
+  const nowS=ukSvc(new Date()),later=jny.when!=null&&jny.when>nowS+300;
   let rows=[];
   if(later){
     // Later today: scheduled trips only (nothing is live yet), leaving in the hour from the chosen time.
