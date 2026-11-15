@@ -49,6 +49,36 @@
    "date": "2026-11-15",
    "title": "Bell, and search for places",
    "text": "The bell next to the search box holds your fired alerts, disruptions on your routes and a link to What's new. Type a place or postcode in the search box to jump there or use it as your location."
+  },
+  {
+   "id": "2026-11-15.9",
+   "date": "2026-11-15",
+   "title": "Status bar on laptops",
+   "text": "On wide screens the status line now moves to the right of the bus card instead of hiding behind it, and reads 'updated 40 s ago'."
+  },
+  {
+   "id": "2026-11-15.10",
+   "date": "2026-11-15",
+   "title": "Bell works like an inbox",
+   "text": "The bell opens a panel instead of a page. Tap an item to read it and mark it as read, or use Mark all as read. What's new sits at the bottom of the panel."
+  },
+  {
+   "id": "2026-11-15.11",
+   "date": "2026-11-15",
+   "title": "Postcode search",
+   "text": "The search box says it takes places. Type a UK postcode (for example HD4 5AB) to jump straight to it. For other places, tap the Search places row."
+  },
+  {
+   "id": "2026-11-15.12",
+   "date": "2026-11-15",
+   "title": "Stops show direction",
+   "text": "Red bus stops now have a small arrow showing which way the buses travel, so you can tell which side of the road to wait on."
+  },
+  {
+   "id": "2026-11-15.13",
+   "date": "2026-11-15",
+   "title": "Street address search",
+   "text": "The search box can now find house and street addresses (for example 12 High Street, Newsome) using Ordnance Survey data. Parks and landmarks still use OpenStreetMap when you tap Search places."
   }
  ]
 }
