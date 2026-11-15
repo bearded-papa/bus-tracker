@@ -91,6 +91,18 @@
    "date": "2026-11-15",
    "title": "Better stops suggested",
    "text": "After you choose where you leave from and where you are going, Plan a journey checks the other stops within a mile of each and suggests a pair with a quicker bus in the right direction, direct or with one change. Tap a suggestion to switch."
+  },
+  {
+   "id": "2026-11-15.16",
+   "date": "2026-11-15",
+   "title": "Find buses button",
+   "text": "Plan a journey now waits until you have chosen where you leave from and where you are going, then tap Find buses. Nearby stop options appear after that, planned for your time and direction of travel."
+  },
+  {
+   "id": "2026-11-15.17",
+   "date": "2026-11-15",
+   "title": "Tomorrow and walking time",
+   "text": "Plan a journey now suggests better nearby stops for Tomorrow too, and leaves out buses you could not reach on foot in time (it says how long it allowed to walk to the first stop)."
   }
  ]
 }
