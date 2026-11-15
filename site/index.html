@@ -174,7 +174,7 @@ html.dark .jwarn{background:#3b3115;color:#ffd98a;border-color:#6b5518}html.dark
 #locbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1295;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;white-space:nowrap;max-width:calc(100% - 20px)}#locbar[hidden]{display:none}#wnbar:not([hidden])~#locbar{bottom:84px}#locbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#locbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:600 13px system-ui;padding:6px 12px;cursor:pointer;flex:none}#locbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
 #bell{border:0;background:none;color:#fff;font-size:20px;padding:0 6px;cursor:pointer;position:relative;line-height:1}#bell .dot{position:absolute;top:-6px;right:-2px;background:#1a73e8;color:#fff;border-radius:9px;font:600 10px system-ui;padding:1px 5px}
 @media (max-width:520px){#title .tt{display:none}}
-#pbody .bacts .jfind{background:#1a73e8;color:#fff;font-weight:700}.onum{display:inline-block;width:20px;height:20px;border-radius:50%;color:#fff;font:700 12px/20px system-ui;text-align:center;margin-right:6px}.joh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#5f6368;padding:2px 2px 4px}#pbody .jopts button.jit{display:grid;grid-template-columns:24px 1fr auto;gap:8px;text-align:left}#pbody .jopts .jit span{width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px/22px system-ui;text-align:center}#pbody .jopts .jit.sel{outline:2px solid #1a73e8;background:#e8f0fe}html.dark #pbody .jopts .jit.sel{background:#26324a}.jopt-ico{background:none;border:0}.jopt-ico span{display:block;width:24px;height:24px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;color:#fff;font:700 13px/20px system-ui;text-align:center;box-shadow:0 1px 4px #0006}
+#pbody .bacts .jfind{background:#1a73e8;color:#fff;font-weight:700}.jshift{display:flex;gap:8px;margin:8px 0}.jshift button{flex:1}.jshift button:disabled{opacity:.4;cursor:default}.onum{display:inline-block;width:20px;height:20px;border-radius:50%;color:#fff;font:700 12px/20px system-ui;text-align:center;margin-right:6px}.joh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#5f6368;padding:2px 2px 4px}#pbody .jopts button.jit{display:grid;grid-template-columns:24px 1fr auto;gap:8px;text-align:left}#pbody .jopts .jit span{width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px/22px system-ui;text-align:center}#pbody .jopts .jit.sel{outline:2px solid #1a73e8;background:#e8f0fe}html.dark #pbody .jopts .jit.sel{background:#26324a}.jopt-ico{background:none;border:0}.jopt-ico span{display:block;width:24px;height:24px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;color:#fff;font:700 13px/20px system-ui;text-align:center;box-shadow:0 1px 4px #0006}
 #places{padding:2px 0}.stopico{background:none;border:0}.stopico svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}#places .jit{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#f1f3f4;color:inherit;border-radius:10px;padding:10px;margin-top:4px;font:inherit;cursor:pointer;text-align:left}#places .jit b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .jit small{flex:none;color:#666;font-size:11px}html.dark #places .jit{background:#2d3240}#places .plrow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #eee}#places .plgo{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;cursor:pointer;color:inherit}#places .plgo b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plgo small{display:block;color:#666;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plme{flex:none;border:0;border-radius:999px;background:#e8f0fe;color:#1a73e8;font:600 12px system-ui;padding:6px 10px;cursor:pointer}#places .plhd{font-size:12px;color:#666;padding:4px}
 html.dark #places .plrow{border-color:#3a4050}html.dark #places .plgo small,html.dark #places .plhd{color:#9aa0a6}html.dark #places .plme{background:#223656;color:#8ab4f8}
 .inrow{display:flex;gap:8px;align-items:baseline;padding:9px 12px;background:#f8f9fa;border-radius:12px;margin:5px 0;font-size:14px}.inrow time{flex:none;color:#5f6368;font-size:12px}.inrow.new{box-shadow:inset 3px 0 0 #1a73e8}
@@ -1477,7 +1477,7 @@ function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
 function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
 function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
 function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
-const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:''};let jseq=0,TOMO=null;
+const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:''};let jseq=0,TOMO=null,jPaint=null;
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 // Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
@@ -1631,7 +1631,7 @@ async function drawJourney(){
     paint();jRun();
   };
   ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(m){jny.when=+m[1]*3600+ +m[2]*60;jRun()}};
-  paint();d.append(tw);
+  paint();jPaint=paint;d.append(tw);
   const row=document.createElement('div');row.className='bacts';
   pbtn(row,'🔍 Find buses',()=>{if(jny.from>=0&&jny.to>=0&&jny.from!==jny.to){jny.go=true;drawOpts('from');drawOpts('to')}jRun()},'follow jfind');
   pbtn(row,'✕ Clear',()=>resetPlan(),'follow grey2');
@@ -1768,6 +1768,20 @@ function resetPlan(){
   clearJRoute();jMarks.clearLayers();
   if(pageOpen==='journey')drawJourney();
 }
+// Earlier / Later buttons under a plan: move the time 30 minutes (Arrive by moves the arrival time) and plan again.
+function shiftRow(){
+  const nowSec=ukSecs(new Date()),base=jny.when!=null?jny.when:Math.ceil(nowSec/900)*900;
+  const d=document.createElement('div');d.className='jshift';
+  const go=m=>{
+    let w=base+m*60;
+    if(!jny.day&&w<=nowSec+300){if(jny.arrive)w=nowSec+900;else{jny.when=null;if(jPaint)jPaint();jRun();return}}
+    jny.when=Math.max(0,Math.min(86340,w));if(jPaint)jPaint();jRun();
+  };
+  const e=pbtn(d,'◀ Earlier ('+hhmm(Math.max(0,base-1800))+')',()=>go(-30),'jtool');
+  e.disabled=jny.when==null&&!jny.day||(base-1800<0);
+  pbtn(d,'Later ('+hhmm(Math.min(86340,base+1800))+') ▶',()=>go(30),'jtool').disabled=base+1800>86340;
+  return d;
+}
 function jWarnings(res,todayUK,tomUK,later){
   // Clear warnings when the times shown are not for the day being asked about.
   const warn=t=>{const w=document.createElement('div');w.className='jwarn';w.innerHTML='<b>⚠ </b>';w.append(document.createTextNode(t));res.append(w)};
@@ -1816,9 +1830,10 @@ async function jBody(my,res,tb){
   res.innerHTML='';
   const h=document.createElement('div');h.className='phead2';h.textContent=stopName(jny.from)+' → '+stopName(jny.to)+(jny.day?' · tomorrow ':later?' · ':'')+(later?(arr?'arriving by ':'from ')+hhmm(jny.when):'');res.append(h);
   jWarnings(res,todayUK,tomUK,later);
+  res.append(shiftRow());
   {const lb=lastBusFrom(jny.from,jny.to);if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent=`Last direct bus ${jny.day?'tomorrow':'today'}: ${lastBusText(lb).replace(/^Last /,'')}.`;res.append(n)}}
   if(wf>=60&&!arr){const n=document.createElement('div');n.className='jnote foot';n.textContent=`Allowing ${walkMin(wf*WALKSPD)} min to walk to ${stopName(jny.from)}.`;res.append(n)}
-  if(!direct.length&&!chg.length){pempty(res,'🚏',arr?'No bus or one-change journey that gets there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');return}
+  if(!direct.length&&!chg.length){pempty(res,'🚏',arr?'No bus or one-change journey that gets there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');res.append(shiftRow());return}
   for(const r of direct.slice(0,6)){
     const jt=r.tr[5].lastIndexOf(jny.to),dl=r.ok?Math.max(0,r.delay):0,m=Math.round(r.delay/60);
     const sub=`Leaves ${hhmm(r.ts)} · arrives ${hhmm(r.tr[6][jt]+dl)} · ${Math.max(1,Math.round((r.tr[6][jt]-r.ts)/60))} min`+(r.ok&&m>=2?' · '+m+' min late':'');
@@ -1841,6 +1856,7 @@ async function jBody(my,res,tb){
       res.append(card);
     }
   }
+  res.append(shiftRow());
 }
 // ---- Journey options: from the place you start to the place you are going, over every stop within a mile of each ----
 // Direct buses and one-change journeys between any pair of those stops, in the right direction, allowing for the walk at
@@ -1890,8 +1906,8 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
   const fl=jny.fromLabel||stopName(jny.from),tl=jny.toLabel||stopName(jny.to);
   const h=document.createElement('div');h.className='phead2';h.textContent=fl+' → '+tl+(jny.day?' · tomorrow ':later?' · ':'')+(later?(arr?'arriving by ':'from ')+hhmm(jny.when):'');res.append(h);
   jWarnings(res,todayUK,tomUK,later);
-  const nt=document.createElement('div');nt.className='jnote foot';nt.textContent='Scheduled times, including the walk at each end. Stops within a mile of each place are checked.';res.append(nt);
-  if(!items.length){pempty(res,'🚏',arr?'Nothing gets you there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a different place.');return}
+  const nt=document.createElement('div');nt.className='jnote foot';nt.textContent='Scheduled times, including the walk at each end. Stops within a mile of each place are checked.';res.append(nt);res.append(shiftRow());
+  if(!items.length){pempty(res,'🚏',arr?'Nothing gets you there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a different place.');res.append(shiftRow());return}
   const ends={f:fo?[fo.lat,fo.lon]:null,t:to?[to.lat,to.lon]:null};
   pbtn(res,'🗺 Show all on map',()=>showOptionsMap(items,ends,W),'jtool');
   items.forEach((x,i)=>{
@@ -1915,6 +1931,7 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
     card.style.cursor='pointer';card.onclick=()=>W(()=>showJourney(x.legs,x.walk,ends));
     res.append(card);
   });
+  res.append(shiftRow());
 }
 function showOptionsMap(items,ends,W){
   W(()=>{
