@@ -1916,8 +1916,8 @@ async function drawJourney(){
 }
 // Journeys with one change: ride a bus from the start to a stop X, change there (or walk up to 400 m to another stop Y),
 // then ride on to the destination. Walking is counted at about 75 m a minute (a brisk pace that still allows a little for crossing roads), plus 2 minutes to spare.
-// Walks are straight-line distances (no street routing), so allow 30% extra for real paths and roads.
-const WALKMAX=400,DETOUR=1.3,WALKSPD=1.25/DETOUR;
+// Planning walks are straight-line distances at 1.25 m/s (75 m a minute). Street routes, where available, are shown on the journey sheet only.
+const WALKMAX=400,WALKSPD=1.25;
 function oneChange(cand,F=jny.from,B=jny.to,cx={}){
   // cx lets a caller reuse the per-destination lookups when it asks about many start stops.
   const near=cx.near||(cx.near=new Map());

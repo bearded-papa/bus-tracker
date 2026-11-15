@@ -427,6 +427,12 @@
    "date": "2026-11-15",
    "title": "Walk lines show where they come from",
    "text": "On a planned journey, walks that follow real streets are a bright pink dotted line and walks still using the straight-line estimate stay grey. A small key under the journey title says which is which."
+  },
+  {
+   "id": "2026-11-15.74",
+   "date": "2026-11-15",
+   "title": "Walking speed back to normal",
+   "text": "The planner walks at 1.25 m/s (75 m a minute) again, with no extra 30 percent. Walk times in the plan are straight-line estimates; street routes show the real distance on the journey sheet."
   }
  ]
 }
