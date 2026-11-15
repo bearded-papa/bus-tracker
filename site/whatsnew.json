@@ -55,6 +55,12 @@
    "date": "2026-11-15",
    "title": "Status bar on laptops",
    "text": "On wide screens the status line now moves to the right of the bus card instead of hiding behind it, and reads 'updated 40 s ago'."
+  },
+  {
+   "id": "2026-11-15.10",
+   "date": "2026-11-15",
+   "title": "Bell works like an inbox",
+   "text": "The bell opens a panel instead of a page. Tap an item to read it and mark it as read, or use Mark all as read. What's new sits at the bottom of the panel."
   }
  ]
 }

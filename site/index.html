@@ -179,6 +179,16 @@ html.dark #places .plrow{border-color:#3a4050}html.dark #places .plgo small,html
 .inrow{display:flex;gap:8px;align-items:baseline;padding:9px 12px;background:#f8f9fa;border-radius:12px;margin:5px 0;font-size:14px}.inrow time{flex:none;color:#5f6368;font-size:12px}.inrow.new{box-shadow:inset 3px 0 0 #1a73e8}
 .inlink{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#efe6fb;color:#3b2a82;border-radius:12px;padding:12px;margin:8px 0;font:600 15px system-ui;cursor:pointer}.inlink small{font-weight:400;opacity:.8;display:block}.inlink span.b{margin-left:auto;background:#5b3fc4;color:#fff;border-radius:9px;font:600 11px system-ui;padding:2px 7px}
 html.dark .inrow{background:#2d3240;color:#e8eaed}html.dark .inrow time{color:#9aa0a6}html.dark .inlink{background:#32294f;color:#d9ccff}
+#inboxp{position:fixed;top:58px;right:12px;width:380px;max-height:calc(100% - 76px);overflow:auto;z-index:1150;background:#fff;color:#202124;border-radius:14px;box-shadow:0 8px 28px #0006;padding:6px 0 8px}#inboxp[hidden]{display:none}
+@media (max-width:819px){#inboxp{left:8px;right:8px;width:auto;top:56px;max-height:calc(100% - 72px)}}
+#inboxp .inhd{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;position:sticky;top:0;background:inherit;z-index:1}#inboxp .inhd b{font-size:16px;margin-right:auto}#inboxp .inhd button{border:0;border-radius:999px;background:#e8f0fe;color:#1a73e8;font:600 12px system-ui;padding:6px 10px;cursor:pointer}#inboxp .inhd button:disabled{opacity:.4;cursor:default}#inboxp .inhd button.x{background:none;color:inherit;font-size:16px}
+#inboxp .insec{font:600 12px system-ui;color:#5f6368;padding:8px 14px 2px;text-transform:uppercase;letter-spacing:.4px}
+#inboxp .inempty{padding:8px 14px 10px;font-size:13px;color:#5f6368}
+#inboxp .inrow2{border-top:1px solid #eee}#inboxp .inhead{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:10px 12px;cursor:pointer}#inboxp .inhead i{flex:none;width:8px;height:8px;border-radius:50%;background:transparent}#inboxp .inrow2.unread .inhead i{background:#1a73e8}#inboxp .inrow2.unread .tx{font-weight:700}#inboxp .inhead .tx{flex:1;min-width:0;font-size:14px;line-height:1.3}#inboxp .inhead time{flex:none;font-size:12px;color:#5f6368}#inboxp .inhead .ch{flex:none;color:#9aa0a6}
+#inboxp .indet{padding:0 14px 12px 36px;font-size:13px;line-height:1.45}#inboxp .indet[hidden]{display:none}#inboxp .insub{color:#5f6368;margin-bottom:4px}#inboxp .inbtn{border:0;border-radius:999px;background:#e8f0fe;color:#1a73e8;font:600 13px system-ui;padding:7px 12px;margin:6px 6px 0 0;cursor:pointer}
+#inboxp .inwn{display:flex;align-items:center;gap:8px;width:calc(100% - 24px);margin:8px 12px 0;border:0;background:#efe6fb;color:#3b2a82;border-radius:12px;padding:11px 12px;font:600 14px system-ui;cursor:pointer;text-align:left}#inboxp .inwn span:first-child{flex:1}#inboxp .inwn .b{background:#5b3fc4;color:#fff;border-radius:9px;font:600 11px system-ui;padding:2px 7px}#inboxp .inwn .b[hidden]{display:none}
+#inboxp .inft{padding:6px 12px 0;display:flex;flex-wrap:wrap}
+html.dark #inboxp{background:#252a36;color:#e8eaed}html.dark #inboxp .inrow2{border-color:#3a4050}html.dark #inboxp .insec,html.dark #inboxp .inempty,html.dark #inboxp .inhead time,html.dark #inboxp .insub{color:#9aa0a6}html.dark #inboxp .inhd button,html.dark #inboxp .inbtn{background:#223656;color:#8ab4f8}html.dark #inboxp .inwn{background:#32294f;color:#d9ccff}
 #updbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:inherit;padding:6px 14px;cursor:pointer}#updbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
 .jtip{font:700 11px system-ui;border:0;border-radius:6px;padding:2px 6px;box-shadow:0 1px 4px #0005}
 html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
@@ -187,7 +197,7 @@ html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
-<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pinbox" hidden></div><div id="pwhere" hidden></div></div></div>
+<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pwhere" hidden></div></div></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -573,14 +583,14 @@ map.on('zoomend',()=>map.getContainer().classList.toggle('fm-labels',map.getZoom
 const favStops=()=>places.stops||(places.stops=[]);
 // Menu pages: the menu is a plain list; Favourite stops, Saved routes and Alerts each open a full page with a button back to the map.
 let API=false,pageOpen=null;
-const PAGES={stops:['Favourite stops','pstops'],routes:['Saved routes','proutes'],alerts:['Alerts & commutes','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],disruptions:['Disruptions','pdis'],inbox:['Notifications','pinbox'],whatsnew:["What's new",'pwn'],where:['My location','pwhere']};
+const PAGES={stops:['Favourite stops','pstops'],routes:['Saved routes','proutes'],alerts:['Alerts & commutes','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],disruptions:['Disruptions','pdis'],whatsnew:["What's new",'pwn'],where:['My location','pwhere']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 function openPage(k){menuOpen=false;pageOpen=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips()}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
 function renderPage(){
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
-  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='disruptions')drawDisPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='inbox')drawInbox();else if(pageOpen==='where')drawWherePage();
+  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='disruptions')drawDisPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='where')drawWherePage();
 }
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pageOpen)closePage();else if(menuOpen){menuOpen=false;drawChips()}else if(sheetOwner)closeSheet()});
@@ -1295,9 +1305,8 @@ map.on('moveend',()=>{clearTimeout(loadStops.t);loadStops.t=setTimeout(loadStops
 setInterval(boardTick,C.REFRESH_SECONDS*1000);
 
 // ---- What's new: site/whatsnew.json lists updates; only those from the last `days` days are kept, shown once as a banner and always in the menu ----
-function wnSeen(){try{return localStorage.getItem('bt-wn')||''}catch(e){return ''}}
-function wnUnseen(){const s=wnSeen();return WN.items.filter(x=>x.id>s)}
-function wnMark(){try{if(WN.items.length)localStorage.setItem('bt-wn',WN.items[0].id)}catch(e){}drawChips();drawBell()}
+function wnUnseen(){return WN.items.filter(x=>!isRead('w'+x.id))}
+function wnMark(){for(const x of WN.items)markRead('w'+x.id);drawChips();drawBell()}
 async function loadWn(){
   try{
     const r=await fetch('whatsnew.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
@@ -1309,59 +1318,83 @@ async function loadWn(){
 function drawWnPage(){
   const d=document.getElementById('pwn');d.innerHTML='';
   hero(d,'✨',"What's new",`Changes to the bus tracker from the last ${WN.days} days.`,'t-purple');
-  const seen=wnSeen();
   for(const x of WN.items){
-    const c=document.createElement('div');c.className='wncard'+(x.id>seen?' new':'');
+    const c=document.createElement('div');c.className='wncard'+(isRead('w'+x.id)?'':' new');
     const t=document.createElement('b');t.textContent=x.title;const m=document.createElement('small');m.textContent=new Date(x.date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
     c.append(t,m);if(x.text){const p=document.createElement('div');p.className='wntx';p.textContent=x.text;c.append(p)}d.append(c);
   }
   if(!WN.items.length)pempty(d,'✨','Nothing new','No updates in the last '+WN.days+' days.');
   wnMark();
 }
-// ---- The bell: alerts that fired (server outbox), disruptions on your saved routes and stops, and a link to What's new ----
+// ---- The bell: a feed of fired alerts, disruptions on your saved routes and What's new, each with read/unread state ----
 var INBOX=[];
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-function inboxSeen(){const v=lsGet('bt-in-seen',0);return INBOX.length&&v>INBOX[0].id?0:v}
-function inboxUnseen(){const s=inboxSeen();return INBOX.filter(x=>x.id>s)}
-function disUnseen(){const seen=lsGet('bt-dis-seen',[]);return disSaved().filter(d=>!seen.includes(d.id||d.summary))}
-async function loadInbox(){if(!API)return;try{const j=await api('GET','/outbox?since=0');INBOX=(j.items||[]).slice().sort((a,b)=>b.id-a.id);drawBell();if(pageOpen==='inbox')drawInbox()}catch(e){}}
+function readSet(){return new Set(lsGet('bt-read',[]))}
+function isRead(k){return readSet().has(k)}
+function markRead(k){const r=readSet();if(r.has(k))return;r.add(k);lsSet('bt-read',[...r].slice(-500))}
+const dkey=d=>'d'+(d.id||d.summary);
+function inboxUnseen(){return INBOX.filter(x=>!isRead('a'+x.id))}
+function disUnseen(){return disSaved().filter(d=>!isRead(dkey(d)))}
+async function loadInbox(){if(!API)return;try{const j=await api('GET','/outbox?since=0');INBOX=(j.items||[]).slice().sort((a,b)=>b.id-a.id);drawBell();if(!inboxp.hidden)drawInbox()}catch(e){}}
 function drawBell(){
   const b=document.getElementById('bell');if(!b)return;
-  let n=0;try{n=inboxUnseen().length+disUnseen().length+(typeof wnUnseen==='function'?wnUnseen().length:0)}catch(e){}
+  let n=0;try{n=inboxUnseen().length+disUnseen().length+wnUnseen().length}catch(e){}
   b.innerHTML='🔔'+(n?`<span class="dot">${n>9?'9+':n}</span>`:'');
 }
+var inboxp=document.createElement('div');inboxp.id='inboxp';inboxp.hidden=true;document.body.append(inboxp);
+var inOpen=new Set(),inWn=false;
 function drawInbox(){
-  const d=document.getElementById('pinbox');d.innerHTML='';
-  const h=t=>{const x=document.createElement('div');x.className='phead2';x.textContent=t;d.append(x)};
-  const seenIn=inboxSeen();
-  h('Alerts');
-  if(!API)pempty(d,'🔌','Needs the tracker server','Alerts that fire appear here when the bus-tracker API is running.');
-  else if(!INBOX.length)pempty(d,'🔔','No alerts in the last day','When a bus you set an alert for is nearly there, it shows up here.');
-  for(const it of INBOX.slice(0,15)){
-    const r=document.createElement('div');r.className='inrow'+(it.id>seenIn?' new':'');
-    const t=document.createElement('span');t.textContent=it.message;t.style.flex='1';
-    const w=document.createElement('time');w.textContent=new Date(it.t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
-    r.append(t,w);if(it.link){r.style.cursor='pointer';r.onclick=()=>{location.href=it.link}}d.append(r);
-  }
+  const keep=inboxp.scrollTop;inboxp.innerHTML='';
+  const hd=document.createElement('div');hd.className='inhd';const t=document.createElement('b');t.textContent='Notifications';hd.append(t);
+  const unread=()=>inboxUnseen().length+disUnseen().length+wnUnseen().length;
+  const all=document.createElement('button');all.textContent='✓ Mark all as read';all.disabled=!unread();
+  all.onclick=()=>{for(const x of INBOX)markRead('a'+x.id);for(const x of disSaved())markRead(dkey(x));wnMark();drawInbox()};
+  const x=document.createElement('button');x.className='x';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=closeInbox;hd.append(all,x);inboxp.append(hd);
+  // one row: dot (unread), icon, title, optional time; tap to expand details and mark as read
+  const row=(key,icon,title,time,build)=>{
+    const wrap=document.createElement('div');wrap.className='inrow2'+(isRead(key)?'':' unread');
+    const r=document.createElement('button');r.className='inhead';
+    r.innerHTML='<i></i><span class="ic"></span><span class="tx"></span><time></time><span class="ch">›</span>';
+    r.querySelector('.ic').textContent=icon;r.querySelector('.tx').textContent=title;r.querySelector('time').textContent=time||'';
+    const det=document.createElement('div');det.className='indet';det.hidden=!inOpen.has(key);build(det);
+    r.onclick=()=>{if(inOpen.has(key))inOpen.delete(key);else inOpen.add(key);markRead(key);drawBell();drawChips();drawInbox()};
+    wrap.append(r,det);inboxp.append(wrap);
+  };
+  const sec=t=>{const e=document.createElement('div');e.className='insec';e.textContent=t;inboxp.append(e)};
+  const link=(box,label,fn)=>{const b=document.createElement('button');b.className='inbtn';b.textContent=label;b.onclick=fn;box.append(b)};
+  sec('Alerts');
+  if(!API){const e=document.createElement('div');e.className='inempty';e.textContent='Alerts that fire appear here when the tracker server is running.';inboxp.append(e)}
+  else if(!INBOX.length){const e=document.createElement('div');e.className='inempty';e.textContent='No alerts in the last day. Set one with the 🔔 beside a bus on a stop board.';inboxp.append(e)}
+  for(const it of INBOX.slice(0,15))row('a'+it.id,'🔔',it.message,new Date(it.t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}),det=>{
+    const p=document.createElement('div');p.textContent='Sent at '+new Date(it.t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})+(it.link?'.':'. Tap the row again to close.');det.append(p);
+    if(it.link)link(det,'Show on the map',()=>{closeInbox();location.href=it.link});
+  });
   const sd=disSaved();
   if(sd.length){
-    h('Disruptions on your routes and stops');
-    for(const x of sd.slice(0,4)){const r=document.createElement('div');r.className='inrow';r.style.cursor='pointer';const t=document.createElement('span');t.textContent='⚠ '+x.summary;r.append(t);r.onclick=()=>openPage('disruptions');d.append(r)}
-    const all=document.createElement('button');all.className='inlink';all.innerHTML='<span>⚠</span><span>All disruptions<small></small></span>';all.querySelector('small').textContent=DIS.length+' reported across the country';all.onclick=()=>openPage('disruptions');d.append(all);
+    sec('Disruptions on your routes and stops');
+    for(const d of sd.slice(0,6))row(dkey(d),'⚠',d.summary,'',det=>{
+      const p=document.createElement('div');p.textContent=(d.planned?'Planned':'Unplanned')+(d.until?' · until '+new Date(d.until).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Europe/London'}):'');p.className='insub';det.append(p);
+      if(d.desc){const q=document.createElement('div');q.textContent=d.desc;det.append(q)}
+      if(d.lines.length){const r=document.createElement('div');r.className='dlines';for(const l of d.lines.slice(0,10)){const g=document.createElement('span');g.className='rt';g.textContent=l;g.style.background=tagCol(l);r.append(g)}det.append(r)}
+    });
   }
-  h('Where you are');
-  const lc=document.createElement('button');lc.className='inlink';lc.innerHTML='<span>📍</span><span>My location<small></small></span>';lc.querySelector('small').textContent=manualLoc?'Set by you: '+manualLoc.name:'Using your device location. Tap to set it yourself.';lc.onclick=()=>openPage('where');d.append(lc);
-  const u=wnUnseen().length;
-  const wn=document.createElement('button');wn.className='inlink';wn.innerHTML='<span>✨</span><span>What\'s new<small></small></span>';
-  wn.querySelector('small').textContent=WN.items.length?(u?u+' new update'+(u>1?'s':''):'Updates from the last '+WN.days+' days'):'Nothing in the last '+WN.days+' days';
-  if(u){const g=document.createElement('span');g.className='b';g.textContent=u;wn.append(g)}
-  wn.onclick=()=>openPage('whatsnew');d.append(wn);
-  // opening the bell marks alerts and disruptions as seen (What's new is marked when you open it)
-  if(INBOX.length)lsSet('bt-in-seen',INBOX[0].id);
-  lsSet('bt-dis-seen',[...new Set([...lsGet('bt-dis-seen',[]),...sd.map(x=>x.id||x.summary)])].slice(-300));
-  drawBell();
+  // What's new sits at the bottom as an inline list
+  const wh=document.createElement('button');wh.className='inwn';const wu=wnUnseen().length;
+  wh.innerHTML='<span>✨ What\'s new</span><span class="b"></span><span class="ch"></span>';wh.querySelector('.b').textContent=wu?wu:'';wh.querySelector('.b').hidden=!wu;wh.querySelector('.ch').textContent=inWn?'⌃':'⌄';
+  wh.onclick=()=>{inWn=!inWn;drawInbox()};inboxp.append(wh);
+  if(inWn){
+    if(!WN.items.length){const e=document.createElement('div');e.className='inempty';e.textContent='Nothing new in the last '+WN.days+' days.';inboxp.append(e)}
+    for(const it of WN.items)row('w'+it.id,'✨',it.title,new Date(it.date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}),det=>{const p=document.createElement('div');p.textContent=it.text||'';det.append(p)});
+  }
+  const ft=document.createElement('div');ft.className='inft';
+  link(ft,'⚠ All disruptions',()=>{closeInbox();openPage('disruptions')});link(ft,'📍 '+(manualLoc?'My location: '+manualLoc.name:'My location'),()=>{closeInbox();openPage('where')});inboxp.append(ft);
+  inboxp.scrollTop=keep;
 }
-document.getElementById('bell').onclick=()=>{if(sheetOwner)closeSheet();openPage('inbox')};
+function closeInbox(){inboxp.hidden=true}
+function toggleInbox(){if(!inboxp.hidden){closeInbox();return}if(sheetOwner)closeSheet();drawInbox();inboxp.hidden=false;if(API)loadInbox()}
+document.getElementById('bell').onclick=e=>{e.stopPropagation();toggleInbox()};
+document.addEventListener('click',e=>{if(!inboxp.hidden&&e.target.isConnected&&!inboxp.contains(e.target)&&e.target.id!=='bell'&&!e.target.closest('#bell'))closeInbox()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!inboxp.hidden)closeInbox()});
 setInterval(()=>{if(API)loadInbox()},60000);
 // ---- Disruptions (BODS SIRI-SX via the API container): shown on bus cards, stop boards, journeys and their own page ----
 var DIS=[],disErr=null;loadWn();
