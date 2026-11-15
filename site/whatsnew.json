@@ -373,6 +373,12 @@
    "date": "2026-11-15",
    "title": "Numbered beta notes",
    "text": "Every beta note now gets a permanent number like BT-012, shown on the note and in Share all. Photos are named BT-012-1.jpg. Numbers are never reused, even after you delete or clear notes. Needs the bus-tracker-api redeploy."
+  },
+  {
+   "id": "2026-11-15.65",
+   "date": "2026-11-15",
+   "title": "Menu and location fixes",
+   "text": "BT-002: the More button now closes the menu, and tapping the map closes it too. BT-003: while you follow a bus your location dot now keeps updating (if location is allowed). BT-004: the menu is bigger on desktop. BT-005: the Map data card and the map credit strip now follow dark mode."
   }
  ]
 }
