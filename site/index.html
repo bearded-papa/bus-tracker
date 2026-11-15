@@ -171,6 +171,7 @@ html.dark .jwarn{background:#3b3115;color:#ffd98a;border-color:#6b5518}html.dark
 #updbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;font-weight:600;white-space:nowrap;max-width:calc(100% - 20px);animation:dropin .16s ease-out}#updbar[hidden]{display:none}
 #wnbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1290;display:flex;align-items:center;gap:8px;background:#5b3fc4;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;white-space:nowrap;max-width:calc(100% - 20px)}#wnbar[hidden]{display:none}#wnbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#wnbar button{border:0;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;font:600 13px system-ui;padding:6px 12px;cursor:pointer;flex:none}#wnbar button.x{padding:6px 10px}#updbar:not([hidden])~#wnbar{bottom:84px}
 .wncard{background:#f8f9fa;border-radius:12px;padding:10px 12px;margin:6px 0}.wncard.new{box-shadow:inset 3px 0 0 #5b3fc4}.wncard small{display:block;color:#5f6368;margin:2px 0 4px}.wntx{font-size:14px;line-height:1.4}html.dark .wncard{background:#2d3240;color:#e8eaed}html.dark .wncard small{color:#9aa0a6}
+#locbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1295;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;white-space:nowrap;max-width:calc(100% - 20px)}#locbar[hidden]{display:none}#wnbar:not([hidden])~#locbar{bottom:84px}#locbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#locbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:600 13px system-ui;padding:6px 12px;cursor:pointer;flex:none}#locbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
 #updbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:inherit;padding:6px 14px;cursor:pointer}#updbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
 .jtip{font:700 11px system-ui;border:0;border-radius:6px;padding:2px 6px;box-shadow:0 1px 4px #0005}
 html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
@@ -179,7 +180,7 @@ html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
-<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div></div></div>
+<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pwhere" hidden></div></div></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -561,14 +562,14 @@ map.on('zoomend',()=>map.getContainer().classList.toggle('fm-labels',map.getZoom
 const favStops=()=>places.stops||(places.stops=[]);
 // Menu pages: the menu is a plain list; Favourite stops, Saved routes and Alerts each open a full page with a button back to the map.
 let API=false,pageOpen=null;
-const PAGES={stops:['Favourite stops','pstops'],routes:['Saved routes','proutes'],alerts:['Alerts & commutes','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],disruptions:['Disruptions','pdis'],whatsnew:["What's new",'pwn']};
+const PAGES={stops:['Favourite stops','pstops'],routes:['Saved routes','proutes'],alerts:['Alerts & commutes','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],disruptions:['Disruptions','pdis'],whatsnew:["What's new",'pwn'],where:['My location','pwhere']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 function openPage(k){menuOpen=false;pageOpen=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips()}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
 function renderPage(){
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
-  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='disruptions')drawDisPage();else if(pageOpen==='whatsnew')drawWnPage();
+  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='disruptions')drawDisPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='where')drawWherePage();
 }
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pageOpen)closePage();else if(menuOpen){menuOpen=false;drawChips()}else if(sheetOwner)closeSheet()});
@@ -735,6 +736,7 @@ function drawChips(){
   label('Now');
   item('📍','Stops near me','Departures at the closest stops',toggleNear,'','t-red');
   item('🧭','Plan a journey','Leave now, later or arrive by a time',()=>openPage('journey'),'','t-blue');
+  item('📍','My location',manualLoc?manualLoc.name:'Using your device location. Tap to set it yourself.',()=>openPage('where'),'','t-green');
   if(WN.items.length){const u=wnUnseen().length;item('✨',"What's new",u?u+' new update'+(u>1?'s':''):'Updates from the last '+WN.days+' days',()=>openPage('whatsnew'),u||'','t-purple')}
   if(API){const n=disSaved().length;item('⚠','Disruptions',DIS.length?(n?n+' affecting your routes and stops':DIS.length+' reported, none on your saved ones'):'No disruptions reported',()=>openPage('disruptions'),n||'','t-amber')}
   if(places.home&&places.work)item('🚌',commuteKind()==='home'?'Commute: to work':'Commute: to home','Opens the stop for your usual journey',()=>goStop(places[commuteKind()]),'','t-green');
@@ -1362,10 +1364,11 @@ async function placeSearch(q){
 }
 // Pick on map: close the page, show a bar, and the next tap on the map chooses the nearest stop.
 let pickKey=null;const pickbar=document.createElement('div');pickbar.id='pickbar';pickbar.hidden=true;pickbar.innerHTML='<span></span><button>Cancel</button>';document.body.append(pickbar);
-function startPick(key){pickKey=key;closePage();closeSheet();pickbar.firstChild.textContent=key==='from'?'Tap the map to set where you leave from':'Tap the map to set where you are going';pickbar.hidden=false;document.body.classList.add('picking')}
-function endPick(){pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');openPage('journey')}
+function startPick(key){pickKey=key;closePage();closeSheet();pickbar.firstChild.textContent=key==='me'?'Tap the map to set where you are':key==='from'?'Tap the map to set where you leave from':'Tap the map to set where you are going';pickbar.hidden=false;document.body.classList.add('picking')}
+function endPick(){const k=pickKey;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');openPage(k==='me'?'where':'journey')}
 pickbar.lastChild.onclick=endPick;
 map.on('click',e=>{
+  if(pickKey==='me'){const ll=e.latlng;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');setMyPlace(ll.lat,ll.lng,'Picked on the map');return}
   if(!pickKey||!TT)return;
   const key=pickKey,ns=nearestStopTo(e.latlng.lat,e.latlng.lng);
   if(ns.d>1500){status.textContent='No bus stop within 1.5 km of there. Tap closer to a stop.';return}
@@ -1713,15 +1716,51 @@ document.getElementById('share').onclick=async()=>{
 };
 // "My location": one-shot (no continuous tracking, saves battery). Needs HTTPS, which Pangolin provides.
 let meDot=null,meAcc=null;
-const locate=()=>{status.textContent='Finding you…';map.locate({setView:true,maxZoom:15,enableHighAccuracy:true,timeout:15000})};
+// A place you set yourself (for laptops, where the browser's guess can be miles out). Used instead of the device location until you switch back.
+var manualLoc=null;try{manualLoc=JSON.parse(localStorage.getItem('bt-loc')||'null')}catch(e){}
+const locbar=document.createElement('div');locbar.id='locbar';locbar.hidden=true;locbar.innerHTML='<span></span><button class="go">Set it yourself</button><button class="x" aria-label="Dismiss">✕</button>';document.body.append(locbar);
+locbar.querySelector('.go').onclick=()=>{locbar.hidden=true;openPage('where')};locbar.querySelector('.x').onclick=()=>{locbar.hidden=true};
+function showMe(ll,acc){
+  if(meDot)map.removeLayer(meDot);if(meAcc)map.removeLayer(meAcc);meAcc=null;
+  if(acc)meAcc=L.circle(ll,{radius:acc,weight:1,color:'#1a73e8',fillOpacity:.1,interactive:false}).addTo(map);
+  meDot=L.circleMarker(ll,{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(map);
+}
+function setMyPlace(lat,lon,name){
+  manualLoc={lat,lon,name:String(name||'My chosen place').slice(0,60)};try{localStorage.setItem('bt-loc',JSON.stringify(manualLoc))}catch(e){}
+  lastMe=L.latLng(lat,lon);showMe(lastMe,0);locbar.hidden=true;closePage();
+  map.setView([lat,lon],16,{animate:false});status.textContent='Location set to '+manualLoc.name;if(!near.hidden)nearTick();
+}
+function useDevicePlace(){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;closePage();locate()}
+function drawWherePage(){
+  const d=document.getElementById('pwhere');d.innerHTML='';
+  hero(d,'📍','My location','If your browser puts you in the wrong place (common on laptops), set where you are yourself.','t-green');
+  const cur=document.createElement('div');cur.className='jnote';cur.textContent=manualLoc?'Set by you: '+manualLoc.name:'Using your device location.';d.append(cur);
+  const inp=document.createElement('input');inp.className='jin';inp.placeholder='Place, street or postcode';inp.autocomplete='off';inp.enterKeyHint='search';d.append(inp);
+  const sg=document.createElement('div');sg.className='jsg';d.append(sg);
+  let seq=0;inp.oninput=()=>{
+    const q=inp.value.trim(),my=++seq;sg.innerHTML='';clearTimeout(inp._t);if(q.length<3)return;
+    inp._t=setTimeout(async()=>{
+      try{
+        const ps=await placeSearch(q);if(my!==seq)return;
+        for(const p of ps.slice(0,5)){const b=document.createElement('button');b.className='jit';b.innerHTML='<span>📍</span><b></b><small></small>';b.children[1].textContent=p.name;b.children[2].textContent=p.sub||'';b.onclick=()=>setMyPlace(p.lat,p.lon,p.name);sg.append(b)}
+        if(!ps.length){const e=document.createElement('div');e.className='bnone';e.textContent='Nothing found. Try a postcode or a street.';sg.append(e)}
+      }catch(e){if(my===seq){const x=document.createElement('div');x.className='bnone';x.textContent='Place search is unavailable. You can still pick on the map.';sg.append(x)}}
+    },450);
+  };
+  const row=document.createElement('div');row.className='jtools';
+  pbtn(row,'🗺 Pick on map',()=>startPick('me'),'jtool');
+  if(manualLoc)pbtn(row,'📡 Use my device location again',useDevicePlace,'jtool');
+  d.append(row);
+}
+const locate=()=>{if(manualLoc){setMyPlace(manualLoc.lat,manualLoc.lon,manualLoc.name);return}status.textContent='Finding you…';map.locate({setView:true,maxZoom:15,enableHighAccuracy:true,timeout:15000})};
 document.getElementById('loc').onclick=locate;
 // Once you have allowed location, open on you (unless the page was opened from a shared link).
 if(!fromLink&&C.START_ON_ME!==false&&navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')locate()}).catch(()=>{});
 map.on('locationfound',e=>{
-  if(meDot)map.removeLayer(meDot);if(meAcc)map.removeLayer(meAcc);
-  meAcc=L.circle(e.latlng,{radius:e.accuracy,weight:1,color:'#1a73e8',fillOpacity:.1,interactive:false}).addTo(map);
-  meDot=L.circleMarker(e.latlng,{radius:7,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(map);
+  showMe(e.latlng,e.accuracy);
+  if(e.accuracy>1500){locbar.firstChild.textContent=`Location looks rough (±${(e.accuracy/1000).toFixed(e.accuracy>9500?0:1)} km)`;locbar.hidden=false}else locbar.hidden=true;
 });
-map.on('locationerror',e=>{status.textContent='Location unavailable: '+e.message});
+map.on('locationerror',e=>{status.textContent='Location unavailable: '+e.message;locbar.firstChild.textContent="Couldn't find you.";locbar.hidden=false});
+if(manualLoc&&!fromLink)setTimeout(()=>locate(),0);
 persistNow();load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);
 </script></body></html>
