@@ -439,6 +439,12 @@
    "date": "2026-11-15",
    "title": "Journeys and One-off trips are separate tabs",
    "text": "Saved now has a Journeys tab (journeys you repeat, planned again on today's timetable, blue) and a One-off tab (one exact trip with its real buses, removed once it has arrived, orange). Each tab explains itself at the top and each card is labelled."
+  },
+  {
+   "id": "2026-11-15.76",
+   "date": "2026-11-15",
+   "title": "Saved tabs fit the screen",
+   "text": "The four tabs on Saved (Places, Routes, Journeys, One-off) now fit across the screen without scrolling."
   }
  ]
 }
