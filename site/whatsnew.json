@@ -77,8 +77,8 @@
   {
    "id": "2026-11-15.13",
    "date": "2026-11-15",
-   "title": "Street address search",
-   "text": "The search box can now find house and street addresses (for example 12 High Street, Newsome) using Ordnance Survey data. Parks and landmarks still use OpenStreetMap when you tap Search places."
+   "title": "Street and place search",
+   "text": "The search box can now find streets, villages, towns and landmarks (for example High Street, Newsome), nearest to the map first, using free Ordnance Survey data. House numbers still need a postcode."
   }
  ]
 }
