@@ -235,6 +235,12 @@
    "date": "2026-11-15",
    "title": "Boarding stops in route order",
    "text": "The Board at box lists stops in the order the bus reaches them, and only offers stops on the same bus heading to your destination."
+  },
+  {
+   "id": "2026-11-15.40",
+   "date": "2026-11-15",
+   "title": "Fix: Board at on tomorrow's plans",
+   "text": "Choosing a different boarding stop on a plan for tomorrow no longer drops back to today's timetable and says nothing gets you there."
   }
  ]
 }
