@@ -421,6 +421,12 @@
    "date": "2026-11-15",
    "title": "Walks follow real streets",
    "text": "On a planned journey the walking parts now follow streets and paths on the map, with the walk time from the real route. It needs a free openrouteservice key added once on the Pi. Without it you see the dotted straight line as before."
+  },
+  {
+   "id": "2026-11-15.73",
+   "date": "2026-11-15",
+   "title": "Walk lines show where they come from",
+   "text": "On a planned journey, walks that follow real streets are a bright pink dotted line and walks still using the straight-line estimate stay grey. A small key under the journey title says which is which."
   }
  ]
 }
