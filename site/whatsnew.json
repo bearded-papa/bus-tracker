@@ -241,6 +241,12 @@
    "date": "2026-11-15",
    "title": "Fix: Board at on tomorrow's plans",
    "text": "Choosing a different boarding stop on a plan for tomorrow no longer drops back to today's timetable and says nothing gets you there."
+  },
+  {
+   "id": "2026-11-15.41",
+   "date": "2026-11-15",
+   "title": "More boarding stops",
+   "text": "The Board at box now offers up to five stops on the same bus, including ones up to about 8 minutes' extra walk away, so a stop a few further along the route can be chosen."
   }
  ]
 }
