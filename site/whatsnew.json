@@ -343,6 +343,12 @@
    "date": "2026-11-15",
    "title": "Beta tools: report, version, update banner",
    "text": "Each plan option and stop board has a Report wrong time button that copies or shares the details to send to Claude. The menu shows the app version. A banner appears when a newer version is ready to load."
+  },
+  {
+   "id": "2026-11-15.60",
+   "date": "2026-11-15",
+   "title": "Beta notes",
+   "text": "New Beta notes page in the menu. Every Report wrong time button now saves to it as well as sharing, and you can add your own notes. Copy all or Share all sends everything at once. Notes are kept on the Pi, so phone and laptop share one list. Open it from the menu, next to the version. Needs the bus-tracker-api redeploy."
   }
  ]
 }

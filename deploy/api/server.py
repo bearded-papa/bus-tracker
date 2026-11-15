@@ -149,7 +149,7 @@ def load_state():
             s = json.load(f)
     except Exception:
         s = {}
-    s.setdefault("favs", []); s.setdefault("alerts", []); s.setdefault("places", {}); s.setdefault("commutes", []); s.setdefault("journeys", {"items": [], "myplaces": [], "recents": []})
+    s.setdefault("favs", []); s.setdefault("alerts", []); s.setdefault("places", {}); s.setdefault("commutes", []); s.setdefault("journeys", {"items": [], "myplaces": [], "recents": []}); s.setdefault("notes", [])
     return s
 
 
@@ -522,6 +522,8 @@ class H(BaseHTTPRequestHandler):
             except (KeyError, ValueError, IndexError): la = lo = None
             st, body = geocode(qs.get("q", [""])[0], la, lo)
             return self.send(st, body)
+        if self.path.split("?")[0] == "/api/notes":
+            with LOCK: return self.send(200, {"items": list(STATE["notes"])})
         if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
         self.send(404, {"error": "not found"})
 
@@ -600,6 +602,20 @@ class H(BaseHTTPRequestHandler):
                         if x["id"] == cid: x["on"] = not x.get("on", True)
                     save_state(STATE)
                 return self.send(200, self.view())
+            if self.path == "/api/notes":
+                b = self.body()
+                nid = str(b.get("id", ""))[:40]
+                txt = str(b.get("text", "")).strip()[:6000]
+                if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", nid) or not txt: raise ValueError
+                kind = "report" if b.get("kind") == "report" else "note"
+                try: t = int(b.get("t", 0))
+                except (TypeError, ValueError): t = 0
+                if not t: t = int(time.time() * 1000)
+                with LOCK:
+                    STATE["notes"] = [n for n in STATE["notes"] if n["id"] != nid] + [{"id": nid, "kind": kind, "text": txt, "t": t}]
+                    STATE["notes"] = sorted(STATE["notes"], key=lambda n: n["t"])[-500:]
+                    save_state(STATE)
+                    return self.send(200, {"items": list(STATE["notes"])})
             if self.path == "/api/notify-test":
                 link, msg = (PUBLIC + "/") if PUBLIC else None, "Test message from the bus tracker"
                 try:  # use a real live bus near the timetable centre so the test link also follows a bus
@@ -620,6 +636,11 @@ class H(BaseHTTPRequestHandler):
             except RuntimeError: return self.send(409, {"error": "A download is running, try again when it has finished"})
             except ValueError as e: return self.send(400, {"error": str(e)})
             return self.send(200, areas.status())
+        if self.path == "/api/notes" or self.path.startswith("/api/notes/"):
+            nid = self.path.rsplit("/", 1)[-1] if self.path != "/api/notes" else None
+            with LOCK:
+                STATE["notes"] = [n for n in STATE["notes"] if nid is not None and n["id"] != nid]; save_state(STATE)
+                return self.send(200, {"items": list(STATE["notes"])})
         if self.path.startswith("/api/alerts/"):
             aid = self.path.rsplit("/", 1)[-1]
             with LOCK:
