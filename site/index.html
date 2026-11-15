@@ -501,7 +501,7 @@ unfollowBtn.onclick=stopFollow;
 map.on('dragstart',()=>{if(followed){freeLook=true;freeUntil=Date.now()+30000}});
 map.on('dragend',()=>{if(followed&&freeLook)freeUntil=Date.now()+30000});
 // Debounce reloads after a pan. While following a bus the map moves constantly, so fire on a steady beat instead.
-const soon=()=>{if(followed&&timer)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;load(true)},400)};
+const soon=()=>{if(followed&&timer)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;load(followed?undefined:true)},400)};
 // Moves that stay inside the area already loaded (a popup nudging the map, zooming in) need no new fetch.
 map.on('moveend',()=>{if(lastBox&&lastBox.contains(map.getBounds()))return;soon()});
 lineBox.addEventListener('input',soon);map.on('zoomend',relabel);
