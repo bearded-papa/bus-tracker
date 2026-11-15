@@ -433,6 +433,12 @@
    "date": "2026-11-15",
    "title": "Walking speed back to normal",
    "text": "The planner walks at 1.25 m/s (75 m a minute) again, with no extra 30 percent. Walk times in the plan are straight-line estimates; street routes show the real distance on the journey sheet."
+  },
+  {
+   "id": "2026-11-15.75",
+   "date": "2026-11-15",
+   "title": "Journeys and One-off trips are separate tabs",
+   "text": "Saved now has a Journeys tab (journeys you repeat, planned again on today's timetable, blue) and a One-off tab (one exact trip with its real buses, removed once it has arrived, orange). Each tab explains itself at the top and each card is labelled."
   }
  ]
 }
