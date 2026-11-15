@@ -265,6 +265,12 @@
    "date": "2026-11-15",
    "title": "Boarding stops up to 15 minutes further",
    "text": "The Board at box now includes stops up to about 15 minutes' extra walk away."
+  },
+  {
+   "id": "2026-11-15.45",
+   "date": "2026-11-15",
+   "title": "Board at finds stops further along the route",
+   "text": "The Board at box now reads the other stops straight off the bus's route (up to 8, within about 15 minutes' extra walk), instead of relying on the journey search reaching them. Stops a few further along, like Fartown Bar, should now appear."
   }
  ]
 }
