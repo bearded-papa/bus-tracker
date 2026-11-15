@@ -2360,11 +2360,23 @@ function routeStatus(sr){
     return{bad:false,text:old+`Next: leave ${hhmm(x.ts-wf)} · there ${hhmm(x.there)}${x.legs.length>1?' · 1 change':''}`};
   }catch(e){return null}finally{jny.from=sv.f;jny.to=sv.t;jny.fromOpts=sv.fo;jny.toOpts=sv.to;jny.maxWalk=sv.mw;jny.direct=sv.d}
 }
-function openSavedRoute(sr){
-  const ns=ukSecs(new Date());let when=sr.when,arrive=!!sr.arrive;if(when!=null&&when<=ns+300){when=null;arrive=false}
-  Object.assign(jny,{go:true,day:0,when,arrive});
-  for(const [k,pl] of [['from',sr.from],['to',sr.to]]){const o=setOpts(k,pl.lat,pl.lon,pl.label);if(!o.list.length){status.textContent=pl.label+' is outside your downloaded map area';return}jny[k]=o.list[0].i;jny[k+'Label']=pl.label;jny[k+'Note']=''}
-  jcol=true;if(pageOpen==='journey')drawJourney();else openPage('journey');
+async function openSavedRoute(sr){
+  // The timetable loads on demand, so wait for it (opening Saved straight after the page loads used to do nothing).
+  // Anything that goes wrong is shown as a message, because the status line is hidden behind the Saved page.
+  try{
+    if(!await loadTT()){toastMsg('The timetable is not loaded. Open Map data and download your area first.');return}
+    const ns=ukSecs(new Date());let when=sr.when,arrive=!!sr.arrive;if(when!=null&&when<=ns+300){when=null;arrive=false}
+    Object.assign(jny,{go:true,day:0,when,arrive});
+    const bad=[];
+    for(const [k,pl] of [['from',sr.from],['to',sr.to]]){
+      const nm=pl&&pl.label||(k==='from'?'The start':'The end');
+      if(!pl||typeof pl.lat!=='number'||typeof pl.lon!=='number'){bad.push(nm+' has no saved location');jny.go=false;continue}
+      const o=setOpts(k,pl.lat,pl.lon,pl.label);
+      if(!o.list.length){bad.push(nm+' has no bus stops in your downloaded map area');jny.go=false;continue}
+      jny[k]=o.list[0].i;jny[k+'Label']=pl.label;jny[k+'Note']=''}
+    if(bad.length)toastMsg(bad.join('. ')+'. Pick it in the planner.');
+    jcol=jny.go;if(pageOpen==='journey')drawJourney();else openPage('journey');
+  }catch(e){toastMsg('Could not open that journey: '+(e&&e.message||'error'))}
 }
 function findLegs(sv){
   const legs=[];

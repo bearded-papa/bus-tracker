@@ -445,6 +445,12 @@
    "date": "2026-11-15",
    "title": "Saved tabs fit the screen",
    "text": "The four tabs on Saved (Places, Routes, Journeys, One-off) now fit across the screen without scrolling."
+  },
+  {
+   "id": "2026-11-15.77",
+   "date": "2026-11-15",
+   "title": "Plan it again works from Saved",
+   "text": "Plan it again on a saved journey now waits for the timetable to load, opens the planner with the journey filled in, and tells you if a start or end has no stops nearby instead of doing nothing."
   }
  ]
 }
