@@ -379,6 +379,12 @@
    "date": "2026-11-15",
    "title": "Menu and location fixes",
    "text": "BT-002: the More button now closes the menu, and tapping the map closes it too. BT-003: while you follow a bus your location dot now keeps updating (if location is allowed). BT-004: the menu is bigger on desktop. BT-005: the Map data card and the map credit strip now follow dark mode."
+  },
+  {
+   "id": "2026-11-15.66",
+   "date": "2026-11-15",
+   "title": "Alerts rows spacing",
+   "text": "The rows on the Alerts page (your commutes and alerts) had no space between the icon and the edge of the box. They now have proper padding."
   }
  ]
 }
