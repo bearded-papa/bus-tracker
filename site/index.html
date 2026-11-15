@@ -385,6 +385,10 @@ function wc(){try{return watches.size}catch(e){return 0}}
 function alertCount(){try{return API?srv.alerts.length:wc()}catch(e){return 0}}
 const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
+// Status line with a live "Ns ago" counter for the newest bus data; any other status message replaces it.
+var stP='',stS='',stAt=0,stLast='';
+function paintSt(){const ago=stAt?Math.max(0,Math.round((Date.now()-stAt)/1000)):null;stLast=stP+(ago!=null?` (${ago<120?ago+' s':Math.round(ago/60)+' min'} ago)`:'')+stS;status.textContent=stLast}
+setInterval(()=>{if(stLast&&status.textContent===stLast)paintSt()},1000);
 async function load(user){
   if(ctl&&!user)return;
   if(ctl)ctl.abort();
@@ -468,7 +472,7 @@ async function load(user){
     }
     relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
-    else status.textContent=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}${routeNote?' · '+routeNote:''}${routeInfo?' · '+routeInfo:''}`;
+    else{stP=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}`;stS=`${routeNote?' · '+routeNote:''}${routeInfo?' · '+routeInfo:''}`;stAt=newest?+newest:0;paintSt()}
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
 }
