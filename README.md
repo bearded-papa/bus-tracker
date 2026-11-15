@@ -40,7 +40,7 @@ used so far; the other regions follow the same pattern. `GTFS_URL_TEMPLATE` can 
 `deploy/api/server.py` (python3 standard library only) keeps your ★ saved routes and bus alerts on the server and
 sends alerts through Gotify about 3 minutes before the bus, even with the page closed. nginx proxies `/api/` to it
 (container `bus-tracker-api`, port 8000), so it sits behind the same Pangolin login as the page. If the container is
-not running the page falls back to storing everything on the device.
+not running the page falls back to storing everything on the device. Saved journeys (routes, trips, places) go through `PUT /api/journeys` and live in the same state file; saved trips are dropped once they have arrived.
 
 Environment: `BODS_API_KEY`, optional `OS_API_KEY` (a free OS Data Hub key on the OpenData plan with OS Names API added; lets the search box find streets, villages and landmarks, held only in this container), `GOTIFY_URL`, `GOTIFY_TOKEN`, `DATA_DIR` (state.json), `TIMETABLE`
 (the timetable.json from make-timetable.py), optional `ALERT_LEAD_SECONDS` (180) and `POLL_SECONDS` (10).

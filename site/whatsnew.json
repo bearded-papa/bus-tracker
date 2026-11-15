@@ -139,6 +139,12 @@
    "date": "2026-11-15",
    "title": "Saved journeys",
    "text": "Save a route (planned again on today's timetable, and it says when no bus runs), or a single trip (removed once it has arrived). Save places and see recent places when you tap From or To. Remind me before the first bus."
+  },
+  {
+   "id": "2026-11-15.24",
+   "date": "2026-11-15",
+   "title": "Saved journeys follow you",
+   "text": "Saved routes, trips and places are now kept on the server too, so they appear on your other devices (needs the bus-tracker-api container updated)."
   }
  ]
 }
