@@ -331,6 +331,12 @@
    "date": "2026-11-15",
    "title": "Dark mode fixes",
    "text": "Empty-state cards, the new-commute form and What's new cards now follow dark mode instead of staying white."
+  },
+  {
+   "id": "2026-11-15.58",
+   "date": "2026-11-15",
+   "title": "New phone tab bar",
+   "text": "The bottom bar on phones is now Map, Near me, Plan, Saved and More. The menu button moved from the top bar to More, and the alert count shows on it. Alerts is still the bell at the top."
   }
  ]
 }
