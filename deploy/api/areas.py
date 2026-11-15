@@ -330,7 +330,11 @@ def nightly_loop():
             now = datetime.datetime.now(LON)
             ids = installed_ids()
             if not ids or now.hour * 60 + now.minute < 3 * 60 + 30 or time.time() - LAST_AUTO[0] < 1800: continue
-            if all(read_meta(afile(i))[1] == str(now.date()) for i in ids): continue
+            tom_ok = False
+            try:
+                with open(tom_path()) as f: tom_ok = json.load(f).get("date") == str(now.date() + datetime.timedelta(days=1))
+            except Exception: pass
+            if tom_ok and all(read_meta(afile(i))[1] == str(now.date()) for i in ids): continue
             with LOCK:
                 if JOB["running"]: continue
             LAST_AUTO[0] = time.time()
