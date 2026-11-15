@@ -355,6 +355,12 @@
    "date": "2026-11-15",
    "title": "Beta notes keyboard fix",
    "text": "The keyboard no longer closes while you type a note. The page used to redraw itself in a loop; it now only syncs when opened and never redraws while you are typing."
+  },
+  {
+   "id": "2026-11-15.62",
+   "date": "2026-11-15",
+   "title": "Photos on Beta notes",
+   "text": "Each beta note now has an Add photo button (up to 4 per note), so you can attach a screenshot to a wrong-time report. Photos are shrunk and kept on the Pi. Share all sends the text and photos together if your phone allows. Needs the bus-tracker-api redeploy and an nginx restart."
   }
  ]
 }
