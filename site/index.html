@@ -1970,9 +1970,24 @@ const jsheet=document.createElement('div');jsheet.id='jsheet';jsheet.hidden=true
 function optNav(items,i,ends,W){return{i,n:items.length,go:d=>{const j=(i+d+items.length)%items.length;W(()=>showJourney(items[j].legs,items[j].walk,ends,optNav(items,j,ends,W)))},all:()=>showOptionsMap(items,ends,W)}}
 const tripSaved=info=>savedJ.find(x=>x.kind==='trip'&&x.date===info.date&&JSON.stringify(x.legs)===JSON.stringify(info.legs));
 function toggleTrip(info){const e=tripSaved(info);if(e)savedJ=savedJ.filter(x=>x!==e);else savedJ.push({...info,id:Date.now().toString(36)});saveJ();return !e}
+// Street routes for walking legs, from the Pi (openrouteservice). Needs ORS_API_KEY on the API; without it, or if it fails, the straight dotted line and the estimate stay.
+const WALKC=new Map();let walkOff=0;
+async function walkRoute(a,b){
+  if(!API||Date.now()<walkOff)return null;
+  const k=[a[0],a[1],b[0],b[1]].map(v=>(+v).toFixed(5)).join(',');
+  if(WALKC.has(k))return WALKC.get(k);
+  try{
+    const r=await fetch('api/walk?flat='+(+a[0]).toFixed(5)+'&flon='+(+a[1]).toFixed(5)+'&tlat='+(+b[0]).toFixed(5)+'&tlon='+(+b[1]).toFixed(5));
+    if(r.status===501){walkOff=Date.now()+6e5;return null}
+    if(r.status===429){walkOff=Date.now()+3e5;return null}
+    if(!r.ok)throw 0;
+    const j=await r.json();if(!j.line||j.line.length<2)throw 0;
+    WALKC.set(k,j);return j;
+  }catch(e){walkOff=Date.now()+3e4;return null}
+}
 function showJourney(legs,walk,ends,nav,quiet){
   try{
-    clearJRoute();const g=L.layerGroup(),all=[],st=i=>[TT.stops[i][1],TT.stops[i][2]];
+    clearJRoute();const g=L.layerGroup(),all=[],st=i=>[TT.stops[i][1],TT.stops[i][2]],J={};
     const dash={color:'#5f6368',weight:4,dashArray:'2 8',lineCap:'round'},GREY='#5f6368';
     const sb=document.createElement('div');sb.className='jsb';
     const lines=[];
@@ -1988,7 +2003,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     let leave=tb0,arrive=tz;
     if(ends&&ends.f){
       const d=L.latLng(ends.f).distanceTo(L.latLng(st(fs)));
-      if(d>=40){const w=Math.round(d/WALKSPD);leave=tb0-w;row('wk',hhmm(leave),`Walk about ${walkMin(d)} min to ${stopName(fs)}`,GREY,ends.f)}
+      if(d>=40){const w=Math.round(d/WALKSPD);leave=tb0-w;const r0=row('wk',hhmm(leave),`Walk about ${walkMin(d)} min to ${stopName(fs)}`,GREY,ends.f);J.f={r:r0,idx:lines.length-1,pre:hhmm(leave)+'  ',A:ends.f,B:st(fs),plan:walkMin(d),txt:m=>`Walk ${m} min to ${stopName(fs)} (by street)`}}
     }
     legs.forEach((lg,k)=>{
       const col=LEGCOLS[k%LEGCOLS.length],ss=lg.tr[5],tt=lg.tr[6],pts=ss.slice(lg.a,lg.b+1).map(st);all.push(...pts);
@@ -2020,19 +2035,20 @@ function showJourney(legs,walk,ends,nav,quiet){
       if(nx){
         const wait=Math.max(1,Math.round((nx.tr[6][nx.a]-tt[lg.b])/60));
         if(walk){
-          const A=st(walk[0]),B=st(walk[1]);L.polyline([A,B],dash).addTo(g);
+          const A=st(walk[0]),B=st(walk[1]),pc=L.polyline([A,B],dash).addTo(g);
           const d=L.latLng(A).distanceTo(L.latLng(B));
-          row('wk','',`Change: walk ${walkMin(d)} min to ${stopName(walk[1])} · ${wait} min to spare`,GREY,B);
+          const rc=row('wk','',`Change: walk ${walkMin(d)} min to ${stopName(walk[1])} · ${wait} min to spare`,GREY,B);
+          J.c={r:rc,idx:lines.length-1,pre:'          ',A,B,pl:pc,plan:walkMin(d),txt:m=>`Change: walk ${m} min to ${stopName(walk[1])} (by street) · ${wait} min to spare${m>wait?' · you may miss it':''}`,keepWarn:true}
         }else row('wk','',`Change here · ${wait} min wait`,GREY);
       }
     });
     if(ends){
       const a0=st(fs),z0=st(zs);
-      if(ends.f){L.polyline([ends.f,a0],dash).addTo(g);L.circleMarker(ends.f,{radius:7,weight:3,color:'#fff',fillColor:'#1e8e3e',fillOpacity:1}).bindTooltip('Start',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(ends.f)}
+      if(ends.f){const pf=L.polyline([ends.f,a0],dash).addTo(g);if(J.f)J.f.pl=pf;L.circleMarker(ends.f,{radius:7,weight:3,color:'#fff',fillColor:'#1e8e3e',fillOpacity:1}).bindTooltip('Start',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(ends.f)}
       if(ends.t){
-        L.polyline([z0,ends.t],dash).addTo(g);L.circleMarker(ends.t,{radius:7,weight:3,color:'#fff',fillColor:'#d93025',fillOpacity:1}).bindTooltip('Destination',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(ends.t);
+        const pt=L.polyline([z0,ends.t],dash).addTo(g);L.circleMarker(ends.t,{radius:7,weight:3,color:'#fff',fillColor:'#d93025',fillOpacity:1}).bindTooltip('Destination',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(ends.t);
         const d=L.latLng(z0).distanceTo(L.latLng(ends.t));
-        if(d>=40){arrive=tz+Math.round(d/WALKSPD);row('wk',hhmm(tz),`Walk about ${walkMin(d)} min to destination`,GREY,ends.t)}
+        if(d>=40){arrive=tz+Math.round(d/WALKSPD);const rt=row('wk',hhmm(tz),`Walk about ${walkMin(d)} min to destination`,GREY,ends.t);J.t={r:rt,idx:lines.length-1,pre:hhmm(tz)+'  ',A:z0,B:ends.t,pl:pt,plan:walkMin(d),txt:m=>`Walk ${m} min to destination (by street)`}}
         row('end',hhmm(arrive),'Arrive',GREY,ends.t,true);
       }
     }
@@ -2041,6 +2057,19 @@ function showJourney(legs,walk,ends,nav,quiet){
       legs:legs.map(lg=>({r:lg.tr[0],o:lg.tr[3],s:lg.tr[4],a:TT.stops[lg.tr[5][lg.a]][0],b:TT.stops[lg.tr[5][lg.b]][0]})),
       walk:walk?[TT.stops[walk[0]][0],TT.stops[walk[1]][0]]:null,ends:ends||null,expires:Date.now()+(arrive-ukSvc(new Date()))*1000+dayAdd+300000};
     if(quiet)return info;
+    for(const j of Object.values(J)){
+      if(!j.pl)continue;
+      walkRoute(j.A,j.B).then(w=>{
+        if(!w)return;
+        try{
+          j.pl.setLatLngs(w.line);
+          const m=Math.max(1,Math.round(w.dist/75));
+          let t=j.txt(m);if(!j.keepWarn&&m>j.plan)t+=` · plan allowed ${j.plan}`;
+          const x=j.r.querySelector('.tx');if(x)x.textContent=t;
+          lines[j.idx]=j.pre+t;
+        }catch(e){}
+      });
+    }
     // Sheet: summary, option stepper, and the stop-by-stop card.
     jsheet.innerHTML='';
     const top=document.createElement('div');top.className='jsh';
