@@ -289,6 +289,12 @@
    "date": "2026-11-15",
    "title": "Plan a journey in steps",
    "text": "Plan a journey now walks you through four steps: where from, where to, which day (today or tomorrow) and what time (now, leave at or arrive by). Picking a place moves on to the next step, the chips at the top jump back to any step, and Find buses is on the last one. Home to Work and Work to Home still skip straight to the answer."
+  },
+  {
+   "id": "2026-11-15.49",
+   "date": "2026-11-15",
+   "title": "Day then time",
+   "text": "Choosing Today or Tomorrow in the planner now always takes you to the time step and waits for Find buses, even when a plan is already showing."
   }
  ]
 }
