@@ -85,6 +85,12 @@
    "date": "2026-11-15",
    "title": "Pick your stop in Plan a journey",
    "text": "When you choose a place, Plan a journey now lists the bus stops within a mile with distance, walking time and direction. Tap one to choose it, or tap Show on map and pick a numbered stop there."
+  },
+  {
+   "id": "2026-11-15.15",
+   "date": "2026-11-15",
+   "title": "Better stops suggested",
+   "text": "After you choose where you leave from and where you are going, Plan a journey checks the other stops within a mile of each and suggests a pair with a quicker bus in the right direction. Tap a suggestion to switch."
   }
  ]
 }

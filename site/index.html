@@ -1812,7 +1812,7 @@ async function jBody(my,res,tb){
   if(ttStale())warn(`The timetable is ${ttStale()} days old. Open Map data to update it.`);
   if(later&&!jny.day){const n=document.createElement('div');n.className='jnote foot';n.textContent='Scheduled times only. Live running is not known this far ahead.';res.append(n)}
   {const lb=lastBusFrom(jny.from,jny.to);if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent=`Last direct bus ${jny.day?'tomorrow':'today'}: ${lastBusText(lb).replace(/^Last /,'')}.`;res.append(n)}}
-  if(!direct.length&&!chg.length){pempty(res,'🚏',arr?'No bus or one-change journey that gets there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');return}
+  if(!direct.length&&!chg.length){pempty(res,'🚏',arr?'No bus or one-change journey that gets there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');if(!tb)altStops(res,T,later,arr,nowS);return}
   for(const r of direct.slice(0,6)){
     const jt=r.tr[5].lastIndexOf(jny.to),dl=r.ok?Math.max(0,r.delay):0,m=Math.round(r.delay/60);
     const sub=`Leaves ${hhmm(r.ts)} · arrives ${hhmm(r.tr[6][jt]+dl)} · ${Math.max(1,Math.round((r.tr[6][jt]-r.ts)/60))} min`+(r.ok&&m>=2?' · '+m+' min late':'');
@@ -1834,6 +1834,51 @@ async function jBody(my,res,tb){
       card.style.cursor='pointer';card.onclick=()=>W(()=>showJourney([{tr:c.r.tr,a:c.r.tr[5].indexOf(F),b:c.jx1},{tr:c.o.tr,a:c.o.jx,b:c.o.jb}],c.Y!==c.X?[c.X,c.Y]:null));
       res.append(card);
     }
+  }
+  if(!tb)altStops(res,T,later,arr,nowS);
+}
+// Other pairs of stops near where you start and finish (the lists from "stops within a mile"), checked against the
+// timetable: only buses that really run from one to the other in the right direction around this time. Scheduled times.
+function altStops(res,T,later,arr,nowS){
+  const fo=optsLive('from'),to=optsLive('to');if(!fo&&!to)return;
+  const FL=fo?fo.list:[{i:jny.from,d:0}],TL=to?to.list:[{i:jny.to,d:0}];
+  const t0=later?T:nowS,best=new Map();
+  for(const f of FL){
+    const wf=Math.round(f.d/WALKSPD);
+    for(const ti of tripsAt.get(f.i)||[]){
+      const tr=TT.trips[ti],jf=tr[5].indexOf(f.i),ts=tr[6][jf];
+      if(arr?(ts<T-7200||ts>T):(ts<t0+wf||ts>t0+3600))continue;
+      for(const t of TL){
+        if(t.i===f.i)continue;
+        const jt=tr[5].lastIndexOf(t.i);if(jt<=jf)continue;
+        const arrT=tr[6][jt],there=arrT+Math.round(t.d/WALKSPD);
+        if(arr&&there>T)continue;
+        const key=f.i+'|'+t.i,sc=arr?-ts:there,o=best.get(key);
+        if(!o||sc<o.sc)best.set(key,{f,t,tr,ts,arrT,there,sc,n:(o?o.n:0)+1});else o.n++;
+      }
+    }
+  }
+  const cur=best.get(jny.from+'|'+jny.to);
+  let alts=[...best.values()].filter(x=>x!==cur).sort((a,b)=>a.sc-b.sc);
+  if(cur)alts=alts.filter(x=>x.sc<cur.sc-120);
+  alts=alts.slice(0,3);
+  if(!alts.length){
+    if(cur){const n=document.createElement('div');n.className='jnote foot';n.textContent='Of the stops within a mile, this pair has the best bus for this time.';res.append(n)}
+    return;
+  }
+  const h=document.createElement('div');h.className='phead2';h.textContent=cur?'Quicker from other stops nearby':'Buses from other stops nearby';res.append(h);
+  for(const x of alts){
+    const card=document.createElement('div');card.className='jcard';
+    const hd=document.createElement('div');hd.className='jh';
+    const b=document.createElement('b');b.textContent=stopName(x.f.i)+' → '+stopName(x.t.i);
+    const sm=document.createElement('small');
+    sm.textContent=cur?(arr?`Leave ${Math.round((cur.sc-x.sc)/60)} min later`:`${Math.round((cur.sc-x.sc)/60)} min sooner`):'';
+    hd.append(b,sm);card.append(hd);
+    const ln=document.createElement('div');ln.className='jchg';
+    ln.textContent=(x.f.d>=40?`Walk ${walkMin(x.f.d)} min · `:'')+`${x.tr[0]} ${hhmm(x.ts)} → ${hhmm(x.arrT)}`+(x.t.d>=40?` · walk ${walkMin(x.t.d)} min`:'')+` · there ${hhmm(x.there)}`+(x.n>1?` · ${x.n} buses`:'');
+    card.append(ln);card.style.cursor='pointer';
+    card.onclick=()=>{jny.from=x.f.i;jny.to=x.t.i;if(fo)jny.fromNote=noteFor(x.f.i,fo);if(to)jny.toNote=noteFor(x.t.i,to);if(pageOpen==='journey')drawJourney()};
+    res.append(card);
   }
 }
 setInterval(()=>{if(pageOpen==='journey'&&jny.when==null&&jny.from>=0&&jny.to>=0)jRun(true)},C.REFRESH_SECONDS*1000);
