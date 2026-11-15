@@ -1295,24 +1295,41 @@ async function drawJourney(){
   const res=document.createElement('div');res.id='jres';res.className='jres';d.append(res);
   jRun();
 }
-// Journeys with one change: ride a bus from the start to a stop X, change there (2 to 30 min), and reach the destination.
+// Journeys with one change: ride a bus from the start to a stop X, change there (or walk up to 400 m to another stop Y),
+// then ride on to the destination. Walking is counted at about 78 m a minute, plus 2 minutes to spare.
+const WALKMAX=400,WALKSPD=1.3;
 function oneChange(cand){
-  const B=jny.to,toB=new Map();
+  const B=jny.to,toB=new Map(),near=new Map();
   for(const ti of tripsAt.get(B)||[]){
     const tr=TT.trips[ti],jb=tr[5].lastIndexOf(B);
     for(let jx=0;jx<jb;jx++){const si=tr[5][jx];if(si===B)continue;(toB.get(si)||toB.set(si,[]).get(si)).push({ti,tr,jx,jb})}
   }
+  // For a stop X: X itself and the stops within walking distance that a bus to the destination leaves from.
+  const around=X=>{
+    let r=near.get(X);if(r)return r;
+    r=[];const x=TT.stops[X];
+    for(let la=Math.floor((x[1]-.0045)*100);la<=Math.floor((x[1]+.0045)*100);la++)
+      for(let lo=Math.floor((x[2]-.0075)*100);lo<=Math.floor((x[2]+.0075)*100);lo++)
+        for(const Y of stopGrid.get(la+','+lo)||[]){
+          if(!toB.has(Y))continue;
+          const dd=Y===X?0:distM(x[1],x[2],TT.stops[Y][1],TT.stops[Y][2]);
+          if(dd<=WALKMAX)r.push({Y,dd});
+        }
+    near.set(X,r);return r;
+  };
   const out=[];
   for(const r of cand){
     const tr=r.tr,jf=tr[5].indexOf(jny.from),dl=r.ok?Math.max(0,r.delay):0;let best=null;
     for(let jx=jf+1;jx<tr[5].length;jx++){
-      const X=tr[5][jx],opts=toB.get(X);if(!opts)continue;
-      const a1=tr[6][jx]+dl;
-      for(const o of opts){
-        if(o.ti===r.ti||o.tr[0]===tr[0])continue;
-        const d2=o.tr[6][o.jx];if(d2<a1+120||d2>a1+1800)continue;
-        const arr=o.tr[6][o.jb];
-        if(!best||arr<best.arr)best={r,X,a1,o,d2,arr};
+      const X=tr[5][jx],a1=tr[6][jx]+dl;
+      for(const {Y,dd} of around(X)){
+        const walk=Math.round(dd/WALKSPD);
+        for(const o of toB.get(Y)){
+          if(o.ti===r.ti||o.tr[0]===tr[0])continue;
+          const d2=o.tr[6][o.jx];if(d2<a1+walk+120||d2>a1+walk+1800)continue;
+          const arr=o.tr[6][o.jb];
+          if(!best||arr<best.arr||(arr===best.arr&&dd<best.dd))best={r,X,Y,dd,a1,o,d2,arr};
+        }
       }
     }
     if(best)out.push(best);
@@ -1377,8 +1394,8 @@ async function jRun(quiet){
       const b=document.createElement('b');b.textContent='Arrive '+hhmm(c.arr);const sm=document.createElement('small');sm.textContent=`${Math.max(1,Math.round((c.arr-c.r.ts)/60))} min · 1 change`;hd.append(b,sm);card.append(hd);
       const m1=Math.round(c.r.delay/60);
       card.append(legRow(c.r.tr,`${hhmm(c.r.ts)} ${stopName(jny.from)} → ${hhmm(c.a1)} ${stopName(c.X)}`+(c.r.ok&&m1>=2?' · '+m1+' min late':'')));
-      const ch=document.createElement('div');ch.className='jchg';ch.textContent=`Change at ${stopName(c.X)} · ${Math.max(1,Math.round((c.d2-c.a1)/60))} min wait`;card.append(ch);
-      card.append(legRow(c.o.tr,`${hhmm(c.d2)} ${stopName(c.X)} → ${hhmm(c.arr)} ${stopName(jny.to)}`));
+      const ch=document.createElement('div');ch.className='jchg';ch.textContent=c.Y===c.X?`Change at ${stopName(c.X)} · ${Math.max(1,Math.round((c.d2-c.a1)/60))} min wait`:`Change: walk ${Math.round(c.dd/10)*10} m to ${stopName(c.Y)} · ${Math.max(1,Math.round((c.d2-c.a1-c.dd/WALKSPD)/60))} min to spare`;card.append(ch);
+      card.append(legRow(c.o.tr,`${hhmm(c.d2)} ${stopName(c.Y)} → ${hhmm(c.arr)} ${stopName(jny.to)}`));
       res.append(card);
     }
   }
