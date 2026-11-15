@@ -2183,8 +2183,7 @@ function planOptions(T,later,arr,nowS,ov){
   const t0=later?T:nowS,best=new Map(),cxs=new Map(),started=performance.now();
   // The same bus can be caught from several stops. Keep the way that gets you there earliest, then the one with the least walking.
   const wk=v=>v.f.d+v.t.d+(v.c&&v.walk?v.c.dd:0);
-  const cands=new Map();
-  const consider=x=>{const key=x.tis.join('>'),o=best.get(key);(cands.get(key)||cands.set(key,[]).get(key)).push(x);if(!o||x.there<o.there||(x.there===o.there&&(wk(x)<wk(o)||(wk(x)===wk(o)&&x.legs.length<o.legs.length))))best.set(key,x)};
+  const consider=x=>{const key=x.tis.join('>'),o=best.get(key);if(!o||x.there<o.there||(x.there===o.there&&(wk(x)<wk(o)||(wk(x)===wk(o)&&x.legs.length<o.legs.length))))best.set(key,x)};
   for(const f of FL){
     const wf=Math.round(f.d/WALKSPD),cand=[];
     for(const ti of tripsAt.get(f.i)||[]){
@@ -2212,11 +2211,27 @@ function planOptions(T,later,arr,nowS,ov){
       }
     }
   }
-  // Stops almost as near that catch the same bus: offered as a choice, and the choice is remembered per bus.
+  // Other stops on the same bus: read straight off its route, so they never depend on the search above reaching them.
+  // Stops up to about 15 minutes' extra walk from where you start, in the order the bus calls, before the stop you get off at.
+  const org=x=>fo&&fo.lat!=null?[fo.lat,fo.lon]:[TT.stops[x.f.i][1],TT.stops[x.f.i][2]];
+  const altsFor=x=>{
+    const lg=x.legs[0],tr=lg.tr,o=org(x),out=[];
+    for(let j=0;j<lg.b;j++){
+      const si=tr[5][j];if(si===x.f.i)continue;
+      const st=TT.stops[si],d=distM(o[0],o[1],st[1],st[2]);
+      if(d>x.f.d+1000||d>lim)continue;
+      const wf=Math.round(d/WALKSPD),ts=tr[6][j];
+      if(!arr&&ts<t0+wf)continue;
+      const y={...x,f:{i:si,d,o:si},ts,legs:[{...lg,a:j},...x.legs.slice(1)],alts:null,sc:arr?-(ts-wf):x.sc};
+      if(x.c)y.c={...x.c,r:{...x.c.r,ts}};
+      out.push(y);
+    }
+    return out.slice(0,8);
+  };
   const fin=[];
   for(const [key,x0] of best){
     let x=x0;const k=(ov?'T':'')+key;
-    x0.alts=(cands.get(key)||[]).filter(y=>y.f.i!==x0.f.i&&y.t.i===x0.t.i&&y.legs.length===x0.legs.length&&y.f.d<=x0.f.d+1000&&y.there<=x0.there+120).sort((a,b)=>a.f.d-b.f.d).filter((y,n,a)=>a.findIndex(z=>z.f.i===y.f.i)===n).slice(0,5);
+    x0.alts=altsFor(x0);
     const pk=jny.board[k];
     if(pk!=null&&pk!==x0.f.i){const a=x0.alts.find(y=>y.f.i===pk);if(a){a.alts=[x0,...x0.alts.filter(y=>y!==a)];x=a}}
     x.key=k;fin.push(x);
