@@ -223,6 +223,12 @@
    "date": "2026-11-15",
    "title": "Nearest stop for arrive-by plans",
    "text": "When you plan to arrive by a time, the planner now boards the same bus at the stop with the least walking, instead of a stop further along the route that the bus reaches later."
+  },
+  {
+   "id": "2026-11-15.38",
+   "date": "2026-11-15",
+   "title": "Choose where to board",
+   "text": "When two stops are almost as near and catch the same bus, the journey option shows a Board at box so you can pick which one. Your choice is kept for that bus."
   }
  ]
 }

@@ -1520,7 +1520,7 @@ function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
 function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
 function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
 function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
-const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false};let jseq=0,TOMO=null,jPaint=null,jcol=false,LIVE=new Map();
+const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{}};let jseq=0,TOMO=null,jPaint=null,jcol=false,LIVE=new Map();
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 // Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
@@ -1899,7 +1899,7 @@ async function jRun(quiet){
 // The planner itself. With tb set it runs on tomorrow's timetable (jny.from/to are then indexes into it); it must not await in that case.
 // Start again: forget both ends, the time and the journey on the map.
 function resetPlan(){
-  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null});
+  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,board:{}});
   clearJRoute();jMarks.clearLayers();
   if(pageOpen==='journey')drawJourney();
 }
@@ -2183,7 +2183,8 @@ function planOptions(T,later,arr,nowS,ov){
   const t0=later?T:nowS,best=new Map(),cxs=new Map(),started=performance.now();
   // The same bus can be caught from several stops. Keep the way that gets you there earliest, then the one with the least walking.
   const wk=v=>v.f.d+v.t.d+(v.c&&v.walk?v.c.dd:0);
-  const consider=x=>{const key=x.tis.join('>'),o=best.get(key);if(!o||x.there<o.there||(x.there===o.there&&(wk(x)<wk(o)||(wk(x)===wk(o)&&x.legs.length<o.legs.length))))best.set(key,x)};
+  const cands=new Map();
+  const consider=x=>{const key=x.tis.join('>'),o=best.get(key);(cands.get(key)||cands.set(key,[]).get(key)).push(x);if(!o||x.there<o.there||(x.there===o.there&&(wk(x)<wk(o)||(wk(x)===wk(o)&&x.legs.length<o.legs.length))))best.set(key,x)};
   for(const f of FL){
     const wf=Math.round(f.d/WALKSPD),cand=[];
     for(const ti of tripsAt.get(f.i)||[]){
@@ -2211,7 +2212,16 @@ function planOptions(T,later,arr,nowS,ov){
       }
     }
   }
-  const all=[...best.values()].sort((a,b)=>a.sc-b.sc||a.legs.length-b.legs.length);
+  // Stops almost as near that catch the same bus: offered as a choice, and the choice is remembered per bus.
+  const fin=[];
+  for(const [key,x0] of best){
+    let x=x0;const k=(ov?'T':'')+key;
+    x0.alts=(cands.get(key)||[]).filter(y=>y.f.i!==x0.f.i&&y.t.i===x0.t.i&&y.legs.length===x0.legs.length&&y.f.d<=x0.f.d+200&&y.there<=x0.there+60).sort((a,b)=>a.f.d-b.f.d).filter((y,n,a)=>a.findIndex(z=>z.f.i===y.f.i)===n).slice(0,2);
+    const pk=jny.board[k];
+    if(pk!=null&&pk!==x0.f.i){const a=x0.alts.find(y=>y.f.i===pk);if(a){a.alts=[x0,...x0.alts.filter(y=>y!==a)];x=a}}
+    x.key=k;fin.push(x);
+  }
+  const all=fin.sort((a,b)=>a.sc-b.sc||a.legs.length-b.legs.length);
   const dir=all.filter(x=>x.legs.length===1),bd=dir.length?Math.min(...dir.map(x=>x.sc)):Infinity;
   return jny.direct?dir:all.filter(x=>x.legs.length===1||x.sc<bd);
 }
@@ -2245,6 +2255,13 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
      if(tg.length){const d=document.createElement('div');d.className='jtags';d.textContent=tg.join('  ·  ');card.append(d)}}
     const note=t=>{const d=document.createElement('div');d.className='jchg';d.textContent=t;card.append(d)};
     if(x.f.d>=40)note(`Walk ${walkMin(x.f.d)} min to ${stopName(x.f.i)}`);
+    if(x.alts&&x.alts.length){
+      const row=document.createElement('div');row.className='jopt';const lb=document.createElement('small');lb.textContent='Board at';
+      const sel=document.createElement('select');sel.setAttribute('aria-label','Choose where to board this bus');
+      for(const y of [x,...x.alts]){const o=document.createElement('option');o.value=y.f.i;o.textContent=`${stopName(y.f.i)} · ${walkMin(y.f.d)} min walk · bus ${hhmm(y.ts)}`;if(y===x)o.selected=true;sel.append(o)}
+      sel.onclick=e=>e.stopPropagation();sel.onchange=()=>{jny.board[x.key]=+sel.value;renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK)};
+      row.append(lb,sel);card.append(row);
+    }
     if(x.legs.length===1){
       card.append(legRow(x.legs[0].tr,`${hhmm(x.ts)} ${stopName(x.f.i)} → ${hhmm(x.arrT)} ${stopName(x.t.i)}`));
     }else{
