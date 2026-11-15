@@ -173,6 +173,7 @@ html.dark #pbody .jtool.sel{background:#1a73e8;color:#fff}html.dark #pbody .jtim
 html.dark .jwarn{background:#3b3115;color:#ffd98a;border-color:#6b5518}html.dark .jcard{background:#2d3240;color:#e8eaed}html.dark .jcard .jh small{color:#9aa0a6}html.dark .jchg{color:#f5c242}
 #updbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;font-weight:600;white-space:nowrap;max-width:calc(100% - 20px);animation:dropin .16s ease-out}#updbar[hidden]{display:none}
 #wnbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1290;display:flex;align-items:center;gap:8px;background:#5b3fc4;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;white-space:nowrap;max-width:calc(100% - 20px)}#wnbar[hidden]{display:none}#wnbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#wnbar button{border:0;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;font:600 13px system-ui;padding:6px 12px;cursor:pointer;flex:none}#wnbar button.x{padding:6px 10px}#updbar:not([hidden])~#wnbar{bottom:84px}
+.mcap .mnote{color:#1a73e8;font-weight:600;text-decoration:none;white-space:nowrap}html.dark .mcap .mnote{color:#8ab4f8}.ntx{white-space:pre-wrap;font-size:13px;line-height:1.4;overflow-wrap:anywhere}.ntbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ntrow{display:flex;justify-content:space-between;gap:8px;align-items:center}.ntrow button{padding:2px 8px}#pbody textarea.jin{min-height:84px;resize:vertical;margin-top:8px}.ntbadge{font-size:11px;color:#b06000}html.dark .ntbadge{color:#f2b04c}
 .wncard{background:#f8f9fa;border-radius:12px;padding:10px 12px;margin:6px 0}.wncard.new{box-shadow:inset 3px 0 0 #5b3fc4}.wncard small{display:block;color:#5f6368;margin:2px 0 4px}.wntx{font-size:14px;line-height:1.4}html.dark .wncard{background:#2d3240;color:#e8eaed}html.dark .wncard small{color:#9aa0a6}
 #locbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1295;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;white-space:nowrap;max-width:calc(100% - 20px)}#locbar[hidden]{display:none}#wnbar:not([hidden])~#locbar{bottom:84px}#locbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#locbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:600 13px system-ui;padding:6px 12px;cursor:pointer;flex:none}#locbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
 #bell{border:0;background:none;color:#fff;font-size:20px;padding:0 6px;cursor:pointer;position:relative;line-height:1}#bell .dot{position:absolute;top:-6px;right:-2px;background:#1a73e8;color:#fff;border-radius:9px;font:600 10px system-ui;padding:1px 5px}
@@ -226,7 +227,7 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + var(--nav) + 66px)}body.sheet
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
-<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pwhere" hidden></div></div></div>
+<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pnotes" hidden></div><div id="pwhere" hidden></div></div></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -612,7 +613,9 @@ map.on('zoomend',()=>map.getContainer().classList.toggle('fm-labels',map.getZoom
 const favStops=()=>places.stops||(places.stops=[]);
 // Menu pages: the menu is a plain list; Favourite stops, Saved routes and Alerts each open a full page with a button back to the map.
 let API=false,pageOpen=null;
-const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],where:['My location','pwhere']};
+let NOTES=[];try{NOTES=JSON.parse(localStorage.getItem('bnotes')||'[]')}catch(e){}
+const notesN=()=>NOTES.length,notesSave=()=>{try{localStorage.setItem('bnotes',JSON.stringify(NOTES))}catch(e){}};
+const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 let menuSrc=false,pageFromMenu=false;
 function openPage(k){if(k==='trips')k='saved';if(k==='disruptions'){k='alerts';scrollDis=true}menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips()}
@@ -625,7 +628,7 @@ function renderPage(){
   {const pb=document.getElementById('pback');if(pb)pb.textContent=pageFromMenu&&pageOpen?'← Menu':'← Map'}
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
-  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='where')drawWherePage();
+  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();
 }
 // Back and close return to the menu when the page was opened from it, otherwise to the map.
 function backPage(){const m=pageFromMenu;closePage();pageFromMenu=false;if(m){menuOpen=true;drawChips()}}
@@ -837,7 +840,7 @@ function drawChips(){
   if(API)fb('🗺 Map data',()=>openPage('data'));
   fb('🌓 Theme: '+{auto:'auto',dark:'dark',light:'light'}[themePref],cycleTheme);
   const cap=document.createElement('div');cap.className='mcap';
-  cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+WN.latest:'');chips.append(cap);
+  cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+WN.latest:'')+' · ';{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent='📝 Beta notes'+(notesN()?' ('+notesN()+')':'');l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('notes')}finally{menuSrc=false}drawChips()};cap.append(l)}chips.append(cap);
   const ky=document.createElement('div');ky.className='mkeys';ky.textContent='Keys: / search · P plan · N near me · S saved · A alerts · M menu';chips.append(ky);
   chips.hidden=!menuOpen;
   if(pageOpen==='stops'||pageOpen==='routes')renderPage();
@@ -1451,10 +1454,59 @@ async function loadWn(){
 // Beta tools: version string, "report a wrong time" and the "update available" banner.
 const appVer=()=>WN.latest||'?',idCmp=(a,b)=>a.localeCompare(b,'en',{numeric:true});
 function toastMsg(t){let e=document.getElementById('toastm');if(!e){e=document.createElement('div');e.id='toastm';document.body.append(e)}e.textContent=t;e.className='show';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',3500)}
+// ---- Beta notes: reports and free notes, kept on the Pi (api /notes) and cached on this device until they reach it ----
+function notesSync(){
+  if(!API)return Promise.resolve();
+  const un=NOTES.filter(n=>!n.ok);
+  return Promise.all(un.map(n=>api('POST','/notes',{id:n.id,kind:n.kind,text:n.text,t:n.t}).then(()=>{n.ok=1}).catch(()=>{}))).then(()=>api('GET','/notes')).then(r=>{
+    const keep=NOTES.filter(n=>!n.ok),ids=new Set(keep.map(n=>n.id));
+    NOTES=(r.items||[]).filter(n=>!ids.has(n.id)).map(n=>({...n,ok:1})).concat(keep).sort((a,b)=>a.t-b.t);notesSave();
+    if(pageOpen==='notes')drawNotesPage();
+  }).catch(()=>{});
+}
+function notesAdd(kind,text){
+  const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind,text,t:Date.now(),ok:0};
+  NOTES.push(n);notesSave();
+  if(API)api('POST','/notes',{id:n.id,kind,text,t:n.t}).then(()=>{n.ok=1;notesSave();if(pageOpen==='notes')drawNotesPage()}).catch(()=>{});
+  return n;
+}
+const notesAll=()=>'BUS TRACKER BETA NOTES ('+NOTES.length+')\n\n'+NOTES.map((n,i)=>'--- #'+(i+1)+' '+(n.kind==='report'?'report':'note')+' · '+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' ---\n'+n.text).join('\n\n');
+async function shareText(txt,title){
+  try{if(navigator.share){await navigator.share({title,text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt);toastMsg('Copied.')}catch(e){toastMsg('Could not copy.')}
+}
+function drawNotesPage(){
+  const d=document.getElementById('pnotes');d.innerHTML='';
+  hero(d,'📝','Beta notes',API?'Reports and notes are kept on the Pi, so the phone and laptop share one list.':'Reports and notes are kept on this device (the Pi could not be reached).','t-purple');
+  const ta=document.createElement('textarea');ta.className='jin';ta.placeholder='Add a note: layout, odd behaviour, an idea…';d.append(ta);
+  const bar=document.createElement('div');bar.className='ntbar';d.append(bar);
+  const btn=(t,fn)=>{const b=document.createElement('button');b.className='jtool';b.textContent=t;b.onclick=fn;bar.append(b);return b};
+  btn('＋ Add note',()=>{const v=ta.value.trim();if(!v){ta.focus();return}
+    notesAdd('note',['NOTE',v,'Screen: '+(pageOpen||'map')+(window.innerWidth<820?' (phone)':' (wide)')+(document.documentElement.classList.contains('dark')?', dark':''),'Version: '+appVer(),'Timetable: '+((typeof TT!=='undefined'&&TT&&TT.date)||'none')].join('\n'));
+    toastMsg('Note saved');drawNotesPage()});
+  if(NOTES.length){
+    btn('Copy all',async()=>{try{await navigator.clipboard.writeText(notesAll());toastMsg('Copied '+NOTES.length+' notes')}catch(e){toastMsg('Could not copy')}});
+    btn('Share all',()=>shareText(notesAll(),'Bus tracker beta notes'));
+    const cl=btn('Clear all',()=>{if(!cl._arm){cl._arm=1;cl.textContent='Tap again to clear';setTimeout(()=>{cl._arm=0;cl.textContent='Clear all'},4000);return}
+      const done=()=>{NOTES=[];notesSave();drawNotesPage()};if(API)api('DELETE','/notes').then(done).catch(()=>toastMsg('Could not reach the Pi'));else done()});
+  }
+  for(const n of NOTES.slice().reverse()){
+    const c=document.createElement('div');c.className='wncard';
+    const r=document.createElement('div');r.className='ntrow';
+    const m=document.createElement('small');m.textContent=(n.kind==='report'?'⚑ Report · ':'📝 Note · ')+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    if(!n.ok){const u=document.createElement('span');u.className='ntbadge';u.textContent=' · not on the Pi yet';m.append(u)}
+    const x=document.createElement('button');x.className='jtool';x.textContent='✕';x.setAttribute('aria-label','Delete note');
+    x.onclick=()=>{const done=()=>{NOTES=NOTES.filter(y=>y.id!==n.id);notesSave();drawNotesPage()};if(API&&n.ok)api('DELETE','/notes/'+n.id).then(done).catch(()=>toastMsg('Could not reach the Pi'));else done()};
+    r.append(m,x);const t=document.createElement('div');t.className='ntx';t.textContent=n.text;c.append(r,t);d.append(c);
+  }
+  if(!NOTES.length)pempty(d,'📝','No notes yet','Tap ⚑ Report wrong time on a journey or stop board, or add a note above.');
+  notesSync();
+}
 async function sendReport(lines){
   const txt=['BUS TRACKER REPORT',...lines,'Version: '+appVer(),'Timetable: '+((typeof TT!=='undefined'&&TT&&TT.date)||'none'),'Sent: '+new Date().toLocaleString('en-GB',{timeZone:'Europe/London'})].join('\n');
-  try{if(navigator.share){await navigator.share({title:'Bus tracker report',text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(txt);toastMsg('Copied. Paste it into your message to Claude.')}catch(e){toastMsg('Could not copy. Take a screenshot instead.')}
+  notesAdd('report',txt);
+  try{if(navigator.share){await navigator.share({title:'Bus tracker report',text:txt});toastMsg('Saved to Beta notes');return}}catch(e){if(e&&e.name==='AbortError'){toastMsg('Saved to Beta notes');return}}
+  try{await navigator.clipboard.writeText(txt);toastMsg('Saved to Beta notes and copied')}catch(e){toastMsg('Saved to Beta notes')}
 }
 function reportBtn(getLines,label){const b=document.createElement('button');b.className='jtool rep';b.textContent=label||'⚑ Report wrong time';b.onclick=e=>{e.stopPropagation();let l;try{l=getLines()}catch(x){l=['(could not read details)']}sendReport(l)};return b}
 let updShown=false;
@@ -2506,7 +2558,7 @@ function applySrv(s,first){
   }
   drawChips();drawAlerts();
 }
-api('GET','/state').then(s=>{API=true;applySrv(s,true);loadDis();loadInbox()}).catch(()=>{});
+api('GET','/state').then(s=>{API=true;applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{});
 setInterval(()=>{if(API)loadDis()},300000);
 setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);
 // New version prompt: when the page file on the server changes, offer a reload (never reloads by itself).
