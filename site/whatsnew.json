@@ -133,6 +133,12 @@
    "date": "2026-11-15",
    "title": "Planner: tidier and smarter",
    "text": "After Find buses the form folds into one line (tap to edit). Options show when they leave, live or scheduled, Fastest and Least walking tags, a sort, a longest-walk limit, Direct only, a tomorrow-morning button when nothing is running, and a Copy button on the route card."
+  },
+  {
+   "id": "2026-11-15.23",
+   "date": "2026-11-15",
+   "title": "Saved journeys",
+   "text": "Save a route (planned again on today's timetable, and it says when no bus runs), or a single trip (removed once it has arrived). Save places and see recent places when you tap From or To. Remind me before the first bus."
   }
  ]
 }
