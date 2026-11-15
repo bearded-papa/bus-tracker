@@ -385,6 +385,12 @@
    "date": "2026-11-15",
    "title": "Alerts rows spacing",
    "text": "The rows on the Alerts page (your commutes and alerts) had no space between the icon and the edge of the box. They now have proper padding."
+  },
+  {
+   "id": "2026-11-15.67",
+   "date": "2026-11-15",
+   "title": "Saved tabs in dark mode",
+   "text": "The Places, Routes and Journeys tabs on the Saved page no longer have grey boxes behind them in dark mode."
   }
  ]
 }
