@@ -325,6 +325,18 @@
    "date": "2026-11-15",
    "title": "Phone tab bar and remembered start stop",
    "text": "On phones there is now a bar at the bottom with Map, Plan, Saved and Alerts. The planner now remembers the start stop you pick (Fartown Bar to begin with; choose Nearest stop to switch it off). List rows and tabs are a little bigger to tap."
+  },
+  {
+   "id": "2026-11-15.57",
+   "date": "2026-11-15",
+   "title": "Dark mode fixes",
+   "text": "Empty-state cards, the new-commute form and What's new cards now follow dark mode instead of staying white."
+  },
+  {
+   "id": "2026-11-15.58",
+   "date": "2026-11-15",
+   "title": "New phone tab bar",
+   "text": "The bottom bar on phones is now Map, Near me, Plan, Saved and More. The menu button moved from the top bar to More, and the alert count shows on it. Alerts is still the bell at the top."
   }
  ]
 }
