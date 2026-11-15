@@ -295,6 +295,12 @@
    "date": "2026-11-15",
    "title": "Day then time",
    "text": "Choosing Today or Tomorrow in the planner now always takes you to the time step and waits for Find buses, even when a plan is already showing."
+  },
+  {
+   "id": "2026-11-15.50",
+   "date": "2026-11-15",
+   "title": "Later buses and tomorrow at a stop",
+   "text": "Every stop board now has Rest of today and Tomorrow buttons. They list the scheduled buses from that stop for the rest of the day or all of tomorrow, and a box lets you pick one route such as 363."
   }
  ]
 }

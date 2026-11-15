@@ -197,6 +197,7 @@ html.dark #inboxp{background:#252a36;color:#e8eaed}html.dark #inboxp .inrow2{bor
 .jtip{font:700 11px system-ui;border:0;border-radius:6px;padding:2px 6px;box-shadow:0 1px 4px #0005}
 html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
 .jsteps{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;scrollbar-width:none}.jsteps::-webkit-scrollbar{display:none}#pbody .jsteps .jstp{flex:none;border:0;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;background:#eef0f2;color:#202124;cursor:pointer;white-space:nowrap}#pbody .jsteps .jstp.on{background:#1a73e8;color:#fff}.jstep .jq{display:block;font-size:16px;margin:4px 0 8px}.jnav{display:flex;gap:8px;margin:8px 0}.jnav button{flex:1;min-height:42px;border-radius:999px}#pbody .jnav .jfind{background:#1a73e8;color:#fff;font-weight:700}#pjourney.jcol .jsteps,#pjourney.jcol .jstep,#pjourney.jcol .jnav{display:none}html.dark #pbody .jsteps .jstp{background:#2d3240;color:#e8eaed}html.dark #pbody .jsteps .jstp.on{background:#1a73e8;color:#fff}
+.bmore{margin:4px 0}.bmore .brow{padding:4px 0}
 </style></head><body>
 <div id="bar"><span id="title"><span class="tt">Bus tracker</span></span><button id="bell" title="Notifications" aria-label="Notifications">🔔</button><input id="line" placeholder="Route or place, e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="places" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <div id="map"></div>
@@ -1078,6 +1079,44 @@ function followTrip(r){
   wantFollow=v.id;wantSheet=true;followTries=0;
   map.setView([v.lat,v.lon],Math.max(map.getZoom(),15),{animate:false});load(true);
 }
+// Scheduled buses from a stop for the rest of today, or all of tomorrow, beyond the live next-hour list. Remembered while the board refreshes.
+let bm={si:-1,kind:null,line:''};
+const byLine=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+function schedRows(si,T,ta,minTs){
+  const out=[];
+  for(const ti of ta.get(si)||[]){const tr=T.trips[ti],j=tr[5].indexOf(si);if(j<0||j>=tr[5].length-1)continue;const ts=tr[6][j];if(ts>=minTs)out.push({tr:[tr[0],tr[1]],ts,ok:false})}
+  return out.sort((a,b)=>a.ts-b.ts||byLine(a.tr[0],b.tr[0]));
+}
+function moreBoard(box,si){
+  if(bm.si!==si)bm={si,kind:null,line:''};
+  const bar=document.createElement('div');bar.className='jsavrow';const out=document.createElement('div');out.className='bmore';
+  const bt={};
+  const sync=()=>{for(const k in bt)bt[k].classList.toggle('sel',bm.kind===k)};
+  const fill=async()=>{
+    out.innerHTML='';if(!bm.kind)return;
+    const kind=bm.kind;let rows,title;
+    if(kind==='today'){rows=schedRows(si,TT,tripsAt,ukSvc(new Date())-60);title='Rest of today'}
+    else{
+      out.textContent='Loading tomorrow…';const tb=await loadTomorrow();if(bm.kind!==kind||bm.si!==si)return;out.innerHTML='';
+      if(!tb||tb.TT.date!==ukTomorrow()){out.textContent="Tomorrow's timetable is not downloaded yet. Open Map data and update it.";return}
+      const ti=tb.idx.get(TT.stops[si][0]);if(ti==null){out.textContent="This stop is not in tomorrow's timetable.";return}
+      rows=schedRows(ti,tb.TT,tb.tripsAt,0);title='Tomorrow';
+    }
+    const lines=[...new Set(rows.map(r=>r.tr[0]))].sort(byLine);
+    if(bm.line&&!lines.includes(bm.line))bm.line='';
+    const list=rows.filter(r=>!bm.line||r.tr[0]===bm.line);
+    const h=document.createElement('div');h.className='phead2';h.textContent=`${title}: ${list.length} bus${list.length===1?'':'es'} from here`;out.append(h);
+    if(lines.length>1){const w=document.createElement('div');w.className='jopt';const sel=document.createElement('select');sel.setAttribute('aria-label','Show one route');
+      const o0=document.createElement('option');o0.value='';o0.textContent='All routes';sel.append(o0);
+      for(const l of lines){const o=document.createElement('option');o.value=l;o.textContent='Route '+l;if(l===bm.line)o.selected=true;sel.append(o)}
+      sel.onchange=()=>{bm.line=sel.value;fill()};w.append(sel);out.append(w)}
+    if(!list.length){const d=document.createElement('div');d.className='bnone';d.textContent=kind==='today'?'No more scheduled buses today.':'No scheduled buses.';out.append(d)}
+    for(const r of list.slice(0,80))out.append(miniRow(r,''));
+    if(list.length>80){const d=document.createElement('div');d.className='jnote foot';d.textContent=`Showing the first 80. Pick a route above to see the rest.`;out.append(d)}
+  };
+  for(const [k,l] of [['today','🕒 Rest of today'],['tom','🌅 Tomorrow']]){bt[k]=pbtn(bar,l,()=>{bm.kind=bm.kind===k?null:k;if(!bm.kind)bm.line='';sync();fill()})}
+  box.append(bar,out);sync();fill();
+}
 function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
   const h=document.createElement('b');h.className='bst';h.textContent=st[3]+scode(st);box.append(h);
@@ -1128,6 +1167,7 @@ function renderBoard(si,buses){
     d.append(bell);
     box.append(d);
   }
+  moreBoard(box,si);
   const n=document.createElement('div');n.style.cssText='font-size:11px;color:#777;margin-top:4px';
   n.textContent=(TT.date!==ukDate()?`Timetable is from ${TT.date}: run the nightly job. `:'')+'Live = timetable plus how late the bus is running. Can be a minute or two out.';
   box.append(n);
