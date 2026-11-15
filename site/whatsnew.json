@@ -313,6 +313,12 @@
    "date": "2026-11-15",
    "title": "How long to wait to change bus",
    "text": "Journeys with a change now allow up to 60 minutes' wait for the connecting bus (it was 30), and a new box under the plan results lets you choose 30, 45, 60 or 90. Up to two first buses can now share the same connecting bus, so a regular service such as the 363 shows each bus."
+  },
+  {
+   "id": "2026-11-15.53",
+   "date": "2026-11-15",
+   "title": "Plan results in leaving order",
+   "text": "Journey options are now listed by the time you leave, earliest first, instead of by arrival time, so a slower early bus no longer sits below a later faster one. The sort box says Leaving time."
   }
  ]
 }
