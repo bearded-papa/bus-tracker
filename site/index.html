@@ -57,7 +57,7 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + 66px)}body.sheet-open #unfoll
   body.sheet-open #tobus{bottom:76px}body.sheet-open #unfollow{bottom:24px}body.sheet-open #legend{display:block;left:424px}
   #drop{left:auto;right:12px;width:380px;top:58px;border-radius:14px;max-height:calc(100% - 76px);box-shadow:0 8px 28px #0006}
   #bar input{flex:0 1 320px}#title{font-size:21px}
-  #status{top:60px;left:12px;border-radius:8px;box-shadow:0 1px 5px #0003}
+  #status{top:60px;left:12px;border-radius:8px;box-shadow:0 1px 5px #0003}body.sheet-open #status{left:424px;max-width:calc(100% - 448px)}
   #pbody{padding:24px}#page{background:#f1f3f4!important}#pbody>div{background:#fff;border-radius:14px;padding:18px;box-shadow:0 1px 4px #0002}
 }
 #chips .sub{display:flex;flex-direction:column;gap:2px;padding-left:12px}#chips .srow{display:flex;gap:2px}#chips .srow button:first-child{flex:1}#chips .srow button.x{color:#d93025}#chips .hint{font-size:12px;color:#777;padding:4px 8px}
@@ -400,7 +400,7 @@ const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 var stP='',stS='',stAt=0,stLast='';
 function paintSt(){
   const ago=stAt?Math.max(0,Math.round((Date.now()-stAt)/1000)):null;
-  const txt=stP+(ago!=null?` · data ${ago<120?ago+' s':Math.round(ago/60)+' min'} old`:' · no live data')+stS;
+  const txt=stP+(ago!=null?` · updated ${ago<120?ago+' s':Math.round(ago/60)+' min'} ago`:' · no live data')+stS;
   stLast=txt+(routeLate?' · '+routeLate:'');
   status.textContent=txt;
   if(routeLate){status.append(' · ');const b=document.createElement('span');b.className='late '+(/late/.test(routeLate)?'l-late':'l-ok');b.style.margin='0';b.textContent=routeLate;status.append(b)}
