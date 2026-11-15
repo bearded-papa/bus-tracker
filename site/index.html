@@ -198,7 +198,7 @@ html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
-<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pwhere" hidden></div></div></div>
+<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pwhere" hidden></div></div></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -584,14 +584,14 @@ map.on('zoomend',()=>map.getContainer().classList.toggle('fm-labels',map.getZoom
 const favStops=()=>places.stops||(places.stops=[]);
 // Menu pages: the menu is a plain list; Favourite stops, Saved routes and Alerts each open a full page with a button back to the map.
 let API=false,pageOpen=null;
-const PAGES={stops:['Favourite stops','pstops'],routes:['Saved routes','proutes'],alerts:['Alerts & commutes','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved journeys','psaved'],disruptions:['Disruptions','pdis'],whatsnew:["What's new",'pwn'],where:['My location','pwhere']};
+const PAGES={stops:['Favourite stops','pstops'],routes:['Saved routes','proutes'],alerts:['Alerts & commutes','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved journeys','psaved'],trips:['Saved trips','ptrips'],disruptions:['Disruptions','pdis'],whatsnew:["What's new",'pwn'],where:['My location','pwhere']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 function openPage(k){menuOpen=false;pageOpen=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips()}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
 function renderPage(){
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
-  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved')drawSavedPage();else if(pageOpen==='disruptions')drawDisPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='where')drawWherePage();
+  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='disruptions')drawDisPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='where')drawWherePage();
 }
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pageOpen)closePage();else if(menuOpen){menuOpen=false;drawChips()}else if(sheetOwner)closeSheet()});
@@ -764,7 +764,9 @@ function drawChips(){
   const nStops=favStops().length+(places.home?1:0)+(places.work?1:0);
   item('⭐','Favourite stops','Home, work and stops you starred',()=>openPage('stops'),nStops||'','t-amber');
   item('★','Saved routes','Routes you check often',()=>openPage('routes'),favs.length||'','t-purple');
-  item('🧭','Saved journeys','Planned routes, trips and places',()=>openPage('saved'),(()=>{try{return savedJ.length}catch(e){return 0}})()||'','t-blue');
+  const nJ=k=>{try{return savedJ.filter(x=>x.kind===k).length}catch(e){return 0}};
+  item('🧭','Saved journeys','Place to place, planned again each day',()=>openPage('saved'),nJ('route')||'','t-blue');
+  item('🚌','Saved trips','One particular bus, removed after it arrives',()=>openPage('trips'),nJ('trip')||'','t-green');
   item('🔔','Alerts & commutes','A message when your bus is nearly there',()=>openPage('alerts'),alertCount()||'','t-blue');
   if(API){label('Data');item('🗺','Map data','Download timetables for your area',()=>openPage('data'),'','t-teal')}
   label('App');
@@ -1627,7 +1629,7 @@ async function drawJourney(){
       jRun()};
     pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');d.append(q);
   }
-  pruneSaved();if(savedJ.length||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved';pbtn(sl,`⭐ Saved journeys (${savedJ.length}) ›`,()=>openPage('saved'),'jtool');d.append(sl)}
+  pruneSaved();{const nr=savedJ.filter(x=>x.kind==='route').length,nt=savedJ.filter(x=>x.kind==='trip').length;if(nr||nt||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved jwhen';pbtn(sl,`🧭 Saved journeys (${nr}) ›`,()=>openPage('saved'),'jtool');pbtn(sl,`🚌 Saved trips (${nt}) ›`,()=>openPage('trips'),'jtool');d.append(sl)}}
   // When: now (live), later today, or tomorrow (both timetable only).
   const tw=document.createElement('div');tw.className='jwhen';
   const nowB=pbtn(tw,'🕒 Now',()=>setMode('now'),'jtool');
@@ -1792,7 +1794,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     if(nav&&nav.n>1){b('◀',()=>nav.go(-1));const c=document.createElement('small');c.textContent=`${nav.i+1} of ${nav.n}`;top.append(c);b('▶',()=>nav.go(1))}
     if(nav)b('All',()=>nav.all());
     const svb2=b(tripSaved(info)?'★ Saved':'☆ Save trip',()=>{
-      const on=toggleTrip(info);svb2.textContent=on?'★ Saved':'☆ Save trip';status.textContent=on?'Trip saved. It is removed after it arrives.':'Saved trip removed';
+      const on=toggleTrip(info);svb2.textContent=on?'★ Saved':'☆ Save trip';status.textContent=on?'Saved in Saved trips. It is removed after it arrives.':'Saved trip removed';
     });
     if(!jny.day){
       const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a],on=()=>isWatched(si0,ti0,l0.tr)?'🔔 On':'🔔 Remind';
@@ -1977,7 +1979,7 @@ function adoptJ(sj,first){
   if(JSON.stringify([sj.items||[],sj.myplaces||[],sj.recents||[]])===JSON.stringify([savedJ,myPlaces,recents]))return;
   savedJ=sj.items||[];myPlaces=sj.myplaces||[];recents=sj.recents||[];
   lsSet('bt-jsaved',savedJ);lsSet('bt-myplaces',myPlaces);lsSet('bt-recents',recents);
-  if(pageOpen==='saved')drawSavedPage()
+  if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage()
 }
 function addRecent(p){if(!p||p.lat==null||!p.label||p.label==='My location')return;recents=[{label:p.label,lat:p.lat,lon:p.lon},...recents.filter(x=>!samePt(x,p))].slice(0,6);saveJ()}
 // A saved trip is one particular bus journey: it disappears once its arrival time has passed.
@@ -2026,13 +2028,14 @@ async function showSavedTrip(sv){
   });
 }
 function drawSavedPage(){
-  const d=document.getElementById('psaved');d.innerHTML='';
-  hero(d,'🧭','Saved journeys','Routes are planned again on today\'s timetable. Trips are removed once they have arrived.','t-blue');
+  const kind=pageOpen==='trips'?'trip':'route',d=document.getElementById(kind==='trip'?'ptrips':'psaved');d.innerHTML='';
+  if(kind==='trip')hero(d,'🚌','Saved trips','One particular bus journey with its times. Each is removed once it has arrived.','t-green');
+  else hero(d,'🧭','Saved journeys','Place to place. Each is planned again on today\'s timetable, and says when no bus runs.','t-blue');
   pruneSaved();
   const again=()=>drawSavedPage();
-  if(!savedJ.length&&!myPlaces.length){pempty(d,'☆','Nothing saved yet','In the planner, tap Save this route under the options, or Save trip on a route card.');pbtn(d,'🧭 Open the planner',()=>openPage('journey'),'jtool');return}
+  if(!savedJ.some(x=>x.kind===kind)&&!(kind==='route'&&myPlaces.length)){pempty(d,'☆','Nothing saved yet',kind==='trip'?'Tap Save trip on a journey option in the planner.':'Tap Save journey on a journey option in the planner.');pbtn(d,'🧭 Open the planner',()=>openPage('journey'),'jtool');return}
   const mkx=fn=>{const x=document.createElement('button');x.className='jx';x.textContent='✕';x.setAttribute('aria-label','Remove');x.onclick=e=>{e.stopPropagation();fn()};return x};
-  for(const sv of savedJ){
+  for(const sv of savedJ.filter(x=>x.kind===kind)){
     const c=document.createElement('div');c.className='jcard jsv';
     const hd=document.createElement('div');hd.className='jh';const b=document.createElement('b');
     const x=mkx(()=>{savedJ=savedJ.filter(y=>y!==sv);saveJ();again()});
@@ -2052,7 +2055,7 @@ function drawSavedPage(){
     }
     d.append(c);
   }
-  if(myPlaces.length){
+  if(kind==='route'&&myPlaces.length){
     const h=document.createElement('div');h.className='phead2';h.textContent='⭐ Saved places';d.append(h);
     for(const p of myPlaces){const r=document.createElement('div');r.className='jcard jsv';const hd=document.createElement('div');hd.className='jh';const b=document.createElement('b');b.textContent=p.label;
       hd.append(b,mkx(()=>{myPlaces=myPlaces.filter(y=>y!==p);saveJ();again()}));r.append(hd);d.append(r)}
@@ -2162,8 +2165,8 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
     {const sv=document.createElement('div');sv.className='jsavrow';
      const mkb=(get,flip,on,off)=>{const bt=document.createElement('button');const up=()=>{bt.textContent=get()?on:off;bt.classList.toggle('sel',!!get())};up();refresh.push(up);bt.onclick=e=>{e.stopPropagation();flip();refresh.forEach(f=>f())};sv.append(bt)};
      let inf;const getInf=()=>inf||(inf=W(()=>showJourney(x.legs,x.walk,ends,null,true)));
-     mkb(()=>{const t=getInf();return t&&tripSaved(t)},()=>{const t=getInf();if(t)toggleTrip(t)},'★ Journey saved','☆ Save journey');
-     if(cur)mkb(()=>!!exR(),()=>{const e=exR();if(e)savedJ=savedJ.filter(y=>y!==e);else savedJ.push({...cur,id:Date.now().toString(36)});saveJ()},'★ Route saved','☆ Save route');
+     mkb(()=>{const t=getInf();return t&&tripSaved(t)},()=>{const t=getInf();if(t)toggleTrip(t)},'★ Trip saved','☆ Save trip');
+     if(cur)mkb(()=>!!exR(),()=>{const e=exR();if(e)savedJ=savedJ.filter(y=>y!==e);else savedJ.push({...cur,id:Date.now().toString(36)});saveJ()},'★ Journey saved','☆ Save journey');
      card.append(sv)}
     {const go=document.createElement('div');go.className='jgo';const l=document.createElement('span');l.textContent='🗺 Route & times ›';const r=document.createElement('small');
      const dl=LIVE.get(x.tis[0]),mn=dl==null?0:Math.round(dl/60);r.textContent=later||tb?'scheduled':dl==null?'scheduled':mn>=2?`live · ${mn} min late`:'live · on time';go.append(l,r);card.append(go)}

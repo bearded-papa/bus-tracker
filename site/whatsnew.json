@@ -157,6 +157,12 @@
    "date": "2026-11-15",
    "title": "Save from the options",
    "text": "Every journey option now has Save journey and Save route buttons. Both end up in Saved journeys."
+  },
+  {
+   "id": "2026-11-15.27",
+   "date": "2026-11-15",
+   "title": "Saved journeys and saved trips",
+   "text": "Save journey (place to place, planned again each day) goes to Saved journeys; Save trip (one particular bus) goes to Saved trips. Each has its own page in the menu."
   }
  ]
 }
