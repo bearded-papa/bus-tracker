@@ -92,11 +92,16 @@ def build_areas(path, areas, day, log=lambda m: None):
     for r in rows(zf, "routes.txt"):
         route[r["route_id"]] = ((r.get("route_short_name") or r.get("route_long_name") or "?").strip(), noc.get(r.get("agency_id", ""), ""))
     on = active_services(zf, day)
-    trips = {}                               # trip_id -> (route_id, headsign): only what is needed, to keep memory low
+    # Yesterday's trips that run past midnight are stored as 24:10, 25:30...: they are still on the road early today,
+    # so they are added too, shifted back a day (their early stops get negative times, which the page copes with).
+    on_y = active_services(zf, day - datetime.timedelta(days=1))
+    trips = {}                               # trip_id -> (route_id, headsign, shifts): only what is needed, to keep memory low
     for r in rows(zf, "trips.txt"):
-        if r["service_id"] in on and r["route_id"] in route:
-            trips[r["trip_id"]] = (r["route_id"], (r.get("trip_headsign") or "").strip())
-    log(f"{len(trips)} trips running on {day}")
+        if r["route_id"] not in route: continue
+        sh = ((0,) if r["service_id"] in on else ()) + ((86400,) if r["service_id"] in on_y else ())
+        if sh:
+            trips[r["trip_id"]] = (r["route_id"], (r.get("trip_headsign") or "").strip(), sh)
+    log(f"{len(trips)} trips running on {day} (or late from the day before)")
 
     hit = {}                                 # trip_id -> area ids it calls in
     for r in rows(zf, "stop_times.txt"):
@@ -113,14 +118,17 @@ def build_areas(path, areas, day, log=lambda m: None):
         lst.sort()
         ts = fill_times([(x[3] if x[3] is not None else x[2]) for x in lst])
         if ts is None: continue
-        rid, head = trips[tid]
+        rid, head, shifts = trips[tid]
         name, op = route[rid]
-        for aid in hit[tid]:
-            idx, tt = [], []
-            for (sq, sid, _, _), t in zip(lst, ts):
-                if sid in near[aid]:
-                    idx.append(near[aid][sid]); tt.append(t)
-            out[aid].append([name, head, op, lst[0][1], ts[0], idx, tt])
+        for shift in shifts:
+            if shift and max(ts) < shift: continue      # yesterday's trip that finished before midnight
+            for aid in hit[tid]:
+                idx, tt = [], []
+                for (sq, sid, _, _), t in zip(lst, ts):
+                    if sid in near[aid]:
+                        idx.append(near[aid][sid]); tt.append(t - shift)
+                if shift and max(tt) < 0: continue      # already past this area by midnight
+                out[aid].append([name, head, op, lst[0][1], ts[0] - shift, idx, tt])
     made = datetime.datetime.now().isoformat(timespec="seconds")
     res = {}
     for a in areas:
