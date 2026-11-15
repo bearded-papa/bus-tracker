@@ -151,6 +151,12 @@
    "date": "2026-11-15",
    "title": "Saved journeys page",
    "text": "Saved routes, trips and places now have their own page (Menu > Saved journeys), with a link from the planner. Saved routes can be renamed."
+  },
+  {
+   "id": "2026-11-15.26",
+   "date": "2026-11-15",
+   "title": "Save from the options",
+   "text": "Every journey option now has Save journey and Save route buttons. Both end up in Saved journeys."
   }
  ]
 }
