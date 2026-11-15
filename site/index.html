@@ -1477,7 +1477,7 @@ function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
 function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
 function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
 function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
-const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:''};let jseq=0;
+const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:''};let jseq=0,TOMO=null;
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 // Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
@@ -1550,7 +1550,8 @@ function stopsNear(lat,lon){
 }
 function setOpts(key,lat,lon,label){return jny[key+'Opts']={lat,lon,label:label||'',list:stopsNear(lat,lon)}}
 function noteFor(si,o){const x=TT.stops[si],d=distM(o.lat,o.lon,x[1],x[2]);return d<40?'':`Walk ${distTxt(d)} (${walkMin(d)} min) to ${stopName(si)}`}
-function optsLive(k){const o=jny[k+'Opts'];return jny.go&&o&&o.list.length>1&&jny[k]>=0&&o.list.some(x=>x.i===jny[k])?o:null}
+function liveOpts(o,k){return jny.go&&o&&o.list.length>1&&jny[k]>=0&&o.list.some(x=>x.i===jny[k])?o:null}
+function optsLive(k){return liveOpts(jny[k+'Opts'],k)}
 function pickOpt(k,si){const o=jny[k+'Opts'];if(!o)return;jny[k]=si;jny[k+'Note']=noteFor(si,o);if(optMode){optMode=null;endPick();return}if(pageOpen==='journey')drawJourney();else openPage('journey')}
 function showOpts(key){
   const o=optsLive(key);if(!o)return;
@@ -1769,7 +1770,10 @@ async function jRun(quiet){
       const a=tb.idx.get(TT.stops[jny.from][0]),b=tb.idx.get(TT.stops[jny.to][0]);
       if(a!=null&&b!=null){
         const sv=[jny.from,jny.to];
-        try{jny.from=a;jny.to=b;runWith(tb,()=>jBody(my,res,tb))}finally{jny.from=sv[0];jny.to=sv[1]}
+        // The nearby-stop lists hold today's stop numbers; give jBody the same stops under tomorrow's numbers (o keeps the original).
+        const mo=k=>{const o=jny[k+'Opts'];return o?{...o,list:o.list.map(x=>({...x,o:x.i,i:tb.idx.get(TT.stops[x.i][0])})).filter(x=>x.i!=null)}:null};
+        TOMO={from:mo('from'),to:mo('to'),f0:sv[0],t0:sv[1]};
+        try{jny.from=a;jny.to=b;runWith(tb,()=>jBody(my,res,tb))}finally{jny.from=sv[0];jny.to=sv[1];TOMO=null}
         return;
       }
     }
@@ -1795,6 +1799,9 @@ async function jBody(my,res,tb){
     cand=rowsFor(jny.from,buses);
   }
   if(my!==jseq||pageOpen!=='journey')return;
+  // Allow for the walk from the chosen place to the first stop: drop buses you could not reach on foot.
+  const fOpts=tb?TOMO&&TOMO.from:jny.fromOpts,fe=fOpts&&fOpts.list.find(x=>x.i===jny.from),wf=fe?Math.round(fe.d/WALKSPD):0;
+  if(wf>=60&&!arr)cand=cand.filter(r=>later?r.ts>=T+wf:r.eta>=wf);
   const dArr=r=>r.tr[6][r.tr[5].lastIndexOf(jny.to)]+(r.ok?Math.max(0,r.delay):0);
   let direct=cand.filter(r=>r.tr[5].lastIndexOf(jny.to)>r.tr[5].indexOf(jny.from));
   let chg;
@@ -1819,7 +1826,8 @@ async function jBody(my,res,tb){
   if(ttStale())warn(`The timetable is ${ttStale()} days old. Open Map data to update it.`);
   if(later&&!jny.day){const n=document.createElement('div');n.className='jnote foot';n.textContent='Scheduled times only. Live running is not known this far ahead.';res.append(n)}
   {const lb=lastBusFrom(jny.from,jny.to);if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent=`Last direct bus ${jny.day?'tomorrow':'today'}: ${lastBusText(lb).replace(/^Last /,'')}.`;res.append(n)}}
-  if(!direct.length&&!chg.length){pempty(res,'🚏',arr?'No bus or one-change journey that gets there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');if(!tb)altStops(res,T,later,arr,nowS);return}
+  if(wf>=60&&!arr){const n=document.createElement('div');n.className='jnote foot';n.textContent=`Allowing ${walkMin(wf*WALKSPD)} min to walk to ${stopName(jny.from)}.`;res.append(n)}
+  if(!direct.length&&!chg.length){pempty(res,'🚏',arr?'No bus or one-change journey that gets there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');altStops(res,T,later,arr,nowS,tb?TOMO:null);return}
   for(const r of direct.slice(0,6)){
     const jt=r.tr[5].lastIndexOf(jny.to),dl=r.ok?Math.max(0,r.delay):0,m=Math.round(r.delay/60);
     const sub=`Leaves ${hhmm(r.ts)} · arrives ${hhmm(r.tr[6][jt]+dl)} · ${Math.max(1,Math.round((r.tr[6][jt]-r.ts)/60))} min`+(r.ok&&m>=2?' · '+m+' min late':'');
@@ -1842,14 +1850,14 @@ async function jBody(my,res,tb){
       res.append(card);
     }
   }
-  if(!tb)altStops(res,T,later,arr,nowS);
+  altStops(res,T,later,arr,nowS,tb?TOMO:null);
 }
 // Other pairs of stops near where you start and finish (the lists from "stops within a mile"), checked against the
 // timetable: only buses that really run from one to the other in the right direction around this time, direct or with
 // one change. Allows for the walk at each end. Scheduled times.
-function altStops(res,T,later,arr,nowS){
-  const fo=optsLive('from'),to=optsLive('to');if(!fo&&!to)return;
-  const FL=fo?fo.list:[{i:jny.from,d:0}],TL=to?to.list:[{i:jny.to,d:0}];
+function altStops(res,T,later,arr,nowS,ov){
+  const fo=liveOpts(ov?ov.from:jny.fromOpts,'from'),to=liveOpts(ov?ov.to:jny.toOpts,'to');if(!fo&&!to)return;
+  const FL=fo?fo.list:[{i:jny.from,d:0,o:ov?ov.f0:jny.from}],TL=to?to.list:[{i:jny.to,d:0,o:ov?ov.t0:jny.to}];
   const t0=later?T:nowS,best=new Map(),cxs=new Map();
   const consider=(f,t,x)=>{const key=f.i+'|'+t.i,o=best.get(key);x.f=f;x.t=t;if(!o||x.sc<o.sc){x.n=(o?o.n:0)+(x.kind==='direct'?1:0);best.set(key,x)}else if(x.kind==='direct')o.n++};
   for(const f of FL){
@@ -1896,7 +1904,7 @@ function altStops(res,T,later,arr,nowS){
     const ride=x.kind==='change'?`${x.tr[0]} ${hhmm(x.ts)} → change at ${stopName(x.c.X)}${x.c.Y!==x.c.X?' (walk to '+stopName(x.c.Y)+')':''} → ${x.c.o.tr[0]} ${hhmm(x.c.d2)} → ${hhmm(x.arrT)}`:`${x.tr[0]} ${hhmm(x.ts)} → ${hhmm(x.arrT)}`;
     ln.textContent=(x.f.d>=40?`Walk ${walkMin(x.f.d)} min · `:'')+ride+(x.t.d>=40?` · walk ${walkMin(x.t.d)} min`:'')+` · there ${hhmm(x.there)}`+(x.n>1?` · ${x.n} buses`:'');
     card.append(ln);card.style.cursor='pointer';
-    card.onclick=()=>{jny.from=x.f.i;jny.to=x.t.i;if(fo)jny.fromNote=noteFor(x.f.i,fo);if(to)jny.toNote=noteFor(x.t.i,to);if(pageOpen==='journey')drawJourney()};
+    card.onclick=()=>{const fi=x.f.o!=null?x.f.o:x.f.i,ti=x.t.o!=null?x.t.o:x.t.i;jny.from=fi;jny.to=ti;if(fo&&jny.fromOpts)jny.fromNote=noteFor(fi,jny.fromOpts);if(to&&jny.toOpts)jny.toNote=noteFor(ti,jny.toOpts);if(pageOpen==='journey')drawJourney()};
     res.append(card);
   }
 }
