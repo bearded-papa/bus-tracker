@@ -409,6 +409,12 @@
    "date": "2026-11-15",
    "title": "Slightly deeper menu icon colours",
    "text": "In light mode the coloured boxes behind the menu icons are a touch darker so they stand out more."
+  },
+  {
+   "id": "2026-11-15.71",
+   "date": "2026-11-15",
+   "title": "Pins toggle, Remind message, colour map, longer walks",
+   "text": "New pin button under the location button: show all saved places, or only Home and Work. Remind on a planned journey now says whether the alert was set. The map icon is in colour. Walking times allow 30 percent extra because walks are straight lines, and say 'about'."
   }
  ]
 }
