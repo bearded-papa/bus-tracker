@@ -361,6 +361,12 @@
    "date": "2026-11-15",
    "title": "Photos on Beta notes",
    "text": "Each beta note now has an Add photo button (up to 4 per note), so you can attach a screenshot to a wrong-time report. Photos are shrunk and kept on the Pi. Share all sends the text and photos together if your phone allows. Needs the bus-tracker-api redeploy and an nginx restart."
+  },
+  {
+   "id": "2026-11-15.63",
+   "date": "2026-11-15",
+   "title": "Share all with photos",
+   "text": "Share all now copies the text first, then a card tells you what to do: open the share sheet, choose Claude, paste the text. Photos are named note3-1.jpg and so on, matching #3 in the text, so each photo can be matched to its note."
   }
  ]
 }
