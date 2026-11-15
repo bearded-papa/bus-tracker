@@ -403,6 +403,12 @@
    "date": "2026-11-15",
    "title": "Cleaner map icon, calmer dark menu",
    "text": "The Map icon in the bottom bar and on Map data is now a clean line drawing that follows the colour scheme. In dark mode the menu icon boxes use deep muted colours instead of bright pastels."
+  },
+  {
+   "id": "2026-11-15.70",
+   "date": "2026-11-15",
+   "title": "Slightly deeper menu icon colours",
+   "text": "In light mode the coloured boxes behind the menu icons are a touch darker so they stand out more."
   }
  ]
 }
