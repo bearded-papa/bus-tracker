@@ -163,6 +163,12 @@
    "date": "2026-11-15",
    "title": "Saved journeys and saved trips",
    "text": "Save journey (place to place, planned again each day) goes to Saved journeys; Save trip (one particular bus) goes to Saved trips. Each has its own page in the menu."
+  },
+  {
+   "id": "2026-11-15.28",
+   "date": "2026-11-15",
+   "title": "Back goes to the menu",
+   "text": "A page opened from the menu now takes you back to the menu when you go back or close it."
   }
  ]
 }

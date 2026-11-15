@@ -586,15 +586,19 @@ const favStops=()=>places.stops||(places.stops=[]);
 let API=false,pageOpen=null;
 const PAGES={stops:['Favourite stops','pstops'],routes:['Saved routes','proutes'],alerts:['Alerts & commutes','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved journeys','psaved'],trips:['Saved trips','ptrips'],disruptions:['Disruptions','pdis'],whatsnew:["What's new",'pwn'],where:['My location','pwhere']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
-function openPage(k){menuOpen=false;pageOpen=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips()}
+let menuSrc=false,pageFromMenu=false;
+function openPage(k){menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips()}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
 function renderPage(){
+  {const pb=document.getElementById('pback');if(pb)pb.textContent=pageFromMenu&&pageOpen?'← Menu':'← Map'}
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
   if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='disruptions')drawDisPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='where')drawWherePage();
 }
-document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pageOpen)closePage();else if(menuOpen){menuOpen=false;drawChips()}else if(sheetOwner)closeSheet()});
+// Back and close return to the menu when the page was opened from it, otherwise to the map.
+function backPage(){const m=pageFromMenu;closePage();pageFromMenu=false;if(m){menuOpen=true;drawChips()}}
+document.getElementById('pback').onclick=document.getElementById('pclose').onclick=backPage;
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pageOpen)backPage();else if(menuOpen){menuOpen=false;drawChips()}else if(sheetOwner)closeSheet()});
 // Last departure of the day (from the loaded timetable). from only: any bus that carries on; with to: direct buses to it.
 function lastBusFrom(si,to){
   let best=null;
@@ -742,7 +746,7 @@ function drawChips(){
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
   chips.innerHTML='';chips.className='menu';
   const item=(icon,title,sub,fn,badge,tone)=>{
-    const b=document.createElement('button');b.className='mi';b.onclick=()=>{menuOpen=false;fn();drawChips()};
+    const b=document.createElement('button');b.className='mi';b.onclick=()=>{menuOpen=false;menuSrc=true;try{fn()}finally{menuSrc=false}drawChips()};
     const ic=document.createElement('span');ic.className='mic '+(tone||'');ic.textContent=icon;
     const tx=document.createElement('span');tx.className='mtx';const t=document.createElement('b');t.textContent=title;const u=document.createElement('small');u.textContent=sub;tx.append(t,u);
     b.append(ic,tx);
