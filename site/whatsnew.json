@@ -301,6 +301,12 @@
    "date": "2026-11-15",
    "title": "Later buses and tomorrow at a stop",
    "text": "Every stop board now has Rest of today and Tomorrow buttons. They list the scheduled buses from that stop for the rest of the day or all of tomorrow, and a box lets you pick one route such as 363."
+  },
+  {
+   "id": "2026-11-15.51",
+   "date": "2026-11-15",
+   "title": "More bus options in the planner",
+   "text": "A journey with a change is no longer hidden just because a slower direct bus exists, so later buses such as the next 363 now show. When two first buses reach the same connection, the later one is kept."
   }
  ]
 }
