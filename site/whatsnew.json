@@ -283,6 +283,12 @@
    "date": "2026-11-15",
    "title": "Brisker walking pace",
    "text": "Walking is now counted at 75 m a minute (was 66), so a 10 minute walk shows as about 9. Walk times, leave times and the walking limits all use the new pace."
+  },
+  {
+   "id": "2026-11-15.48",
+   "date": "2026-11-15",
+   "title": "Plan a journey in steps",
+   "text": "Plan a journey now walks you through four steps: where from, where to, which day (today or tomorrow) and what time (now, leave at or arrive by). Picking a place moves on to the next step, the chips at the top jump back to any step, and Find buses is on the last one. Home to Work and Work to Home still skip straight to the answer."
   }
  ]
 }

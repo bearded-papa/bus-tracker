@@ -196,6 +196,7 @@ html.dark #inboxp{background:#252a36;color:#e8eaed}html.dark #inboxp .inrow2{bor
 #updbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:inherit;padding:6px 14px;cursor:pointer}#updbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
 .jtip{font:700 11px system-ui;border:0;border-radius:6px;padding:2px 6px;box-shadow:0 1px 4px #0005}
 html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
+.jsteps{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;scrollbar-width:none}.jsteps::-webkit-scrollbar{display:none}#pbody .jsteps .jstp{flex:none;border:0;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;background:#eef0f2;color:#202124;cursor:pointer;white-space:nowrap}#pbody .jsteps .jstp.on{background:#1a73e8;color:#fff}.jstep .jq{display:block;font-size:16px;margin:4px 0 8px}.jnav{display:flex;gap:8px;margin:8px 0}.jnav button{flex:1;min-height:42px;border-radius:999px}#pbody .jnav .jfind{background:#1a73e8;color:#fff;font-weight:700}#pjourney.jcol .jsteps,#pjourney.jcol .jstep,#pjourney.jcol .jnav{display:none}html.dark #pbody .jsteps .jstp{background:#2d3240;color:#e8eaed}html.dark #pbody .jsteps .jstp.on{background:#1a73e8;color:#fff}
 </style></head><body>
 <div id="bar"><span id="title"><span class="tt">Bus tracker</span></span><button id="bell" title="Notifications" aria-label="Notifications">🔔</button><input id="line" placeholder="Route or place, e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="places" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <div id="map"></div>
@@ -1520,7 +1521,7 @@ function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
 function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
 function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
 function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
-const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{},useStop:null};let jseq=0,TOMO=null,jPaint=null,jcol=false,LIVE=new Map();
+const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{},useStop:null};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 // Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
@@ -1615,12 +1616,13 @@ async function drawJourney(){
     const on=!!jcol&&jny.go&&jny.from>=0&&jny.to>=0;d.classList.toggle('jcol',on);sum.hidden=!on;
     if(on){const m=jny.day?'Tomorrow ':'';sum.textContent=`${jny.fromLabel||stopName(jny.from)} → ${jny.toLabel||stopName(jny.to)} · `+(jny.when==null&&!jny.day?'Now':m+(jny.arrive?'arrive by ':'')+hhmm(jny.when))+'  ✎'}
   }
-  sum.onclick=()=>{jcol=false;colUpd()};
+  let reopen=()=>{},advance=()=>{};
+  sum.onclick=()=>{jcol=false;colUpd();reopen()};
   const fields={},notes={},optBox={};
   const svb={};const drawOpts=k=>{if(svb[k])svb[k]()};
-  const choose=(key,si,label,note,keep)=>{jny.go=false;if(!keep)jny[key+'Opts']=null;jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';drawOpts(key);jRun()};
+  const choose=(key,si,label,note,keep)=>{jny.go=false;if(!keep)jny[key+'Opts']=null;jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';drawOpts(key);advance(key);jRun()};
   const chooseNear=(key,lat,lon,label,plain)=>{const o=setOpts(key,lat,lon,label);if(!o.list.length)return;const s=o.list[0];addRecent({label,lat,lon});choose(key,s.i,label,'',true)};
-  const mk=(key,label,ph)=>{
+  const mk=(key,label,ph,into)=>{
     const w=document.createElement('div');w.className='jf';
     const l=document.createElement('small');l.className='jl';l.textContent=label;
     const inp=document.createElement('input');inp.className='jin';inp.placeholder=ph;inp.autocomplete='off';inp.enterKeyHint='search';
@@ -1657,9 +1659,14 @@ async function drawJourney(){
     pbtn(tools,'🗺 Pick on map',()=>startPick(key),'jtool');
     {const sb=pbtn(tools,'⭐ Save place',()=>{const o=jny[key+'Opts'];if(!o)return;const k=myPlaces.findIndex(x=>samePt(x,o));if(k>=0)myPlaces.splice(k,1);else myPlaces.push({label:o.label,lat:o.lat,lon:o.lon});saveJ();svb[key]()},'jtool');
      svb[key]=()=>{const o=jny[key+'Opts'],ok=o&&o.label&&!['My location','Home','Work'].includes(o.label);sb.hidden=!ok;if(ok)sb.textContent=myPlaces.some(x=>samePt(x,o))?'⭐ Saved place':'⭐ Save place'};svb[key]()}
-    w.append(l,inp,tools,nt,ob,sg);d.append(w);
+    w.append(...(label?[l]:[]),inp,tools,nt,ob,sg);(into||d).append(w);
   };
-  mk('from','From','Place, postcode or stop name');mk('to','To','Place, postcode or stop name');drawOpts('from');drawOpts('to');
+  // Guided steps: From, To, Day, Time.
+  const S=[0,1,2,3].map(()=>{const e=document.createElement('div');e.className='jstep';return e});
+  ['Where are you leaving from?','Where are you going?','Which day?','What time?'].forEach((t,i)=>{const q=document.createElement('b');q.className='jq';q.textContent=t;S[i].append(q)});
+  const bar=document.createElement('div'),nav=document.createElement('div');bar.className='jsteps';nav.className='jnav';
+  d.append(bar);for(const e of S)d.append(e);d.append(nav);
+  mk('from','','Place, postcode or stop name',S[0]);mk('to','','Place, postcode or stop name',S[1]);drawOpts('from');drawOpts('to');
   if(homeWorkPt('home')&&homeWorkPt('work')){
     const q=document.createElement('div');q.className='jwhen';
     const go=(a,b)=>{const pa=homeWorkPt(a),pb=homeWorkPt(b);if(!pa||!pb){status.textContent='Home or Work is not in the downloaded timetable.';return}
@@ -1667,28 +1674,42 @@ async function drawJourney(){
       const lab={home:'Home',work:'Work'};jny.go=true;jcol=true;
       for(const [key,pt,pl] of [['from',pa,a],['to',pb,b]]){const o=setOpts(key,pt.lat,pt.lon,lab[pl]);if(!o.list.length){status.textContent=lab[pl]+' has no bus stops nearby.';jny.go=false;return}jny[key]=o.list[0].i;jny[key+'Label']=lab[pl];jny[key+'Note']='';fields[key].value=lab[pl];notes[key].textContent=''}
       jRun()};
-    pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');d.append(q);
+    pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');S[0].append(q);
   }
-  pruneSaved();{const nr=savedJ.filter(x=>x.kind==='route').length,nt=savedJ.filter(x=>x.kind==='trip').length;if(nr||nt||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved jwhen';pbtn(sl,`🧭 Saved journeys and trips (${nr+nt}) ›`,()=>openPage('saved'),'jtool');d.append(sl)}}
-  // When: now (live), later today, or tomorrow (both timetable only).
-  const tw=document.createElement('div');tw.className='jwhen';
-  const nowB=pbtn(tw,'🕒 Now',()=>setMode('now'),'jtool');
-  const laterB=pbtn(tw,'📅 Later today',()=>setMode('later'),'jtool');
-  const tomB=pbtn(tw,'🌅 Tomorrow',()=>setMode('tom'),'jtool');
-  const arB=pbtn(tw,'🎯 Arrive by',()=>{if(mode()==='now')setMode('later');jny.arrive=!jny.arrive;paint();jRun()},'jtool');
-  const ti=document.createElement('input');ti.type='time';ti.className='jtime';ti.setAttribute('aria-label','Time to leave');tw.append(ti);
+  pruneSaved();{const nr=savedJ.filter(x=>x.kind==='route').length,nt=savedJ.filter(x=>x.kind==='trip').length;if(nr||nt||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved jwhen';pbtn(sl,`🧭 Saved journeys and trips (${nr+nt}) ›`,()=>openPage('saved'),'jtool');S[0].append(sl)}}
+  // Day (today or tomorrow) and time (now, leave at, arrive by). Tomorrow and later times are timetable only.
   const mode=()=>jny.day?'tom':jny.when!=null?'later':'now';
-  const paint=()=>{colUpd();const m=mode();nowB.classList.toggle('sel',m==='now');laterB.classList.toggle('sel',m==='later');tomB.classList.toggle('sel',m==='tom');ti.hidden=m==='now';arB.classList.toggle('sel',!!jny.arrive&&m!=='now');ti.setAttribute('aria-label',jny.arrive?'Time to arrive by':'Time to leave');if(jny.when!=null)ti.value=hhmm(jny.when)};
-  const setMode=m=>{
-    if(m==='now'){jny.when=null;jny.day=0;jny.arrive=false}
-    else if(m==='later'){jny.day=0;jny.when=Math.min(86340,Math.ceil((ukSecs(new Date())+900)/900)*900)}
-    else{jny.day=1;if(jny.when==null||jny.when>=86400||mode()==='later')jny.when=28800}
-    paint();jRun();
-  };
+  const defWhen=()=>jny.day?28800:Math.min(86340,Math.ceil((ukSecs(new Date())+900)/900)*900);
+  const wd=document.createElement('div');wd.className='jwhen';S[2].append(wd);
+  const tw=document.createElement('div');tw.className='jwhen';S[3].append(tw);
+  const todayB=pbtn(wd,'📅 Today',()=>setDay(0),'jtool'),tomB=pbtn(wd,'🌅 Tomorrow',()=>setDay(1),'jtool');
+  const nowB=pbtn(tw,'🕒 Now',()=>{jny.when=null;jny.arrive=false;paint();jRun()},'jtool');
+  const leaveB=pbtn(tw,'🚌 Leave at',()=>setKind(false),'jtool'),arB=pbtn(tw,'🎯 Arrive by',()=>setKind(true),'jtool');
+  const ti=document.createElement('input');ti.type='time';ti.className='jtime';ti.setAttribute('aria-label','Time');tw.append(ti);
+  const setDay=n=>{const was=jny.day;jny.day=n;if(n&&!was)jny.when=28800;if(!n&&was){jny.when=null;jny.arrive=false}paint();goStep(3);jRun()};
+  const setKind=ar=>{jny.arrive=ar;if(jny.when==null)jny.when=defWhen();paint();jRun()};
   ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(m){jny.when=+m[1]*3600+ +m[2]*60;jRun()}};
-  paint();jPaint=paint;d.append(tw);colUpd();
+  const NAMES=['From','To','Day','Time'];
+  const summ=[()=>jny.from>=0?(jny.fromLabel||stopName(jny.from)):'',()=>jny.to>=0?(jny.toLabel||stopName(jny.to)):'',()=>jny.day?'Tomorrow':'Today',()=>jny.when==null&&!jny.day?'Now':(jny.arrive?'Arrive ':'Leave ')+hhmm(jny.when)];
+  let step=jstep;
+  const drawBar=()=>{bar.innerHTML='';NAMES.forEach((n,i)=>{const b=document.createElement('button');b.className='jstp'+(i===step?' on':'');const v=summ[i]();b.textContent=(i+1)+' '+n+(v&&i!==step?' · '+(v.length>16?v.slice(0,15)+'…':v):'');b.onclick=()=>goStep(i);bar.append(b)})};
+  const find=()=>{if(jny.from>=0&&jny.to>=0&&jny.from!==jny.to){jny.go=true;jcol=true;colUpd();drawOpts('from');drawOpts('to')}jRun()};
+  const goStep=i=>{
+    step=jstep=i;S.forEach((e,k)=>e.hidden=k!==i);drawBar();nav.innerHTML='';
+    if(i>0)pbtn(nav,'‹ Back',()=>goStep(i-1),'jtool');
+    if(i<3)pbtn(nav,'Next ›',()=>{if(i===0&&jny.from<0){status.textContent='Choose where you are leaving from first.';return}if(i===1&&jny.to<0){status.textContent='Choose where you are going first.';return}goStep(i+1)},'jtool');
+    else pbtn(nav,'🔍 Find buses',find,'follow jfind');
+  };
+  const paint=()=>{
+    colUpd();const m=mode();todayB.classList.toggle('sel',!jny.day);tomB.classList.toggle('sel',!!jny.day);
+    nowB.hidden=!!jny.day;nowB.classList.toggle('sel',m==='now');leaveB.classList.toggle('sel',m!=='now'&&!jny.arrive);arB.classList.toggle('sel',m!=='now'&&!!jny.arrive);
+    ti.hidden=m==='now';ti.setAttribute('aria-label',jny.arrive?'Time to arrive by':'Time to leave');if(jny.when!=null)ti.value=hhmm(jny.when);drawBar();
+  };
+  advance=key=>{goStep(key==='from'?(jny.to>=0?3:1):2)};
+  reopen=()=>goStep(3);
+  jPaint=paint;paint();colUpd();
+  goStep(jny.from<0?0:jny.to<0?1:jny.go?3:Math.max(2,jstep));
   const row=document.createElement('div');row.className='bacts';
-  pbtn(row,'🔍 Find buses',()=>{if(jny.from>=0&&jny.to>=0&&jny.from!==jny.to){jny.go=true;jcol=true;colUpd();drawOpts('from');drawOpts('to')}jRun()},'follow jfind');
   pbtn(row,'✕ Clear',()=>resetPlan(),'follow grey2');
   pbtn(row,'⇄ Swap',()=>{for(const k of ['Label','Note','Opts','']){[jny['from'+k],jny['to'+k]]=[jny['to'+k],jny['from'+k]]}
     for(const k of ['from','to']){fields[k].value=jny[k]>=0?(jny[k+'Label']||stopName(jny[k])):'';notes[k].textContent=jny[k+'Note']||'';drawOpts(k)}jRun()},'follow grey2');
