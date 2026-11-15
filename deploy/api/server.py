@@ -6,7 +6,7 @@ no login code here. Single user: everyone who gets through the login shares one 
 
 Environment:
   BODS_API_KEY     key for the live bus feed (same variable the nginx container uses)
-  OS_API_KEY       optional: OS Data Hub key (Places API) so the search box can find street addresses
+  OS_API_KEY       optional: OS Data Hub key (free OpenData plan, OS Names API added) so the search box can find streets and places
   GOTIFY_URL       e.g. https://gotify.example.com   (alerts are pushed here)
   GOTIFY_TOKEN     a Gotify application token
   DATA_DIR         where state.json lives (default /data)
@@ -38,30 +38,83 @@ STATE_FILE = os.path.join(DATA, "state.json")
 def log(*a): print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
-# ---------- address search (OS Places API) ----------
+# ---------- place search (OS Names API, free OpenData plan) ----------
+# Finds streets, villages, towns, landmarks and postcodes (not house numbers). Results come in British National
+# Grid and are converted to latitude/longitude here, so the browser never sees the key or the grid.
 GEO_CACHE, GEO_HITS = {}, []
 GEO_MAX_PER_HOUR = 300  # safety cap so a runaway page cannot burn the OS quota
 
 
-def _title(t):
-    out = []
-    for w in t.split(" "):
-        out.append(w if re.fullmatch(r"[A-Z]{1,2}\d[A-Z\d]?", w) or re.fullmatch(r"\d[A-Z]{2}", w) else w.capitalize())
-    return " ".join(out)
+def bng_to_wgs84(E, N):
+    """British National Grid (OSGB36) to WGS84 latitude/longitude, good to a few metres."""
+    a, b, F0 = 6377563.396, 6356256.909, 0.9996012717
+    lat0, lon0, N0, E0 = math.radians(49), math.radians(-2), -100000.0, 400000.0
+    e2 = 1 - b * b / (a * a)
+    n = (a - b) / (a + b)
+    lat, M = lat0, 0.0
+    for _ in range(100):
+        lat = (N - N0 - M) / (a * F0) + lat
+        Ma = (1 + n + 1.25 * n ** 2 + 1.25 * n ** 3) * (lat - lat0)
+        Mb = (3 * n + 3 * n ** 2 + 21 / 8 * n ** 3) * math.sin(lat - lat0) * math.cos(lat + lat0)
+        Mc = (15 / 8 * n ** 2 + 15 / 8 * n ** 3) * math.sin(2 * (lat - lat0)) * math.cos(2 * (lat + lat0))
+        Md = 35 / 24 * n ** 3 * math.sin(3 * (lat - lat0)) * math.cos(3 * (lat + lat0))
+        M = b * F0 * (Ma - Mb + Mc - Md)
+        if abs(N - N0 - M) < 1e-5: break
+    s, c = math.sin(lat), math.cos(lat)
+    t = s / c
+    nu = a * F0 / math.sqrt(1 - e2 * s * s)
+    rho = a * F0 * (1 - e2) / (1 - e2 * s * s) ** 1.5
+    eta2 = nu / rho - 1
+    sec = 1 / c
+    VII = t / (2 * rho * nu)
+    VIII = t / (24 * rho * nu ** 3) * (5 + 3 * t ** 2 + eta2 - 9 * t ** 2 * eta2)
+    IX = t / (720 * rho * nu ** 5) * (61 + 90 * t ** 2 + 45 * t ** 4)
+    X = sec / nu
+    XI = sec / (6 * nu ** 3) * (nu / rho + 2 * t ** 2)
+    XII = sec / (120 * nu ** 5) * (5 + 28 * t ** 2 + 24 * t ** 4)
+    XIIA = sec / (5040 * nu ** 7) * (61 + 662 * t ** 2 + 1320 * t ** 4 + 720 * t ** 6)
+    dE = E - E0
+    phi = lat - VII * dE ** 2 + VIII * dE ** 4 - IX * dE ** 6
+    lam = lon0 + X * dE - XI * dE ** 3 + XII * dE ** 5 - XIIA * dE ** 7
+    # Helmert shift OSGB36 -> WGS84 (cartesian)
+    sp, cp = math.sin(phi), math.cos(phi)
+    v = a / math.sqrt(1 - e2 * sp * sp)
+    x, y, z = v * cp * math.cos(lam), v * cp * math.sin(lam), v * (1 - e2) * sp
+    sc = 1 + 20.4894e-6
+    arc = math.pi / (180 * 3600)
+    rx, ry, rz = -0.1502 * arc, -0.2470 * arc, -0.8421 * arc
+    x2 = -446.448 + x * sc - y * rz + z * ry
+    y2 = 125.157 + x * rz + y * sc - z * rx
+    z2 = -542.060 - x * ry + y * rx + z * sc
+    A, B = 6378137.0, 6356752.3141
+    E2 = 1 - B * B / (A * A)
+    p = math.hypot(x2, y2)
+    ph = math.atan2(z2, p * (1 - E2))
+    for _ in range(10):
+        nn = A / math.sqrt(1 - E2 * math.sin(ph) ** 2)
+        ph = math.atan2(z2 + E2 * nn * math.sin(ph), p)
+    return math.degrees(ph), math.degrees(math.atan2(y2, x2))
 
 
-def geocode(q):
-    """Free-text UK address search. Returns (status, body). The key never leaves this container."""
+def _km(a, b, c, d):
+    return math.hypot((c - a) * 111.2, (d - b) * 111.2 * math.cos(math.radians(a)))
+
+
+def geocode(q, lat=None, lon=None):
+    """Free-text place search. Returns (status, body). The key never leaves this container.
+    If lat/lon (the map centre) are given, the nearest matches are returned first."""
     if not OSKEY: return 501, {"error": "OS_API_KEY is not set"}
     q = " ".join(q.split())[:80]
     if len(q) < 3: return 200, {"items": []}
+    near = lat is not None and lon is not None
+    ck = (q.lower(), round(lat, 1), round(lon, 1)) if near else (q.lower(), None, None)
     now = time.time()
-    hit = GEO_CACHE.get(q.lower())
+    hit = GEO_CACHE.get(ck)
     if hit and now - hit[0] < 3600: return 200, {"items": hit[1]}
     GEO_HITS[:] = [t for t in GEO_HITS if now - t < 3600]
-    if len(GEO_HITS) >= GEO_MAX_PER_HOUR: return 429, {"error": "address search limit reached for this hour"}
+    if len(GEO_HITS) >= GEO_MAX_PER_HOUR: return 429, {"error": "place search limit reached for this hour"}
     GEO_HITS.append(now)
-    url = "https://api.os.uk/search/places/v1/find?" + urllib.parse.urlencode({"query": q, "maxresults": 6, "output_srs": "WGS84", "key": OSKEY})
+    url = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": q, "maxresults": 50, "key": OSKEY})
     try:
         with urllib.request.urlopen(url, timeout=8) as r: data = json.load(r)
     except urllib.error.HTTPError as e:
@@ -72,15 +125,20 @@ def geocode(q):
         return 502, {"error": "OS API unreachable"}
     items = []
     for x in data.get("results") or []:
-        d = x.get("DPA") or {}
-        if d.get("LAT") is None or d.get("LNG") is None: continue
-        parts = [p.strip() for p in str(d.get("ADDRESS", "")).split(",") if p.strip()]
-        if not parts: continue
-        name = parts.pop(0)
-        if re.fullmatch(r"\d+[A-Za-z]?", name) and len(parts) > 1: name += " " + parts.pop(0)
-        items.append({"name": _title(name), "sub": ", ".join(_title(p) if i < len(parts) - 1 else p for i, p in enumerate(parts)), "lat": float(d["LAT"]), "lon": float(d["LNG"])})
+        g = x.get("GAZETTEER_ENTRY") or {}
+        try: la, lo = bng_to_wgs84(float(g["GEOMETRY_X"]), float(g["GEOMETRY_Y"]))
+        except (KeyError, TypeError, ValueError): continue
+        if not g.get("NAME1"): continue
+        kind = str(g.get("LOCAL_TYPE") or "").replace("_", " ")
+        sub = []
+        for p in (kind, g.get("POPULATED_PLACE"), g.get("COUNTY_UNITARY")):
+            if p and p != g.get("NAME1") and p not in sub: sub.append(p)
+        sub = ", ".join(sub)
+        items.append({"name": str(g["NAME1"]), "sub": sub, "lat": round(la, 6), "lon": round(lo, 6)})
+    if near: items.sort(key=lambda i: _km(lat, lon, i["lat"], i["lon"]))
+    items = items[:6]
     if len(GEO_CACHE) > 200: GEO_CACHE.clear()
-    GEO_CACHE[q.lower()] = (now, items)
+    GEO_CACHE[ck] = (now, items)
     return 200, {"items": items}
 
 
@@ -411,7 +469,10 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"last": last, "items": items})
         if self.path.split("?")[0] == "/api/disruptions": return self.send(200, disruptions.view())
         if self.path.split("?")[0] == "/api/geocode":
-            st, body = geocode(urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q", [""])[0])
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try: la, lo = float(qs["lat"][0]), float(qs["lon"][0])
+            except (KeyError, ValueError, IndexError): la = lo = None
+            st, body = geocode(qs.get("q", [""])[0], la, lo)
             return self.send(st, body)
         if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
         self.send(404, {"error": "not found"})
