@@ -67,6 +67,12 @@
    "date": "2026-11-15",
    "title": "Postcode search",
    "text": "The search box says it takes places. Type a UK postcode (for example HD4 5AB) to jump straight to it. For other places, tap the Search places row."
+  },
+  {
+   "id": "2026-11-15.12",
+   "date": "2026-11-15",
+   "title": "Stops show direction",
+   "text": "Red bus stops now have a small arrow showing which way the buses travel, so you can tell which side of the road to wait on."
   }
  ]
 }
