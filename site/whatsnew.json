@@ -391,6 +391,12 @@
    "date": "2026-11-15",
    "title": "Saved tabs in dark mode",
    "text": "The Places, Routes and Journeys tabs on the Saved page no longer have grey boxes behind them in dark mode."
+  },
+  {
+   "id": "2026-11-15.68",
+   "date": "2026-11-15",
+   "title": "Menu tiles match",
+   "text": "Map data and Theme in the menu are now tiles like the others, with a coloured icon box. The Theme icon shows the current setting (auto, dark or light)."
   }
  ]
 }
