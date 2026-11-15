@@ -1561,7 +1561,7 @@ function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
 function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
 function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
 function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
-const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{},useStop:null};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
+const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{},useStop:null,maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 // Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
@@ -1793,7 +1793,7 @@ function oneChange(cand,F=jny.from,B=jny.to,cx={}){
         const walk=Math.round(dd/WALKSPD);
         for(const o of toB.get(Y)){
           if(o.ti===r.ti||o.tr[0]===tr[0])continue;
-          const d2=o.tr[6][o.jx];if(d2<a1+walk+120||d2>a1+walk+1800)continue;
+          const d2=o.tr[6][o.jx];if(d2<a1+walk+120||d2>a1+walk+(jny.maxWait||60)*60)continue;
           const arr=o.tr[6][o.jb];
           if(!best||arr<best.arr||(arr===best.arr&&dd<best.dd))best={r,X,Y,dd,a1,o,d2,arr,jx1:jx};
         }
@@ -1802,7 +1802,8 @@ function oneChange(cand,F=jny.from,B=jny.to,cx={}){
     if(best)out.push(best);
   }
   out.sort((a,b)=>a.arr-b.arr||b.r.ts-a.r.ts); // same arrival: the later first bus is the better one
-  const seen=new Set(),res=[];for(const c of out){if(seen.has(c.o.ti))continue;seen.add(c.o.ti);res.push(c)}
+  // Up to two first buses may share the same connecting bus (the later one, and the one before), so a regular service still shows each bus.
+  const seen=new Map(),res=[];for(const c of out){const n=seen.get(c.o.ti)||0;if(n>=2)continue;seen.set(c.o.ti,n+1);res.push(c)}
   return res;
 }
 function legRow(tr,txt){const d=document.createElement('div');d.className='jleg';const a=document.createElement('span');a.className='rt';a.textContent=tr[0];a.style.background=tagCol(tr[0]);const t=document.createElement('span');t.textContent=txt;d.append(a,t);return d}
@@ -1960,7 +1961,7 @@ async function jRun(quiet){
 // The planner itself. With tb set it runs on tomorrow's timetable (jny.from/to are then indexes into it); it must not await in that case.
 // Start again: forget both ends, the time and the journey on the map.
 function resetPlan(){
-  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,board:{},useStop:null});
+  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,board:{},useStop:null,maxWait:60});
   clearJRoute();jMarks.clearLayers();
   if(pageOpen==='journey')drawJourney();
 }
@@ -2229,6 +2230,7 @@ function optTools(){
     s.onchange=()=>{jny[key]=key==='sort'?s.value:+s.value;jRun()};d.append(s)};
   sel('Sort by','sort',[['arr','Earliest'],['chg','Fewest changes'],['walk','Least walking']]);
   sel('Longest walk','maxWalk',[[0,'Any walk'],[5,'Walk up to 5 min'],[10,'Up to 10 min'],[15,'Up to 15 min']]);
+  sel('Longest wait to change bus','maxWait',[[30,'Change wait up to 30 min'],[45,'Up to 45 min'],[60,'Up to 60 min'],[90,'Up to 90 min']]);
   {const fo=TOMO&&TOMO.from||jny.fromOpts;
    if(fo&&fo.lat!=null){
      const m=new Map();TT.stops.forEach((st,i)=>{const dd=distM(fo.lat,fo.lon,st[1],st[2]);if(dd<=1500){const n=stopName(i),o=m.get(n);if(o==null||dd<o)m.set(n,dd)}});
