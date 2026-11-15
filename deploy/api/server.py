@@ -7,6 +7,7 @@ no login code here. Single user: everyone who gets through the login shares one 
 Environment:
   BODS_API_KEY     key for the live bus feed (same variable the nginx container uses)
   OS_API_KEY       optional: OS Data Hub key (free OpenData plan, OS Names API added) so the search box can find streets and places
+  ORS_API_KEY      optional: free openrouteservice.org key; lets the journey map follow real streets and paths for walks
   GOTIFY_URL       e.g. https://gotify.example.com   (alerts are pushed here)
   GOTIFY_TOKEN     a Gotify application token
   DATA_DIR         where state.json lives (default /data)
@@ -24,6 +25,7 @@ DATA = os.environ.get("DATA_DIR", "/data")
 TT_PATH = os.environ.get("TIMETABLE", "/site/data/timetable.json")
 KEY = os.environ.get("BODS_API_KEY", "")
 OSKEY = os.environ.get("OS_API_KEY", "")
+ORSKEY = os.environ.get("ORS_API_KEY", "")
 GURL = os.environ.get("GOTIFY_URL", "").rstrip("/")
 GTOK = os.environ.get("GOTIFY_TOKEN", "")
 PUBLIC = os.environ.get("PUBLIC_URL", "").rstrip("/")
@@ -98,6 +100,59 @@ def bng_to_wgs84(E, N):
 
 def _km(a, b, c, d):
     return math.hypot((c - a) * 111.2, (d - b) * 111.2 * math.cos(math.radians(a)))
+
+
+# Street routes for walks (openrouteservice, foot-walking). Cached on disk so a repeat walk costs nothing,
+# and capped well under the free daily quota so a runaway page cannot burn it.
+WALK_FILE = os.path.join(DATA, "walk-cache.json")
+WALK_CACHE, WALK_DAY, WALK_MIN = {}, [None, 0], []
+WALK_MAX_PER_DAY, WALK_MAX_PER_MIN, WALK_MAX_M = 1500, 30, 3000
+try:
+    with open(WALK_FILE) as _f: WALK_CACHE = json.load(_f)
+except (OSError, ValueError): WALK_CACHE = {}
+
+def walk_route(a, b, c, d):
+    """Walking route from (lat a, lon b) to (lat c, lon d). Returns (status, body). The key never leaves this container."""
+    if not ORSKEY: return 501, {"error": "ORS_API_KEY is not set"}
+    if not all(49 < v < 61 for v in (a, c)) or not all(-9 < v < 3 for v in (b, d)): return 400, {"error": "outside the UK"}
+    if dist_m(a, b, c, d) > WALK_MAX_M: return 400, {"error": "too far to walk"}
+    k = ",".join("%.5f" % v for v in (a, b, c, d))
+    with LOCK:
+        hit = WALK_CACHE.get(k)
+        if hit: return 200, hit
+        now = time.time(); today = time.strftime("%Y-%m-%d")
+        if WALK_DAY[0] != today: WALK_DAY[0], WALK_DAY[1] = today, 0
+        WALK_MIN[:] = [t for t in WALK_MIN if now - t < 60]
+        if WALK_DAY[1] >= WALK_MAX_PER_DAY: return 429, {"error": "walking route limit reached for today"}
+        if len(WALK_MIN) >= WALK_MAX_PER_MIN: return 429, {"error": "too many walking routes this minute"}
+        WALK_DAY[1] += 1; WALK_MIN.append(now)
+    url = "https://api.openrouteservice.org/v2/directions/foot-walking?" + urllib.parse.urlencode(
+        {"api_key": ORSKEY, "start": "%.6f,%.6f" % (b, a), "end": "%.6f,%.6f" % (d, c)})
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "bus-tracker-api/1.0", "Accept": "application/geo+json"}), timeout=8) as r: data = json.load(r)
+        f = data["features"][0]
+        line = [[round(y, 5), round(x, 5)] for x, y in f["geometry"]["coordinates"]][:400]
+        dist = float(f["properties"]["summary"]["distance"])
+        dur = float(f["properties"]["summary"]["duration"])
+        if len(line) < 2: raise ValueError("empty route")
+    except urllib.error.HTTPError as e:
+        log("walk: openrouteservice returned", e.code)
+        return 502, {"error": "routing service returned %s" % e.code}
+    except Exception as e:
+        log("walk failed:", type(e).__name__)
+        return 502, {"error": "routing service unreachable"}
+    out = {"dist": round(dist), "dur": round(dur), "line": line}
+    with LOCK:
+        if len(WALK_CACHE) >= 3000:
+            for old in list(WALK_CACHE)[:500]: del WALK_CACHE[old]
+        WALK_CACHE[k] = out
+        try:
+            tmp = WALK_FILE + ".tmp"
+            with open(tmp, "w") as f: json.dump(WALK_CACHE, f)
+            os.replace(tmp, WALK_FILE)
+        except OSError as e: log("walk cache not saved:", e)
+    return 200, out
+
 
 
 def geocode(q, lat=None, lon=None):
@@ -537,6 +592,12 @@ class H(BaseHTTPRequestHandler):
             try: la, lo = float(qs["lat"][0]), float(qs["lon"][0])
             except (KeyError, ValueError, IndexError): la = lo = None
             st, body = geocode(qs.get("q", [""])[0], la, lo)
+            return self.send(st, body)
+        if self.path.split("?")[0] == "/api/walk":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try: v = [float(qs[k][0]) for k in ("flat", "flon", "tlat", "tlon")]
+            except (KeyError, ValueError, IndexError): return self.send(400, {"error": "flat, flon, tlat and tlon are needed"})
+            st, body = walk_route(*v)
             return self.send(st, body)
         m = re.fullmatch(r"/api/notes/img/([A-Za-z0-9_-]{1,40}-[0-9]\.jpg)", self.path)
         if m:

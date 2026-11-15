@@ -415,6 +415,12 @@
    "date": "2026-11-15",
    "title": "Pins toggle, Remind message, colour map, longer walks",
    "text": "New pin button under the location button: show all saved places, or only Home and Work. Remind on a planned journey now says whether the alert was set. The map icon is in colour. Walking times allow 30 percent extra because walks are straight lines, and say 'about'."
+  },
+  {
+   "id": "2026-11-15.72",
+   "date": "2026-11-15",
+   "title": "Walks follow real streets",
+   "text": "On a planned journey the walking parts now follow streets and paths on the map, with the walk time from the real route. It needs a free openrouteservice key added once on the Pi. Without it you see the dotted straight line as before."
   }
  ]
 }
