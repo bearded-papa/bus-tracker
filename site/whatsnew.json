@@ -451,6 +451,12 @@
    "date": "2026-11-15",
    "title": "Plan it again works from Saved",
    "text": "Plan it again on a saved journey now waits for the timetable to load, opens the planner with the journey filled in, and tells you if a start or end has no stops nearby instead of doing nothing."
+  },
+  {
+   "id": "2026-11-15.78",
+   "date": "2026-11-15",
+   "title": "Pins button colour swapped",
+   "text": "The pins button on the map is now blue when all saved places are showing and grey when only Home and Work are."
   }
  ]
 }

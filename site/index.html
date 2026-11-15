@@ -19,7 +19,7 @@ html,body{height:100%;margin:0;font-family:system-ui,sans-serif}#map{position:ab
 #status{position:fixed;top:52px;left:0;z-index:1000;max-width:75%;background:rgba(255,255,255,.88);color:#333;font-size:14px;padding:6px 10px;border-radius:0 0 8px 0}#status:empty{display:none}
 #ctl{position:fixed;top:68px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:10px}
 #ctl button{width:44px;height:44px;border:2px solid rgba(255,255,255,.85);border-radius:8px;background:#222;color:#fff;font:600 26px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 6px #0007}
-#ctl button:active{background:#555}#ctl #pins.off{background:#1a73e8}
+#ctl button:active{background:#555}#ctl #pins:not(.off){background:#1a73e8}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -2px 14px #0006;max-height:44vh;display:flex;flex-direction:column}
 #sheet[hidden]{display:none}
 #sgrab{width:40px;height:4px;border-radius:2px;background:#ccc;margin:7px auto 0;flex:none;position:relative;cursor:pointer}#sgrab::after{content:'';position:absolute;left:-40px;right:-40px;top:-8px;bottom:-12px}
