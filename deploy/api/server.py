@@ -429,6 +429,7 @@ def check_alerts():
     cache, changed, drop = {}, False, set()
     for al in alerts:
         si = TT.stops.get(al["stop"]); ti = TT.trips.get((al["route"].lower(), al["origin"], al["start"]))
+        if al.get("date", "") > today: continue  # set for a later day: kept until that day, then handled like any other alert
         if al.get("date") != today or si is None or ti is None:
             drop.add(al["id"]); continue
         trip = d["trips"][ti]; j = trip[5].index(si) if si in trip[5] else -1

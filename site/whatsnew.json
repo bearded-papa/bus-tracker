@@ -475,6 +475,12 @@
    "date": "2026-11-15",
    "title": "Leave alerts listed on Alerts",
    "text": "Leave alerts are marked 🚶 on the Alerts page, with how long until they message you and when the bus is due."
+  },
+  {
+   "id": "2026-11-15.82",
+   "date": "2026-11-15",
+   "title": "Alerts for tomorrow's planned journeys",
+   "text": "Remind and Leave alert now work on journeys planned for tomorrow. They wait on the Alerts page (marked Tomorrow) and start tracking the bus on the day. Tomorrow's times come from the timetable, so they are a guide until the day. Needs a bus-tracker-api redeploy."
   }
  ]
 }
