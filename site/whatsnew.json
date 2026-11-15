@@ -73,6 +73,12 @@
    "date": "2026-11-15",
    "title": "Stops show direction",
    "text": "Red bus stops now have a small arrow showing which way the buses travel, so you can tell which side of the road to wait on."
+  },
+  {
+   "id": "2026-11-15.13",
+   "date": "2026-11-15",
+   "title": "Street address search",
+   "text": "The search box can now find house and street addresses (for example 12 High Street, Newsome) using Ordnance Survey data. Parks and landmarks still use OpenStreetMap when you tap Search places."
   }
  ]
 }

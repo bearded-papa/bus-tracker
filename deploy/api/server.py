@@ -6,6 +6,7 @@ no login code here. Single user: everyone who gets through the login shares one 
 
 Environment:
   BODS_API_KEY     key for the live bus feed (same variable the nginx container uses)
+  OS_API_KEY       optional: OS Data Hub key (Places API) so the search box can find street addresses
   GOTIFY_URL       e.g. https://gotify.example.com   (alerts are pushed here)
   GOTIFY_TOKEN     a Gotify application token
   DATA_DIR         where state.json lives (default /data)
@@ -14,7 +15,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import areas, disruptions, re, datetime, json, math, os, sys, threading, time, urllib.parse, urllib.request, uuid
+import areas, disruptions, re, datetime, json, math, os, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -22,6 +23,7 @@ from zoneinfo import ZoneInfo
 DATA = os.environ.get("DATA_DIR", "/data")
 TT_PATH = os.environ.get("TIMETABLE", "/site/data/timetable.json")
 KEY = os.environ.get("BODS_API_KEY", "")
+OSKEY = os.environ.get("OS_API_KEY", "")
 GURL = os.environ.get("GOTIFY_URL", "").rstrip("/")
 GTOK = os.environ.get("GOTIFY_TOKEN", "")
 PUBLIC = os.environ.get("PUBLIC_URL", "").rstrip("/")
@@ -34,6 +36,52 @@ STATE_FILE = os.path.join(DATA, "state.json")
 
 
 def log(*a): print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+# ---------- address search (OS Places API) ----------
+GEO_CACHE, GEO_HITS = {}, []
+GEO_MAX_PER_HOUR = 300  # safety cap so a runaway page cannot burn the OS quota
+
+
+def _title(t):
+    out = []
+    for w in t.split(" "):
+        out.append(w if re.fullmatch(r"[A-Z]{1,2}\d[A-Z\d]?", w) or re.fullmatch(r"\d[A-Z]{2}", w) else w.capitalize())
+    return " ".join(out)
+
+
+def geocode(q):
+    """Free-text UK address search. Returns (status, body). The key never leaves this container."""
+    if not OSKEY: return 501, {"error": "OS_API_KEY is not set"}
+    q = " ".join(q.split())[:80]
+    if len(q) < 3: return 200, {"items": []}
+    now = time.time()
+    hit = GEO_CACHE.get(q.lower())
+    if hit and now - hit[0] < 3600: return 200, {"items": hit[1]}
+    GEO_HITS[:] = [t for t in GEO_HITS if now - t < 3600]
+    if len(GEO_HITS) >= GEO_MAX_PER_HOUR: return 429, {"error": "address search limit reached for this hour"}
+    GEO_HITS.append(now)
+    url = "https://api.os.uk/search/places/v1/find?" + urllib.parse.urlencode({"query": q, "maxresults": 6, "output_srs": "WGS84", "key": OSKEY})
+    try:
+        with urllib.request.urlopen(url, timeout=8) as r: data = json.load(r)
+    except urllib.error.HTTPError as e:
+        log("geocode: OS API returned", e.code)
+        return 502, {"error": "OS API returned %s" % e.code}
+    except Exception as e:
+        log("geocode failed:", type(e).__name__)
+        return 502, {"error": "OS API unreachable"}
+    items = []
+    for x in data.get("results") or []:
+        d = x.get("DPA") or {}
+        if d.get("LAT") is None or d.get("LNG") is None: continue
+        parts = [p.strip() for p in str(d.get("ADDRESS", "")).split(",") if p.strip()]
+        if not parts: continue
+        name = parts.pop(0)
+        if re.fullmatch(r"\d+[A-Za-z]?", name) and len(parts) > 1: name += " " + parts.pop(0)
+        items.append({"name": _title(name), "sub": ", ".join(_title(p) if i < len(parts) - 1 else p for i, p in enumerate(parts)), "lat": float(d["LAT"]), "lon": float(d["LNG"])})
+    if len(GEO_CACHE) > 200: GEO_CACHE.clear()
+    GEO_CACHE[q.lower()] = (now, items)
+    return 200, {"items": items}
 
 
 # ---------- state ----------
@@ -362,6 +410,9 @@ class H(BaseHTTPRequestHandler):
                 items = [x for x in OUTBOX if x["id"] > since and time.time() - x["t"] < 86400] if since >= 0 else []
             return self.send(200, {"last": last, "items": items})
         if self.path.split("?")[0] == "/api/disruptions": return self.send(200, disruptions.view())
+        if self.path.split("?")[0] == "/api/geocode":
+            st, body = geocode(urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q", [""])[0])
+            return self.send(st, body)
         if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
         self.send(404, {"error": "not found"})
 

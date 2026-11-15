@@ -1483,8 +1483,26 @@ function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{c
 // OpenStreetMap's Nominatim, whose usage policy forbids search-as-you-type, so that only runs when the person asks (go=true).
 // Returns null when it is waiting for the person to ask.
 const POSTCODE_RE=/^[a-z]{1,2}\d[a-z\d]?(\s*\d[a-z]{0,2})?$/i;
+// Street addresses come from the OS Places API through the bus-tracker-api container (the key stays on the server).
+// If no OS key is set the API answers 501 and we use postcodes.io / OpenStreetMap only.
+let OSOK=null;
+async function osSearch(q){
+  if(OSOK===false)return null;
+  try{
+    const r=await fetch('/api/geocode?q='+encodeURIComponent(q));
+    if(r.status===501||r.status===404){OSOK=false;return null}
+    if(!r.ok)return null;
+    OSOK=true;return (await r.json()).items||[];
+  }catch(e){return null}
+}
+const FULLPC_RE=/^[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}$/i;
 async function placeSearch(q,go){
   q=String(q).trim();
+  if(q.length>=4&&(!POSTCODE_RE.test(q)||FULLPC_RE.test(q))){
+    const os=await osSearch(q);
+    if(os&&os.length)return os;
+    if(os&&!POSTCODE_RE.test(q)&&!go)return null;
+  }
   if(POSTCODE_RE.test(q)){
     const r=await fetch('https://api.postcodes.io/postcodes?limit=5&q='+encodeURIComponent(q));
     if(!r.ok)throw new Error('postcode search '+r.status);
