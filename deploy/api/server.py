@@ -110,8 +110,8 @@ def parse_time(s):
         return None
 
 
-def estimate(d, trip, bus, j):
-    """Seconds late (negative = early), 'passed', or None when the bus is not on the route near here."""
+def locate(d, trip, bus):
+    """(distance m, position along the trip in stops, scheduled seconds there) of the closest point on the route, or None."""
     idx, tm = trip[5], trip[6]; stops = d["stops"]; best = None
     for k in range(len(idx)):
         a = stops[idx[k]]
@@ -122,6 +122,12 @@ def estimate(d, trip, bus, j):
         else:
             dd = dist_m(bus["lat"], bus["lon"], a[1], a[2])
             if best is None or dd < best[0]: best = (dd, k, tm[k])
+    return best
+
+
+def estimate(d, trip, bus, j):
+    """Seconds late (negative = early), 'passed', or None when the bus is not on the route near here."""
+    best = locate(d, trip, bus)
     if best is None or best[0] > 300: return None
     if best[1] > j + 0.02: return "passed"
     rec = parse_time(bus["time"]) if bus.get("time") else None
@@ -163,9 +169,21 @@ def match_bus(buses, route, origin, start):
 
 
 # ---------- notify ----------
+OUTBOX, OUT_LOCK, OUT_N = [], threading.Lock(), [0]
+
+
+def outbox_add(title, message, link):
+    """Browser notifications: the page polls /api/outbox and shows what is new (works without Gotify)."""
+    with OUT_LOCK:
+        OUT_N[0] += 1
+        OUTBOX.append({"id": OUT_N[0], "t": int(time.time()), "title": title, "message": message, "link": link})
+        del OUTBOX[:-50]
+
+
 def notify(title, message, link=None):
+    outbox_add(title, message, link)
     if not (GURL and GTOK):
-        log("Gotify not configured; would send:", message); return False
+        log("Gotify not configured; browser notification queued:", message); return True
     body = {"title": title, "message": message, "priority": 8}
     if link:
         body["message"] = f"{message}\n\n[Open the map]({link})"
@@ -208,9 +226,14 @@ def check_alerts():
             if e == "passed": drop.add(al["id"]); continue
             if e is not None: eta, ok = ts + e - now, True
         al["eta"], al["ok"] = int(eta), ok
+        away = None
+        if bus:
+            loc = locate(d, trip, bus)
+            if loc and loc[0] <= 300: away = max(0, j - int(loc[1] + 0.02))
         if eta <= LEAD and eta > -600:
             mins = max(1, round(eta / 60))
             msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
+            if away is not None and away > 0 and eta >= 45: msg += f" · {away} stop{'s' if away != 1 else ''} away"
             if bus and PUBLIC:
                 link = f"{PUBLIC}/#map=17/{bus['lat']:.5f}/{bus['lon']:.5f}&route={urllib.parse.quote(trip[0])}" + (f"&follow={urllib.parse.quote(bus['id'])}" if bus.get("id") else "")
             elif PUBLIC:
@@ -330,6 +353,14 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
         if self.path.split("?")[0] == "/api/areas": return self.send(200, areas.status())
+        if self.path.split("?")[0] == "/api/outbox":
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try: since = int(q.get("since", ["-1"])[0])
+            except ValueError: since = -1
+            with OUT_LOCK:
+                last = OUT_N[0]
+                items = [x for x in OUTBOX if x["id"] > since and time.time() - x["t"] < 86400] if since >= 0 else []
+            return self.send(200, {"last": last, "items": items})
         if self.path.split("?")[0] == "/api/disruptions": return self.send(200, disruptions.view())
         if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
         self.send(404, {"error": "not found"})
