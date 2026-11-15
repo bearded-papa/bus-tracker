@@ -319,12 +319,6 @@
    "date": "2026-11-15",
    "title": "Plan results back to arrival order",
    "text": "Journey options are listed by arrival time again (Earliest), as before. The leaving-time ordering has been removed."
-  },
-  {
-   "id": "2026-11-15.55",
-   "date": "2026-11-15",
-   "title": "Sort by arrival time",
-   "text": "The Sort by box under plan results has a new Arrival time option, which lists journeys by the time you get there, earliest first."
   }
  ]
 }

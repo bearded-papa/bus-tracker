@@ -2228,7 +2228,7 @@ function optTools(){
   const d=document.createElement('div');d.className='jopt';
   const sel=(label,key,opts)=>{const s=document.createElement('select');s.setAttribute('aria-label',label);for(const [v,t] of opts){const o=document.createElement('option');o.value=v;o.textContent=t;if(String(jny[key])===String(v))o.selected=true;s.append(o)}
     s.onchange=()=>{jny[key]=key==='sort'?s.value:+s.value;jRun()};d.append(s)};
-  sel('Sort by','sort',[['arr','Earliest'],['arrt','Arrival time'],['chg','Fewest changes'],['walk','Least walking']]);
+  sel('Sort by','sort',[['arr','Earliest'],['chg','Fewest changes'],['walk','Least walking']]);
   sel('Longest walk','maxWalk',[[0,'Any walk'],[5,'Walk up to 5 min'],[10,'Up to 10 min'],[15,'Up to 15 min']]);
   sel('Longest wait to change bus','maxWait',[[30,'Change wait up to 30 min'],[45,'Up to 45 min'],[60,'Up to 60 min'],[90,'Up to 90 min']]);
   {const fo=TOMO&&TOMO.from||jny.fromOpts;
@@ -2323,7 +2323,6 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
   const fo=ov?ov.from:jny.fromOpts,to=ov?ov.to:jny.toOpts;
   let pool=planOptions(T,later,arr,nowS,ov);
   if(jny.sort==='chg')pool=pool.map((x,k)=>[x,k]).sort((a,b)=>a[0].legs.length-b[0].legs.length||a[1]-b[1]).map(a=>a[0]);
-  else if(jny.sort==='arrt')pool=pool.map((x,k)=>[x,k]).sort((a,b)=>a[0].there-b[0].there||a[1]-b[1]).map(a=>a[0]);
   else if(jny.sort==='walk')pool=pool.map((x,k)=>[x,k]).sort((a,b)=>optMetrics(a[0]).walk-optMetrics(b[0]).walk||a[1]-b[1]).map(a=>a[0]);
   const items=pool.slice(0,6);
   const mets=items.map(optMetrics),minDur=Math.min(...mets.map(m=>m.dur)),minWalk=Math.min(...mets.map(m=>m.walk));
