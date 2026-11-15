@@ -380,14 +380,20 @@ function relabel(){
     if(m._lab!==want)sizeBus(m,want);
   }
 }
-let ctl=null,timer=null,lastBox=null,routeNote='',routeInfo='',lastAll=[];
+let ctl=null,timer=null,lastBox=null,routeNote='',routeInfo='',routeLate='',lastAll=[];
 function wc(){try{return watches.size}catch(e){return 0}}
 function alertCount(){try{return API?srv.alerts.length:wc()}catch(e){return 0}}
 const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
 // Status line with a live "Ns ago" counter for the newest bus data; any other status message replaces it.
 var stP='',stS='',stAt=0,stLast='';
-function paintSt(){const ago=stAt?Math.max(0,Math.round((Date.now()-stAt)/1000)):null;stLast=stP+(ago!=null?` (${ago<120?ago+' s':Math.round(ago/60)+' min'} ago)`:'')+stS;status.textContent=stLast}
+function paintSt(){
+  const ago=stAt?Math.max(0,Math.round((Date.now()-stAt)/1000)):null;
+  const txt=stP+(ago!=null?` (${ago<120?ago+' s':Math.round(ago/60)+' min'} ago)`:'')+stS;
+  stLast=txt+(routeLate?' · '+routeLate:'');
+  status.textContent=txt;
+  if(routeLate){status.append(' · ');const b=document.createElement('span');b.className='late '+(/late/.test(routeLate)?'l-late':'l-ok');b.style.margin='0';b.textContent=routeLate;status.append(b)}
+}
 setInterval(()=>{if(stLast&&status.textContent===stLast)paintSt()},1000);
 async function load(user){
   if(ctl&&!user)return;
@@ -837,7 +843,7 @@ async function showRoute(m){routeM=m;if(!await loadTT()){if(routeM===m)clearRout
 function drawRoute(){
   const m=routeM;
   if(routeDotOpen&&m)return;   // do not redraw under an open stop popup
-  routeLayer.clearLayers();routeInfo='';
+  routeLayer.clearLayers();routeInfo='';routeLate='';
   if(m&&m._v&&markers.get((m._v.id||'')+'|'+m._v.line)!==m)routeM=null;
   if(!m||!m._v||!TT||routeM!==m)return;
   const v=m._v,ti=[...matchLive([v]).keys()][0];if(ti==null)return;
@@ -890,7 +896,7 @@ function drawRoute(){
     if(m.isPopupOpen())m.getPopup().update();
   }
   const nx=pts[nxk];
-  routeInfo=`${m._line||'bus'} next stop: ${nx[3]}${m._late?' · '+m._late:''}`;
+  routeInfo=`${m._line||'bus'} next stop: ${nx[3]}`;routeLate=m._late||'';
   raiseBuses();
 }
 // How many stops before stop number j on this trip is the bus, if it is on the route near here, has not passed j,
