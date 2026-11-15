@@ -198,8 +198,23 @@ html.dark #inboxp{background:#252a36;color:#e8eaed}html.dark #inboxp .inrow2{bor
 html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
 .jsteps{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;scrollbar-width:none}.jsteps::-webkit-scrollbar{display:none}#pbody .jsteps .jstp{flex:none;border:0;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;background:#eef0f2;color:#202124;cursor:pointer;white-space:nowrap}#pbody .jsteps .jstp.on{background:#1a73e8;color:#fff}.jstep .jq{display:block;font-size:16px;margin:4px 0 8px}.jnav{display:flex;gap:8px;margin:8px 0}.jnav button{flex:1;min-height:42px;border-radius:999px}#pbody .jnav .jfind{background:#1a73e8;color:#fff;font-weight:700}#pjourney.jcol .jsteps,#pjourney.jcol .jstep,#pjourney.jcol .jnav{display:none}html.dark #pbody .jsteps .jstp{background:#2d3240;color:#e8eaed}html.dark #pbody .jsteps .jstp.on{background:#1a73e8;color:#fff}
 .bmore{margin:4px 0}.bmore .brow{padding:4px 0}
+#nav{display:none}
+@media (max-width:819px){
+:root{--nav:58px}
+#nav{display:flex;position:fixed;left:0;right:0;bottom:0;height:var(--nav);z-index:1300;background:#fff;border-top:1px solid #dadce0;box-shadow:0 -2px 10px #0002;padding-bottom:env(safe-area-inset-bottom,0)}
+#nav button{flex:1;border:0;background:none;color:#5f6368;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:600 11px system-ui,sans-serif;font-size:11px;cursor:pointer;min-width:0}
+#nav button i{font-style:normal;font-size:20px;line-height:1}
+#nav button.on{color:#1a73e8}
+html.dark #nav{background:#1b1f29;border-top-color:#333a4a}html.dark #nav button{color:#9aa0a6}html.dark #nav button.on{color:#8ab4f8}
+#sheet{bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px))}#page{bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px))}
+#tobus{bottom:calc(var(--nav) + 76px)}#unfollow{bottom:calc(var(--nav) + 24px)}#legend{bottom:calc(var(--nav) + 24px)}
+body.sheet-open #tobus{bottom:calc(var(--sh,0px) + var(--nav) + 66px)}body.sheet-open #unfollow{bottom:calc(var(--sh,0px) + var(--nav) + 14px)}
+#jbar{bottom:calc(var(--nav) + 28px)}
+#pbody .prow .pmain{min-height:50px}#pbody .ptab{min-height:42px}#pbody .jnav button,#pbody .bacts button{min-height:44px}
+}
 </style></head><body>
 <div id="bar"><span id="title"><span class="tt">Bus tracker</span></span><button id="bell" title="Notifications" aria-label="Notifications">🔔</button><input id="line" placeholder="Route or place, e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="places" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
+<nav id="nav" aria-label="Main"><button data-k="map"><i>🗺</i>Map</button><button data-k="journey"><i>🧭</i>Plan</button><button data-k="saved"><i>⭐</i>Saved</button><button data-k="alerts"><i>🔔</i>Alerts</button></nav>
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
@@ -593,9 +608,11 @@ const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 let menuSrc=false,pageFromMenu=false;
 function openPage(k){if(k==='trips')k='saved';if(k==='disruptions'){k='alerts';scrollDis=true}menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips()}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;menuOpen=false;if(k==='map'){pageFromMenu=false;closePage();drawChips();return}if(k==='saved')openPage(savedTab);else openPage(k)});
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
 function renderPage(){
   document.body.classList.toggle('page-open',!!pageOpen);
+  document.querySelectorAll('#nav button').forEach(b=>{const k=b.dataset.k,cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;b.classList.toggle('on',k==='map'?!pageOpen:k===cur)});
   {const pb=document.getElementById('pback');if(pb)pb.textContent=pageFromMenu&&pageOpen?'← Menu':'← Map'}
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
@@ -1561,7 +1578,8 @@ function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
 function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
 function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
 function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
-const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{},useStop:null,maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
+function savedStart(){try{const v=localStorage.getItem('jstart');return v===null?'Fartown Bar':(v||null)}catch(e){return 'Fartown Bar'}}
+const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{},useStop:savedStart(),maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 // Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
@@ -1961,7 +1979,7 @@ async function jRun(quiet){
 // The planner itself. With tb set it runs on tomorrow's timetable (jny.from/to are then indexes into it); it must not await in that case.
 // Start again: forget both ends, the time and the journey on the map.
 function resetPlan(){
-  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,board:{},useStop:null,maxWait:60});
+  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,board:{},useStop:savedStart(),maxWait:60});
   clearJRoute();jMarks.clearLayers();
   if(pageOpen==='journey')drawJourney();
 }
@@ -2235,11 +2253,11 @@ function optTools(){
    if(fo&&fo.lat!=null){
      const m=new Map();TT.stops.forEach((st,i)=>{const dd=distM(fo.lat,fo.lon,st[1],st[2]);if(dd<=1500){const n=stopName(i),o=m.get(n);if(o==null||dd<o)m.set(n,dd)}});
      const list=[...m].sort((a,b)=>a[1]-b[1]).slice(0,30);
-     if(jny.useStop&&!m.has(jny.useStop))list.push([jny.useStop,0]);
+     if(jny.useStop&&m.has(jny.useStop)&&!list.some(q=>q[0]===jny.useStop))list.push([jny.useStop,m.get(jny.useStop)]);
      const s=document.createElement('select');s.setAttribute('aria-label','Start from this stop');
-     const o0=document.createElement('option');o0.value='';o0.textContent='Any stop';s.append(o0);
+     const o0=document.createElement('option');o0.value='';o0.textContent='Nearest stop';s.append(o0);
      for(const [n,dd] of list){const o=document.createElement('option');o.value=n;o.textContent=`${n} · ${walkMin(dd)} min`;if(n===jny.useStop)o.selected=true;s.append(o)}
-     s.onchange=()=>{jny.useStop=s.value||null;jRun(true)};d.append(s);
+     s.onchange=()=>{jny.useStop=s.value||null;try{localStorage.setItem('jstart',s.value)}catch(e){}jRun(true)};d.append(s);
    }}
   const b=pbtn(d,'Direct only',()=>{jny.direct=!jny.direct;jRun()},'jtool');b.classList.toggle('sel',!!jny.direct);
   return d;

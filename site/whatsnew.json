@@ -319,6 +319,12 @@
    "date": "2026-11-15",
    "title": "Plan results back to arrival order",
    "text": "Journey options are listed by arrival time again (Earliest), as before. The leaving-time ordering has been removed."
+  },
+  {
+   "id": "2026-11-15.54",
+   "date": "2026-11-15",
+   "title": "Phone tab bar and remembered start stop",
+   "text": "On phones there is now a bar at the bottom with Map, Plan, Saved and Alerts. The planner now remembers the start stop you pick (Fartown Bar to begin with; choose Nearest stop to switch it off). List rows and tabs are a little bigger to tap."
   }
  ]
 }
