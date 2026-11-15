@@ -271,6 +271,12 @@
    "date": "2026-11-15",
    "title": "Board at finds stops further along the route",
    "text": "The Board at box now reads the other stops straight off the bus's route (up to 8, within about 15 minutes' extra walk), instead of relying on the journey search reaching them. Stops a few further along, like Fartown Bar, should now appear."
+  },
+  {
+   "id": "2026-11-15.46",
+   "date": "2026-11-15",
+   "title": "Choose the stop you start from",
+   "text": "Under the plan results there is now a stop box next to Any walk. Pick a stop such as Fartown Bar (any stop within about 15 minutes' walk is listed) and the options are only the buses from that stop."
   }
  ]
 }

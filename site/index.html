@@ -1520,7 +1520,7 @@ function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
 function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
 function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
 function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
-const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{}};let jseq=0,TOMO=null,jPaint=null,jcol=false,LIVE=new Map();
+const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{},useStop:null};let jseq=0,TOMO=null,jPaint=null,jcol=false,LIVE=new Map();
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 // Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
@@ -1899,7 +1899,7 @@ async function jRun(quiet){
 // The planner itself. With tb set it runs on tomorrow's timetable (jny.from/to are then indexes into it); it must not await in that case.
 // Start again: forget both ends, the time and the journey on the map.
 function resetPlan(){
-  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,board:{}});
+  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,board:{},useStop:null});
   clearJRoute();jMarks.clearLayers();
   if(pageOpen==='journey')drawJourney();
 }
@@ -2168,6 +2168,16 @@ function optTools(){
     s.onchange=()=>{jny[key]=key==='sort'?s.value:+s.value;jRun()};d.append(s)};
   sel('Sort by','sort',[['arr','Earliest'],['chg','Fewest changes'],['walk','Least walking']]);
   sel('Longest walk','maxWalk',[[0,'Any walk'],[5,'Walk up to 5 min'],[10,'Up to 10 min'],[15,'Up to 15 min']]);
+  {const fo=TOMO&&TOMO.from||jny.fromOpts;
+   if(fo&&fo.lat!=null){
+     const m=new Map();TT.stops.forEach((st,i)=>{const dd=distM(fo.lat,fo.lon,st[1],st[2]);if(dd<=1500){const n=stopName(i),o=m.get(n);if(o==null||dd<o)m.set(n,dd)}});
+     const list=[...m].sort((a,b)=>a[1]-b[1]).slice(0,30);
+     if(jny.useStop&&!m.has(jny.useStop))list.push([jny.useStop,0]);
+     const s=document.createElement('select');s.setAttribute('aria-label','Start from this stop');
+     const o0=document.createElement('option');o0.value='';o0.textContent='Any stop';s.append(o0);
+     for(const [n,dd] of list){const o=document.createElement('option');o.value=n;o.textContent=`${n} · ${walkMin(dd)} min`;if(n===jny.useStop)o.selected=true;s.append(o)}
+     s.onchange=()=>{jny.useStop=s.value||null;jRun(true)};d.append(s);
+   }}
   const b=pbtn(d,'Direct only',()=>{jny.direct=!jny.direct;jRun()},'jtool');b.classList.toggle('sel',!!jny.direct);
   return d;
 }
@@ -2179,7 +2189,12 @@ function tomorrowBtn(res){
 function planOptions(T,later,arr,nowS,ov){
   const fo=ov?ov.from:jny.fromOpts,to=ov?ov.to:jny.toOpts;
   const lim=jny.maxWalk?jny.maxWalk*66:1e9;
-  const FL=(fo?fo.list:[{i:jny.from,d:0,o:ov?ov.f0:jny.from}]).filter(x=>x.d<=lim).slice(0,OPTCAP),TL=(to?to.list:[{i:jny.to,d:0,o:ov?ov.t0:jny.to}]).filter(x=>x.d<=lim).slice(0,OPTCAP);
+  let FL=(fo?fo.list:[{i:jny.from,d:0,o:ov?ov.f0:jny.from}]).filter(x=>x.d<=lim).slice(0,OPTCAP);const TL=(to?to.list:[{i:jny.to,d:0,o:ov?ov.t0:jny.to}]).filter(x=>x.d<=lim).slice(0,OPTCAP);
+  // A start stop you chose (Board at): use just that stop, wherever it ranks by distance.
+  if(jny.useStop&&fo&&fo.lat!=null){
+    const L=[];TT.stops.forEach((st,i)=>{if(stopName(i)===jny.useStop){const d=distM(fo.lat,fo.lon,st[1],st[2]);if(d<=1500)L.push({i,d,o:i})}});
+    if(L.length)FL=L.sort((a,b)=>a.d-b.d);
+  }
   const t0=later?T:nowS,best=new Map(),cxs=new Map(),started=performance.now();
   // The same bus can be caught from several stops. Keep the way that gets you there earliest, then the one with the least walking.
   const wk=v=>v.f.d+v.t.d+(v.c&&v.walk?v.c.dd:0);
