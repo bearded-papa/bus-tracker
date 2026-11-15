@@ -757,12 +757,12 @@ drawChips();
 const STOPZ=C.STOPS_MIN_ZOOM||16;
 const ukFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
 const ukSecs=d=>{const p={};for(const x of ukFmt.formatToParts(d))p[x.type]=+x.value;return p.hour*3600+p.minute*60+p.second};
-// Seconds on the timetable's own clock. Trips after midnight are stored as 24:10, 25:30 and so on in the previous day's
-// timetable, so until the nightly refresh a clock reading of 00:17 has to be compared as 24:17.
+// Seconds on the timetable's own clock (its date is 0). Until the nightly refresh a clock reading of 00:17 is 24:17 on
+// yesterday's timetable; yesterday's late trips in today's timetable have negative times, so yesterday evening is -1 day.
 const ukDay=d=>d.toLocaleDateString('en-CA',{timeZone:'Europe/London'});
-const ukSvc=d=>ukSecs(d)+(TT&&TT.date&&ukDay(d)!==TT.date&&ukDay(new Date(+d-864e5))===TT.date?86400:0);
+const ukSvc=d=>{let k=0;if(TT&&TT.date){k=Math.round((Date.parse(ukDay(d)+'T00:00:00Z')-Date.parse(TT.date+'T00:00:00Z'))/864e5);if(k<-1||k>1||isNaN(k))k=0}return ukSecs(d)+86400*k};
 const ukDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London'}).format(new Date());
-const hhmm=t=>{t=Math.round(t/60)*60;return String(Math.floor(t/3600)%24).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')};
+const hhmm=t=>{t=((Math.round(t/60)*60)%86400+86400)%86400;return String(Math.floor(t/3600)%24).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')};
 const cellOf=(la,lo)=>Math.floor(la*100)+','+Math.floor(lo*100);
 let TT=null,ttP=null;const stopGrid=new Map(),tripsAt=new Map(),byKey=new Map(),byRoute=new Map();
 const stopLayer=L.layerGroup().addTo(map),stopIds=new Set();
