@@ -79,6 +79,12 @@
    "date": "2026-11-15",
    "title": "Street and place search",
    "text": "The search box can now find streets, villages, towns and landmarks (for example High Street, Newsome), nearest to the map first, using free Ordnance Survey data. House numbers still need a postcode."
+  },
+  {
+   "id": "2026-11-15.14",
+   "date": "2026-11-15",
+   "title": "Pick your stop in Plan a journey",
+   "text": "When you choose a place, Plan a journey now lists the bus stops within a mile with distance, walking time and direction. Tap one to choose it, or tap Show on map and pick a numbered stop there."
   }
  ]
 }
