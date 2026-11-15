@@ -205,6 +205,12 @@
    "date": "2026-11-15",
    "title": "Menu descriptions back",
    "text": "Each menu tile has a short description again, and the header says how many buses are live on the map."
+  },
+  {
+   "id": "2026-11-15.35",
+   "date": "2026-11-15",
+   "title": "Simpler menu",
+   "text": "The menu is now Plan a journey, Near me, Saved and Alerts. Saved has tabs for Places, Routes, Journeys and Trips; Alerts has tabs for Alerts and Disruptions. Map data and Theme sit in a row below. On a laptop the keys / P N S A M work."
   }
  ]
 }
