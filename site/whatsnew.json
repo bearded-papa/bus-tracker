@@ -367,6 +367,12 @@
    "date": "2026-11-15",
    "title": "Share all with photos",
    "text": "Share all now copies the text first, then a card tells you what to do: open the share sheet, choose Claude, paste the text. Photos are named note3-1.jpg and so on, matching #3 in the text, so each photo can be matched to its note."
+  },
+  {
+   "id": "2026-11-15.64",
+   "date": "2026-11-15",
+   "title": "Numbered beta notes",
+   "text": "Every beta note now gets a permanent number like BT-012, shown on the note and in Share all. Photos are named BT-012-1.jpg. Numbers are never reused, even after you delete or clear notes. Needs the bus-tracker-api redeploy."
   }
  ]
 }
