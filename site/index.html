@@ -1667,11 +1667,16 @@ async function drawJourney(){
 // Journeys with one change: ride a bus from the start to a stop X, change there (or walk up to 400 m to another stop Y),
 // then ride on to the destination. Walking is counted at about 78 m a minute, plus 2 minutes to spare.
 const WALKMAX=400,WALKSPD=1.3;
-function oneChange(cand){
-  const B=jny.to,toB=new Map(),near=new Map();
-  for(const ti of tripsAt.get(B)||[]){
-    const tr=TT.trips[ti],jb=tr[5].lastIndexOf(B);
-    for(let jx=0;jx<jb;jx++){const si=tr[5][jx];if(si===B)continue;(toB.get(si)||toB.set(si,[]).get(si)).push({ti,tr,jx,jb})}
+function oneChange(cand,F=jny.from,B=jny.to,cx={}){
+  // cx lets a caller reuse the per-destination lookups when it asks about many start stops.
+  const near=cx.near||(cx.near=new Map());
+  let toB=cx.toB;
+  if(!toB){
+    toB=cx.toB=new Map();
+    for(const ti of tripsAt.get(B)||[]){
+      const tr=TT.trips[ti],jb=tr[5].lastIndexOf(B);
+      for(let jx=0;jx<jb;jx++){const si=tr[5][jx];if(si===B)continue;(toB.get(si)||toB.set(si,[]).get(si)).push({ti,tr,jx,jb})}
+    }
   }
   // For a stop X: X itself and the stops within walking distance that a bus to the destination leaves from.
   const around=X=>{
@@ -1688,7 +1693,7 @@ function oneChange(cand){
   };
   const out=[];
   for(const r of cand){
-    const tr=r.tr,jf=tr[5].indexOf(jny.from),dl=r.ok?Math.max(0,r.delay):0;let best=null;
+    const tr=r.tr,jf=tr[5].indexOf(F),dl=r.ok?Math.max(0,r.delay):0;let best=null;
     for(let jx=jf+1;jx<tr[5].length;jx++){
       const X=tr[5][jx],a1=tr[6][jx]+dl;
       for(const {Y,dd} of around(X)){
@@ -1812,7 +1817,7 @@ async function jBody(my,res,tb){
   if(ttStale())warn(`The timetable is ${ttStale()} days old. Open Map data to update it.`);
   if(later&&!jny.day){const n=document.createElement('div');n.className='jnote foot';n.textContent='Scheduled times only. Live running is not known this far ahead.';res.append(n)}
   {const lb=lastBusFrom(jny.from,jny.to);if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent=`Last direct bus ${jny.day?'tomorrow':'today'}: ${lastBusText(lb).replace(/^Last /,'')}.`;res.append(n)}}
-  if(!direct.length&&!chg.length){pempty(res,'🚏',arr?'No bus or one-change journey that gets there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');return}
+  if(!direct.length&&!chg.length){pempty(res,'🚏',arr?'No bus or one-change journey that gets there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');if(!tb)altStops(res,T,later,arr,nowS);return}
   for(const r of direct.slice(0,6)){
     const jt=r.tr[5].lastIndexOf(jny.to),dl=r.ok?Math.max(0,r.delay):0,m=Math.round(r.delay/60);
     const sub=`Leaves ${hhmm(r.ts)} · arrives ${hhmm(r.tr[6][jt]+dl)} · ${Math.max(1,Math.round((r.tr[6][jt]-r.ts)/60))} min`+(r.ok&&m>=2?' · '+m+' min late':'');
@@ -1834,6 +1839,63 @@ async function jBody(my,res,tb){
       card.style.cursor='pointer';card.onclick=()=>W(()=>showJourney([{tr:c.r.tr,a:c.r.tr[5].indexOf(F),b:c.jx1},{tr:c.o.tr,a:c.o.jx,b:c.o.jb}],c.Y!==c.X?[c.X,c.Y]:null));
       res.append(card);
     }
+  }
+  if(!tb)altStops(res,T,later,arr,nowS);
+}
+// Other pairs of stops near where you start and finish (the lists from "stops within a mile"), checked against the
+// timetable: only buses that really run from one to the other in the right direction around this time, direct or with
+// one change. Allows for the walk at each end. Scheduled times.
+function altStops(res,T,later,arr,nowS){
+  const fo=optsLive('from'),to=optsLive('to');if(!fo&&!to)return;
+  const FL=fo?fo.list:[{i:jny.from,d:0}],TL=to?to.list:[{i:jny.to,d:0}];
+  const t0=later?T:nowS,best=new Map(),cxs=new Map();
+  const consider=(f,t,x)=>{const key=f.i+'|'+t.i,o=best.get(key);x.f=f;x.t=t;if(!o||x.sc<o.sc){x.n=(o?o.n:0)+(x.kind==='direct'?1:0);best.set(key,x)}else if(x.kind==='direct')o.n++};
+  for(const f of FL){
+    const wf=Math.round(f.d/WALKSPD),cand=[];
+    for(const ti of tripsAt.get(f.i)||[]){
+      const tr=TT.trips[ti],jf=tr[5].indexOf(f.i),ts=tr[6][jf];
+      if(arr?(ts<T-7200||ts>T):(ts<t0+wf||ts>t0+3600))continue;
+      cand.push({ti,tr,ts,jf,ok:false,delay:0,v:null});
+    }
+    for(const t of TL){
+      if(t.i===f.i)continue;
+      const wt=Math.round(t.d/WALKSPD),rest=[];
+      for(const r of cand){
+        const jt=r.tr[5].lastIndexOf(t.i);
+        if(jt>r.jf){
+          const there=r.tr[6][jt]+wt;if(arr&&there>T)continue;
+          consider(f,t,{kind:'direct',tr:r.tr,ts:r.ts,arrT:r.tr[6][jt],there,sc:arr?-r.ts:there,n:0});
+        }else rest.push(r);
+      }
+      let cx=cxs.get(t.i);if(!cx)cxs.set(t.i,cx={});
+      for(const c of oneChange(rest,f.i,t.i,cx)){
+        const there=c.arr+wt;if(arr&&there>T)continue;
+        consider(f,t,{kind:'change',c,tr:c.r.tr,ts:c.r.ts,arrT:c.arr,there,sc:arr?-c.r.ts:there,n:0});
+      }
+    }
+  }
+  const cur=best.get(jny.from+'|'+jny.to);
+  let alts=[...best.values()].filter(x=>x!==cur).sort((a,b)=>a.sc-b.sc);
+  if(cur)alts=alts.filter(x=>x.sc<cur.sc-120);
+  alts=alts.slice(0,3);
+  if(!alts.length){
+    if(cur){const n=document.createElement('div');n.className='jnote foot';n.textContent='Of the stops within a mile, this pair has the best bus for this time.';res.append(n)}
+    return;
+  }
+  const h=document.createElement('div');h.className='phead2';h.textContent=cur?'Quicker from other stops nearby':'Buses from other stops nearby';res.append(h);
+  for(const x of alts){
+    const card=document.createElement('div');card.className='jcard';
+    const hd=document.createElement('div');hd.className='jh';
+    const b=document.createElement('b');b.textContent=stopName(x.f.i)+' → '+stopName(x.t.i);
+    const sm=document.createElement('small');
+    sm.textContent=(cur?(arr?`Leave ${Math.round((cur.sc-x.sc)/60)} min later`:`${Math.round((cur.sc-x.sc)/60)} min sooner`):'')+(x.kind==='change'?(cur?' · ':'')+'1 change':'');
+    hd.append(b,sm);card.append(hd);
+    const ln=document.createElement('div');ln.className='jchg';
+    const ride=x.kind==='change'?`${x.tr[0]} ${hhmm(x.ts)} → change at ${stopName(x.c.X)}${x.c.Y!==x.c.X?' (walk to '+stopName(x.c.Y)+')':''} → ${x.c.o.tr[0]} ${hhmm(x.c.d2)} → ${hhmm(x.arrT)}`:`${x.tr[0]} ${hhmm(x.ts)} → ${hhmm(x.arrT)}`;
+    ln.textContent=(x.f.d>=40?`Walk ${walkMin(x.f.d)} min · `:'')+ride+(x.t.d>=40?` · walk ${walkMin(x.t.d)} min`:'')+` · there ${hhmm(x.there)}`+(x.n>1?` · ${x.n} buses`:'');
+    card.append(ln);card.style.cursor='pointer';
+    card.onclick=()=>{jny.from=x.f.i;jny.to=x.t.i;if(fo)jny.fromNote=noteFor(x.f.i,fo);if(to)jny.toNote=noteFor(x.t.i,to);if(pageOpen==='journey')drawJourney()};
+    res.append(card);
   }
 }
 setInterval(()=>{if(pageOpen==='journey'&&jny.when==null&&jny.from>=0&&jny.to>=0)jRun(true)},C.REFRESH_SECONDS*1000);
