@@ -277,6 +277,12 @@
    "date": "2026-11-15",
    "title": "Choose the stop you start from",
    "text": "Under the plan results there is now a stop box next to Any walk. Pick a stop such as Fartown Bar (any stop within about 15 minutes' walk is listed) and the options are only the buses from that stop."
+  },
+  {
+   "id": "2026-11-15.47",
+   "date": "2026-11-15",
+   "title": "Brisker walking pace",
+   "text": "Walking is now counted at 75 m a minute (was 66), so a 10 minute walk shows as about 9. Walk times, leave times and the walking limits all use the new pace."
   }
  ]
 }
