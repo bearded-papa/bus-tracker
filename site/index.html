@@ -1110,12 +1110,12 @@ function rowsFor(si,buses){
   return rows.filter(r=>r.v||r.ts>=now-60);
 }
 // Set or remove the alert for one trip at one stop (same as the 🔔 on a stop board).
-async function toggleAlert(si,ti,tr){
-  const st=TT.stops[si],label=`${tr[0]} to ${tr[1]||'?'} at ${st[3]}`;
+async function toggleAlert(si,ti,tr,date){
+  const dt=date||TT.date,st=TT.stops[si],label=(dt>ukToday()?'Tomorrow: ':'')+`${tr[0]} to ${tr[1]||'?'} at ${st[3]}`;
   if(API){
     try{
-      const k=tripKey(si,tr),ex=srv.alerts.find(x=>akey(x)===k);
-      const res=ex?await api('DELETE','/alerts/'+ex.id):await api('POST','/alerts',{stop:st[0],route:tr[0],origin:tr[3],start:tr[4],label,date:TT.date});
+      const k=tripKey(si,tr,dt),ex=srv.alerts.find(x=>akey(x)===k);
+      const res=ex?await api('DELETE','/alerts/'+ex.id):await api('POST','/alerts',{stop:st[0],route:tr[0],origin:tr[3],start:tr[4],label,date:dt});
       srv.alerts=res.alerts;srv.notify=res.notify;
     }catch(e){status.textContent='Could not reach the alert server: '+e.message}
     drawAlerts();return;
@@ -1317,7 +1317,7 @@ function drawAlerts(){
   const a=document.getElementById('alerts');drawChips.n!==alertCount()&&(drawChips.n=alertCount(),drawChips());
   if(a.hidden)return;
   a.innerHTML='';
-  const items=API?srv.alerts.map(x=>({label:x.lead?'🚶 Leave alert: '+x.label:x.label,leave:x.lead&&x.eta!=null?Math.max(0,Math.round((x.eta-x.lead)/60)):null,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
+  const items=API?srv.alerts.map(x=>({label:x.lead?'🚶 Leave alert: '+x.label:x.label,future:x.date>ukToday(),leave:x.lead&&x.eta!=null?Math.max(0,Math.round((x.eta-x.lead)/60)):null,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
   pdesc(a,'A message about 3 minutes before your bus reaches a stop (or, for a Leave alert, in time to walk to it plus a few minutes to set off), commutes that set alerts for you, and any disruptions on your routes.');
   bnRow(a);
   const h=document.createElement('div');h.className='phead2';
@@ -1326,7 +1326,7 @@ function drawAlerts(){
   for(const it of items){
     const r=document.createElement('div');r.className='arow';
     const t=document.createElement('span');
-    t.textContent=it.label+' · '+(it.eta==null?'checking…':(it.leave!=null?(it.leave<1?'time to leave now':'tell you in '+it.leave+' min')+' · bus ':'')+(it.eta<45?'due':Math.max(0,Math.round(it.eta/60))+' min')+(it.ok?' (live)':' (scheduled)'));
+    t.textContent=it.label+' · '+(it.future?'waiting for tomorrow':it.eta==null?'checking…':(it.leave!=null?(it.leave<1?'time to leave now':'tell you in '+it.leave+' min')+' · bus ':'')+(it.eta<45?'due':Math.max(0,Math.round(it.eta/60))+' min')+(it.ok?' (live)':' (scheduled)'));
     const x=document.createElement('button');x.textContent='Cancel';x.onclick=it.cancel;
     r.append(t,x);a.append(r);
   }
@@ -2094,27 +2094,28 @@ function showJourney(legs,walk,ends,nav,quiet){
     const svb2=b(tripSaved(info)?'★ Saved':'☆ Save trip',()=>{
       const on=toggleTrip(info);svb2.textContent=on?'★ Saved':'☆ Save trip';status.textContent=on?'Saved in One-off trips. It is removed after it arrives.':'Saved trip removed';
     });
-    if(!jny.day){
-      const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a],on=()=>isWatched(si0,ti0,l0.tr)?'🔔 On':'🔔 Remind';
+    const adate=jny.day?ukTomorrow():TT.date;
+    if(!jny.day||API){
+      const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a],on=()=>isWatched(si0,ti0,l0.tr,adate)?'🔔 On':'🔔 Remind';
       const rb=b(on(),async()=>{
-        const was=isWatched(si0,ti0,l0.tr);rb.disabled=true;
-        try{await toggleAlert(si0,ti0,l0.tr)}catch(e){}
-        rb.disabled=false;rb.textContent=on();const now=isWatched(si0,ti0,l0.tr),nm=`${l0.tr[0]} at ${stopName(si0)}`;
+        const was=isWatched(si0,ti0,l0.tr,adate);rb.disabled=true;
+        try{await toggleAlert(si0,ti0,l0.tr,adate)}catch(e){}
+        rb.disabled=false;rb.textContent=on();const now=isWatched(si0,ti0,l0.tr,adate),nm=(jny.day?'tomorrow ':'')+`${l0.tr[0]} at ${stopName(si0)}`;
         toastMsg(now===was?'Could not set the alert. '+(status.textContent||'Try again.'):now?`Alert set: ${nm}, about 3 min before the bus`:`Alert removed: ${nm}`);
       });
     }
-    if(!jny.day&&API){
-      const l1=legs[0],si1=l1.tr[5][l1.a],lk=tripKey(si1,l1.tr)+'|leave',lon=()=>srv.alerts.some(x=>akey(x)===lk)?'🚶 Leave on':'🚶 Leave alert';
+    if(API){
+      const l1=legs[0],si1=l1.tr[5][l1.a],lk=tripKey(si1,l1.tr,adate)+'|leave',lon=()=>srv.alerts.some(x=>akey(x)===lk)?'🚶 Leave on':'🚶 Leave alert';
       const lb=b(lon(),async()=>{
         lb.disabled=true;
         try{
-          const ex=srv.alerts.find(x=>akey(x)===lk),nm=`${l1.tr[0]} at ${stopName(si1)}`;
+          const ex=srv.alerts.find(x=>akey(x)===lk),nm=(jny.day?'tomorrow ':'')+`${l1.tr[0]} at ${stopName(si1)}`;
           if(ex){const res=await api('DELETE','/alerts/'+ex.id);srv.alerts=res.alerts;toastMsg('Leave alert removed: '+nm)}
           else{
-            const wmin=J.f?(J.f.mins||J.f.plan):0,lead=wmin*60+LEAVE_BUFFER,left=l1.tr[6][l1.a]-ukSecs(new Date());
+            const wmin=J.f?(J.f.mins||J.f.plan):0,lead=wmin*60+LEAVE_BUFFER,left=l1.tr[6][l1.a]+(jny.day?86400:0)-ukSecs(new Date());
             if(left<=lead)toastMsg(`Too late for a leave alert: the bus is ${Math.max(0,Math.round(left/60))} min away and you need to allow ${Math.round(lead/60)}.`);
             else{
-              const res=await api('POST','/alerts',{stop:TT.stops[si1][0],route:l1.tr[0],origin:l1.tr[3],start:l1.tr[4],label:`${nm}${wmin?` (walk ${wmin} min)`:''}`,date:TT.date,lead});
+              const res=await api('POST','/alerts',{stop:TT.stops[si1][0],route:l1.tr[0],origin:l1.tr[3],start:l1.tr[4],label:`${jny.day?'Tomorrow: ':''}${l1.tr[0]} at ${stopName(si1)}${wmin?` (walk ${wmin} min)`:''}`,date:adate,lead});
               srv.alerts=res.alerts;srv.notify=res.notify;drawAlerts();
               toastMsg(`Leave alert set: ${nm} (see Alerts). I'll tell you ${Math.round(lead/60)} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60} min to set off).`);
             }
@@ -2686,9 +2687,9 @@ async function api(method,path,body){
   if(!r.ok)throw new Error('api '+r.status);
   return r.json();
 }
-const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start+(a.lead?'|leave':'');
-const tripKey=(si,tr)=>TT.stops[si][0]+'|'+tr[0]+'|'+tr[3]+'|'+tr[4];
-const isWatched=(si,ti,tr)=>API?srv.alerts.some(a=>akey(a)===tripKey(si,tr)):watches.has(si+'|'+ti);
+const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start+'|'+(a.date||'')+(a.lead?'|leave':'');
+const tripKey=(si,tr,d)=>TT.stops[si][0]+'|'+tr[0]+'|'+tr[3]+'|'+tr[4]+'|'+(d||TT.date);
+const isWatched=(si,ti,tr,d)=>API?srv.alerts.some(a=>akey(a)===tripKey(si,tr,d)):watches.has(si+'|'+ti);
 function applySrv(s,first){
   srv.alerts=s.alerts||[];srv.commutes=s.commutes||[];srv.notify=!!s.notify;
   adoptJ(s.journeys,first);
