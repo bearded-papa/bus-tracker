@@ -1611,7 +1611,7 @@ async function drawJourney(){
       if(lastMe)use();else{nt.textContent='Finding you…';map.once('locationfound',use);map.once('locationerror',()=>{nt.textContent='Location unavailable. Allow location for this site and try again.'});map.locate({maxZoom:15,enableHighAccuracy:true,timeout:15000})}
     },'jtool');
     pbtn(tools,'🗺 Pick on map',()=>startPick(key),'jtool');
-    {const sb=pbtn(tools,'⭐ Save place',()=>{const o=jny[key+'Opts'];if(!o)return;const k=myPlaces.findIndex(x=>samePt(x,o));if(k>=0)myPlaces.splice(k,1);else myPlaces.push({label:o.label,lat:o.lat,lon:o.lon});lsSet('bt-myplaces',myPlaces);svb[key]()},'jtool');
+    {const sb=pbtn(tools,'⭐ Save place',()=>{const o=jny[key+'Opts'];if(!o)return;const k=myPlaces.findIndex(x=>samePt(x,o));if(k>=0)myPlaces.splice(k,1);else myPlaces.push({label:o.label,lat:o.lat,lon:o.lon});saveJ();svb[key]()},'jtool');
      svb[key]=()=>{const o=jny[key+'Opts'],ok=o&&o.label&&!['My location','Home','Work'].includes(o.label);sb.hidden=!ok;if(ok)sb.textContent=myPlaces.some(x=>samePt(x,o))?'⭐ Saved place':'⭐ Save place'};svb[key]()}
     w.append(l,inp,tools,nt,ob,sg);d.append(w);
   };
@@ -1790,7 +1790,7 @@ function showJourney(legs,walk,ends,nav){
       const e=isSv();
       if(e)savedJ=savedJ.filter(x=>x!==e);
       else savedJ.push({id:Date.now().toString(36),kind:'trip',title:(jny.fromLabel||stopName(fs))+' → '+(jny.toLabel||stopName(zs)),date:dateStr,leave,arrive,lines:[...lines],legs:ids,walk:walk?[TT.stops[walk[0]][0],TT.stops[walk[1]][0]]:null,ends:ends||null,expires:Date.now()+(arrive-ukSvc(new Date()))*1000+dayAdd+300000});
-      lsSet('bt-jsaved',savedJ);svb2.textContent=isSv()?'★ Saved':'☆ Save trip';status.textContent=isSv()?'Trip saved. It is removed after it arrives.':'Saved trip removed';
+      saveJ();svb2.textContent=isSv()?'★ Saved':'☆ Save trip';status.textContent=isSv()?'Trip saved. It is removed after it arrives.':'Saved trip removed';
     });
     if(!jny.day){
       const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a],on=()=>isWatched(si0,ti0,l0.tr)?'🔔 On':'🔔 Remind';
@@ -1958,9 +1958,28 @@ const OPT_COLS=['#1a73e8','#e8710a','#9334e6','#188038','#d93025','#00897b'],OPT
 // ---- Saved places, recent places, saved routes and saved trips (kept on this device) ----
 let myPlaces=lsGet('bt-myplaces',[]),recents=lsGet('bt-recents',[]),savedJ=lsGet('bt-jsaved',[]);
 const samePt=(a,b)=>Math.abs(a.lat-b.lat)<.0003&&Math.abs(a.lon-b.lon)<.0005;
-function addRecent(p){if(!p||p.lat==null||!p.label||p.label==='My location')return;recents=[{label:p.label,lat:p.lat,lon:p.lon},...recents.filter(x=>!samePt(x,p))].slice(0,6);lsSet('bt-recents',recents)}
+let jReady=false;
+// Saved routes, trips and places: this device, and the server when there is one (so they follow you between devices).
+function saveJ(){
+  lsSet('bt-jsaved',savedJ);lsSet('bt-myplaces',myPlaces);lsSet('bt-recents',recents);
+  if(!API||!jReady)return;
+  const mk=()=>({items:savedJ,myplaces:myPlaces,recents});
+  while(JSON.stringify(mk()).length>15000&&savedJ.some(x=>x.kind==='trip'))savedJ.splice(savedJ.findIndex(x=>x.kind==='trip'),1);
+  api('PUT','/journeys',mk()).catch(()=>{});
+}
+function adoptJ(sj,first){
+  if(!sj)return;
+  const has=(sj.items&&sj.items.length)||(sj.myplaces&&sj.myplaces.length)||(sj.recents&&sj.recents.length);
+  if(first&&!has){jReady=true;if(savedJ.length||myPlaces.length||recents.length)saveJ();return}
+  jReady=true;if(!has)return;
+  if(JSON.stringify([sj.items||[],sj.myplaces||[],sj.recents||[]])===JSON.stringify([savedJ,myPlaces,recents]))return;
+  savedJ=sj.items||[];myPlaces=sj.myplaces||[];recents=sj.recents||[];
+  lsSet('bt-jsaved',savedJ);lsSet('bt-myplaces',myPlaces);lsSet('bt-recents',recents);
+  if(pageOpen==='journey'){const b=document.querySelector('#pjourney .jsaved');if(b)drawSaved(b)}
+}
+function addRecent(p){if(!p||p.lat==null||!p.label||p.label==='My location')return;recents=[{label:p.label,lat:p.lat,lon:p.lon},...recents.filter(x=>!samePt(x,p))].slice(0,6);saveJ()}
 // A saved trip is one particular bus journey: it disappears once its arrival time has passed.
-function pruneSaved(){const k=savedJ.length;savedJ=savedJ.filter(x=>x.kind!=='trip'||x.expires>Date.now());if(savedJ.length!==k)lsSet('bt-jsaved',savedJ)}
+function pruneSaved(){const k=savedJ.length;savedJ=savedJ.filter(x=>x.kind!=='trip'||x.expires>Date.now());if(savedJ.length!==k)saveJ()}
 const sameRoute=(a,b)=>a.kind==='route'&&b.kind==='route'&&samePt(a.from,b.from)&&samePt(a.to,b.to)&&(a.when||0)===(b.when||0)&&!!a.arrive===!!b.arrive;
 // A saved route is planned again on the timetable in use today, and says when nothing runs.
 function routeStatus(sr){
@@ -2008,7 +2027,7 @@ function drawSaved(box){
   pruneSaved();box.innerHTML='';
   if(!savedJ.length)return;
   const h=document.createElement('div');h.className='phead2';h.textContent='⭐ Saved';box.append(h);
-  const rm=sv=>{savedJ=savedJ.filter(x=>x!==sv);lsSet('bt-jsaved',savedJ);drawSaved(box)};
+  const rm=sv=>{savedJ=savedJ.filter(x=>x!==sv);saveJ();drawSaved(box)};
   for(const sv of savedJ){
     const c=document.createElement('div');c.className='jcard jsv';
     const hd=document.createElement('div');hd.className='jh';const b=document.createElement('b');
@@ -2104,7 +2123,7 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
   if(fo&&to&&fo.label&&to.label){
     const cur={kind:'route',name:fl+' → '+tl,from:{lat:fo.lat,lon:fo.lon,label:fo.label},to:{lat:to.lat,lon:to.lon,label:to.label},when:later?jny.when:null,arrive:!!(later&&jny.arrive)};
     const ex=()=>savedJ.find(x=>sameRoute(x,cur));
-    const sb=pbtn(res,ex()?'★ Saved route (tap to remove)':'☆ Save this route',()=>{const e=ex();if(e)savedJ=savedJ.filter(x=>x!==e);else savedJ.push({...cur,id:Date.now().toString(36)});lsSet('bt-jsaved',savedJ);sb.textContent=ex()?'★ Saved route (tap to remove)':'☆ Save this route'},'jtool');
+    const sb=pbtn(res,ex()?'★ Saved route (tap to remove)':'☆ Save this route',()=>{const e=ex();if(e)savedJ=savedJ.filter(x=>x!==e);else savedJ.push({...cur,id:Date.now().toString(36)});saveJ();sb.textContent=ex()?'★ Saved route (tap to remove)':'☆ Save this route'},'jtool');
   }
   if(!items.length){pempty(res,'🚏',arr?'Nothing gets you there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour',jny.maxWalk||jny.direct?'Try a longer walk, or switch off Direct only.':'Try a different time, or a different place.');tomorrowBtn(res);res.append(shiftRow());return}
   const ends={f:fo?[fo.lat,fo.lon]:null,t:to?[to.lat,to.lon]:null};
@@ -2208,6 +2227,7 @@ const tripKey=(si,tr)=>TT.stops[si][0]+'|'+tr[0]+'|'+tr[3]+'|'+tr[4];
 const isWatched=(si,ti,tr)=>API?srv.alerts.some(a=>akey(a)===tripKey(si,tr)):watches.has(si+'|'+ti);
 function applySrv(s,first){
   srv.alerts=s.alerts||[];srv.commutes=s.commutes||[];srv.notify=!!s.notify;
+  adoptJ(s.journeys,first);
   if(first){
     if((s.favs||[]).length){favs=s.favs;try{localStorage.setItem('bt-fav',JSON.stringify(favs))}catch(e){}}
     else if(favs.length)api('PUT','/favs',favs).catch(()=>{});
@@ -2226,7 +2246,7 @@ const updbar=document.createElement('div');updbar.id='updbar';updbar.hidden=true
 updbar.children[1].onclick=()=>location.reload();updbar.children[2].onclick=()=>{updbar.hidden=true};
 pageTagNow().then(t=>{pageTag=t});
 async function checkUpdate(){if(!pageTag||!updbar.hidden)return;const t=await pageTagNow();if(t&&t!==pageTag)updbar.hidden=false}
-setInterval(checkUpdate,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+setInterval(checkUpdate,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkUpdate();if(API)api('GET','/state').then(s=>adoptJ(s.journeys,false)).catch(()=>{})}});
 // Remember the view on this device and keep the address bar a shareable link.
 let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}
