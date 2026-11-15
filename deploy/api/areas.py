@@ -164,12 +164,35 @@ def status():
             "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "key": bool(KEY)}
 
 
+def tom_path(): return os.path.join(os.path.dirname(TT_PATH), "timetable-tomorrow.json")
+def tfile(i): return os.path.join(adir(), "tomorrow", i + ".json")
+
+
+def remerge_tomorrow():
+    """Tomorrow's timetable, only when every installed area has a build for exactly tomorrow (never a partial or old one)."""
+    ids = installed_ids(); want = (today() + datetime.timedelta(days=1)).isoformat(); ds = []
+    try:
+        for i in sorted(ids):
+            with open(tfile(i)) as f: d = json.load(f)
+            if d.get("date") != want: raise ValueError(f"{i} is for {d.get('date')}")
+            ds.append(d)
+        m = gtfs.merge(ds) if ds else None
+        if not m: raise ValueError("nothing to merge")
+        gtfs.write_json(tom_path(), m)
+    except Exception as e:
+        _log("tomorrow timetable not written:", e)
+        try: os.remove(tom_path())
+        except OSError: pass
+
+
 def remerge():
     ids = installed_ids()
     if not ids:
-        try: os.remove(TT_PATH)
-        except OSError: pass
+        for q in (TT_PATH, tom_path()):
+            try: os.remove(q)
+            except OSError: pass
         return
+    remerge_tomorrow()
     ds = []
     for i in sorted(ids):
         try:
@@ -224,6 +247,14 @@ def run_job(ids):
                                     str(today()), adir(), json.dumps(spec)], capture_output=True, text=True, timeout=3600)
                 if p.returncode: raise RuntimeError((p.stderr.strip().splitlines() or ["build failed"])[-1][:200])
                 ok_any = True
+                try:  # the same download, built again for tomorrow; a failure here never spoils today's timetable
+                    os.makedirs(os.path.join(adir(), "tomorrow"), exist_ok=True)
+                    p2 = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtfs.py"), "build", z,
+                                         str(today() + datetime.timedelta(days=1)), os.path.join(adir(), "tomorrow"), json.dumps(spec)],
+                                        capture_output=True, text=True, timeout=3600)
+                    if p2.returncode: _log("tomorrow build failed:", (p2.stderr.strip().splitlines() or ["?"])[-1][:200])
+                except Exception as e:
+                    _log("tomorrow build failed:", e)
             finally:
                 try: os.remove(z)
                 except OSError: pass
