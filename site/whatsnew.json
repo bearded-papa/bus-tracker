@@ -193,6 +193,12 @@
    "date": "2026-11-15",
    "title": "Stale 'min early' fixed",
    "text": "The early or late note beside the bus count belongs to the bus you selected, and now goes away when you close it."
+  },
+  {
+   "id": "2026-11-15.33",
+   "date": "2026-11-15",
+   "title": "Shorter menu, side panel on laptops",
+   "text": "The menu is now a compact grid with Saved and More that fold away. On a laptop, menu pages open in a panel at the side so the map stays visible."
   }
  ]
 }
