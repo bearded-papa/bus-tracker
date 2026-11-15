@@ -1726,7 +1726,7 @@ async function drawJourney(){
   const nowB=pbtn(tw,'🕒 Now',()=>{jny.when=null;jny.arrive=false;paint();jRun()},'jtool');
   const leaveB=pbtn(tw,'🚌 Leave at',()=>setKind(false),'jtool'),arB=pbtn(tw,'🎯 Arrive by',()=>setKind(true),'jtool');
   const ti=document.createElement('input');ti.type='time';ti.className='jtime';ti.setAttribute('aria-label','Time');tw.append(ti);
-  const setDay=n=>{const was=jny.day;jny.day=n;if(n&&!was)jny.when=28800;if(!n&&was){jny.when=null;jny.arrive=false}paint();goStep(3);jRun()};
+  const setDay=n=>{const was=jny.day;jny.day=n;if(n&&!was)jny.when=28800;if(!n&&was){jny.when=null;jny.arrive=false}jny.go=false;jcol=false;paint();goStep(3);jRun()}; // changing the day waits for the time and Find buses, even if a plan is showing
   const setKind=ar=>{jny.arrive=ar;if(jny.when==null)jny.when=defWhen();paint();jRun()};
   ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(m){jny.when=+m[1]*3600+ +m[2]*60;jRun()}};
   const NAMES=['From','To','Day','Time'];
