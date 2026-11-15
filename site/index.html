@@ -1801,7 +1801,7 @@ function oneChange(cand,F=jny.from,B=jny.to,cx={}){
     }
     if(best)out.push(best);
   }
-  out.sort((a,b)=>a.arr-b.arr);
+  out.sort((a,b)=>a.arr-b.arr||b.r.ts-a.r.ts); // same arrival: the later first bus is the better one
   const seen=new Set(),res=[];for(const c of out){if(seen.has(c.o.ti))continue;seen.add(c.o.ti);res.push(c)}
   return res;
 }
@@ -2313,8 +2313,8 @@ function planOptions(T,later,arr,nowS,ov){
     x.key=k;fin.push(x);
   }
   const all=fin.sort((a,b)=>a.sc-b.sc||a.legs.length-b.legs.length);
-  const dir=all.filter(x=>x.legs.length===1),bd=dir.length?Math.min(...dir.map(x=>x.sc)):Infinity;
-  return jny.direct?dir:all.filter(x=>x.legs.length===1||x.sc<bd);
+  // Every way is kept, even a change journey that arrives after a slow direct bus: it may leave when you actually want to.
+  return jny.direct?all.filter(x=>x.legs.length===1):all;
 }
 function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
   const W=fn=>runWith(tb,fn),ov=tb?TOMO:null;
