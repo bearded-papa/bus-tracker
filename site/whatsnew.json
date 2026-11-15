@@ -145,6 +145,12 @@
    "date": "2026-11-15",
    "title": "Saved journeys follow you",
    "text": "Saved routes, trips and places are now kept on the server too, so they appear on your other devices (needs the bus-tracker-api container updated)."
+  },
+  {
+   "id": "2026-11-15.25",
+   "date": "2026-11-15",
+   "title": "Saved journeys page",
+   "text": "Saved routes, trips and places now have their own page (Menu > Saved journeys), with a link from the planner. Saved routes can be renamed."
   }
  ]
 }
