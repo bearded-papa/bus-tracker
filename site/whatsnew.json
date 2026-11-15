@@ -469,6 +469,12 @@
    "date": "2026-11-15",
    "title": "Leave alert on planned journeys",
    "text": "Today's planned journeys have a Leave alert button. It messages you in time to walk to the first stop plus 5 minutes to set off, using live bus delays. Needs the Pi alert server and a bus-tracker-api redeploy."
+  },
+  {
+   "id": "2026-11-15.81",
+   "date": "2026-11-15",
+   "title": "Leave alerts listed on Alerts",
+   "text": "Leave alerts are marked 🚶 on the Alerts page, with how long until they message you and when the bus is due."
   }
  ]
 }

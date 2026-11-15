@@ -1317,16 +1317,16 @@ function drawAlerts(){
   const a=document.getElementById('alerts');drawChips.n!==alertCount()&&(drawChips.n=alertCount(),drawChips());
   if(a.hidden)return;
   a.innerHTML='';
-  const items=API?srv.alerts.map(x=>({label:x.label,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
+  const items=API?srv.alerts.map(x=>({label:x.lead?'🚶 Leave alert: '+x.label:x.label,leave:x.lead&&x.eta!=null?Math.max(0,Math.round((x.eta-x.lead)/60)):null,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
   pdesc(a,'A message about 3 minutes before your bus reaches a stop (or, for a Leave alert, in time to walk to it plus a few minutes to set off), commutes that set alerts for you, and any disruptions on your routes.');
   bnRow(a);
   const h=document.createElement('div');h.className='phead2';
-  h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set (about 3 min before the bus)${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':bnOn()?'. Shown as a notification on this device while the page is open.':'. Turn on browser notifications below, or set up Gotify on the server.'):''}:`:'No alerts set yet. Open a stop, then tap 🔔 beside a bus.';
+  h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':bnOn()?'. Shown as a notification on this device while the page is open.':'. Turn on browser notifications below, or set up Gotify on the server.'):''}:`:'No alerts set yet. Open a stop, then tap 🔔 beside a bus.';
   if(items.length)a.append(h);else pempty(a,'🔔','No alerts yet','Open a stop on the map, then tap 🔔 beside a bus to get a message when it is nearly there.');
   for(const it of items){
     const r=document.createElement('div');r.className='arow';
     const t=document.createElement('span');
-    t.textContent=it.label+' · '+(it.eta==null?'checking…':(it.eta<45?'due':Math.max(0,Math.round(it.eta/60))+' min')+(it.ok?' (live)':' (scheduled)'));
+    t.textContent=it.label+' · '+(it.eta==null?'checking…':(it.leave!=null?(it.leave<1?'time to leave now':'tell you in '+it.leave+' min')+' · bus ':'')+(it.eta<45?'due':Math.max(0,Math.round(it.eta/60))+' min')+(it.ok?' (live)':' (scheduled)'));
     const x=document.createElement('button');x.textContent='Cancel';x.onclick=it.cancel;
     r.append(t,x);a.append(r);
   }
@@ -2116,7 +2116,7 @@ function showJourney(legs,walk,ends,nav,quiet){
             else{
               const res=await api('POST','/alerts',{stop:TT.stops[si1][0],route:l1.tr[0],origin:l1.tr[3],start:l1.tr[4],label:`${nm}${wmin?` (walk ${wmin} min)`:''}`,date:TT.date,lead});
               srv.alerts=res.alerts;srv.notify=res.notify;drawAlerts();
-              toastMsg(`Leave alert set: ${nm}. I'll tell you ${Math.round(lead/60)} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60} min to set off).`);
+              toastMsg(`Leave alert set: ${nm} (see Alerts). I'll tell you ${Math.round(lead/60)} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60} min to set off).`);
             }
           }
         }catch(e){toastMsg('Could not set the leave alert: '+(e&&e.message||'error'))}
