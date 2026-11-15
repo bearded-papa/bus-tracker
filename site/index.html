@@ -1472,10 +1472,11 @@ function notesSync(){
 function notesAdd(kind,text){
   const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind,text,t:Date.now(),ok:0};
   NOTES.push(n);notesSave();
-  if(API)api('POST','/notes',{id:n.id,kind,text,t:n.t}).then(()=>{n.ok=1;notesSave();notesRedraw()}).catch(()=>{});
+  if(API)api('POST','/notes',{id:n.id,kind,text,t:n.t}).then(r=>{const sv=((r&&r.items)||[]).find(x=>x.id===n.id);if(sv)n.num=sv.num;n.ok=1;notesSave();notesRedraw()}).catch(()=>{});
   return n;
 }
-const notesAll=()=>'BUS TRACKER BETA NOTES ('+NOTES.length+')\n\n'+NOTES.map((n,i)=>'--- #'+(i+1)+' '+(n.kind==='report'?'report':'note')+' · '+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' ---\n'+n.text+(n.imgs&&n.imgs.length?'\n[photos: '+n.imgs.map((_,j)=>'note'+(i+1)+'-'+(j+1)+'.jpg').join(', ')+']':'')).join('\n\n');
+const noteNo=n=>n.num?'BT-'+String(n.num).padStart(3,'0'):'(no number yet)';
+const notesAll=()=>'BUS TRACKER BETA NOTES ('+NOTES.length+')\n\n'+NOTES.map(n=>'--- '+noteNo(n)+' '+(n.kind==='report'?'report':'note')+' · '+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' ---\n'+n.text+(n.imgs&&n.imgs.length?'\n[photos: '+n.imgs.map((_,j)=>noteNo(n)+'-'+(j+1)+'.jpg').join(', ')+']':'')).join('\n\n');
 function notesShrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/jpeg',0.72)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('read'))};im.src=u})}
 async function notesPhoto(n,file){
   if(!API||!n.ok){toastMsg('Needs the Pi: this note has not synced yet');return}
@@ -1485,7 +1486,7 @@ async function notesPhoto(n,file){
     const j=await r.json(),sv=(j.items||[]).find(x=>x.id===n.id);if(sv)n.imgs=sv.imgs;notesSave();toastMsg('Photo added');notesRedraw();
   }catch(e){toastMsg(e.message==='409'?'4 photos per note at most':'Could not upload the photo')}
 }
-function notesNames(){const o=[];NOTES.forEach((n,i)=>(n.imgs||[]).forEach((nm,j)=>o.push({src:nm,name:'note'+(i+1)+'-'+(j+1)+'.jpg'})));return o}
+function notesNames(){const o=[];NOTES.forEach(n=>(n.imgs||[]).forEach((nm,j)=>o.push({src:nm,name:noteNo(n)+'-'+(j+1)+'.jpg'})));return o}
 // Share all: the text is copied first (the share sheet usually drops it when photos are attached), then a card says what to do next.
 async function notesShare(){
   const txt=notesAll(),list=notesNames();
@@ -1500,7 +1501,7 @@ function notesShareCard(files,txt,copied){
   const ok=!!(navigator.canShare&&navigator.canShare({files})),o=document.createElement('div');o.id='sharenote';
   const c=document.createElement('div');c.className='c';const h=document.createElement('b');h.textContent='Ready to share';c.append(h);
   const p=document.createElement('div');
-  p.textContent=(copied?'The text of all '+NOTES.length+' notes is copied. ':'The text could not be copied, so it will be sent with the photos if the phone allows. ')+(ok?'Tap Open share sheet and choose Claude, then paste the text into the message box (long-press, Paste). The '+files.length+' photo'+(files.length>1?'s are':' is')+' named like note3-1.jpg to match #3 in the text.':'This phone cannot share photos from here. Paste the text into your message and add the photos from each note.');
+  p.textContent=(copied?'The text of all '+NOTES.length+' notes is copied. ':'The text could not be copied, so it will be sent with the photos if the phone allows. ')+(ok?'Tap Open share sheet and choose Claude, then paste the text into the message box (long-press, Paste). The '+files.length+' photo'+(files.length>1?'s are':' is')+' named like BT-012-1.jpg to match BT-012 in the text.':'This phone cannot share photos from here. Paste the text into your message and add the photos from each note.');
   c.append(p);const bar=document.createElement('div');bar.className='bar';
   const cl=document.createElement('button');cl.textContent=ok?'Cancel':'Close';cl.onclick=()=>o.remove();bar.append(cl);
   if(ok){const go=document.createElement('button');go.className='go';go.textContent='Open share sheet';
@@ -1529,7 +1530,7 @@ function drawNotesPage(){
   for(const n of NOTES.slice().reverse()){
     const c=document.createElement('div');c.className='wncard';
     const r=document.createElement('div');r.className='ntrow';
-    const m=document.createElement('small');m.textContent=(n.kind==='report'?'⚑ Report · ':'📝 Note · ')+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const m=document.createElement('small');m.textContent=noteNo(n)+' · '+(n.kind==='report'?'⚑ Report · ':'📝 Note · ')+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     if(!n.ok){const u=document.createElement('span');u.className='ntbadge';u.textContent=' · not on the Pi yet';m.append(u)}
     const x=document.createElement('button');x.className='jtool';x.textContent='✕';x.setAttribute('aria-label','Delete note');
     x.onclick=()=>{const done=()=>{NOTES=NOTES.filter(y=>y.id!==n.id);notesSave();drawNotesPage()};if(API&&n.ok)api('DELETE','/notes/'+n.id).then(done).catch(()=>toastMsg('Could not reach the Pi'));else done()};
