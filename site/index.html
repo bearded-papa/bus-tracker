@@ -2258,8 +2258,8 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
     if(x.alts&&x.alts.length){
       const row=document.createElement('div');row.className='jopt';const lb=document.createElement('small');lb.textContent='Board at';
       const sel=document.createElement('select');sel.setAttribute('aria-label','Choose where to board this bus');
-      for(const y of [x,...x.alts]){const o=document.createElement('option');o.value=y.f.i;o.textContent=`${stopName(y.f.i)} · ${walkMin(y.f.d)} min walk · bus ${hhmm(y.ts)}`;if(y===x)o.selected=true;sel.append(o)}
-      sel.onclick=e=>e.stopPropagation();sel.onchange=()=>{jny.board[x.key]=+sel.value;renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK)};
+      for(const y of [x,...x.alts].sort((a,b)=>a.ts-b.ts)){const o=document.createElement('option');o.value=y.f.i;o.textContent=`${stopName(y.f.i)} · ${walkMin(y.f.d)} min walk · bus ${hhmm(y.ts)}`;if(y===x)o.selected=true;sel.append(o)}
+      sel.onclick=e=>e.stopPropagation();sel.onchange=()=>{jny.board[x.key]=+sel.value;jRun(true)}; // plan again, so tomorrow's timetable is set up the same way as the first time
       row.append(lb,sel);card.append(row);
     }
     if(x.legs.length===1){
