@@ -181,6 +181,12 @@
    "date": "2026-11-15",
    "title": "Pin Home and Work",
    "text": "Press and hold the map and choose Pin as Home or Pin as Work, or make any pin your Home or Work. The Home to Work buttons in the planner use them."
+  },
+  {
+   "id": "2026-11-15.31",
+   "date": "2026-11-15",
+   "title": "Slower walking pace",
+   "text": "Walking times in the planner now assume a steadier pace (about 4 km/h instead of 4.7), to allow for slower walkers and crossing roads."
   }
  ]
 }
