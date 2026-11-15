@@ -198,6 +198,9 @@ html.dark #inboxp{background:#252a36;color:#e8eaed}html.dark #inboxp .inrow2{bor
 html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
 .jsteps{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;scrollbar-width:none}.jsteps::-webkit-scrollbar{display:none}#pbody .jsteps .jstp{flex:none;border:0;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;background:#eef0f2;color:#202124;cursor:pointer;white-space:nowrap}#pbody .jsteps .jstp.on{background:#1a73e8;color:#fff}.jstep .jq{display:block;font-size:16px;margin:4px 0 8px}.jnav{display:flex;gap:8px;margin:8px 0}.jnav button{flex:1;min-height:42px;border-radius:999px}#pbody .jnav .jfind{background:#1a73e8;color:#fff;font-weight:700}#pjourney.jcol .jsteps,#pjourney.jcol .jstep,#pjourney.jcol .jnav{display:none}html.dark #pbody .jsteps .jstp{background:#2d3240;color:#e8eaed}html.dark #pbody .jsteps .jstp.on{background:#1a73e8;color:#fff}
 .bmore{margin:4px 0}.bmore .brow{padding:4px 0}
+.cform,.pempty,.wncard{background:#f8f9fa}
+html.dark .cform,html.dark #pbody .pempty,html.dark .pempty,html.dark .wncard,html.dark #pbody .jsg button{background:#252a36;color:#cfd3d8}
+html.dark .cform select,html.dark .cform input{background:#323848;color:#e8eaed;border:1px solid #464d5d}html.dark .wncard small{color:#9aa0a6}
 #nav{display:none}
 @media (max-width:819px){
 :root{--nav:58px}
@@ -1303,7 +1306,7 @@ function nearestStop(lat,lon){
 }
 const whereAmI=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(new Error('location unavailable')),{enableHighAccuracy:true,timeout:15000}):no(new Error('no location support')));
 function buildCommuteForm(){
-  const f=document.createElement('div');f.style.cssText='margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;background:#f8f9fa;border-radius:12px';
+  const f=document.createElement('div');f.className='cform';f.style.cssText='margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border-radius:12px';
   const nm=document.createElement('input');nm.placeholder='Name (e.g. To work)';nm.style.width='100%';nm.maxLength=30;
   const from=document.createElement('select'),to=document.createElement('select');
   const rt=document.createElement('input');rt.placeholder='Route (optional)';rt.style.width='150px';rt.maxLength=30;
