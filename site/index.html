@@ -19,7 +19,7 @@ html,body{height:100%;margin:0;font-family:system-ui,sans-serif}#map{position:ab
 #status{position:fixed;top:52px;left:0;z-index:1000;max-width:75%;background:rgba(255,255,255,.88);color:#333;font-size:14px;padding:6px 10px;border-radius:0 0 8px 0}#status:empty{display:none}
 #ctl{position:fixed;top:68px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:10px}
 #ctl button{width:44px;height:44px;border:2px solid rgba(255,255,255,.85);border-radius:8px;background:#222;color:#fff;font:600 26px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 6px #0007}
-#ctl button:active{background:#555}#ctl #pins:not(.off){background:#1a73e8}
+#ctl button:active{background:#555}#ctl #pins:not(.off),#ctl #stopsb:not(.off){background:#1a73e8}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -2px 14px #0006;max-height:44vh;display:flex;flex-direction:column}
 #sheet[hidden]{display:none}
 #sgrab{width:40px;height:4px;border-radius:2px;background:#ccc;margin:7px auto 0;flex:none;position:relative;cursor:pointer}#sgrab::after{content:'';position:absolute;left:-40px;right:-40px;top:-8px;bottom:-12px}
@@ -242,7 +242,7 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + var(--nav) + 66px)}body.sheet
 <div id="bar"><span id="title"><span class="tt">Bus tracker</span></span><button id="bell" title="Notifications" aria-label="Notifications">🔔</button><input id="line" placeholder="Route or place, e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="places" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <nav id="nav" aria-label="Main"><button data-k="map"><i><svg viewBox="0 0 24 24" width="22" height="22" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg></i>Map</button><button data-k="near"><i>📍</i>Near me</button><button data-k="journey"><i>🧭</i>Plan</button><button data-k="saved"><i>⭐</i>Saved</button><button data-k="more"><i>☰</i>More</button></nav>
 <div id="map"></div>
-<div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="pins" title="Show or hide saved places on the map" aria-label="Show or hide saved places"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
+<div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="pins" title="Show or hide saved places on the map" aria-label="Show or hide saved places"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button><button id="stopsb" title="Show or hide bus stops on the map" aria-label="Show or hide bus stops"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V3"/><rect x="8" y="4" width="11" height="7" rx="1.5"/><path d="M5 21h6"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
 <div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pnotes" hidden></div><div id="pwhere" hidden></div></div></div>
 <script src="config.js"></script>
@@ -950,6 +950,7 @@ const hhmm=t=>{t=((Math.round(t/60)*60)%86400+86400)%86400;return String(Math.fl
 const cellOf=(la,lo)=>Math.floor(la*100)+','+Math.floor(lo*100);
 let TT=null,ttP=null,stopGrid=new Map(),tripsAt=new Map();const byKey=new Map(),byRoute=new Map();
 const stopLayer=L.layerGroup().addTo(map),stopIds=new Set();
+let stopsOn=(()=>{try{return JSON.parse(localStorage.getItem('bt-stops')||'true')!==false}catch(e){return true}})();
 const push=(m,k,v)=>(m.get(k)||m.set(k,[]).get(k)).push(v);
 let ttTag='';
 // A nightly refresh replaces the timetable file: when it changes and nothing is being used, reload to pick it up.
@@ -1317,7 +1318,7 @@ function drawAlerts(){
   if(a.hidden)return;
   a.innerHTML='';
   const items=API?srv.alerts.map(x=>({label:x.label,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
-  pdesc(a,'A message about 3 minutes before your bus reaches a stop, commutes that set alerts for you, and any disruptions on your routes.');
+  pdesc(a,'A message about 3 minutes before your bus reaches a stop (or, for a Leave alert, in time to walk to it plus a few minutes to set off), commutes that set alerts for you, and any disruptions on your routes.');
   bnRow(a);
   const h=document.createElement('div');h.className='phead2';
   h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set (about 3 min before the bus)${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':bnOn()?'. Shown as a notification on this device while the page is open.':'. Turn on browser notifications below, or set up Gotify on the server.'):''}:`:'No alerts set yet. Open a stop, then tap 🔔 beside a bus.';
@@ -1451,7 +1452,7 @@ function addStop(si){
   m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});
 }
 async function loadStops(){
-  if(map.getZoom()<STOPZ){if(sheetOwner&&sheetOwner._isStop)closeSheet();stopLayer.clearLayers();stopIds.clear();stopMk.clear();openStop=null;return}
+  if(!stopsOn||map.getZoom()<STOPZ){if(sheetOwner&&sheetOwner._isStop)closeSheet();stopLayer.clearLayers();stopIds.clear();stopMk.clear();openStop=null;return}
   if(!await loadTT())return;
   const b=map.getBounds();
   if(stopIds.size>3000){stopLayer.clearLayers();stopIds.clear()}
@@ -1922,7 +1923,7 @@ async function drawJourney(){
 // Journeys with one change: ride a bus from the start to a stop X, change there (or walk up to 400 m to another stop Y),
 // then ride on to the destination. Walking is counted at about 75 m a minute (a brisk pace that still allows a little for crossing roads), plus 2 minutes to spare.
 // Planning walks are straight-line distances at 1.25 m/s (75 m a minute). Street routes, where available, are shown on the journey sheet only.
-const WALKMAX=400,WALKSPD=1.25;
+const WALKMAX=400,WALKSPD=1.25,LEAVE_BUFFER=300;
 function oneChange(cand,F=jny.from,B=jny.to,cx={}){
   // cx lets a caller reuse the per-destination lookups when it asks about many start stops.
   const near=cx.near||(cx.near=new Map());
@@ -2075,7 +2076,7 @@ function showJourney(legs,walk,ends,nav,quiet){
         if(!w)return;
         try{
           j.pl.setLatLngs(w.line);j.pl.setStyle({color:WALKCOL});nStreet++;kStreet.hidden=false;kEst.hidden=nStreet>=wj.length;
-          const m=Math.max(1,Math.round(w.dist/75));
+          const m=Math.max(1,Math.round(w.dist/75));j.mins=m;
           let t=j.txt(m);if(!j.keepWarn&&m>j.plan)t+=` · plan allowed ${j.plan}`;
           const x=j.r.querySelector('.tx');if(x)x.textContent=t;
           lines[j.idx]=j.pre+t;
@@ -2100,6 +2101,26 @@ function showJourney(legs,walk,ends,nav,quiet){
         try{await toggleAlert(si0,ti0,l0.tr)}catch(e){}
         rb.disabled=false;rb.textContent=on();const now=isWatched(si0,ti0,l0.tr),nm=`${l0.tr[0]} at ${stopName(si0)}`;
         toastMsg(now===was?'Could not set the alert. '+(status.textContent||'Try again.'):now?`Alert set: ${nm}, about 3 min before the bus`:`Alert removed: ${nm}`);
+      });
+    }
+    if(!jny.day&&API){
+      const l1=legs[0],si1=l1.tr[5][l1.a],lk=tripKey(si1,l1.tr)+'|leave',lon=()=>srv.alerts.some(x=>akey(x)===lk)?'🚶 Leave on':'🚶 Leave alert';
+      const lb=b(lon(),async()=>{
+        lb.disabled=true;
+        try{
+          const ex=srv.alerts.find(x=>akey(x)===lk),nm=`${l1.tr[0]} at ${stopName(si1)}`;
+          if(ex){const res=await api('DELETE','/alerts/'+ex.id);srv.alerts=res.alerts;toastMsg('Leave alert removed: '+nm)}
+          else{
+            const wmin=J.f?(J.f.mins||J.f.plan):0,lead=wmin*60+LEAVE_BUFFER,left=l1.tr[6][l1.a]-ukSecs(new Date());
+            if(left<=lead)toastMsg(`Too late for a leave alert: the bus is ${Math.max(0,Math.round(left/60))} min away and you need to allow ${Math.round(lead/60)}.`);
+            else{
+              const res=await api('POST','/alerts',{stop:TT.stops[si1][0],route:l1.tr[0],origin:l1.tr[3],start:l1.tr[4],label:`${nm}${wmin?` (walk ${wmin} min)`:''}`,date:TT.date,lead});
+              srv.alerts=res.alerts;srv.notify=res.notify;drawAlerts();
+              toastMsg(`Leave alert set: ${nm}. I'll tell you ${Math.round(lead/60)} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60} min to set off).`);
+            }
+          }
+        }catch(e){toastMsg('Could not set the leave alert: '+(e&&e.message||'error'))}
+        lb.disabled=false;lb.textContent=lon();
       });
     }
     b('Copy',async()=>{const txt=ttl.textContent+'\n'+lines.join('\n')+'\nScheduled times, check before you travel.';
@@ -2665,7 +2686,7 @@ async function api(method,path,body){
   if(!r.ok)throw new Error('api '+r.status);
   return r.json();
 }
-const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start;
+const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start+(a.lead?'|leave':'');
 const tripKey=(si,tr)=>TT.stops[si][0]+'|'+tr[0]+'|'+tr[3]+'|'+tr[4];
 const isWatched=(si,ti,tr)=>API?srv.alerts.some(a=>akey(a)===tripKey(si,tr)):watches.has(si+'|'+ti);
 function applySrv(s,first){
@@ -2745,6 +2766,9 @@ function drawWherePage(){
 }
 const locate=()=>{if(manualLoc){setMyPlace(manualLoc.lat,manualLoc.lon,manualLoc.name);return}status.textContent='Finding you…';map.locate({setView:true,maxZoom:15,enableHighAccuracy:true,timeout:15000})};
 document.getElementById('loc').onclick=locate;
+function drawStopsBtn(){const b=document.getElementById('stopsb');if(b){b.classList.toggle('off',!stopsOn);b.title=stopsOn?'Showing bus stops (tap to hide them)':'Bus stops hidden (tap to show them)'}}
+drawStopsBtn();
+document.getElementById('stopsb').onclick=()=>{stopsOn=!stopsOn;try{localStorage.setItem('bt-stops',JSON.stringify(stopsOn))}catch(e){}drawStopsBtn();loadStops();toastMsg(stopsOn?(map.getZoom()<STOPZ?'Bus stops on. Zoom in to see them.':'Showing bus stops'):'Bus stops hidden')};
 document.getElementById('pins').onclick=()=>{pinsOnlyHW=!pinsOnlyHW;try{localStorage.setItem('bt-pinshw',JSON.stringify(pinsOnlyHW))}catch(e){}drawPins();toastMsg(pinsOnlyHW?'Showing only Home and Work':'Showing all saved places')};
 // Once you have allowed location, open on you (unless the page was opened from a shared link).
 if(!fromLink&&C.START_ON_ME!==false&&navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')locate()}).catch(()=>{});

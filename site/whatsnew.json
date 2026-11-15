@@ -457,6 +457,18 @@
    "date": "2026-11-15",
    "title": "Pins button colour swapped",
    "text": "The pins button on the map is now blue when all saved places are showing and grey when only Home and Work are."
+  },
+  {
+   "id": "2026-11-15.79",
+   "date": "2026-11-15",
+   "title": "Bus stops button",
+   "text": "A new button on the map (under the pins button) shows or hides the red bus stops. Blue means showing."
+  },
+  {
+   "id": "2026-11-15.80",
+   "date": "2026-11-15",
+   "title": "Leave alert on planned journeys",
+   "text": "Today's planned journeys have a Leave alert button. It messages you in time to walk to the first stop plus 5 minutes to set off, using live bus delays. Needs the Pi alert server and a bus-tracker-api redeploy."
   }
  ]
 }
