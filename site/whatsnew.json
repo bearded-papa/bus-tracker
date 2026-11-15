@@ -1,0 +1,54 @@
+{
+ "note": "Add an item per update (newest id sorts last). days = how long items are kept and shown.",
+ "days": 14,
+ "items": [
+  {
+   "id": "2026-11-15.6",
+   "date": "2026-11-15",
+   "title": "Cleaner look",
+   "text": "Destinations no longer show underscores, long stop numbers are hidden, the top status shows how old the bus data is, and disruption cards open for details."
+  },
+  {
+   "id": "2026-11-15.5",
+   "date": "2026-11-15",
+   "title": "Notifications and last bus",
+   "text": "Turn on browser notifications under Alerts (works without Gotify while the page is open). Alerts now say how many stops away the bus is, and stop boards show the last bus today."
+  },
+  {
+   "id": "2026-11-15.4",
+   "date": "2026-11-15",
+   "title": "Tomorrow and Home to Work",
+   "text": "Tomorrow mode now uses tomorrow's own timetable after the next map data update. New Home to Work and Work to Home buttons in Plan a journey."
+  },
+  {
+   "id": "2026-11-15.3",
+   "date": "2026-11-15",
+   "title": "Arrive by and journey on the map",
+   "text": "Plan a journey can find buses that get you somewhere by a time. Tap a result to see the route drawn on the map."
+  },
+  {
+   "id": "2026-11-15.2",
+   "date": "2026-11-15",
+   "title": "Disruptions",
+   "text": "Closures and diversions from the bus operators show as amber warnings on buses and stops, and on a Disruptions page in the menu."
+  },
+  {
+   "id": "2026-11-15.1",
+   "date": "2026-11-15",
+   "title": "Early, on time and late colours",
+   "text": "The status bar shows early, on time or late in the same green or red as the bus card."
+  },
+  {
+   "id": "2026-11-15.7",
+   "date": "2026-11-15",
+   "title": "Set your own location",
+   "text": "If the browser puts you in the wrong place (common on laptops), search for a place or pick on the map from the menu, under My location. You also get a prompt when the location looks rough."
+  },
+  {
+   "id": "2026-11-15.8",
+   "date": "2026-11-15",
+   "title": "Bell, and search for places",
+   "text": "The bell next to the search box holds your fired alerts, disruptions on your routes and a link to What's new. Type a place or postcode in the search box to jump there or use it as your location."
+  }
+ ]
+}
