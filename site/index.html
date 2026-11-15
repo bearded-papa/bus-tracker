@@ -169,6 +169,8 @@ html.dark #pbody .jtool.sel{background:#1a73e8;color:#fff}html.dark #pbody .jtim
 .jleg{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}.jleg .rt{min-width:38px;font-size:13px;padding:3px 6px}.jchg{margin:1px 0 1px 46px;font-size:12px;color:#8a5a00;font-weight:600}
 html.dark .jwarn{background:#3b3115;color:#ffd98a;border-color:#6b5518}html.dark .jcard{background:#2d3240;color:#e8eaed}html.dark .jcard .jh small{color:#9aa0a6}html.dark .jchg{color:#f5c242}
 #updbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;font-weight:600;white-space:nowrap;max-width:calc(100% - 20px);animation:dropin .16s ease-out}#updbar[hidden]{display:none}
+#wnbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1290;display:flex;align-items:center;gap:8px;background:#5b3fc4;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;white-space:nowrap;max-width:calc(100% - 20px)}#wnbar[hidden]{display:none}#wnbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#wnbar button{border:0;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;font:600 13px system-ui;padding:6px 12px;cursor:pointer;flex:none}#wnbar button.x{padding:6px 10px}#updbar:not([hidden])~#wnbar{bottom:84px}
+.wncard{background:#f8f9fa;border-radius:12px;padding:10px 12px;margin:6px 0}.wncard.new{box-shadow:inset 3px 0 0 #5b3fc4}.wncard small{display:block;color:#5f6368;margin:2px 0 4px}.wntx{font-size:14px;line-height:1.4}html.dark .wncard{background:#2d3240;color:#e8eaed}html.dark .wncard small{color:#9aa0a6}
 #updbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:inherit;padding:6px 14px;cursor:pointer}#updbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
 .jtip{font:700 11px system-ui;border:0;border-radius:6px;padding:2px 6px;box-shadow:0 1px 4px #0005}
 html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
@@ -177,7 +179,7 @@ html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
-<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="pdis" hidden></div></div></div>
+<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div></div></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -380,6 +382,7 @@ function relabel(){
     if(m._lab!==want)sizeBus(m,want);
   }
 }
+var WN={days:14,items:[]};
 let ctl=null,timer=null,lastBox=null,routeNote='',routeInfo='',routeLate='',lastAll=[];
 function wc(){try{return watches.size}catch(e){return 0}}
 function alertCount(){try{return API?srv.alerts.length:wc()}catch(e){return 0}}
@@ -558,14 +561,14 @@ map.on('zoomend',()=>map.getContainer().classList.toggle('fm-labels',map.getZoom
 const favStops=()=>places.stops||(places.stops=[]);
 // Menu pages: the menu is a plain list; Favourite stops, Saved routes and Alerts each open a full page with a button back to the map.
 let API=false,pageOpen=null;
-const PAGES={stops:['Favourite stops','pstops'],routes:['Saved routes','proutes'],alerts:['Alerts & commutes','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],disruptions:['Disruptions','pdis']};
+const PAGES={stops:['Favourite stops','pstops'],routes:['Saved routes','proutes'],alerts:['Alerts & commutes','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],disruptions:['Disruptions','pdis'],whatsnew:["What's new",'pwn']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 function openPage(k){menuOpen=false;pageOpen=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips()}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
 function renderPage(){
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
-  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='disruptions')drawDisPage();
+  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='disruptions')drawDisPage();else if(pageOpen==='whatsnew')drawWnPage();
 }
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pageOpen)closePage();else if(menuOpen){menuOpen=false;drawChips()}else if(sheetOwner)closeSheet()});
@@ -732,6 +735,7 @@ function drawChips(){
   label('Now');
   item('📍','Stops near me','Departures at the closest stops',toggleNear,'','t-red');
   item('🧭','Plan a journey','Leave now, later or arrive by a time',()=>openPage('journey'),'','t-blue');
+  if(WN.items.length){const u=wnUnseen().length;item('✨',"What's new",u?u+' new update'+(u>1?'s':''):'Updates from the last '+WN.days+' days',()=>openPage('whatsnew'),u||'','t-purple')}
   if(API){const n=disSaved().length;item('⚠','Disruptions',DIS.length?(n?n+' affecting your routes and stops':DIS.length+' reported, none on your saved ones'):'No disruptions reported',()=>openPage('disruptions'),n||'','t-amber')}
   if(places.home&&places.work)item('🚌',commuteKind()==='home'?'Commute: to work':'Commute: to home','Opens the stop for your usual journey',()=>goStop(places[commuteKind()]),'','t-green');
   label('Saved');
@@ -1258,8 +1262,36 @@ async function loadStops(){
 map.on('moveend',()=>{clearTimeout(loadStops.t);loadStops.t=setTimeout(loadStops,300)});
 setInterval(boardTick,C.REFRESH_SECONDS*1000);
 
+// ---- What's new: site/whatsnew.json lists updates; only those from the last `days` days are kept, shown once as a banner and always in the menu ----
+function wnSeen(){try{return localStorage.getItem('bt-wn')||''}catch(e){return ''}}
+function wnUnseen(){const s=wnSeen();return WN.items.filter(x=>x.id>s)}
+function wnMark(){try{if(WN.items.length)localStorage.setItem('bt-wn',WN.items[0].id)}catch(e){}wnBar.hidden=true;drawChips()}
+var wnBar=document.createElement('div');wnBar.id='wnbar';wnBar.hidden=true;wnBar.innerHTML='<span>✨ <b></b></span><button class="go">See what\'s new</button><button class="x" aria-label="Dismiss">✕</button>';document.body.append(wnBar);
+wnBar.querySelector('.go').onclick=()=>{wnMark();openPage('whatsnew')};wnBar.querySelector('.x').onclick=wnMark;
+async function loadWn(){
+  try{
+    const r=await fetch('whatsnew.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
+    const days=Math.max(1,+j.days||14),now=Date.now();
+    WN.days=days;WN.items=(j.items||[]).filter(x=>x&&x.id&&x.title&&now-new Date(x.date+'T12:00:00Z')<=days*864e5).sort((a,b)=>a.id<b.id?1:-1);
+    const u=wnUnseen();
+    if(u.length){wnBar.querySelector('b').textContent=u[0].title+(u.length>1?` (+${u.length-1} more)`:'');wnBar.hidden=false}
+    drawChips();
+  }catch(e){}
+}
+function drawWnPage(){
+  const d=document.getElementById('pwn');d.innerHTML='';
+  hero(d,'✨',"What's new",`Changes to the bus tracker from the last ${WN.days} days.`,'t-purple');
+  const seen=wnSeen();
+  for(const x of WN.items){
+    const c=document.createElement('div');c.className='wncard'+(x.id>seen?' new':'');
+    const t=document.createElement('b');t.textContent=x.title;const m=document.createElement('small');m.textContent=new Date(x.date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
+    c.append(t,m);if(x.text){const p=document.createElement('div');p.className='wntx';p.textContent=x.text;c.append(p)}d.append(c);
+  }
+  if(!WN.items.length)pempty(d,'✨','Nothing new','No updates in the last '+WN.days+' days.');
+  wnMark();
+}
 // ---- Disruptions (BODS SIRI-SX via the API container): shown on bus cards, stop boards, journeys and their own page ----
-var DIS=[],disErr=null;
+var DIS=[],disErr=null;loadWn();
 async function loadDis(){try{const j=await api('GET','/disruptions');DIS=j.items||[];disErr=j.error||null;drawChips();if(pageOpen==='disruptions')drawDisPage()}catch(e){}}
 function disFor(o){
   const L=String(o.line||'').toLowerCase(),op=o.op||o.operator||'';
