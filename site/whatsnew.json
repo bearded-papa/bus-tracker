@@ -397,6 +397,12 @@
    "date": "2026-11-15",
    "title": "Menu tiles match",
    "text": "Map data and Theme in the menu are now tiles like the others, with a coloured icon box. The Theme icon shows the current setting (auto, dark or light)."
+  },
+  {
+   "id": "2026-11-15.69",
+   "date": "2026-11-15",
+   "title": "Cleaner map icon, calmer dark menu",
+   "text": "The Map icon in the bottom bar and on Map data is now a clean line drawing that follows the colour scheme. In dark mode the menu icon boxes use deep muted colours instead of bright pastels."
   }
  ]
 }
