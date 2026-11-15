@@ -31,3 +31,12 @@ self.addEventListener('fetch',e=>{
   if(/\/api\//.test(u.pathname)||u.pathname.endsWith('/state.json'))return;
   e.respondWith(networkFirst(req));
 });
+
+// Tapping a notification opens (or reuses) the tracker at the link in it.
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();const url=(e.notification.data&&e.notification.data.url)||'./';
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
+    for(const c of cs){if('focus' in c){if(c.navigate)c.navigate(url).catch(()=>{});return c.focus()}}
+    return self.clients.openWindow(url);
+  }));
+});

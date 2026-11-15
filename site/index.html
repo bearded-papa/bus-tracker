@@ -158,7 +158,7 @@ html.dark #pbody>div>div:not(.hero),html.dark .mlab{color:#cfd3d8}
 #pickbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:10px;background:#1a73e8;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0006;font-size:14px;font-weight:600;max-width:calc(100% - 20px);white-space:nowrap;animation:dropin .16s ease-out}#pickbar[hidden]{display:none}
 #jbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:10px;background:#1a73e8;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0006;font-size:14px;font-weight:600;max-width:calc(100% - 20px);white-space:nowrap}#jbar[hidden]{display:none}#jbar button{border:0;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;font:inherit;padding:5px 12px;cursor:pointer}
 .dchip{display:block;width:100%;text-align:left;border:1px solid #f5c242;background:#fff4d6;color:#7a4b00;border-radius:10px;padding:6px 10px;font:600 12px system-ui;margin:6px 0 2px;cursor:pointer}
-.dcard{background:#fff4d6;color:#4a3000;border:1px solid #f5c242;border-radius:12px;padding:10px 12px;margin:6px 0}.dcard.sev{background:#fde7e9;border-color:#e57373;color:#5c1010}.dcard small{display:block;opacity:.75;margin:2px 0 4px}.dcard .ddesc{font-size:13px;line-height:1.4}.dlines{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.dlines .rt{color:#fff;border-radius:6px;padding:1px 7px;font:700 12px system-ui}
+.dcard{background:#fff4d6;color:#4a3000;border:1px solid #f5c242;border-radius:12px;padding:10px 12px;margin:6px 0}.dcard.sev{background:#fde7e9;border-color:#e57373;color:#5c1010}.dcard small{display:block;opacity:.75;margin:2px 0 4px}.dcard .dmore{border:0;background:none;color:inherit;text-decoration:underline;font:600 13px system-ui;padding:6px 0 0;cursor:pointer}.dcard .ddesc{margin-top:4px;font-size:13px;line-height:1.4}.dlines{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.dlines .rt{color:#fff;border-radius:6px;padding:1px 7px;font:700 12px system-ui}
 html.dark .dchip,html.dark .dcard{background:#3b3115;color:#ffd98a;border-color:#6b5518}html.dark .dcard.sev{background:#40191c;color:#ffb4b4;border-color:#7a2a2a}
 #pickbar button{border:0;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;font:inherit;padding:5px 12px;cursor:pointer}
 body.picking #status{display:none}body.picking .leaflet-container{cursor:crosshair!important}
@@ -368,7 +368,7 @@ async function fetchBuses(b,signal,lineRef){
   const r=await fetch(url,{signal,cache:'no-store'});if(!r.ok)throw new Error('Feed error '+r.status);
   const doc=new DOMParser().parseFromString(await r.text(),'application/xml');
   return [...doc.getElementsByTagName('VehicleActivity')].map(va=>({
-    id:t(va,'VehicleRef'),line:t(va,'PublishedLineName')||t(va,'LineRef'),dest:t(va,'DestinationName'),
+    id:t(va,'VehicleRef'),line:t(va,'PublishedLineName')||t(va,'LineRef'),dest:pretty(t(va,'DestinationName')),
     bearing:parseFloat(t(va,'Bearing')),operator:t(va,'OperatorRef'),lat:parseFloat(t(va,'Latitude')),lon:parseFloat(t(va,'Longitude')),time:t(va,'RecordedAtTime'),origin:t(va,'OriginRef'),aimed:t(va,'OriginAimedDepartureTime')
   })).filter(v=>!isNaN(v.lat)&&!isNaN(v.lon));
 }
@@ -389,7 +389,7 @@ const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 var stP='',stS='',stAt=0,stLast='';
 function paintSt(){
   const ago=stAt?Math.max(0,Math.round((Date.now()-stAt)/1000)):null;
-  const txt=stP+(ago!=null?` (${ago<120?ago+' s':Math.round(ago/60)+' min'} ago)`:'')+stS;
+  const txt=stP+(ago!=null?` · data ${ago<120?ago+' s':Math.round(ago/60)+' min'} old`:' · no live data')+stS;
   stLast=txt+(routeLate?' · '+routeLate:'');
   status.textContent=txt;
   if(routeLate){status.append(' · ');const b=document.createElement('span');b.className='late '+(/late/.test(routeLate)?'l-late':'l-ok');b.style.margin='0';b.textContent=routeLate;status.append(b)}
@@ -478,7 +478,7 @@ async function load(user){
     }
     relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
-    else{stP=`${seen.size} buses · newest data ${newest?new Date(newest).toLocaleTimeString():'none'}`;stS=`${routeNote?' · '+routeNote:''}${routeInfo?' · '+routeInfo:''}`;stAt=newest?+newest:0;paintSt()}
+    else{stP=`${seen.size} ${seen.size===1?'bus':'buses'}`;stS=`${routeNote?' · '+routeNote:''}`;stAt=newest?+newest:0;paintSt()}
   }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
   finally{if(ctl===mine)ctl=null}
 }
@@ -569,13 +569,27 @@ function renderPage(){
 }
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=closePage;
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pageOpen)closePage();else if(menuOpen){menuOpen=false;drawChips()}else if(sheetOwner)closeSheet()});
+// Last departure of the day (from the loaded timetable). from only: any bus that carries on; with to: direct buses to it.
+function lastBusFrom(si,to){
+  let best=null;
+  for(const ti of tripsAt.get(si)||[]){
+    const tr=TT.trips[ti],j=tr[5].indexOf(si);
+    if(to!=null){if(tr[5].lastIndexOf(to)<=j)continue}else if(j>=tr[5].length-1)continue;
+    const ts=tr[6][j];if(!best||ts>best.ts)best={ts,tr};
+  }
+  return best;
+}
+function lastBusText(b){return b?`Last ${b.tr[0]} ${b.ts>=86400?'after midnight at ':'at '}${hhmm(b.ts)}`:''}
+function pretty(x){return String(x==null?'':x).replace(/_+/g,' ').replace(/\s+/g,' ').trim()}
+// Stop codes are only shown when they are a real platform letter or number (A, B2, adj), not a long catalogue number.
+function scode(x){const c=x&&x[4];return c&&!/^\d{5,}$/.test(String(c))?' ('+c+')':''}
 function tagCol(t){let h=0;for(const ch of String(t))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h},55%,40%)`}
 const hero=(d,icon,title,text,tone)=>{const h=document.createElement('div');h.className='hero '+tone;const i=document.createElement('span');i.className='hi';i.textContent=icon;const t=document.createElement('div');const b=document.createElement('b');b.textContent=title;const u=document.createElement('span');u.textContent=text;t.append(b,u);h.append(i,t);d.append(h)};
 const pintro=(d,t)=>{const e=document.createElement('div');e.className='pintro';e.textContent=t;d.append(e)};
 const pempty=(d,icon,title,t)=>{const e=document.createElement('div');e.className='pempty';const a=document.createElement('div');a.className='pei';a.textContent=icon;const b=document.createElement('b');b.textContent=title;const c=document.createElement('div');c.textContent=t;e.append(a,b,c);d.append(e)};
 function drawStopsPage(){
   const d=document.getElementById('pstops');d.innerHTML='';hero(d,'⭐','Favourite stops','Quick access to the stops you use. Tap one for its next buses. ✎ renames it, ✕ removes it.','t-amber');
-  const nameOf=id=>{const x=TT&&TT.stops.find(q=>q[0]===id);return x?x[3]+(x[4]?' ('+x[4]+')':''):id};
+  const nameOf=id=>{const x=TT&&TT.stops.find(q=>q[0]===id);return x?x[3]+scode(x):id};
   const row=(icon,label,sub,id,remove,rename)=>{
     const r=document.createElement('div');r.className='prow';
     const b=document.createElement('button');b.className='pmain';b.onclick=()=>{closePage();goStop(id)};
@@ -588,7 +602,7 @@ function drawStopsPage(){
   for(const f of favStops())row('⭐',f.name,'Saved stop',f.id,()=>{places.stops=favStops().filter(x=>x.id!==f.id);savePlaces();drawChips()},()=>{
     // Give a saved stop your own name, e.g. "Work - front gate". Empty puts the stop's own name back.
     const v=prompt('Name for this stop',f.name);if(v===null)return;
-    const x=TT&&TT.stops.find(q=>q[0]===f.id);f.name=v.trim().slice(0,60)||(x?x[3]+(x[4]?' ('+x[4]+')':''):f.id);savePlaces();drawChips();
+    const x=TT&&TT.stops.find(q=>q[0]===f.id);f.name=v.trim().slice(0,60)||(x?x[3]+scode(x):f.id);savePlaces();drawChips();
   });
   if(d.children.length<2)pempty(d,'⭐','No favourite stops yet','Zoom in, tap a stop on the map, then tap ⭐ Save (or set it as your home or work stop).');
 }
@@ -786,7 +800,7 @@ const ukSvc=d=>{let k=0;if(TT&&TT.date){k=Math.round((Date.parse(ukDay(d)+'T00:0
 const ukDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London'}).format(new Date());
 const hhmm=t=>{t=((Math.round(t/60)*60)%86400+86400)%86400;return String(Math.floor(t/3600)%24).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')};
 const cellOf=(la,lo)=>Math.floor(la*100)+','+Math.floor(lo*100);
-let TT=null,ttP=null;const stopGrid=new Map(),tripsAt=new Map(),byKey=new Map(),byRoute=new Map();
+let TT=null,ttP=null,stopGrid=new Map(),tripsAt=new Map();const byKey=new Map(),byRoute=new Map();
 const stopLayer=L.layerGroup().addTo(map),stopIds=new Set();
 const push=(m,k,v)=>(m.get(k)||m.set(k,[]).get(k)).push(v);
 let ttTag='';
@@ -805,6 +819,7 @@ const loadTT=()=>ttP||(ttP=(async()=>{
     const j=await r.json();if(!j||j.v!==1)return null;
     j.stops.forEach((st,i)=>push(stopGrid,cellOf(st[1],st[2]),i));
     j.trips.forEach((tr,ti)=>{for(const si of tr[5])push(tripsAt,si,ti);const r0=String(tr[0]).toLowerCase();push(byKey,r0+'|'+tr[3],ti);push(byRoute,r0,ti)});
+    j.trips.forEach(tr=>{if(tr[1])tr[1]=pretty(tr[1])});
     TT=j;return j;
   }catch(e){return null}
 })());
@@ -882,7 +897,7 @@ function drawRoute(){
       const t=document.createElement('span');t.className='t';t.textContent=hhmm(tm[k]);
       // Bus running late or early: its expected time in brackets next to the timetable time.
       if(k>cut&&delay!=null&&Math.abs(delay)>=90){const e=document.createElement('span');e.className='exp'+(delay<0?' early':'');e.textContent=' ('+hhmm(tm[k]+delay)+')';t.append(e)}
-      const nm=document.createElement('span');nm.className='n';nm.textContent=a[3]+(a[4]?' ('+a[4]+')':'');
+      const nm=document.createElement('span');nm.className='n';nm.textContent=a[3]+scode(a);
       r.append(t,nm);
       if(k>cut){
         const si=tr[5][k],bell=document.createElement('button');bell.textContent='🔔';bell.title='Alert me when this bus is about 3 minutes from here';
@@ -973,8 +988,9 @@ function followTrip(r){
 }
 function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
-  const h=document.createElement('b');h.className='bst';h.textContent=st[3]+(st[4]?' ('+st[4]+')':'');box.append(h);
+  const h=document.createElement('b');h.className='bst';h.textContent=st[3]+scode(st);box.append(h);
   if(ttStale()){const w=document.createElement('div');w.className='jwarn';w.textContent=`The timetable is ${ttStale()} days old, so scheduled times may be wrong. Open Map data to update it.`;box.append(w)}
+  {const lb=TT.date&&TT.date===ukToday()?lastBusFrom(si):null;if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent='Last bus today: '+lastBusText(lb).replace(/^Last /,'')+'.';box.append(n)}}
   const rows=rowsFor(si,buses);
   {const dch=disChip(disUnion(disFor({stop:st[0]}),...rows.slice(0,8).map(r=>disFor({line:r.tr[0],op:r.tr[2]}))));if(dch)box.append(dch)}
   if(!rows.length){const d=document.createElement('div');d.className='bnone';d.textContent='No buses in the next hour.';box.append(d)}
@@ -1033,7 +1049,7 @@ function renderBoard(si,buses){
   {
     const fb=document.createElement('button');fb.className='follow grey2';
     const has=()=>favStops().some(x=>x.id===st[0]),lab=()=>{fb.textContent=has()?'⭐ Saved (tap to remove)':'⭐ Save stop'};lab();
-    fb.onclick=()=>{if(has())places.stops=favStops().filter(x=>x.id!==st[0]);else{if(favStops().length>=20){status.textContent='You can save up to 20 stops.';return}favStops().push({id:st[0],name:st[3]+(st[4]?' ('+st[4]+')':'')})}savePlaces();lab();drawChips()};
+    fb.onclick=()=>{if(has())places.stops=favStops().filter(x=>x.id!==st[0]);else{if(favStops().length>=20){status.textContent='You can save up to 20 stops.';return}favStops().push({id:st[0],name:st[3]+scode(st)})}savePlaces();lab();drawChips()};
     pr.append(fb);
   }
   box.append(pr);
@@ -1063,6 +1079,50 @@ function showAlert(txt){
   try{if('Notification' in window&&Notification.permission==='granted')new Notification('Bus coming',{body:txt})}catch(e){}
   clearTimeout(showAlert.t);showAlert.t=setTimeout(()=>{alertb.hidden=true},30000);
 }
+// ---- Browser notifications (no Gotify needed): the page asks the server's outbox every 15 s and shows anything new ----
+function bnOn(){try{return localStorage.getItem('bt-bn')==='1'&&'Notification' in window&&Notification.permission==='granted'}catch(e){return false}}
+async function bnShow(it){
+  try{
+    const opts={body:it.message,tag:'bt-'+it.id,icon:'icon-192.png',data:{url:it.link||location.href},vibrate:[300,150,300]};
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    if(reg&&reg.showNotification)await reg.showNotification(it.title||'Bus tracker',opts);
+    else{const n=new Notification(it.title||'Bus tracker',opts);n.onclick=()=>{window.focus();if(it.link)location.href=it.link}}
+  }catch(e){}
+}
+async function bnPoll(){
+  if(!API||!bnOn())return;
+  try{
+    const last=localStorage.getItem('bt-bn-last'),j=await api('GET','/outbox?since='+(last==null?-1:last));
+    if(last==null||+last>j.last){localStorage.setItem('bt-bn-last',String(j.last));return}
+    for(const it of j.items)await bnShow(it);
+    if(j.items.length)localStorage.setItem('bt-bn-last',String(j.last));
+  }catch(e){}
+}
+setInterval(bnPoll,15000);
+async function bnEnable(){
+  try{
+    if(!('Notification' in window)){status.textContent='This browser cannot show notifications.';return}
+    const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    if(p!=='granted'){status.textContent='Notifications are blocked. Allow them for this site in the browser settings.';drawAlerts();return}
+    try{const j=await api('GET','/outbox?since=-1');localStorage.setItem('bt-bn-last',String(j.last))}catch(e){}
+    localStorage.setItem('bt-bn','1');
+  }catch(e){}
+  drawAlerts();
+}
+function bnRow(a){
+  if(!API||!('Notification' in window))return;
+  const r=document.createElement('div');r.className='arow';const t=document.createElement('span');
+  const blocked=Notification.permission==='denied';
+  t.textContent=blocked?'Notifications are blocked for this site':bnOn()?'Browser notifications are on for this device':'Get alerts as browser notifications';
+  r.append(t);
+  if(!blocked&&!bnOn()){const b=document.createElement('button');b.textContent='Turn on';b.onclick=bnEnable;r.append(b)}
+  if(bnOn()){
+    const x=document.createElement('button');x.textContent='Test';x.onclick=async()=>{try{await api('POST','/notify-test');setTimeout(bnPoll,1500)}catch(e){status.textContent=e.message}};
+    const o=document.createElement('button');o.textContent='Turn off';o.onclick=()=>{try{localStorage.removeItem('bt-bn')}catch(e){}drawAlerts()};r.append(x,o);
+  }
+  a.append(r);
+  if(bnOn()){const n=document.createElement('div');n.className='jnote foot';n.textContent='These arrive while this page is open (a background tab is fine). With the app fully closed, only Gotify can reach your phone.';a.append(n)}
+}
 // The Alerts panel: everything that is set, with its latest time, a cancel button and a test.
 function drawAlerts(){
   const a=document.getElementById('alerts');drawChips.n!==alertCount()&&(drawChips.n=alertCount(),drawChips());
@@ -1070,8 +1130,9 @@ function drawAlerts(){
   a.innerHTML='';
   const items=API?srv.alerts.map(x=>({label:x.label,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
   hero(a,'🔔','Alerts & commutes','A message about 3 minutes before your bus reaches a stop. Commutes set alerts for you on the days and times you choose.','t-blue');
+  bnRow(a);
   const h=document.createElement('div');h.className='phead2';
-  h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set (about 3 min before the bus)${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':'. Gotify is not set up on the server yet, so nothing will be sent.'):''}:`:'No alerts set yet. Open a stop, then tap 🔔 beside a bus.';
+  h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set (about 3 min before the bus)${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':bnOn()?'. Shown as a notification on this device while the page is open.':'. Turn on browser notifications below, or set up Gotify on the server.'):''}:`:'No alerts set yet. Open a stop, then tap 🔔 beside a bus.';
   if(items.length)a.append(h);else pempty(a,'🔔','No alerts yet','Open a stop on the map, then tap 🔔 beside a bus to get a message when it is nearly there.');
   for(const it of items){
     const r=document.createElement('div');r.className='arow';
@@ -1228,10 +1289,12 @@ function drawDisPage(){
   const saved=disSaved(),here=disUnion(disHere()).filter(x=>!saved.includes(x));
   const card=x=>{
     const c=document.createElement('div');c.className='dcard'+(x.sev==='severe'||x.sev==='verySevere'?' sev':'');
-    const t=document.createElement('b');t.textContent=x.summary;c.append(t);
+    const t=document.createElement('b');const short=x.summary.length>70?x.summary.slice(0,67).replace(/[\s,(]+\S*$/,'')+'…':x.summary;t.textContent=short;c.append(t);
     const m=document.createElement('small');m.textContent=(x.planned?'Planned':'Unplanned')+(x.until?' · until '+new Date(x.until).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Europe/London'}):'');c.append(m);
-    if(x.desc){const p=document.createElement('div');p.className='ddesc';p.textContent=x.desc;c.append(p)}
     if(x.lines.length){const r=document.createElement('div');r.className='dlines';for(const l of x.lines.slice(0,10)){const g=document.createElement('span');g.className='rt';g.textContent=l;g.style.background=tagCol(l);r.append(g)}c.append(r)}
+    const more=x.desc||short!==x.summary;
+    if(more){const dt=document.createElement('div');dt.className='ddesc';dt.hidden=true;dt.textContent=(short!==x.summary?x.summary+'. ':'')+(x.desc||'');
+      const tg=document.createElement('button');tg.className='dmore';tg.textContent='Show details';tg.onclick=()=>{dt.hidden=!dt.hidden;tg.textContent=dt.hidden?'Show details':'Hide details'};c.append(tg,dt)}
     return c;
   };
   const sect=(title,list)=>{if(!list.length)return;const h=document.createElement('div');h.className='phead2';h.textContent=title;d.append(h);for(const x of list.slice(0,30))d.append(card(x))};
@@ -1286,7 +1349,7 @@ function setJMarks(){
     L.circleMarker([x[1],x[2]],{radius:9,weight:3,color:'#fff',fillColor:col,fillOpacity:1,interactive:false}).bindTooltip(txt,{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(jMarks);
   }
 }
-const stopName=si=>{const x=TT.stops[si];return x[3]+(x[4]?' ('+x[4]+')':'')};
+const stopName=si=>{const x=TT.stops[si];return x[3]+scode(x)};
 async function drawJourney(){
   const d=document.getElementById('pjourney');d.innerHTML='';
   hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');
@@ -1331,6 +1394,13 @@ async function drawJourney(){
     w.append(l,inp,tools,nt,sg);d.append(w);
   };
   mk('from','From','Place, postcode or stop name');mk('to','To','Place, postcode or stop name');
+  if(places.home&&places.work){
+    const q=document.createElement('div');q.className='jwhen';
+    const idx=id=>TT.stops.findIndex(x=>x[0]===id);
+    const go=(a,b)=>{const i=idx(places[a]),k=idx(places[b]);if(i<0||k<0){status.textContent='Home or Work is not in the downloaded timetable.';return}
+      jny.from=i;jny.to=k;jny.fromLabel=jny.toLabel=null;jny.fromNote=jny.toNote='';fields.from.value=stopName(i);fields.to.value=stopName(k);notes.from.textContent='';notes.to.textContent='';jRun()};
+    pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');d.append(q);
+  }
   // When: now (live), later today, or tomorrow (both timetable only).
   const tw=document.createElement('div');tw.className='jwhen';
   const nowB=pbtn(tw,'🕒 Now',()=>setMode('now'),'jtool');
@@ -1417,12 +1487,52 @@ function showJourney(legs,walk){
     map.fitBounds(L.latLngBounds(all),{padding:[50,50],maxZoom:16});
   }catch(e){}
 }
+// Tomorrow's own timetable (built nightly beside today's). Loaded separately and swapped in while the planner works on it.
+var tomP=null,tomAt=0;
+function loadTomorrow(){
+  if(tomP&&Date.now()-tomAt<1800000)return tomP;
+  tomAt=Date.now();
+  return tomP=(async()=>{
+    try{
+      const r=await fetch('data/timetable-tomorrow.json',{cache:'no-cache'});if(!r.ok)return null;
+      const j=await r.json();if(!j||j.v!==1)return null;
+      j.trips.forEach(tr=>{if(tr[1])tr[1]=pretty(tr[1])});
+      const sg=new Map(),ta=new Map(),idx=new Map();
+      j.stops.forEach((st,i)=>{push(sg,cellOf(st[1],st[2]),i);idx.set(st[0],i)});
+      j.trips.forEach((tr,ti)=>{for(const si of tr[5])push(ta,si,ti)});
+      return{TT:j,stopGrid:sg,tripsAt:ta,idx};
+    }catch(e){return null}
+  })();
+}
+// Run fn with the timetable globals pointing at bundle b (synchronously; they are put back afterwards).
+function runWith(b,fn){
+  if(!b)return fn();
+  const sv=[TT,tripsAt,stopGrid];TT=b.TT;tripsAt=b.tripsAt;stopGrid=b.stopGrid;
+  try{return fn()}finally{TT=sv[0];tripsAt=sv[1];stopGrid=sv[2]}
+}
 async function jRun(quiet){
   const res=document.getElementById('jres');if(!res||!TT)return;
   const my=++jseq;setJMarks();
   if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Buses between them will appear here, direct or with one change.');return}
   if(jny.from===jny.to){res.innerHTML='';pempty(res,'🤔','Same stop','Pick a different stop to get to.');return}
   if(!quiet)skelInto(res,3);
+  if(jny.day){
+    const tb=await loadTomorrow();
+    if(my!==jseq||pageOpen!=='journey')return;
+    if(tb&&tb.TT.date===ukTomorrow()){
+      const a=tb.idx.get(TT.stops[jny.from][0]),b=tb.idx.get(TT.stops[jny.to][0]);
+      if(a!=null&&b!=null){
+        const sv=[jny.from,jny.to];
+        try{jny.from=a;jny.to=b;runWith(tb,()=>jBody(my,res,tb))}finally{jny.from=sv[0];jny.to=sv[1]}
+        return;
+      }
+    }
+  }
+  return jBody(my,res,null);
+}
+// The planner itself. With tb set it runs on tomorrow's timetable (jny.from/to are then indexes into it); it must not await in that case.
+async function jBody(my,res,tb){
+  const F=jny.from,W=fn=>runWith(tb,fn);
   const nowS=ukSvc(new Date()),todayUK=ukToday(),tomUK=ukTomorrow();
   const kToday=TT.date?dayDiff(todayUK,TT.date):0;
   // T = leave time on the timetable's own clock. Tomorrow has no timetable of its own, so the loaded day stands in for it.
@@ -1462,12 +1572,13 @@ async function jRun(quiet){
   }
   if(ttStale())warn(`The timetable is ${ttStale()} days old. Open Map data to update it.`);
   if(later&&!jny.day){const n=document.createElement('div');n.className='jnote foot';n.textContent='Scheduled times only. Live running is not known this far ahead.';res.append(n)}
+  {const lb=lastBusFrom(jny.from,jny.to);if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent=`Last direct bus ${jny.day?'tomorrow':'today'}: ${lastBusText(lb).replace(/^Last /,'')}.`;res.append(n)}}
   if(!direct.length&&!chg.length){pempty(res,'🚏',arr?'No bus or one-change journey that gets there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');return}
   for(const r of direct.slice(0,6)){
     const jt=r.tr[5].lastIndexOf(jny.to),dl=r.ok?Math.max(0,r.delay):0,m=Math.round(r.delay/60);
     const sub=`Leaves ${hhmm(r.ts)} · arrives ${hhmm(r.tr[6][jt]+dl)} · ${Math.max(1,Math.round((r.tr[6][jt]-r.ts)/60))} min`+(r.ok&&m>=2?' · '+m+' min late':'');
     const row=miniRow(r,sub,r.ok&&m>=2);row.style.cursor='pointer';
-    row.onclick=()=>showJourney([{tr:r.tr,a:r.tr[5].indexOf(jny.from),b:jt}]);
+    row.onclick=()=>W(()=>showJourney([{tr:r.tr,a:r.tr[5].indexOf(F),b:jt}]));
     if(r.v){const go=document.createElement('button');go.className='follow sm';go.textContent=r.guess?'Follow nearest':'Follow';go.onclick=e=>{e.stopPropagation();closePage();followTrip(r)};row.append(go)}
     res.append(row);
   }
@@ -1481,7 +1592,7 @@ async function jRun(quiet){
       card.append(legRow(c.r.tr,`${hhmm(c.r.ts)} ${stopName(jny.from)} → ${hhmm(c.a1)} ${stopName(c.X)}`+(c.r.ok&&m1>=2?' · '+m1+' min late':'')));
       const ch=document.createElement('div');ch.className='jchg';ch.textContent=c.Y===c.X?`Change at ${stopName(c.X)} · ${Math.max(1,Math.round((c.d2-c.a1)/60))} min wait`:`Change: walk ${Math.round(c.dd/10)*10} m to ${stopName(c.Y)} · ${Math.max(1,Math.round((c.d2-c.a1-c.dd/WALKSPD)/60))} min to spare`;card.append(ch);
       card.append(legRow(c.o.tr,`${hhmm(c.d2)} ${stopName(c.Y)} → ${hhmm(c.arr)} ${stopName(jny.to)}`));
-      card.style.cursor='pointer';card.onclick=()=>showJourney([{tr:c.r.tr,a:c.r.tr[5].indexOf(jny.from),b:c.jx1},{tr:c.o.tr,a:c.o.jx,b:c.o.jb}],c.Y!==c.X?[c.X,c.Y]:null);
+      card.style.cursor='pointer';card.onclick=()=>W(()=>showJourney([{tr:c.r.tr,a:c.r.tr[5].indexOf(F),b:c.jx1},{tr:c.o.tr,a:c.o.jx,b:c.o.jb}],c.Y!==c.X?[c.X,c.Y]:null));
       res.append(card);
     }
   }
@@ -1513,7 +1624,7 @@ async function nearTick(){
     for(const {si,d} of top){
       const st=TT.stops[si],rows=rowsFor(si,buses).slice(0,3);
       const row=document.createElement('div');row.className='ncard';
-      const h=document.createElement('div');h.className='nhead';const hb=document.createElement('b');hb.textContent=st[3]+(st[4]?' ('+st[4]+')':'');
+      const h=document.createElement('div');h.className='nhead';const hb=document.createElement('b');hb.textContent=st[3]+scode(st);
       const hd=document.createElement('span');hd.className='ndist';hd.textContent=(Math.round(d/10)*10)+' m';h.append(hb,hd);row.append(h);
       for(const r of rows)row.append(miniRow(r,r.ok?(Math.round(r.delay/60)>=2?Math.round(r.delay/60)+' min late':'live'):'scheduled '+hhmm(r.ts),Math.round(r.delay/60)>=2&&r.ok));
       if(!rows.length){const x=document.createElement('div');x.className='bnone';x.textContent='No buses in the next hour';row.append(x)}
