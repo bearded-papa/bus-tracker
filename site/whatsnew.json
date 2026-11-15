@@ -103,6 +103,12 @@
    "date": "2026-11-15",
    "title": "Tomorrow and walking time",
    "text": "Plan a journey now suggests better nearby stops for Tomorrow too, and leaves out buses you could not reach on foot in time (it says how long it allowed to walk to the first stop)."
+  },
+  {
+   "id": "2026-11-15.18",
+   "date": "2026-11-15",
+   "title": "Journey options instead of stop picking",
+   "text": "Choose a start and a destination, tap Find buses, and Plan a journey now works out the best ways to get there from any stop within a mile of each, walking included, direct or with one change. Tap an option to see it on the map, or Show all on map. There is also a Clear button to start again."
   }
  ]
 }
