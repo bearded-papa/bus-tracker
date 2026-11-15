@@ -169,6 +169,12 @@
    "date": "2026-11-15",
    "title": "Back goes to the menu",
    "text": "A page opened from the menu now takes you back to the menu when you go back or close it."
+  },
+  {
+   "id": "2026-11-15.29",
+   "date": "2026-11-15",
+   "title": "Pin places",
+   "text": "Press and hold the map (or Menu > Pin a place) to pin a favourite spot that is not a stop. Pins show on the map, can be the start or end of a journey, and are listed under Favourite stops and places."
   }
  ]
 }
