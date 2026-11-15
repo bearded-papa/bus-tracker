@@ -96,6 +96,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #page{animation:pagein .18s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-width:819px){#sheet{border-radius:18px 18px 0 0;box-shadow:0 -4px 24px #0006;animation:sheetin .2s ease-out}}
 @media (min-width:820px){#sheet{animation:sheetside .2s ease-out}}
+@media (min-width:820px){#drop{width:460px}#chips .mic{width:42px;height:42px;font-size:21px;border-radius:11px}#chips.menu button.mi{padding:11px 12px;gap:14px}#chips .mtx b{font-size:16px}#chips .mtx small{font-size:13px}#chips .mfoot button{font-size:15px;padding:11px 10px}}
 @keyframes sheetin{from{transform:translateY(40px);opacity:0}}@keyframes sheetside{from{transform:translateX(-20px);opacity:0}}
 #sbody{padding:8px 16px 16px}
 .bh .tag{border-radius:8px;padding:3px 11px;font-size:19px;box-shadow:0 1px 3px #0003}.bh .bto{font-size:18px}.bsub{font-size:12.5px;color:#666}
@@ -162,6 +163,7 @@ html.dark #pbody>div>div:not(.hero),html.dark .mlab{color:#cfd3d8}
 #jbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:10px;background:#1a73e8;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0006;font-size:14px;font-weight:600;max-width:calc(100% - 20px);white-space:nowrap}#jbar[hidden]{display:none}#jbar button{border:0;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;font:inherit;padding:5px 12px;cursor:pointer}
 .dchip{display:block;width:100%;text-align:left;border:1px solid #f5c242;background:#fff4d6;color:#7a4b00;border-radius:10px;padding:6px 10px;font:600 12px system-ui;margin:6px 0 2px;cursor:pointer}
 .dcard{background:#fff4d6;color:#4a3000;border:1px solid #f5c242;border-radius:12px;padding:10px 12px;margin:6px 0}.dcard.sev{background:#fde7e9;border-color:#e57373;color:#5c1010}.dcard small{display:block;opacity:.75;margin:2px 0 4px}.dcard .dmore{border:0;background:none;color:inherit;text-decoration:underline;font:600 13px system-ui;padding:6px 0 0;cursor:pointer}.dcard .ddesc{margin-top:4px;font-size:13px;line-height:1.4}.dlines{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.dlines .rt{color:#fff;border-radius:6px;padding:1px 7px;font:700 12px system-ui}
+html.dark #pdata .dcard{background:#252a36;color:#e8eaed;border-color:#464d5d;box-shadow:none}html.dark #pdata .dsum,html.dark #pdata .dhelp{color:#cfd3d8}html.dark #pdata .dmsg{background:#223656;color:#cfe0ff}html.dark #pdata .dmsg.err{background:#40191c;color:#ffb4b4}html.dark .leaflet-control-attribution{background:#252a36cc!important;color:#9aa0a6}html.dark .leaflet-control-attribution a{color:#8ab4f8}
 html.dark .dchip,html.dark .dcard{background:#3b3115;color:#ffd98a;border-color:#6b5518}html.dark .dcard.sev{background:#40191c;color:#ffb4b4;border-color:#7a2a2a}
 #pickbar button{border:0;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;font:inherit;padding:5px 12px;cursor:pointer}
 body.picking #status{display:none}body.picking .leaflet-container{cursor:crosshair!important}
@@ -272,7 +274,7 @@ function drawLayMenu(){
   }
 }
 document.getElementById('lay').onclick=e=>{e.stopPropagation();drawLayMenu();laymenu.hidden=!laymenu.hidden};
-map.on('click',()=>{laymenu.hidden=true});
+map.on('click',()=>{laymenu.hidden=true;if(menuOpen){menuOpen=false;drawChips()}});
 // Theme: follows the phone (auto) or is forced light/dark. The map style follows too, unless you picked a style yourself.
 let themePref='auto',styleChosen=false;try{themePref=localStorage.getItem('bt-theme')||'auto';styleChosen=!!localStorage.getItem('bt-style')}catch(e){}
 const darkMQ=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):{matches:false};
@@ -520,7 +522,7 @@ async function load(user){
         const alt=[...markers].find(([k2,m2])=>m2!==m&&seen.has(k2)&&k2.split('|')[0]===m._v.id);
         if(alt){followed=alt[1];followed._miss=0;if(routeM===m)routeM=followed;unfollowBtn.textContent=`Stop following ${followed._line||'bus'} ✕`}
       }
-      if(m===followed&&Date.now()-((m._pos&&m._pos.t)||0)<=MAXAGE*1000){routeNote='waiting for followed bus…';continue}if(m===followed){followed=null;unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}if(sheetOwner===m)closeSheet();map.removeLayer(m);markers.delete(k)}
+      if(m===followed&&Date.now()-((m._pos&&m._pos.t)||0)<=MAXAGE*1000){routeNote='waiting for followed bus…';continue}if(m===followed){followed=null;stopFollowWatch();unfollowBtn.hidden=true;routeNote='followed bus no longer reporting'}if(sheetOwner===m)closeSheet();map.removeLayer(m);markers.delete(k)}
     // Snap back only when the followed bus has reported a new position, not on every refresh.
     if(followed){
       const bp=followed.getLatLng();
@@ -536,9 +538,18 @@ async function load(user){
 }
 const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
 let followed=null,freeLook=false,freeUntil=0;
+// Live location while following a bus: the blue dot used to come from one GPS fix that was never updated (BT-003).
+let followWatch=null;
+function startFollowWatch(){
+  if(followWatch!==null||!navigator.geolocation)return;
+  if(manualLoc){showMe(L.latLng(manualLoc.lat,manualLoc.lon),0);return}
+  const go=()=>{if(followWatch!==null||!followed)return;followWatch=navigator.geolocation.watchPosition(p=>showMe(L.latLng(p.coords.latitude,p.coords.longitude),p.coords.accuracy),()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})};
+  if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')go()}).catch(()=>{});else go();
+}
+function stopFollowWatch(){if(followWatch!==null){try{navigator.geolocation.clearWatch(followWatch)}catch(e){}followWatch=null}}
 const routeLayer=L.layerGroup().addTo(map);let routeM=null,routeDotOpen=false;
 function startFollow(m){
-  followed=m;freeLook=false;
+  followed=m;freeLook=false;startFollowWatch();
   if(map.getZoom()<15)map.setZoom(15);
   centreBus(m.getLatLng());
   unfollowBtn.textContent=`Stop following ${m._line||'bus'} ✕`;unfollowBtn.hidden=false;
@@ -552,7 +563,7 @@ window.addEventListener('hashchange',()=>{
   if(p.has('route')){lineBox.value=p.get('route')||'';try{drawChips()}catch(e){}}
   stopFollow();wantFollow=p.get('follow')||null;followTries=0;load(true);
 });
-function stopFollow(){freeLook=false;if(followed){if(routeM===followed&&!followed.isPopupOpen())clearRoute();followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
+function stopFollow(){freeLook=false;stopFollowWatch();if(followed){if(routeM===followed&&!followed.isPopupOpen())clearRoute();followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
 const unfollowBtn=document.getElementById('unfollow'),tobus=document.getElementById('tobus');
 // "Back to bus" shows while you are looking elsewhere during a follow.
 function syncToBus(){tobus.hidden=!(followed&&freeLook)}
@@ -620,7 +631,7 @@ const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 let menuSrc=false,pageFromMenu=false;
 function openPage(k){if(k==='trips')k='saved';if(k==='disruptions'){k='alerts';scrollDis=true}menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips();if(k==='notes')notesSync()}
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;menuOpen=false;if(k==='map'){pageFromMenu=false;near.hidden=true;closePage();drawChips();return}if(k==='near'){if(pageOpen)closePage();toggleNear();drawChips();return}if(k==='more'){near.hidden=true;if(pageOpen)closePage();menuOpen=!menuOpen;drawChips();return}near.hidden=true;if(k==='saved')openPage(savedTab);else openPage(k)});
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,wasOpen=menuOpen;menuOpen=false;if(k==='map'){pageFromMenu=false;near.hidden=true;closePage();drawChips();return}if(k==='near'){if(pageOpen)closePage();toggleNear();drawChips();return}if(k==='more'){near.hidden=true;if(pageOpen)closePage();menuOpen=!wasOpen;drawChips();return}near.hidden=true;if(k==='saved')openPage(savedTab);else openPage(k)});
 function navMark(){document.querySelectorAll('#nav button').forEach(b=>{const k=b.dataset.k,cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;b.classList.toggle('on',k==='map'?!pageOpen&&!menuOpen&&near.hidden:k==='more'?!pageOpen&&menuOpen:k==='near'?!pageOpen&&!near.hidden:k===cur)});}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
 function renderPage(){
