@@ -160,6 +160,12 @@ html.dark #pbody>div>div:not(.hero),html.dark .mlab{color:#cfd3d8}
 body.picking #status{display:none}body.picking .leaflet-container{cursor:crosshair!important}
 .jwhen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}#pbody .jtool.sel{background:#1a73e8;color:#fff}#pbody .jtime{border:1.5px solid #dadce0;border-radius:999px;padding:5px 12px;font:inherit;font-size:14px;background:#fff;color:#202124}.jnote.foot{display:block;margin-top:6px;padding:0 4px;line-height:1.35}
 html.dark #pbody .jtool.sel{background:#1a73e8;color:#fff}html.dark #pbody .jtime{background:#2d3240;color:#e8eaed;border-color:#464d5d}
+.jwarn{background:#fff4d6;color:#7a4b00;border:1px solid #f5c242;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;margin:4px 0}
+.jcard{background:#f8f9fa;border-radius:12px;padding:8px 12px;margin:4px 0}.jcard .jh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.jcard .jh b{font-size:15px}.jcard .jh small{color:#5f6368}
+.jleg{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}.jleg .rt{min-width:38px;font-size:13px;padding:3px 6px}.jchg{margin:1px 0 1px 46px;font-size:12px;color:#8a5a00;font-weight:600}
+html.dark .jwarn{background:#3b3115;color:#ffd98a;border-color:#6b5518}html.dark .jcard{background:#2d3240;color:#e8eaed}html.dark .jcard .jh small{color:#9aa0a6}html.dark .jchg{color:#f5c242}
+#updbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;font-weight:600;white-space:nowrap;max-width:calc(100% - 20px);animation:dropin .16s ease-out}#updbar[hidden]{display:none}
+#updbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:inherit;padding:6px 14px;cursor:pointer}#updbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
 .jtip{font:700 11px system-ui;border:0;border-radius:6px;padding:2px 6px;box-shadow:0 1px 4px #0005}
 html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
 </style></head><body>
@@ -692,7 +698,7 @@ function drawChips(){
   const ttDate=()=>{try{return TT&&TT.date||''}catch(e){return ''}};
   const mh=document.createElement('div');mh.className='mhead';
   const mt=document.createElement('b');mt.textContent='Bus tracker';const ms=document.createElement('span');
-  ms.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'Live buses and timetables')+(ttDate()?' · timetable '+ttDate():'');
+  ms.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'Live buses and timetables')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'');
   mh.append(mt,ms);chips.append(mh);
   label('Now');
   item('📍','Stops near me','Departures at the closest stops',toggleNear,'','t-red');
@@ -952,6 +958,7 @@ function followTrip(r){
 function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
   const h=document.createElement('b');h.className='bst';h.textContent=st[3]+(st[4]?' ('+st[4]+')':'');box.append(h);
+  if(ttStale()){const w=document.createElement('div');w.className='jwarn';w.textContent=`The timetable is ${ttStale()} days old, so scheduled times may be wrong. Open Map data to update it.`;box.append(w)}
   const rows=rowsFor(si,buses);
   if(!rows.length){const d=document.createElement('div');d.className='bnone';d.textContent='No buses in the next hour.';box.append(d)}
   // First 8 rows, plus any row with a live bus so a tracked bus is never cut off the end of a busy stop.
@@ -1184,7 +1191,13 @@ function miniRow(r,subText,late){
   d.append(a,mid,e);return d;
 }
 // ---- Plan a journey: direct buses from one stop to another in the next hour ----
-const jny={when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:''};let jseq=0;
+function dayDiff(a,b){return Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5)}
+function ukToday(){return ukDay(new Date())}
+function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
+function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
+function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
+function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
+const jny={day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:''};let jseq=0;
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 async function placeSearch(q){
@@ -1217,11 +1230,11 @@ function setJMarks(){
 const stopName=si=>{const x=TT.stops[si];return x[3]+(x[4]?' ('+x[4]+')':'')};
 async function drawJourney(){
   const d=document.getElementById('pjourney');d.innerHTML='';
-  hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows direct buses in the next hour.','t-blue');
+  hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');
   skelInto(d,2);
   if(!await loadTT()){d.innerHTML='';pempty(d,'🗺','No timetable yet','Open Map data and download your area first.');return}
   if(pageOpen!=='journey')return;
-  d.innerHTML='';hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows direct buses in the next hour.','t-blue');
+  d.innerHTML='';hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');
   const fields={},notes={};
   const choose=(key,si,label,note)=>{jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';jRun()};
   const walk=(si,lat,lon)=>{const x=TT.stops[si],dd=distM(lat,lon,x[1],x[2]);return dd<40?'':`Nearest stop: ${stopName(si)} · ${dd<1000?Math.round(dd/10)*10+' m':(dd/1000).toFixed(1)+' km'} away`};
@@ -1259,13 +1272,20 @@ async function drawJourney(){
     w.append(l,inp,tools,nt,sg);d.append(w);
   };
   mk('from','From','Place, postcode or stop name');mk('to','To','Place, postcode or stop name');
-  // When: leave now (live) or later today (timetable only).
+  // When: now (live), later today, or tomorrow (both timetable only).
   const tw=document.createElement('div');tw.className='jwhen';
-  const nowB=pbtn(tw,'🕒 Leave now',()=>setWhen(null),'jtool');
-  const laterB=pbtn(tw,'📅 Later today',()=>setWhen(Math.min(86340,Math.ceil((ukSecs(new Date())+900)/900)*900)),'jtool');
+  const nowB=pbtn(tw,'🕒 Now',()=>setMode('now'),'jtool');
+  const laterB=pbtn(tw,'📅 Later today',()=>setMode('later'),'jtool');
+  const tomB=pbtn(tw,'🌅 Tomorrow',()=>setMode('tom'),'jtool');
   const ti=document.createElement('input');ti.type='time';ti.className='jtime';ti.setAttribute('aria-label','Time to leave');tw.append(ti);
-  const paint=()=>{nowB.classList.toggle('sel',jny.when==null);laterB.classList.toggle('sel',jny.when!=null);ti.hidden=jny.when==null;if(jny.when!=null)ti.value=hhmm(jny.when)};
-  const setWhen=w=>{jny.when=w;paint();jRun()};
+  const mode=()=>jny.day?'tom':jny.when!=null?'later':'now';
+  const paint=()=>{const m=mode();nowB.classList.toggle('sel',m==='now');laterB.classList.toggle('sel',m==='later');tomB.classList.toggle('sel',m==='tom');ti.hidden=m==='now';if(jny.when!=null)ti.value=hhmm(jny.when)};
+  const setMode=m=>{
+    if(m==='now'){jny.when=null;jny.day=0}
+    else if(m==='later'){jny.day=0;jny.when=Math.min(86340,Math.ceil((ukSecs(new Date())+900)/900)*900)}
+    else{jny.day=1;if(jny.when==null||jny.when>=86400||mode()==='later')jny.when=28800}
+    paint();jRun();
+  };
   ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(m){jny.when=+m[1]*3600+ +m[2]*60;jRun()}};
   paint();d.append(tw);
   const row=document.createElement('div');row.className='bacts';
@@ -1275,32 +1295,73 @@ async function drawJourney(){
   const res=document.createElement('div');res.id='jres';res.className='jres';d.append(res);
   jRun();
 }
+// Journeys with one change: ride a bus from the start to a stop X, change there (2 to 30 min), and reach the destination.
+function oneChange(cand){
+  const B=jny.to,toB=new Map();
+  for(const ti of tripsAt.get(B)||[]){
+    const tr=TT.trips[ti],jb=tr[5].lastIndexOf(B);
+    for(let jx=0;jx<jb;jx++){const si=tr[5][jx];if(si===B)continue;(toB.get(si)||toB.set(si,[]).get(si)).push({ti,tr,jx,jb})}
+  }
+  const out=[];
+  for(const r of cand){
+    const tr=r.tr,jf=tr[5].indexOf(jny.from),dl=r.ok?Math.max(0,r.delay):0;let best=null;
+    for(let jx=jf+1;jx<tr[5].length;jx++){
+      const X=tr[5][jx],opts=toB.get(X);if(!opts)continue;
+      const a1=tr[6][jx]+dl;
+      for(const o of opts){
+        if(o.ti===r.ti||o.tr[0]===tr[0])continue;
+        const d2=o.tr[6][o.jx];if(d2<a1+120||d2>a1+1800)continue;
+        const arr=o.tr[6][o.jb];
+        if(!best||arr<best.arr)best={r,X,a1,o,d2,arr};
+      }
+    }
+    if(best)out.push(best);
+  }
+  out.sort((a,b)=>a.arr-b.arr);
+  const seen=new Set(),res=[];for(const c of out){if(seen.has(c.o.ti))continue;seen.add(c.o.ti);res.push(c)}
+  return res;
+}
+function legRow(tr,txt){const d=document.createElement('div');d.className='jleg';const a=document.createElement('span');a.className='rt';a.textContent=tr[0];a.style.background=tagCol(tr[0]);const t=document.createElement('span');t.textContent=txt;d.append(a,t);return d}
 async function jRun(quiet){
   const res=document.getElementById('jres');if(!res||!TT)return;
   const my=++jseq;setJMarks();
-  if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Direct buses between them will appear here.');return}
+  if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Buses between them will appear here, direct or with one change.');return}
   if(jny.from===jny.to){res.innerHTML='';pempty(res,'🤔','Same stop','Pick a different stop to get to.');return}
   if(!quiet)skelInto(res,3);
-  const nowS=ukSvc(new Date()),later=jny.when!=null&&jny.when>nowS+300;
-  let rows=[];
+  const nowS=ukSvc(new Date()),todayUK=ukToday(),tomUK=ukTomorrow();
+  const kToday=TT.date?dayDiff(todayUK,TT.date):0;
+  // T = leave time on the timetable's own clock. Tomorrow has no timetable of its own, so the loaded day stands in for it.
+  const T=jny.day?jny.when:jny.when!=null?jny.when+86400*(kToday>=0&&kToday<=1?kToday:0):null;
+  const later=T!=null&&(jny.day||T>nowS+300);
+  let cand=[];
   if(later){
-    // Later today: scheduled trips only (nothing is live yet), leaving in the hour from the chosen time.
-    const T=jny.when;
-    for(const ti of tripsAt.get(jny.from)||[]){const tr=TT.trips[ti],jf=tr[5].indexOf(jny.from),ts=tr[6][jf];if(ts<T||ts>T+3600||tr[5].lastIndexOf(jny.to)<=jf)continue;rows.push({ti,tr,ts,eta:ts-nowS,ok:false,delay:0,v:null})}
-    rows.sort((a,b)=>a.ts-b.ts);
+    for(const ti of tripsAt.get(jny.from)||[]){const tr=TT.trips[ti],jf=tr[5].indexOf(jny.from),ts=tr[6][jf];if(ts<T||ts>T+3600)continue;cand.push({ti,tr,ts,eta:ts-nowS,ok:false,delay:0,v:null})}
+    cand.sort((a,b)=>a.ts-b.ts);
   }else{
     const st=TT.stops[jny.from];let buses=[];
     try{buses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}
     if(my!==jseq||pageOpen!=='journey')return;
-    rows=rowsFor(jny.from,buses).filter(r=>r.tr[5].lastIndexOf(jny.to)>r.tr[5].indexOf(jny.from));
+    cand=rowsFor(jny.from,buses);
   }
   if(my!==jseq||pageOpen!=='journey')return;
+  const direct=cand.filter(r=>r.tr[5].lastIndexOf(jny.to)>r.tr[5].indexOf(jny.from));
+  const dArr=r=>r.tr[6][r.tr[5].lastIndexOf(jny.to)]+(r.ok?Math.max(0,r.delay):0);
+  const bestDirect=direct.length?Math.min(...direct.map(dArr)):Infinity;
+  const chg=oneChange(cand.filter(r=>!direct.includes(r))).filter(c=>c.arr<bestDirect).slice(0,direct.length?2:4);
   res.innerHTML='';
-  const h=document.createElement('div');h.className='phead2';h.textContent=stopName(jny.from)+' → '+stopName(jny.to)+(later?' · from '+hhmm(jny.when):'');res.append(h);
-  const todayUK=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});
-  const foot=()=>{const n=[];if(later)n.push('Scheduled times only. Live running is not known this far ahead.');if(TT.date&&TT.date!==todayUK)n.push('The timetable is for '+TT.date+' and refreshes overnight, so these may be a day out.');if(n.length){const f=document.createElement('div');f.className='jnote foot';f.textContent=n.join(' ');res.append(f)}};
-  if(!rows.length){pempty(res,'🚏',later?'No direct bus in that hour':'No direct bus in the next hour',later?'Try a later time, or a stop nearby.':'Try a stop nearby, or look at the stop board for later times.');foot();return}
-  for(const r of rows.slice(0,8)){
+  const h=document.createElement('div');h.className='phead2';h.textContent=stopName(jny.from)+' → '+stopName(jny.to)+(jny.day?' · tomorrow from '+hhmm(jny.when):later?' · from '+hhmm(jny.when):'');res.append(h);
+  // Clear warnings when the times shown are not for the day being asked about.
+  const warn=t=>{const w=document.createElement('div');w.className='jwarn';w.innerHTML='<b>⚠ </b>';w.append(document.createTextNode(t));res.append(w)};
+  if(jny.day&&(!TT.date||dayDiff(tomUK,TT.date)!==0)){
+    const td=TT.date?dayWord(TT.date):'an earlier day';
+    warn(`Tomorrow's timetable has not been downloaded yet, so these are the buses from ${td} instead. Services can differ from day to day, so check before you travel.`+(TT.date&&dayKind(tomUK)!==dayKind(TT.date)?` Tomorrow is a ${dayKind(tomUK)} but this timetable is for a ${dayKind(TT.date)}, and ${dayKind(tomUK)} services can be quite different.`:''));
+  }else if(!jny.day&&TT.date&&TT.date!==todayUK){
+    warn(`This timetable is for ${dayWord(TT.date)} and refreshes overnight, so times may be a day out.`);
+  }
+  if(ttStale())warn(`The timetable is ${ttStale()} days old. Open Map data to update it.`);
+  if(later&&!jny.day){const n=document.createElement('div');n.className='jnote foot';n.textContent='Scheduled times only. Live running is not known this far ahead.';res.append(n)}
+  if(!direct.length&&!chg.length){pempty(res,'🚏',later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');return}
+  for(const r of direct.slice(0,6)){
     const jt=r.tr[5].lastIndexOf(jny.to),dl=r.ok?Math.max(0,r.delay):0,m=Math.round(r.delay/60);
     const sub=`Leaves ${hhmm(r.ts)} · arrives ${hhmm(r.tr[6][jt]+dl)} · ${Math.max(1,Math.round((r.tr[6][jt]-r.ts)/60))} min`+(r.ok&&m>=2?' · '+m+' min late':'');
     const row=miniRow(r,sub,r.ok&&m>=2);row.style.cursor='pointer';
@@ -1308,7 +1369,19 @@ async function jRun(quiet){
     if(r.v){const go=document.createElement('button');go.className='follow sm';go.textContent=r.guess?'Follow nearest':'Follow';go.onclick=e=>{e.stopPropagation();closePage();followTrip(r)};row.append(go)}
     res.append(row);
   }
-  foot();
+  if(chg.length){
+    const h2=document.createElement('div');h2.className='phead2';h2.textContent=direct.length?'Faster with one change':'With one change';res.append(h2);
+    for(const c of chg){
+      const card=document.createElement('div');card.className='jcard';
+      const hd=document.createElement('div');hd.className='jh';
+      const b=document.createElement('b');b.textContent='Arrive '+hhmm(c.arr);const sm=document.createElement('small');sm.textContent=`${Math.max(1,Math.round((c.arr-c.r.ts)/60))} min · 1 change`;hd.append(b,sm);card.append(hd);
+      const m1=Math.round(c.r.delay/60);
+      card.append(legRow(c.r.tr,`${hhmm(c.r.ts)} ${stopName(jny.from)} → ${hhmm(c.a1)} ${stopName(c.X)}`+(c.r.ok&&m1>=2?' · '+m1+' min late':'')));
+      const ch=document.createElement('div');ch.className='jchg';ch.textContent=`Change at ${stopName(c.X)} · ${Math.max(1,Math.round((c.d2-c.a1)/60))} min wait`;card.append(ch);
+      card.append(legRow(c.o.tr,`${hhmm(c.d2)} ${stopName(c.X)} → ${hhmm(c.arr)} ${stopName(jny.to)}`));
+      res.append(card);
+    }
+  }
 }
 setInterval(()=>{if(pageOpen==='journey'&&jny.when==null&&jny.from>=0&&jny.to>=0)jRun(true)},C.REFRESH_SECONDS*1000);
 // ---- Stops near me: nearest stops to your location with their next buses ----
@@ -1369,6 +1442,14 @@ function applySrv(s,first){
 }
 api('GET','/state').then(s=>{API=true;applySrv(s,true)}).catch(()=>{});
 setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);
+// New version prompt: when the page file on the server changes, offer a reload (never reloads by itself).
+let pageTag='';
+const pageTagNow=async()=>{try{const r=await fetch('index.html',{method:'HEAD',cache:'no-store'});return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):''}catch(e){return ''}};
+const updbar=document.createElement('div');updbar.id='updbar';updbar.hidden=true;updbar.innerHTML='<span>A new version is ready</span><button>Reload</button><button class="x" aria-label="Dismiss">✕</button>';document.body.append(updbar);
+updbar.children[1].onclick=()=>location.reload();updbar.children[2].onclick=()=>{updbar.hidden=true};
+pageTagNow().then(t=>{pageTag=t});
+async function checkUpdate(){if(!pageTag||!updbar.hidden)return;const t=await pageTagNow();if(t&&t!==pageTag)updbar.hidden=false}
+setInterval(checkUpdate,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 // Remember the view on this device and keep the address bar a shareable link.
 let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}

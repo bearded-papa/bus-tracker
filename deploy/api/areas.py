@@ -209,6 +209,7 @@ def download(region, dest):
 
 
 def run_job(ids):
+    ok_any = False
     try:
         by = {}
         for a in all_areas():
@@ -222,6 +223,7 @@ def run_job(ids):
                 p = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtfs.py"), "build", z,
                                     str(today()), adir(), json.dumps(spec)], capture_output=True, text=True, timeout=3600)
                 if p.returncode: raise RuntimeError((p.stderr.strip().splitlines() or ["build failed"])[-1][:200])
+                ok_any = True
             finally:
                 try: os.remove(z)
                 except OSError: pass
@@ -231,6 +233,9 @@ def run_job(ids):
         _log("map data updated:", ", ".join(ids))
     except Exception as e:
         _log("map data job failed:", e)
+        if ok_any:  # keep what did update; the area that failed keeps its previous timetable
+            try: remerge()
+            except Exception as e2: _log("remerge after failure also failed:", e2)
         with LOCK: JOB.update(phase="failed", error=str(e)[:300])
     finally:
         with LOCK: JOB.update(running=False, finished=time.time())
