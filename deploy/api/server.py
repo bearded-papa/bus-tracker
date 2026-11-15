@@ -161,6 +161,13 @@ def save_state(s):
 
 
 STATE = load_state()
+IMG_DIR = os.path.join(DATA, "notes-img")
+
+
+def rm_imgs(note):
+    for nm in note.get("imgs", []):
+        try: os.remove(os.path.join(IMG_DIR, os.path.basename(nm)))
+        except OSError: pass
 
 
 # ---- Saved journeys (routes, trips, places) kept for the page so they follow you between devices ----
@@ -495,6 +502,11 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store"); self.send_header("Content-Length", str(len(body)))
         self.end_headers(); self.wfile.write(body)
 
+    def send_file(self, code, data, ctype):
+        self.send_response(code); self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "private, max-age=86400"); self.send_header("Content-Length", str(len(data)))
+        self.end_headers(); self.wfile.write(data)
+
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
         if n > 8192: raise ValueError("too big")
@@ -522,6 +534,12 @@ class H(BaseHTTPRequestHandler):
             except (KeyError, ValueError, IndexError): la = lo = None
             st, body = geocode(qs.get("q", [""])[0], la, lo)
             return self.send(st, body)
+        m = re.fullmatch(r"/api/notes/img/([A-Za-z0-9_-]{1,40}-[0-9]\.jpg)", self.path)
+        if m:
+            try:
+                with open(os.path.join(IMG_DIR, m.group(1)), "rb") as f: data = f.read()
+            except OSError: return self.send(404, {"error": "not found"})
+            return self.send_file(200, data, "image/jpeg")
         if self.path.split("?")[0] == "/api/notes":
             with LOCK: return self.send(200, {"items": list(STATE["notes"])})
         if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
@@ -602,6 +620,23 @@ class H(BaseHTTPRequestHandler):
                         if x["id"] == cid: x["on"] = not x.get("on", True)
                     save_state(STATE)
                 return self.send(200, self.view())
+            m = re.fullmatch(r"/api/notes/([A-Za-z0-9_-]{1,40})/img", self.path)
+            if m:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n < 4 or n > 800000: raise ValueError("size")
+                data = self.rfile.read(n)
+                if data[:3] != b"\xff\xd8\xff": raise ValueError("not a jpeg")
+                with LOCK:
+                    note = next((x for x in STATE["notes"] if x["id"] == m.group(1)), None)
+                    if not note: return self.send(404, {"error": "note not found"})
+                    imgs = note.setdefault("imgs", [])
+                    if len(imgs) >= 4: return self.send(409, {"error": "4 photos per note"})
+                    k = next(i for i in range(4) if f"{note['id']}-{i}.jpg" not in imgs)
+                    name = f"{note['id']}-{k}.jpg"
+                    os.makedirs(IMG_DIR, exist_ok=True)
+                    with open(os.path.join(IMG_DIR, name), "wb") as f: f.write(data)
+                    imgs.append(name); save_state(STATE)
+                    return self.send(200, {"items": list(STATE["notes"]), "name": name})
             if self.path == "/api/notes":
                 b = self.body()
                 nid = str(b.get("id", ""))[:40]
@@ -612,8 +647,12 @@ class H(BaseHTTPRequestHandler):
                 except (TypeError, ValueError): t = 0
                 if not t: t = int(time.time() * 1000)
                 with LOCK:
-                    STATE["notes"] = [n for n in STATE["notes"] if n["id"] != nid] + [{"id": nid, "kind": kind, "text": txt, "t": t}]
-                    STATE["notes"] = sorted(STATE["notes"], key=lambda n: n["t"])[-500:]
+                    old = next((n for n in STATE["notes"] if n["id"] == nid), None)
+                    new = {"id": nid, "kind": kind, "text": txt, "t": t}
+                    if old and old.get("imgs"): new["imgs"] = old["imgs"]
+                    srt = sorted([n for n in STATE["notes"] if n["id"] != nid] + [new], key=lambda n: n["t"])
+                    for n in srt[:-500]: rm_imgs(n)
+                    STATE["notes"] = srt[-500:]
                     save_state(STATE)
                     return self.send(200, {"items": list(STATE["notes"])})
             if self.path == "/api/notify-test":
@@ -639,6 +678,8 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/api/notes" or self.path.startswith("/api/notes/"):
             nid = self.path.rsplit("/", 1)[-1] if self.path != "/api/notes" else None
             with LOCK:
+                for n in STATE["notes"]:
+                    if nid is None or n["id"] == nid: rm_imgs(n)
                 STATE["notes"] = [n for n in STATE["notes"] if nid is not None and n["id"] != nid]; save_state(STATE)
                 return self.send(200, {"items": list(STATE["notes"])})
         if self.path.startswith("/api/alerts/"):
