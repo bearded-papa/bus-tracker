@@ -194,7 +194,10 @@ def clean_journeys(b):
             continue
     places = []
     for p in (b.get("myplaces") or [])[:30]:
-        try: places.append(_pt(p))
+        try:
+            q = _pt(p)
+            if p.get("role") in ("home", "work"): q["role"] = p["role"]
+            places.append(q)
         except Exception: pass
     recents = []
     for p in (b.get("recents") or [])[:6]:

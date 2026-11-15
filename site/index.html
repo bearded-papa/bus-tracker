@@ -637,8 +637,8 @@ function drawStopsPage(){
   for(const pl of myPlaces){
     const r=document.createElement('div');r.className='prow';
     const b=document.createElement('button');b.className='pmain';b.onclick=()=>{closePage();map.setView([pl.lat,pl.lon],Math.max(map.getZoom(),16));pinLayer.eachLayer(m=>{const ll=m.getLatLng();if(Math.abs(ll.lat-pl.lat)<1e-6&&Math.abs(ll.lng-pl.lon)<1e-6)m.openPopup()})};
-    const t=document.createElement('span');t.className='ptile';t.textContent='📍';
-    const x=document.createElement('span');x.className='ptx';const n=document.createElement('b');n.textContent=pl.label;const u=document.createElement('small');u.textContent='Pinned place';x.append(n,u);
+    const t=document.createElement('span');t.className='ptile';t.textContent=pl.role==='home'?'🏠':pl.role==='work'?'💼':'📍';
+    const x=document.createElement('span');x.className='ptx';const n=document.createElement('b');n.textContent=pl.label;const u=document.createElement('small');u.textContent=pl.role==='home'?'Home (pinned)':pl.role==='work'?'Work (pinned)':'Pinned place';x.append(n,u);
     const c=document.createElement('span');c.className='pch';c.textContent='›';b.append(t,x,c);r.append(b);
     pbtn(r,'✎',()=>{const v=prompt('Name for this place',pl.label);if(v===null||!v.trim())return;pl.label=v.trim().slice(0,60);saveJ()},'pi');
     pbtn(r,'✕',()=>{myPlaces=myPlaces.filter(y=>y!==pl);saveJ()},'pi x');d.append(r);
@@ -776,7 +776,7 @@ function drawChips(){
   label('Saved');
   const nStops=favStops().length+(places.home?1:0)+(places.work?1:0);
   item('⭐','Favourite stops and places','Home, work, stops and pinned places',()=>openPage('stops'),(nStops+(()=>{try{return myPlaces.length}catch(e){return 0}})())||'','t-amber');
-  item('📌','Pin a place','Press and hold the map, or tap here then a spot',()=>startPick('pin'),'','t-amber');
+  item('📌','Pin a place','Press and hold the map, then choose Pin, Home or Work',()=>startPick('pin'),'','t-amber');
   item('★','Saved routes','Routes you check often',()=>openPage('routes'),favs.length||'','t-purple');
   const nJ=k=>{try{return savedJ.filter(x=>x.kind===k).length}catch(e){return 0}};
   item('🧭','Saved journeys','Place to place, planned again each day',()=>openPage('saved'),nJ('route')||'','t-blue');
@@ -1607,7 +1607,7 @@ async function drawJourney(){
     const item=(icon,name,sub,fn)=>{const b=document.createElement('button');b.className='jit';b.innerHTML='<span></span><b></b><small></small>';b.children[0].textContent=icon;b.children[1].textContent=name;b.children[2].textContent=sub||'';b.onclick=()=>{sg.innerHTML='';fn()};sg.append(b)};
     inp.oninput=()=>{
       const q=inp.value.trim().toLowerCase(),my=++seq;sg.innerHTML='';
-      if(!q){for(const p of myPlaces)item('⭐',p.label,'saved place',()=>chooseNear(key,p.lat,p.lon,p.label));for(const p of recents.filter(r=>!myPlaces.some(m=>samePt(m,r))).slice(0,4))item('🕘',p.label,'recent',()=>chooseNear(key,p.lat,p.lon,p.label));return}
+      if(!q){for(const p of myPlaces)item(p.role==='home'?'🏠':p.role==='work'?'💼':'⭐',p.label,p.role?'pinned '+p.role:'saved place',()=>chooseNear(key,p.lat,p.lon,p.label));for(const p of recents.filter(r=>!myPlaces.some(m=>samePt(m,r))).slice(0,4))item('🕘',p.label,'recent',()=>chooseNear(key,p.lat,p.lon,p.label));return}
       if(q.length<2)return;
       const ref=lastMe||map.getCenter(),out=[];
       TT.stops.forEach((x,i)=>{if((x[3]+' '+(x[4]||'')).toLowerCase().includes(q))out.push({i,d:distM(ref.lat,ref.lng,x[1],x[2])})});
@@ -1634,13 +1634,12 @@ async function drawJourney(){
     w.append(l,inp,tools,nt,ob,sg);d.append(w);
   };
   mk('from','From','Place, postcode or stop name');mk('to','To','Place, postcode or stop name');drawOpts('from');drawOpts('to');
-  if(places.home&&places.work){
+  if(homeWorkPt('home')&&homeWorkPt('work')){
     const q=document.createElement('div');q.className='jwhen';
-    const idx=id=>TT.stops.findIndex(x=>x[0]===id);
-    const go=(a,b)=>{const i=idx(places[a]),k=idx(places[b]);if(i<0||k<0){status.textContent='Home or Work is not in the downloaded timetable.';return}
-      // Home and Work are treated as places (at their saved stop), so every stop within a mile of each is considered.
+    const go=(a,b)=>{const pa=homeWorkPt(a),pb=homeWorkPt(b);if(!pa||!pb){status.textContent='Home or Work is not in the downloaded timetable.';return}
+      // Home and Work are treated as places (a pinned spot, or their saved stop), so every stop within a mile of each is considered.
       const lab={home:'Home',work:'Work'};jny.go=true;jcol=true;
-      for(const [key,si,pl] of [['from',i,a],['to',k,b]]){const x=TT.stops[si];setOpts(key,x[1],x[2],lab[pl]);jny[key]=si;jny[key+'Label']=lab[pl];jny[key+'Note']='';fields[key].value=lab[pl];notes[key].textContent=''}
+      for(const [key,pt,pl] of [['from',pa,a],['to',pb,b]]){const o=setOpts(key,pt.lat,pt.lon,lab[pl]);if(!o.list.length){status.textContent=lab[pl]+' has no bus stops nearby.';jny.go=false;return}jny[key]=o.list[0].i;jny[key+'Label']=lab[pl];jny[key+'Note']='';fields[key].value=lab[pl];notes[key].textContent=''}
       jRun()};
     pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');d.append(q);
   }
@@ -1978,10 +1977,27 @@ const OPT_COLS=['#1a73e8','#e8710a','#9334e6','#188038','#d93025','#00897b'],OPT
 let myPlaces=lsGet('bt-myplaces',[]),recents=lsGet('bt-recents',[]),savedJ=lsGet('bt-jsaved',[]);
 // Pinned places: favourite spots that are not bus stops. They show on the map and are offered in the planner.
 const pinLayer=L.layerGroup().addTo(map);
+// Home and Work can be pinned anywhere (a pin with role home/work); otherwise they are the saved stops.
+function homeWorkPt(k){
+  const p=myPlaces.find(x=>x.role===k);if(p)return{lat:p.lat,lon:p.lon};
+  const id=places[k];if(!id||!TT)return null;const x=TT.stops.find(q=>q[0]===id);return x?{lat:x[1],lon:x[2]}:null;
+}
+function dropRole(k,keep){
+  const dn=k==='home'?'Home':'Work';
+  myPlaces=myPlaces.filter(x=>{if(x===keep||x.role!==k)return true;if(x.label===dn)return false;delete x.role;return true});
+}
+function setRole(p,k){
+  if(p.role===k){delete p.role;saveJ();return}
+  dropRole(k,p);p.role=k;p.label=k==='home'?'Home':'Work';saveJ();
+}
+function pinRole(ll,k){
+  dropRole(k,null);
+  myPlaces.push({label:k==='home'?'Home':'Work',lat:+ll.lat.toFixed(6),lon:+ll.lng.toFixed(6),role:k});saveJ();
+}
 function drawPins(){
   pinLayer.clearLayers();
   for(const p of myPlaces){
-    const el=document.createElement('div');el.className='fm pin';el.append('📍');const sp=document.createElement('span');sp.textContent=' '+p.label;el.append(sp);
+    const el=document.createElement('div');el.className='fm pin';el.append(p.role==='home'?'🏠':p.role==='work'?'💼':'📍');const sp=document.createElement('span');sp.textContent=' '+p.label;el.append(sp);
     const m=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:el.outerHTML,iconSize:null,iconAnchor:[8,8]}),zIndexOffset:400}).addTo(pinLayer);
     m.bindPopup(()=>pinPopup(p));
   }
@@ -1993,6 +2009,7 @@ function pinPopup(p){
     const o=setOpts(key,p.lat,p.lon,p.label);if(!o.list.length){status.textContent='No bus stops near '+p.label;return}
     jny.go=false;jny[key]=o.list[0].i;jny[key+'Label']=p.label;jny[key+'Note']='';openPage('journey')};
   pbtn(row,'🧭 From here',go('from'));pbtn(row,'🧭 To here',go('to'));
+  pbtn(row,p.role==='home'?'🏠 Not Home':'🏠 Make Home',()=>{setRole(p,'home');map.closePopup()});pbtn(row,p.role==='work'?'💼 Not Work':'💼 Make Work',()=>{setRole(p,'work');map.closePopup()});
   pbtn(row,'✎ Rename',()=>{const v=prompt('Name for this place',p.label);if(v===null||!v.trim())return;p.label=v.trim().slice(0,60);saveJ();map.closePopup()});
   pbtn(row,'✕ Unpin',()=>{myPlaces=myPlaces.filter(x=>x!==p);saveJ();map.closePopup()});
   return d;
@@ -2003,7 +2020,8 @@ function pinHere(ll){
 }
 map.on('contextmenu',e=>{
   if(pickKey)return;
-  const d=document.createElement('div');pbtn(d,'📌 Pin this place',()=>{map.closePopup();pinHere(e.latlng)},'pinbtn');
+  const d=document.createElement('div');d.className='pinpop';pbtn(d,'📌 Pin this place',()=>{map.closePopup();pinHere(e.latlng)},'pinbtn');
+  pbtn(d,'🏠 Pin as Home',()=>{map.closePopup();pinRole(e.latlng,'home')},'pinbtn');pbtn(d,'💼 Pin as Work',()=>{map.closePopup();pinRole(e.latlng,'work')},'pinbtn');
   L.popup({closeButton:false}).setLatLng(e.latlng).setContent(d).openOn(map);
 });
 const samePt=(a,b)=>Math.abs(a.lat-b.lat)<.0003&&Math.abs(a.lon-b.lon)<.0005;
