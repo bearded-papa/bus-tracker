@@ -2216,7 +2216,7 @@ function planOptions(T,later,arr,nowS,ov){
   const fin=[];
   for(const [key,x0] of best){
     let x=x0;const k=(ov?'T':'')+key;
-    x0.alts=(cands.get(key)||[]).filter(y=>y.f.i!==x0.f.i&&y.t.i===x0.t.i&&y.legs.length===x0.legs.length&&y.f.d<=x0.f.d+750&&y.there<=x0.there+120).sort((a,b)=>a.f.d-b.f.d).filter((y,n,a)=>a.findIndex(z=>z.f.i===y.f.i)===n).slice(0,5);
+    x0.alts=(cands.get(key)||[]).filter(y=>y.f.i!==x0.f.i&&y.t.i===x0.t.i&&y.legs.length===x0.legs.length&&y.f.d<=x0.f.d+800&&y.there<=x0.there+120).sort((a,b)=>a.f.d-b.f.d).filter((y,n,a)=>a.findIndex(z=>z.f.i===y.f.i)===n).slice(0,5);
     const pk=jny.board[k];
     if(pk!=null&&pk!==x0.f.i){const a=x0.alts.find(y=>y.f.i===pk);if(a){a.alts=[x0,...x0.alts.filter(y=>y!==a)];x=a}}
     x.key=k;fin.push(x);
