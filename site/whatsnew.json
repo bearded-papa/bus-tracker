@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.103",
+   "date": "2026-11-16",
+   "title": "Repeat alerts no longer tie together",
+   "text": "Turning alerts on for one repeat no longer shows them on the other. Alerts page: the commutes list is now called Daily alerts and says when today's alert gets set up."
+  },
+  {
    "id": "2026-11-15.102",
    "date": "2026-11-16",
    "title": "Clearer repeat alerts",
