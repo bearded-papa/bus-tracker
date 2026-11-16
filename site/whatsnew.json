@@ -147,6 +147,12 @@
    "text": "The manual Alerts picture now shows the tidier daily alert rows, and a stray colon after page closed on the Alerts page is gone."
   },
   {
+   "id": "2026-11-15.113",
+   "date": "2026-11-16",
+   "title": "Daily alerts easier to read",
+   "text": "Daily alerts on the Alerts page now show the name, days and time on short lines with Pause and Delete as full-width buttons underneath. Raw stop codes are gone."
+  },
+  {
    "id": "2026-11-15.112",
    "date": "2026-11-16",
    "title": "Manual: new More menu picture",
