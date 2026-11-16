@@ -208,6 +208,8 @@ html.dark #pbody .jsv.kr .jtag{color:#8ab4f8}html.dark #pbody .jsv.kt .jtag{colo
 #pbody .jchip{background:#fff;color:#202124;border:1.5px solid #dadce0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}#pbody .jchip.sel{background:#1a73e8;color:#fff;border-color:#1a73e8}
 #pbody .jreset{align-self:flex-start;background:none;color:#1a73e8;border:0;font-size:13px;font-weight:600;padding:4px 0}#pbody .jreset:disabled{opacity:.4}.jpanel select{font:inherit;font-size:13px;padding:6px;border-radius:10px;border:1px solid #dadce0;background:#fff;color:#202124;max-width:100%}
 html.dark .jpanel{border-color:#3a4152}html.dark .jgrp>small{color:#9aa0a6}html.dark #pbody .jchip{background:#2d3240;color:#e8eaed;border-color:#464d5d}html.dark #pbody .jchip.sel{background:#1a73e8;color:#fff;border-color:#1a73e8}html.dark #pbody .jreset{color:#8ab4f8;background:none}html.dark .jpanel select{background:#2d3240;color:#e8eaed;border-color:#3a4152}
+.jstartrow{display:flex;align-items:center;gap:8px;margin:6px 0}.jstartrow>b{font-size:13px;white-space:nowrap}.jstartrow select{flex:1;min-width:0;font:inherit;font-size:14px;padding:7px 8px;border-radius:10px;border:1.5px solid #dadce0;background:#fff;color:#202124}html.dark .jstartrow select{background:#2d3240;color:#e8eaed;border-color:#464d5d}
+#pbody .jopbtn{display:block;width:100%;text-align:center;padding:10px 14px;font-size:15px;border:1.5px solid #1a73e8;border-radius:12px}.jchg{display:block;margin:4px 2px 0;font-size:12px;color:#5f6368}html.dark .jchg{color:#9aa0a6}
 .jopt-ico{background:none;border:0}.jopt-ico span{display:block;width:24px;height:24px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;color:#fff;font:700 13px/20px system-ui;text-align:center;box-shadow:0 1px 4px #0006}
 #places{padding:2px 0}.stopico{background:none;border:0}.stopico svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}#places .jit{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#f1f3f4;color:inherit;border-radius:10px;padding:10px;margin-top:4px;font:inherit;cursor:pointer;text-align:left}#places .jit b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .jit small{flex:none;color:#666;font-size:11px}html.dark #places .jit{background:#2d3240}#places .plrow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #eee}#places .plgo{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;cursor:pointer;color:inherit}#places .plgo b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plgo small{display:block;color:#666;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plme{flex:none;border:0;border-radius:999px;background:#e8f0fe;color:#1a73e8;font:600 12px system-ui;padding:6px 10px;cursor:pointer}#places .plhd{font-size:12px;color:#666;padding:4px}
 html.dark #places .plrow{border-color:#3a4050}html.dark #places .plgo small,html.dark #places .plhd{color:#9aa0a6}html.dark #places .plme{background:#223656;color:#8ab4f8}
@@ -2633,29 +2635,31 @@ function optTools(){
   const lc=document.createElement('small');lc.textContent='Longest wait to change';gc.append(lc);
   chips(gc,'Longest wait to change bus',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']],jny.maxWait||60,v=>{jny.maxWait=+v;jRun()});
   {const r=document.createElement('div');r.className='jchips';const b=document.createElement('button');b.type='button';b.className='jchip'+(jny.direct?' sel':'');b.textContent='Direct only';b.onclick=()=>{jny.direct=!jny.direct;jRun()};r.append(b);gc.append(r)}
+  let startRow=null;
   {const fo=TOMO&&TOMO.from||jny.fromOpts;
    if(fo&&fo.lat!=null){
      const m=new Map();TT.stops.forEach((st,i)=>{const dd=distM(fo.lat,fo.lon,st[1],st[2]);if(dd<=1500){const n=stopName(i),o=m.get(n);if(o==null||dd<o)m.set(n,dd)}});
      const list=[...m].sort((a,b)=>a[1]-b[1]).slice(0,30);
      if(jny.useStop&&m.has(jny.useStop)&&!list.some(q=>q[0]===jny.useStop))list.push([jny.useStop,m.get(jny.useStop)]);
-     const gs=grp('Start from');
+     const gs=document.createElement('div');gs.className='jstartrow';const gl=document.createElement('b');gl.textContent='Start from';gs.append(gl);startRow=gs;
      const s=document.createElement('select');s.setAttribute('aria-label','Start from this stop');
      const o0=document.createElement('option');o0.value='';o0.textContent='Nearest stop';s.append(o0);
      for(const [n,dd] of list){const o=document.createElement('option');o.value=n;o.textContent=`${n} · ${walkMin(dd)} min`;if(n===jny.useStop)o.selected=true;s.append(o)}
      s.onchange=()=>{jny.useStop=s.value||null;try{localStorage.setItem('jstart',s.value)}catch(e){}jRun(true)};gs.append(s);
    }}
   // What has been changed from the defaults (shown on the button, and enables Reset).
-  const ch=[];if(jny.maxWalk)ch.push('walk ≤ '+jny.maxWalk+' min');if(WALKSPD!==WALKBASE)ch.push(WALKSPD<WALKBASE?'slower pace':'faster pace');if(jny.maxWait&&jny.maxWait!==60)ch.push('change wait ≤ '+jny.maxWait);if(jny.useStop)ch.push('from '+jny.useStop);if(jny.direct)ch.push('direct only');
-  const chAll=ch.slice();if(jny.sort&&jny.sort!=='arr')chAll.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);
+  const ch=[];if(jny.maxWalk)ch.push('walk ≤ '+jny.maxWalk+' min');if(WALKSPD!==WALKBASE)ch.push(WALKSPD<WALKBASE?'slower pace':'faster pace');if(jny.maxWait&&jny.maxWait!==60)ch.push('change wait ≤ '+jny.maxWait);if(jny.direct)ch.push('direct only');
+  const chAll=ch.slice();if(jny.useStop)chAll.push('start stop');if(jny.sort&&jny.sort!=='arr')chAll.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);
   {const rb=document.createElement('button');rb.type='button';rb.className='jreset';rb.textContent='Reset to defaults';rb.disabled=!chAll.length;
    rb.onclick=()=>{jny.sort='arr';jny.maxWalk=0;jny.maxWait=60;jny.direct=false;jny.useStop=null;try{localStorage.setItem('jstart','')}catch(e){}
      WALKSPD=WALKBASE;try{localStorage.setItem('bt-pace',String(WALKBASE))}catch(e){}toastMsg('Options reset to the defaults');jRun(true)};panel.append(rb)}
   const w=document.createElement('div');w.className='jopts2';
   let open=!!jny.optOpen;panel.hidden=!open;
-  const ob=pbtn(w,'',()=>{open=!open;jny.optOpen=open;panel.hidden=!open;ob.textContent=lab()},'jtool');
-  const lab=()=>'⚙ Options'+(ch.length?' · '+ch.join(', '):'')+(open?' ▴':' ▾');
+  const ob=pbtn(w,'',()=>{open=!open;jny.optOpen=open;panel.hidden=!open;ob.textContent=lab()},'jtool jopbtn');
+  const lab=()=>'⚙ Options'+(ch.length?' ('+ch.length+' changed)':'')+(open?'  ▴':'  ▾');
   ob.textContent=lab();ob.classList.toggle('sel',ch.length>0);
-  w.prepend(top);w.append(panel);return w;
+  if(ch.length){const sm=document.createElement('small');sm.className='jchg';sm.textContent=ch.join(' · ');w.append(sm)}
+  w.prepend(top);if(startRow)w.insertBefore(startRow,ob);w.append(panel);return w;
 }
 // Late at night: nothing runs in the next hour, so offer the first buses tomorrow.
 function tomorrowBtn(res){
