@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.106",
+   "date": "2026-11-16",
+   "title": "Manual: first steps and fixes",
+   "text": "The manual has a first five minutes walkthrough, a Something not working section, a glossary, back to top links and a print layout."
+  },
+  {
    "id": "2026-11-15.105",
    "date": "2026-11-16",
    "title": "Manual: screenshots and colour",
