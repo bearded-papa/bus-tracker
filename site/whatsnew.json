@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.128",
+   "date": "2026-11-16",
+   "title": "Saved repeats are clearer",
+   "text": "Repeat cards now say leave at or arrive by, have a big Plan this now button with labelled Rename and Delete, a Next bus line, plain-English alert wording and a warning on older alerts. Setting alerts is in three numbered steps. Small i buttons explain each part."
+  },
+  {
    "id": "2026-11-15.127",
    "date": "2026-11-16",
    "title": "Clear plan on the results page",
