@@ -2651,16 +2651,16 @@ function optTools(){
   const ch=[];if(jny.maxWalk)ch.push('walk ≤ '+jny.maxWalk+' min');if(WALKSPD!==WALKBASE)ch.push(WALKSPD<WALKBASE?'slower pace':'faster pace');if(jny.maxWait&&jny.maxWait!==60)ch.push('change wait ≤ '+jny.maxWait);if(jny.direct)ch.push('direct only');
   const chAll=ch.slice();if(jny.useStop)chAll.push('start stop');if(jny.sort&&jny.sort!=='arr')chAll.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);
   let doReset=null;
-  {const rb=document.createElement('button');rb.type='button';rb.className='jreset';rb.textContent='Reset to defaults';rb.disabled=!chAll.length;
+  {const rb=document.createElement('button');rb.type='button';rb.className='jreset';rb.textContent='Reset options to defaults';rb.disabled=!chAll.length;
    doReset=()=>{jny.sort='arr';jny.maxWalk=0;jny.maxWait=60;jny.direct=false;jny.useStop=null;try{localStorage.setItem('jstart','')}catch(e){}
-     WALKSPD=WALKBASE;try{localStorage.setItem('bt-pace',String(WALKBASE))}catch(e){}toastMsg('Options cleared');jRun(true)};rb.onclick=doReset;panel.append(rb)}
+     WALKSPD=WALKBASE;try{localStorage.setItem('bt-pace',String(WALKBASE))}catch(e){}toastMsg('Options reset to the defaults');jRun(true)};rb.onclick=doReset;panel.append(rb)}
   const w=document.createElement('div');w.className='jopts2';
   let open=!!jny.optOpen;panel.hidden=!open;
   const row=document.createElement('div');row.className='jobrow';w.append(row);
   const ob=pbtn(row,'',()=>{open=!open;jny.optOpen=open;panel.hidden=!open;ob.textContent=lab()},'jtool jopbtn');
   const lab=()=>'⚙ Options'+(ch.length?' ('+ch.length+' changed)':'')+(open?'  ▴':'  ▾');
   ob.textContent=lab();ob.classList.toggle('sel',ch.length>0);
-  if(chAll.length&&doReset){const cb=pbtn(row,'✕ Clear',doReset,'jtool jclear');cb.setAttribute('aria-label','Clear all options')}
+  {const cb=pbtn(row,'✕ Clear plan',()=>resetPlan(),'jtool jclear');cb.setAttribute('aria-label','Clear the whole plan and start again')}
   if(ch.length){const sm=document.createElement('small');sm.className='jchg';sm.textContent=ch.join(' · ');w.append(sm)}
   w.prepend(top);if(startRow)w.insertBefore(startRow,row);w.append(panel);return w;
 }
