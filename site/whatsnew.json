@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.150",
+   "date": "2026-11-16",
+   "title": "Daily alerts pick the first bus for you",
+   "text": "When your usual journey needs a change, Set alerts on a leave-at repeat now works out the first bus itself and the daily alert follows it. The First bus line box is gone. If a direct bus exists it works as before. Needs the new page only; the API from the last update already supports it."
+  },
+  {
    "id": "2026-11-15.149",
    "date": "2026-11-16",
    "title": "Daily alerts for journeys with a change",
