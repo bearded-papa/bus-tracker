@@ -6,7 +6,7 @@ Private live bus tracker and journey planner for the Huddersfield area (HD4). Bu
 - **Stop boards** with scheduled and live times, rest of today and tomorrow, built from BODS GTFS timetables.
 - **Journey planner**: direct and one-change journeys, sort by earliest, fewest changes or least walking, saved places, routes and journeys.
 - **Alerts** about 3 minutes before a bus (or when to leave), plus daily alerts for saved repeat journeys and a disruptions page. Browser notifications work while the page is open; Gotify also reaches the phone with the page closed.
-- **Real road lines** for bus legs (from the timetable feed's shapes) and street routes for walks (openrouteservice), with a scale bar and a choice of walking pace.
+- **Real road lines** for bus legs (from the timetable feed's shapes) and street routes for walks (OpenStreetMap's OSRM router, with openrouteservice as a fallback), with a scale bar and a choice of walking pace.
 - **Manual** page inside the site (`site/manual.html`).
 - **Beta notes**: wrong-time reports with photos and permanent BT numbers, kept on the Pi.
 
@@ -97,7 +97,7 @@ If `timetable.json` is missing or more than 36 hours old, the API sends one Goti
 |---|---|---|
 | `BODS_API_KEY` | Timetable downloads, live buses, disruptions | No data |
 | `OS_API_KEY` | Street, village and landmark search (OS Names) | Search finds stops only |
-| `ORS_API_KEY` | Walking routes along streets (openrouteservice, free key) | Walks stay straight grey lines (`/api/walk` returns 501) |
+| `ORS_API_KEY` | Optional. openrouteservice free key, used only if the OSRM walking router is down | No fallback: walks stay straight grey lines if OSRM is unreachable |
 | `PUBLIC_URL` | Alert notifications that open the planned journey (`#repeat=...`) | Alerts link to the map instead |
 | `GOTIFY_URL`, `GOTIFY_TOKEN` | Alerts with the page closed | Browser notifications only (page must be open) |
 | `DATA_DIR`, `TIMETABLE`, `ALERT_LEAD_SECONDS`, `POLL_SECONDS`, `GTFS_URL_TEMPLATE`, `DISRUPTIONS_URL`, `DISRUPTIONS_SECONDS`, `PORT` | Paths, timings and test overrides | Defaults in `server.py` |
@@ -123,7 +123,7 @@ The page draws a bus leg along the road when a shape is found and both stops are
 ### Updating and troubleshooting
 
 - The page checks its own ETag every 5 minutes and shows "A new version is ready"; to test it, `touch site/index.html` on the Pi.
-- API logs: `docker logs bus-tracker-api`. Walk problems appear as "walk: openrouteservice returned NNN" or "walk failed".
+- API logs: `docker logs bus-tracker-api`. Walk problems appear as "walk: osrm returned NNN" or "walk: osrm failed" (then openrouteservice is tried if a key is set).
 - If the nightly build is slow or fails, run Update now in Map data and watch the API's memory (`docker stats`; a regional build with shapes took about 12 minutes on the Pi 4 and the API stayed near 150 MB).
 - To roll back a front-end change, revert on main and run the pull service again. API changes also need the redeploy.
 

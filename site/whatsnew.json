@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.143",
+   "date": "2026-11-16",
+   "title": "Walks use the OpenStreetMap router",
+   "text": "Street walks now come from the same router OpenStreetMap uses, which follows newer map data and has no daily limit. Needs the bus-tracker-api redeploy. Old cached walks are ignored."
+  },
+  {
    "id": "2026-11-15.142",
    "date": "2026-11-16",
    "title": "Report route: says it copied the text",

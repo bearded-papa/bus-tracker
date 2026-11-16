@@ -2033,7 +2033,7 @@ const repBan=document.createElement('div');repBan.id='repban';repBan.hidden=true
 function optNav(items,i,ends,W){return{i,n:items.length,go:d=>{const j=(i+d+items.length)%items.length;W(()=>showJourney(items[j].legs,items[j].walk,ends,optNav(items,j,ends,W)))},all:()=>showOptionsMap(items,ends,W)}}
 const tripSaved=info=>savedJ.find(x=>x.kind==='trip'&&x.date===info.date&&JSON.stringify(x.legs)===JSON.stringify(info.legs));
 function toggleTrip(info){const e=tripSaved(info);if(e)savedJ=savedJ.filter(x=>x!==e);else savedJ.push({...info,id:Date.now().toString(36)});saveJ();return !e}
-// Street routes for walking legs, from the Pi (openrouteservice). Needs ORS_API_KEY on the API; without it, or if it fails, the straight dotted line and the estimate stay.
+// Street routes for walking legs, from the Pi (OSRM, openrouteservice fallback). If both fail, the straight dotted line and the estimate stay.
 const WALKC=new Map();let walkOff=0;const WALKCOL='#e0108c';
 // ---- Real road lines for bus legs (the Pi saves them from the timetable feed; a trip's 8th item is its shape key) ----
 // Trips without a shape, or a failed fetch, keep the old straight stop-to-stop line.
