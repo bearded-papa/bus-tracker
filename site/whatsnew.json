@@ -503,8 +503,8 @@
   {
    "id": "2026-11-15.86",
    "date": "2026-11-16",
-   "title": "Clearer save button names",
-   "text": "The save buttons on a journey are now Save one-off (that exact trip, today only) and Save repeat (planned again each time), matching the One-off and Journeys tabs."
+   "title": "Clearer save names: Repeats and One-off",
+   "text": "The save buttons on a journey are now Save one-off (that exact trip, today only) and Save repeat (planned again each time), and the Saved tab Journeys is now called Repeats, so the names match everywhere."
   }
  ]
 }

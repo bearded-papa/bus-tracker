@@ -820,10 +820,10 @@ function drawRoutesPage(){
   }
   if(!favs.length)pempty(d,'★','No saved routes yet','Type a route number at the top, then tap ☆ beside it to save it here.');
 }
-// Pages that belong together share a row of tabs: Saved (Places, Routes, Journeys, Trips) and Alerts (Alerts, Disruptions).
-const SAVED_TABS=[['stops','Places'],['routes','Routes'],['saved','Journeys'],['trips','One-off']];
+// Pages that belong together share a row of tabs: Saved (Places, Routes, Repeats, One-off) and Alerts (Alerts, Disruptions).
+const SAVED_TABS=[['stops','Places'],['routes','Routes'],['saved','Repeats'],['trips','One-off']];
 let savedTab='stops',scrollDis=false;
-const TAB_DESC={stops:'Stops and places you use. Press and hold the map to pin a place. ✎ renames, ✕ removes.',routes:'Tap a route to show only its buses on the map. Tap it again to show everything.',saved:'JOURNEYS you repeat. Each one is planned again on today\'s timetable whenever you open it (it says when no bus runs). It stays saved until you remove it.',trips:'ONE-OFF trips: one exact trip with its real buses and times, for one day. It is removed automatically once it has arrived.'};
+const TAB_DESC={stops:'Stops and places you use. Press and hold the map to pin a place. ✎ renames, ✕ removes.',routes:'Tap a route to show only its buses on the map. Tap it again to show everything.',saved:'REPEATS: journeys you do again and again. Each one is planned again on today\'s timetable whenever you open it (it says when no bus runs). It stays saved until you remove it.',trips:'ONE-OFF trips: one exact trip with its real buses and times, for one day. It is removed automatically once it has arrived.'};
 function pdesc(d,text){const p=document.createElement('p');p.className='pdesc';p.textContent=text;d.append(p)}
 function tabsBar(d,tabs){
   const nJ=k=>{try{return savedJ.filter(x=>x.kind===k).length}catch(e){return 0}},c={};
@@ -860,7 +860,7 @@ function drawChips(){
   mkgrid();
   item('📍','Near me','Departures at the closest stops',toggleNear,'','t-red');
   if(places.home&&places.work)item('🚌',commuteKind()==='home'?'To work':'To home','Opens the stop for your usual journey',()=>goStop(places[commuteKind()]),'','t-green');
-  item('⭐','Saved','Places, routes, journeys and trips',()=>openPage(savedTab),(nStops+nPins+favs.length+nJ('route')+nJ('trip'))||'','t-amber');
+  item('⭐','Saved','Places, routes, repeats and one-offs',()=>openPage(savedTab),(nStops+nPins+favs.length+nJ('route')+nJ('trip'))||'','t-amber');
   item('🔔','Alerts',nDis?nDis+' disruption'+(nDis>1?'s':'')+' on your routes':'Bus alerts and disruptions',()=>openPage('alerts'),(alertCount()+nDis)||'','t-blue');
   // Map data and Theme use the same tiles (coloured icon box, title, short line) as the items above.
   if(API)item('<svg viewBox="0 0 24 24" width="22" height="22" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg>','Map data','Timetables and areas',()=>openPage('data'),'','t-teal');
@@ -1901,7 +1901,7 @@ async function drawJourney(){
       jRun()};
     pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');S[0].append(q);
   }
-  pruneSaved();{const nr=savedJ.filter(x=>x.kind==='route').length,nt=savedJ.filter(x=>x.kind==='trip').length;if(nr||nt||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved jwhen';pbtn(sl,`🧭 Saved journeys and trips (${nr+nt}) ›`,()=>openPage(nr?'saved':'trips'),'jtool');S[0].append(sl)}}
+  pruneSaved();{const nr=savedJ.filter(x=>x.kind==='route').length,nt=savedJ.filter(x=>x.kind==='trip').length;if(nr||nt||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved jwhen';pbtn(sl,`🧭 Saved repeats and one-offs (${nr+nt}) ›`,()=>openPage(nr?'saved':'trips'),'jtool');S[0].append(sl)}}
   // Day (today or tomorrow) and time (now, leave at, arrive by). Tomorrow and later times are timetable only.
   const mode=()=>jny.day?'tom':jny.when!=null?'later':'now';
   const defWhen=()=>jny.day?28800:Math.min(86340,Math.ceil((ukSecs(new Date())+900)/900)*900);
@@ -2465,7 +2465,7 @@ function drawSavedPage(){
   const again=()=>drawSavedPage();
   if(!savedJ.some(x=>x.kind===kind)){
     if(kind==='trip')pempty(d,'🎫','No one-off trips saved','Tap Save one-off on a journey option in the planner to keep that exact trip with its real buses. It is removed once it has arrived.');
-    else pempty(d,'🔁','No journeys saved','Tap Save repeat on an option in the planner. It will be planned again on today\'s timetable each time you open it.');
+    else pempty(d,'🔁','No repeats saved','Tap Save repeat on an option in the planner. It will be planned again on today\'s timetable each time you open it.');
     pbtn(d,'🧭 Open the planner',()=>openPage('journey'),'jtool');return}
   const mkx=fn=>{const x=document.createElement('button');x.className='jx';x.textContent='✕';x.setAttribute('aria-label','Remove');x.onclick=e=>{e.stopPropagation();fn()};return x};
   const section=(kind,title)=>{
@@ -2473,7 +2473,7 @@ function drawSavedPage(){
     const h=document.createElement('div');h.className='phead2';h.textContent=title;d.append(h);
     for(const sv of list){
       const c=document.createElement('div');c.className='jcard jsv '+(sv.kind==='route'?'kr':'kt');
-      const tag=document.createElement('div');tag.className='jtag';tag.textContent=sv.kind==='route'?'🔁 REPEATS EVERY TIME':'🎫 ONE-OFF · '+(sv.date===ukToday()?'TODAY':sv.date===ukTomorrow()?'TOMORROW':dayWord(sv.date).toUpperCase());c.append(tag);
+      const tag=document.createElement('div');tag.className='jtag';tag.textContent=sv.kind==='route'?'🔁 REPEAT · PLANNED AGAIN EACH TIME':'🎫 ONE-OFF · '+(sv.date===ukToday()?'TODAY':sv.date===ukTomorrow()?'TOMORROW':dayWord(sv.date).toUpperCase());c.append(tag);
       const hd=document.createElement('div');hd.className='jh';const b=document.createElement('b');
       const x=mkx(()=>{savedJ=savedJ.filter(y=>y!==sv);saveJ();again()});
       if(sv.kind==='route'){
@@ -2525,7 +2525,7 @@ function drawSavedPage(){
       d.append(c);
     }
   };
-  section(kind,kind==='trip'?'One-off trips':'Journeys');
+  section(kind,kind==='trip'?'One-off trips':'Repeating journeys');
 }
 // Live running for the first bus of each option (Now only): which trips are being tracked and how late they are.
 async function liveFor(my){
