@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.114",
+   "date": "2026-11-16",
+   "title": "Manual: new Alerts picture",
+   "text": "The manual Alerts picture now shows the tidier daily alert rows, and a stray colon after page closed on the Alerts page is gone."
+  },
+  {
    "id": "2026-11-15.113",
    "date": "2026-11-16",
    "title": "Daily alerts easier to read",
