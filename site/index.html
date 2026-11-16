@@ -83,6 +83,7 @@ html.dark #chips .mgrid:not(.one) .mic.t-red{background:#4a2a30}html.dark #chips
 #phead{height:52px;flex:none;box-sizing:border-box;background:#444;color:#fff;display:flex;align-items:center;gap:8px;padding:0 10px;box-shadow:0 1px 4px #0006}#phead b{flex:1;font-size:17px}#phead button{border:0;background:none;color:#fff;font:inherit;font-size:15px;padding:8px;cursor:pointer}#pclose{font-size:20px!important}
 #pbody{flex:1;overflow:auto;padding:12px;box-sizing:border-box}#pbody>div{display:flex;flex-direction:column;gap:6px;max-width:640px;margin:0 auto}#pbody>div[hidden]{display:none}
 #pbody button{border:0;background:#f1f3f4;color:#202124;border-radius:8px;padding:10px 12px;font:inherit;font-size:14px;text-align:left;cursor:pointer}#pbody button.on{background:#1a73e8;color:#fff}#pbody .srow{display:flex;gap:4px}#pbody .srow button:first-child{flex:1}#pbody .srow button.x{color:#d93025}#pbody .hint{font-size:13px;color:#777;padding:4px 2px}
+#alerts .arow.crow{flex-wrap:wrap}#alerts .crow>span{min-width:0}#alerts .crow2{font-size:13px;opacity:.8;margin-top:2px}#alerts .crow3{font-size:13px;color:#137333;margin-top:3px;font-weight:600}html.dark #alerts .crow3{color:#81c995}#alerts .cbtns{flex:1 1 100%;display:flex;gap:8px}#alerts .cbtns button{flex:1}
 #alerts .arow{font-size:14px}#alerts .arow span{flex:1}#alerts input,#alerts select{font:inherit;font-size:14px;padding:6px;border:1px solid #bbb;border-radius:6px;max-width:100%;box-sizing:border-box}
 #neartop{display:none}#drop:has(#near:not([hidden])) #neartop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:14px}#nearclose{border:0;background:#f1f3f4;color:#202124;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
 
@@ -1377,17 +1378,24 @@ const whereAmI=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocat
 function drawCommutes(a){
   const h=document.createElement('div');h.className='phead2';h.style.marginTop='14px';
   h.textContent='Daily alerts';a.append(h);
-  const hs=document.createElement('div');hs.className='pintro';hs.style.marginTop='-2px';hs.textContent=(srv.commutes||[]).length?'Daily alerts, set up from a saved repeat. Each one sets an alert for the first bus after (or before) the time you chose.':'No daily alerts yet. Save a journey as a Repeat (Plan, then Save), then open Saved > Repeats and tap Set alerts for this journey. The Pi sets the alert up for you on the days you pick.';a.append(hs);
+  const hs=document.createElement('div');hs.className='pintro';hs.style.marginTop='-2px';hs.textContent=(srv.commutes||[]).length?'Set up from a saved repeat. Each one makes an alert for the first bus after (or before) the time you chose.':'No daily alerts yet. Save a journey as a Repeat (Plan, then Save), then open Saved > Repeats and tap Set alerts for this journey. The Pi sets the alert up for you on the days you pick.';a.append(hs);
   for(const c of srv.commutes||[]){
     const r=document.createElement('div');r.className='arow crow';
-    const t=document.createElement('span'),sn=TT&&TT.stops.find(x=>x[0]===c.stop);
-    const tn=c.to&&TT&&TT.stops.find(x=>x[0]===c.to);
-    t.textContent=`${c.name}: ${c.days.map(d=>DAYN[d]).join(' ')} ${c.mode==='arrive'?'arrive by':'leave at'} ${hhmm(c.time)}${c.lead?' · leave alert':''}${c.route?' · route '+c.route:''} · ${sn?sn[3]:c.stop}${c.to?' → '+(tn?tn[3]:c.to):''}${c.on===false?' · paused':(c.days.includes((new Date(ukToday()+'T12:00:00').getDay()+6)%7)?` · today's alert is set up from ${hhmm(c.mode==='arrive'?c.time-5400:c.time)}`:'')}`;
+    const t=document.createElement('span'),fs=id=>TT&&TT.stops.find(x=>String(x[0])===String(id));
+    const sn=fs(c.stop),tn=c.to&&fs(c.to);
+    const today=(new Date(ukToday()+'T12:00:00').getDay()+6)%7;
+    const st=c.on===false?'Paused':(c.days.includes(today)?`Today's alert is set up from ${hhmm(c.mode==='arrive'?c.time-5400:c.time)}`:'');
+    const dd=c.days.length===7?'Every day':c.days.map(d=>DAYN[d]).join(' ');
+    const l1=document.createElement('b');l1.textContent=c.name;
+    const l2=document.createElement('div');l2.className='crow2';l2.textContent=`${dd} · ${c.mode==='arrive'?'arrive by':'leave at'} ${hhmm(c.time)}${c.lead?' · leave alert':''}${c.route?' · route '+c.route:''}${sn?' · '+sn[3]+(c.to&&tn?' → '+tn[3]:''):''}`;
+    t.append(l1,l2);
+    if(st){const l3=document.createElement('div');l3.className='crow3';l3.textContent=st;t.append(l3)}
     const tg=document.createElement('button');tg.textContent=c.on===false?'Resume':'Pause';
     tg.onclick=async()=>{try{const res=await api('POST','/commutes/'+c.id+'/toggle');srv.commutes=res.commutes}catch(e){say(e.message)}drawAlerts()};
     const x=document.createElement('button');x.textContent='Delete';
     x.onclick=async()=>{try{const res=await api('DELETE','/commutes/'+c.id);srv.commutes=res.commutes}catch(e){say(e.message)}drawAlerts()};
-    r.append(t,tg,x);a.append(r);
+    const bb=document.createElement('div');bb.className='cbtns';bb.append(tg,x);
+    r.append(t,bb);a.append(r);
   }
   pbtn(a,'🔁 Set up daily alerts from a saved repeat ›',()=>openPage('saved'),'jtool');
 }
