@@ -1355,7 +1355,7 @@ function drawAlerts(){
   pdesc(a,'A message about 3 minutes before your bus reaches a stop (or, for a Leave alert, in time to walk to it plus a few minutes to set off), commutes that set alerts for you, and any disruptions on your routes.');
   bnRow(a);
   const h=document.createElement('div');h.className='phead2';
-  h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':bnOn()?'. Shown as a notification on this device while the page is open.':'. Turn on browser notifications below, or set up Gotify on the server.'):''}:`:'No alerts set yet. Open a stop, then tap 🔔 beside a bus.';
+  h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':bnOn()?'. Shown as a notification on this device while the page is open.':'. Turn on browser notifications below, or set up Gotify on the server.'):''}`:'No alerts set yet. Open a stop, then tap 🔔 beside a bus.';
   if(items.length)a.append(h);else pempty(a,'🔔','No alerts yet','Open a stop on the map, then tap 🔔 beside a bus to get a message when it is nearly there.');
   for(const it of items){
     const r=document.createElement('div');r.className='arow';
