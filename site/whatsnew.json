@@ -505,6 +505,12 @@
    "date": "2026-11-16",
    "title": "Clearer save names: Repeats and One-off",
    "text": "The save buttons on a journey are now Save one-off (that exact trip, today only) and Save repeat (planned again each time), and the Saved tab Journeys is now called Repeats, so the names match everywhere."
+  },
+  {
+   "id": "2026-11-15.87",
+   "date": "2026-11-16",
+   "title": "Your location dot stands out from routes",
+   "text": "Your blue location dot now has a white ring, a dark edge and a slow pulse, and sits above route lines, so a blue route no longer hides it."
   }
  ]
 }
