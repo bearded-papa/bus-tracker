@@ -5,7 +5,9 @@ Private live bus tracker and journey planner for the Huddersfield area (HD4). Bu
 - **Live map** of buses from the Bus Open Data Service (BODS) SIRI-VM feed (Leaflet).
 - **Stop boards** with scheduled and live times, rest of today and tomorrow, built from BODS GTFS timetables.
 - **Journey planner**: direct and one-change journeys, sort by earliest, fewest changes or least walking, saved places, routes and journeys.
-- **Alerts** through Gotify about 3 minutes before a bus, plus a disruptions page.
+- **Alerts** about 3 minutes before a bus (or when to leave), plus daily alerts for saved repeat journeys and a disruptions page. Browser notifications work while the page is open; Gotify also reaches the phone with the page closed.
+- **Real road lines** for bus legs (from the timetable feed's shapes) and street routes for walks (openrouteservice), with a scale bar and a choice of walking pace.
+- **Manual** page inside the site (`site/manual.html`).
 - **Beta notes**: wrong-time reports with photos and permanent BT numbers, kept on the Pi.
 
 Status: beta testing in real life began 15 Nov 2026. Anything not yet checked against the real timetable should be treated as unverified.
@@ -16,9 +18,9 @@ Status: beta testing in real life began 15 Nov 2026. Anything not yet checked ag
 |---|---|---|
 | Front end | `site/` | Plain HTML/JS, no build step. `index.html` is the whole app; `sw.js` is the service worker; `whatsnew.json` drives the What's new list. |
 | nginx | `deploy/default.conf.template` | Serves `site/`, proxies `/api/` to the API, a separate 1 MB location for beta note photos, and `/bods` with the BODS key added server-side. |
-| API | `deploy/api/` | Python standard library only (`server.py`, `gtfs.py`, `areas.py`, `disruptions.py`). Saved places, routes, journeys, alerts and beta notes. |
+| API | `deploy/api/` | Python standard library only (`server.py`, `gtfs.py`, `areas.py`, `disruptions.py`). Saved places, routes, journeys, alerts, beta notes, walking routes and bus road shapes. |
 | Timetable builder | `deploy/make-timetable.py` | Builds `site/data/timetable.json` from BODS GTFS. |
-| Saved data | `deploy/api-data/` | State and note photos (not committed). |
+| Saved data | `deploy/api-data/` | State, note photos, `walk-cache.json`, `shapes/<region>.json` and `shape-report.json` (not committed). |
 
 Hosting: a Pi 4 runs the nginx and `bus-tracker-api` containers, deployed in Arcane, behind a Pangolin resource with SSO. No secrets are stored in this repo.
 
@@ -86,3 +88,45 @@ Environment: `BODS_API_KEY`, optional `OS_API_KEY` (a free OS Data Hub key on th
 To check Gotify: `docker exec bus-tracker-api python3 -c "import urllib.request as u;print(u.urlopen(u.Request('http://127.0.0.1:8000/api/notify-test',method='POST')).read())"`
 
 If `timetable.json` is missing or more than 36 hours old, the API sends one Gotify message a day until it is refreshed.
+
+## Technical notes
+
+### Environment variables (bus-tracker-api)
+
+| Variable | Needed for | Without it |
+|---|---|---|
+| `BODS_API_KEY` | Timetable downloads, live buses, disruptions | No data |
+| `OS_API_KEY` | Street, village and landmark search (OS Names) | Search finds stops only |
+| `ORS_API_KEY` | Walking routes along streets (openrouteservice, free key) | Walks stay straight grey lines (`/api/walk` returns 501) |
+| `PUBLIC_URL` | Alert notifications that open the planned journey (`#repeat=...`) | Alerts link to the map instead |
+| `GOTIFY_URL`, `GOTIFY_TOKEN` | Alerts with the page closed | Browser notifications only (page must be open) |
+| `DATA_DIR`, `TIMETABLE`, `ALERT_LEAD_SECONDS`, `POLL_SECONDS`, `GTFS_URL_TEMPLATE`, `DISRUPTIONS_URL`, `DISRUPTIONS_SECONDS`, `PORT` | Paths, timings and test overrides | Defaults in `server.py` |
+
+### Timetable and trip format
+
+The nightly build (after 03:30) rewrites `site/data/timetable.json` and builds `timetable-tomorrow.json` ahead; between midnight and the build the page uses the tomorrow file when it is dated today. Each trip is
+`[line, headsign, operator, originStop, start, stopIndexes, times, shapeKey?]`. The optional eighth item is `region:shape_id`, present only when the feed has a shape for that trip.
+
+### Bus road shapes
+
+`gtfs.py` reads `shapes.txt`, simplifies each line (Douglas-Peucker, 6 m) and saves `DATA_DIR/shapes/<region>.json` and `shape-report.json` during the build. The API serves them:
+
+- `GET /api/shapes?ids=a,b` (up to 40 keys) returns flat `[lat,lon,lat,lon,...]` arrays; the file is reloaded when it changes.
+- `GET /api/shape-report` (optionally `?route=328`) shows how many trips have a shape.
+
+The page draws a bus leg along the road when a shape is found and both stops are within 80 m of it, otherwise it keeps the straight stop-to-stop line. About 65% of Huddersfield trips have a shape. Coverage depends on the operator, so check the report after adding an area.
+
+### Other API endpoints worth knowing
+
+`/api/alerts`, `/api/commutes` (daily alerts for saved repeats), `/api/journeys`, `/api/notes` (beta notes), `/api/walk` (street routes, cached in `walk-cache.json`, about 1500 a day and 30 a minute, UK only, up to 3 km), `/api/notify-test`.
+
+### Updating and troubleshooting
+
+- The page checks its own ETag every 5 minutes and shows "A new version is ready"; to test it, `touch site/index.html` on the Pi.
+- API logs: `docker logs bus-tracker-api`. Walk problems appear as "walk: openrouteservice returned NNN" or "walk failed".
+- If the nightly build is slow or fails, run Update now in Map data and watch the API's memory (`docker stats`; a regional build with shapes took about 12 minutes on the Pi 4 and the API stayed near 150 MB).
+- To roll back a front-end change, revert on main and run the pull service again. API changes also need the redeploy.
+
+### Testing without the real services
+
+Leaflet and the BODS/ORS services are not reachable from the Claude Code sandbox, so map drawing there is tested with a stub and anything that needs real timetable data or routing is unverified until it has been checked on the Pi. Pure functions can be unit-tested by pulling them out of the script into a Node file, and server functions by importing `server` with `DATA_DIR` set and patching `urllib.request.urlopen`.
