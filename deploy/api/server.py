@@ -113,27 +113,44 @@ try:
     with open(WALK_FILE) as _f: WALK_CACHE = json.load(_f)
 except (OSError, ValueError): WALK_CACHE = {}
 # Cache keys carry a version so routes from an older router (or older logic) are ignored.
-WALK_CACHE = {k: v for k, v in WALK_CACHE.items() if k.startswith("v2:")}
-OSRM_URL = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson"
+WALK_CACHE = {k: v for k, v in WALK_CACHE.items() if k.startswith("v3:")}
+OSRM_URL = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson&steps=true"
 
 def _walk_osrm(a, b, c, d):
     req = urllib.request.Request(OSRM_URL % (b, a, d, c), headers={"User-Agent": "bus-tracker-api/1.0 (private hobby project)"})
     with urllib.request.urlopen(req, timeout=8) as r: data = json.load(r)
     rt = data["routes"][0]
-    return [[round(y, 5), round(x, 5)] for x, y in rt["geometry"]["coordinates"]][:400], float(rt["distance"]), float(rt["duration"])
+    return [[round(y, 5), round(x, 5)] for x, y in rt["geometry"]["coordinates"]][:400], float(rt["distance"]), float(rt["duration"]), _walk_steps(rt)
+
+def _walk_steps(rt):
+    """Short turn-by-turn text from an OSRM route: [[text, metres], ...]. Empty if the route has no usable steps."""
+    out = []
+    try:
+        for leg in rt.get("legs", []):
+            for st in leg.get("steps", []):
+                m = st.get("maneuver", {}); ty = m.get("type", ""); mod = (m.get("modifier") or "").replace("slight ", "slight ")
+                nm = (st.get("name") or "").strip() or "the path"
+                if ty == "arrive": txt = "Arrive"
+                elif ty == "depart": txt = "Start on " + nm
+                elif ty in ("turn", "end of road", "fork", "on ramp", "off ramp") and mod and mod != "straight": txt = "Turn %s onto %s" % (mod, nm)
+                elif ty in ("roundabout", "rotary", "roundabout turn"): txt = "At the roundabout take the exit onto " + nm
+                else: txt = "Continue onto " + nm
+                out.append([txt[:80], int(round(float(st.get("distance", 0))))])
+    except (TypeError, ValueError, AttributeError): return []
+    return out[:30]
 
 def _walk_ors(a, b, c, d):
     url = "https://api.openrouteservice.org/v2/directions/foot-walking?" + urllib.parse.urlencode(
         {"api_key": ORSKEY, "start": "%.6f,%.6f" % (b, a), "end": "%.6f,%.6f" % (d, c)})
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "bus-tracker-api/1.0", "Accept": "application/geo+json"}), timeout=8) as r: data = json.load(r)
     f = data["features"][0]
-    return [[round(y, 5), round(x, 5)] for x, y in f["geometry"]["coordinates"]][:400], float(f["properties"]["summary"]["distance"]), float(f["properties"]["summary"]["duration"])
+    return [[round(y, 5), round(x, 5)] for x, y in f["geometry"]["coordinates"]][:400], float(f["properties"]["summary"]["distance"]), float(f["properties"]["summary"]["duration"]), []
 
 def walk_route(a, b, c, d):
     """Walking route from (lat a, lon b) to (lat c, lon d). Returns (status, body). The key never leaves this container."""
     if not all(49 < v < 61 for v in (a, c)) or not all(-9 < v < 3 for v in (b, d)): return 400, {"error": "outside the UK"}
     if dist_m(a, b, c, d) > WALK_MAX_M: return 400, {"error": "too far to walk"}
-    k = "v2:" + ",".join("%.5f" % v for v in (a, b, c, d))
+    k = "v3:" + ",".join("%.5f" % v for v in (a, b, c, d))
     with LOCK:
         hit = WALK_CACHE.get(k)
         if hit: return 200, hit
@@ -147,7 +164,7 @@ def walk_route(a, b, c, d):
     for name, fn in (("osrm", _walk_osrm), ("openrouteservice", _walk_ors)):
         if name == "openrouteservice" and not ORSKEY: continue
         try:
-            line, dist, dur = fn(a, b, c, d)
+            line, dist, dur, steps = fn(a, b, c, d)
             if len(line) < 2: raise ValueError("empty route")
             break
         except urllib.error.HTTPError as e:
@@ -155,7 +172,7 @@ def walk_route(a, b, c, d):
         except Exception as e:
             log("walk:", name, "failed:", type(e).__name__); line = None
     if line is None: return 502, {"error": "routing service unavailable"}
-    out = {"dist": round(dist), "dur": round(dur), "line": line}
+    out = {"dist": round(dist), "dur": round(dur), "line": line, "steps": steps}
     with LOCK:
         if len(WALK_CACHE) >= 3000:
             for old in list(WALK_CACHE)[:500]: del WALK_CACHE[old]

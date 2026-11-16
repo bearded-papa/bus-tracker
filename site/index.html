@@ -248,7 +248,7 @@ html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:
 .cform,.pempty,.wncard{background:#f8f9fa}
 html.dark .cform,html.dark #pbody .pempty,html.dark .pempty,html.dark .wncard,html.dark #pbody .jsg button{background:#252a36;color:#cfd3d8}
 html.dark .cform select,html.dark .cform input{background:#323848;color:#e8eaed;border:1px solid #464d5d}html.dark .wncard small{color:#9aa0a6}
-#repban{position:fixed;top:70px;left:8px;right:8px;z-index:1400;background:#fff8e1;color:#202124;border:2px solid #f9ab00;border-radius:12px;padding:10px 38px 10px 12px;font-size:13px;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.3)}#repban[hidden]{display:none}#repban b{display:block;margin-bottom:2px}#repban button{position:absolute;top:4px;right:4px;border:0;background:none;font-size:18px;color:inherit;padding:4px 8px;cursor:pointer}html.dark #repban{background:#3b3115;color:#f1e9d2;border-color:#c99a1c}#toastm{position:fixed;left:50%;bottom:calc(var(--nav,0px) + 24px);transform:translateX(-50%);z-index:1500;background:#202124;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toastm.show{opacity:1}
+#repban{position:fixed;top:70px;left:8px;right:8px;z-index:1400;background:#fff8e1;color:#202124;border:2px solid #f9ab00;border-radius:12px;padding:10px 38px 10px 12px;font-size:13px;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.3)}#jsheet .wst{margin-left:6px;padding:2px 8px;border:1px solid currentColor;border-radius:10px;background:none;color:inherit;font:inherit;font-size:12px;opacity:.85;cursor:pointer}.wsteps{margin:6px 0 2px;padding-left:20px;font-size:12px;line-height:1.5;font-weight:400}.wsteps[hidden]{display:none}#repban[hidden]{display:none}#repban b{display:block;margin-bottom:2px}#repban button{position:absolute;top:4px;right:4px;border:0;background:none;font-size:18px;color:inherit;padding:4px 8px;cursor:pointer}html.dark #repban{background:#3b3115;color:#f1e9d2;border-color:#c99a1c}#toastm{position:fixed;left:50%;bottom:calc(var(--nav,0px) + 24px);transform:translateX(-50%);z-index:1500;background:#202124;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toastm.show{opacity:1}
 #updbar{bottom:calc(var(--nav,0px) + 12px);z-index:1500;background:#1a56c4;color:#fff}#updbar span{color:#fff;font-weight:700}#updbar button:not(.x){background:#fff;color:#1a56c4;font-weight:700}
 #pbody .jtool.rep,.bacts .rep{font-size:13px}
 #nav{display:none}
@@ -2196,6 +2196,13 @@ function showJourney(legs,walk,ends,nav,quiet){
           const m=Math.max(1,Math.round(w.dist/(WALKSPD*60)));j.mins=m;
           let t=j.txt(m);if(!j.keepWarn&&m>j.plan)t+=` · plan allowed ${j.plan}`;
           const x=j.r.querySelector('.tx');if(x)x.textContent=t;
+          if(x&&w.steps&&w.steps.length>1&&!j.r.querySelector('.wst')){
+            const wb=document.createElement('button');wb.type='button';wb.className='wst';wb.textContent='Directions ▾';
+            const wl=document.createElement('ol');wl.className='wsteps';wl.hidden=true;
+            w.steps.forEach(([tx,d])=>{const li=document.createElement('li');li.textContent=d>0?`${tx} · ${d>=1000?(d/1000).toFixed(1)+' km':d+' m'}`:tx;wl.append(li)});
+            wb.onclick=e=>{e.stopPropagation();wl.hidden=!wl.hidden;wb.textContent='Directions '+(wl.hidden?'▾':'▴')};
+            x.append(' ',wb,wl);
+          }
           // A street walk that is longer (or shorter) than the plan moves the leave and arrive times too.
           if(j===J.t)adjA=(m-j.plan)*60;else if(j===J.f){adjL=-(m-j.plan)*60;j.pre=hhmm(leave+adjL)+'  '}
           lines[j.idx]=j.pre+t;
