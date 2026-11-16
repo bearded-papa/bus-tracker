@@ -236,7 +236,9 @@ html.dark #inboxp{background:#252a36;color:#e8eaed}html.dark #inboxp .inrow2{bor
 html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:#9aa0a6}
 .jsteps{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;scrollbar-width:none}.jsteps::-webkit-scrollbar{display:none}#pbody .jsteps .jstp{flex:none;border:0;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;background:#eef0f2;color:#202124;cursor:pointer;white-space:nowrap}#pbody .jsteps .jstp.on{background:#1a73e8;color:#fff}.jstep .jq{display:block;font-size:16px;margin:4px 0 8px}.jnav{display:flex;gap:8px;margin:8px 0}.jnav button{flex:1;min-height:42px;border-radius:999px}#pbody .jnav .jfind{background:#1a73e8;color:#fff;font-weight:700}#pjourney.jcol .jsteps,#pjourney.jcol .jstep,#pjourney.jcol .jnav{display:none}html.dark #pbody .jsteps .jstp{background:#2d3240;color:#e8eaed}html.dark #pbody .jsteps .jstp.on{background:#1a73e8;color:#fff}
 .bmore{margin:4px 0}.bmore .brow{padding:4px 0}.pempty,.wncard{background:#f8f9fa}html.dark #pbody .pempty,html.dark .pempty,html.dark .wncard,html.dark #pbody .jsg button{background:#252a36;color:#cfd3d8}html.dark .wncard small{color:#9aa0a6}
-#jsheet .wst{margin-left:6px;padding:2px 8px;border:1px solid currentColor;border-radius:10px;background:none;color:inherit;font:inherit;font-size:12px;opacity:.85;cursor:pointer}.wsteps{margin:6px 0 2px;padding-left:20px;font-size:12px;line-height:1.5;font-weight:400}.wsteps[hidden]{display:none}#toastm{position:fixed;left:50%;bottom:calc(var(--nav,0px) + 24px);transform:translateX(-50%);z-index:1500;background:#202124;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toastm.show{opacity:1}
+#jsheet .wst{margin-left:6px;padding:2px 8px;border:1px solid currentColor;border-radius:10px;background:none;color:inherit;font:inherit;font-size:12px;opacity:.85;cursor:pointer}.wsteps{margin:6px 0 2px;padding-left:20px;font-size:12px;line-height:1.5;font-weight:400}.wsteps[hidden]{display:none}#rdlg{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}#rdlg .rdbox{background:#fff;color:#202124;border-radius:14px;padding:14px;width:100%;max-width:460px;box-shadow:0 4px 20px rgba(0,0,0,.4)}#rdlg .rdbox b{display:block;font-size:16px}#rdlg .rdbox small{display:block;margin:4px 0 8px;opacity:.8;line-height:1.35}#rdlg textarea{width:100%;box-sizing:border-box}#rdlg .rdbar{display:flex;gap:8px;margin-top:8px}#rdlg .rdbar button{flex:1;padding:10px;border-radius:10px;border:1px solid #dadce0;background:#f1f3f4;color:inherit;font:inherit;font-weight:600;cursor:pointer}#rdlg .rdbar button.pri{background:#1a73e8;color:#fff;border-color:#1a73e8}html.dark #rdlg .rdbox{background:#252a36;color:#e8eaed}html.dark #rdlg .rdbar button{background:#323848;border-color:#464d5d;color:#e8eaed}html.dark #rdlg .rdbar button.pri{background:#1a73e8;color:#fff;border-color:#1a73e8}
+#tripq{position:fixed;top:70px;left:8px;right:8px;z-index:1400;background:#e8f0fe;color:#202124;border:2px solid #1a73e8;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.3)}#tripq b{display:block;font-size:15px}#tripq small{display:block;opacity:.85}#tripq .tqb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#tripq .tqb button{padding:7px 10px;border-radius:999px;border:1px solid #1a73e8;background:#fff;color:#1a73e8;font:inherit;font-weight:600;cursor:pointer}html.dark #tripq{background:#1e2a44;color:#e8eaed;border-color:#8ab4f8}html.dark #tripq .tqb button{background:#2d3240;color:#8ab4f8;border-color:#8ab4f8}.ntsum{margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:#e8f0fe;font-size:13px}html.dark .ntsum{background:#1e2a44;color:#e8eaed}
+#toastm{position:fixed;left:50%;bottom:calc(var(--nav,0px) + 24px);transform:translateX(-50%);z-index:1500;background:#202124;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toastm.show{opacity:1}
 #updbar{bottom:calc(var(--nav,0px) + 12px);z-index:1500;background:#1a56c4;color:#fff}#updbar span{color:#fff;font-weight:700}#updbar button:not(.x){background:#fff;color:#1a56c4;font-weight:700}
 #pbody .jtool.rep,.bacts .rep{font-size:13px}
 #nav{display:none}
@@ -1535,11 +1537,11 @@ function notesSync(){
 function notesAdd(kind,text){
   const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind,text,t:Date.now(),ok:0};
   NOTES.push(n);notesSave();
-  if(API)api('POST','/notes',{id:n.id,kind,text,t:n.t}).then(r=>{const sv=((r&&r.items)||[]).find(x=>x.id===n.id);if(sv)n.num=sv.num;n.ok=1;notesSave();notesRedraw()}).catch(()=>{});
+  if(API)api('POST','/notes',{id:n.id,kind,text,t:n.t}).then(r=>{const sv=((r&&r.items)||[]).find(x=>x.id===n.id);if(sv){n.num=sv.num;n.pfx=sv.pfx}n.ok=1;notesSave();notesRedraw()}).catch(()=>{});
   return n;
 }
-const noteNo=n=>n.num?'BT-'+String(n.num).padStart(3,'0'):'(no number yet)';
-const notesAll=()=>'BUS TRACKER BETA NOTES ('+NOTES.length+')\n\n'+NOTES.map(n=>'--- '+noteNo(n)+' '+(n.kind==='report'?'report':'note')+' · '+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' ---\n'+n.text+(n.imgs&&n.imgs.length?'\n[photos: '+n.imgs.map((_,j)=>noteNo(n)+'-'+(j+1)+'.jpg').join(', ')+']':'')).join('\n\n');
+const noteNo=n=>n.num?(n.pfx||'BT')+'-'+String(n.num).padStart(3,'0'):'(no number yet)';
+const notesAll=()=>'BUS TRACKER BETA NOTES ('+NOTES.length+')\n'+(outcomeSummary()?outcomeSummary()+'\n':'')+'\n'+NOTES.map(n=>'--- '+noteNo(n)+' '+(n.kind==='report'?'report':'note')+' · '+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' ---\n'+n.text+(n.imgs&&n.imgs.length?'\n[photos: '+n.imgs.map((_,j)=>noteNo(n)+'-'+(j+1)+'.jpg').join(', ')+']':'')).join('\n\n');
 function notesShrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/jpeg',0.72)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('read'))};im.src=u})}
 async function notesPhoto(n,file){
   if(!API||!n.ok){toastMsg('Needs the Pi: this note has not synced yet');return}
@@ -1578,6 +1580,7 @@ async function shareText(txt,title){
 function drawNotesPage(){
   const d=document.getElementById('pnotes');d.innerHTML='';
   hero(d,'📝','Beta notes',API?'Reports and notes are kept on the Pi, so the phone and laptop share one list.':'Reports and notes are kept on this device (the Pi could not be reached).','t-purple');
+  {const sm=outcomeSummary();if(sm){const p=document.createElement('div');p.className='ntsum';p.textContent=sm;d.append(p)}}
   const ta=document.createElement('textarea');ta.className='jin';ta.id='notetext';ta.value=noteDraft;ta.oninput=()=>{noteDraft=ta.value};ta.placeholder='Add a note: layout, odd behaviour, an idea…';d.append(ta);
   const bar=document.createElement('div');bar.className='ntbar';d.append(bar);
   const btn=(t,fn)=>{const b=document.createElement('button');b.className='jtool';b.textContent=t;b.onclick=fn;bar.append(b);return b};
@@ -1605,12 +1608,55 @@ function drawNotesPage(){
   }
   if(!NOTES.length)pempty(d,'📝','No notes yet','Tap ⚑ Report wrong time on a journey or stop board, or add a note above.');
 }
-async function sendReport(lines){
-  const txt=['BUS TRACKER REPORT',...lines,'Version: '+appVer(),'Timetable: '+((typeof TT!=='undefined'&&TT&&TT.date)||'none'),'Sent: '+new Date().toLocaleString('en-GB',{timeZone:'Europe/London'})].join('\n');
-  notesAdd('report',txt);
-  try{if(navigator.share){await navigator.share({title:'Bus tracker report',text:txt});toastMsg('Saved to Beta notes');return}}catch(e){if(e&&e.name==='AbortError'){toastMsg('Saved to Beta notes');return}}
-  try{await navigator.clipboard.writeText(txt);toastMsg('Saved to Beta notes and copied')}catch(e){toastMsg('Saved to Beta notes')}
+// Reports: the details are filled in for you; you can add a note about what looked wrong before saving.
+const ctxLines=()=>['Device: '+(window.innerWidth<820?'phone':'wide screen')+(document.documentElement.classList.contains('dark')?', dark':', light'),'Screen: '+(pageOpen||'map'),'Pi API: '+(API?'yes':'no'),'Walking pace: '+WALKSPD+' m/s','Online: '+(navigator.onLine?'yes':'no')];
+function saveReport(lines,note,extra){
+  const txt=['BUS TRACKER REPORT',...(note?['Note: '+note]:[]),...(extra||[]),...lines,'Version: '+appVer(),'Timetable: '+((typeof TT!=='undefined'&&TT&&TT.date)||'none'),...ctxLines(),'Sent: '+new Date().toLocaleString('en-GB',{timeZone:'Europe/London'})].join('\n');
+  notesAdd('report',txt);toastMsg('Saved to Beta notes');
 }
+function reportDialog(lines,opts){
+  opts=opts||{};const old=document.getElementById('rdlg');if(old)old.remove();
+  const o=document.createElement('div');o.id='rdlg';const p=document.createElement('div');p.className='rdbox';
+  const h=document.createElement('b');h.textContent=opts.title||'Report a problem';
+  const sm=document.createElement('small');sm.textContent=opts.sub||'The journey, stops, walks, times and app details are added for you. Say what looked wrong if you want to.';
+  const ta=document.createElement('textarea');ta.className='jin';ta.rows=3;ta.placeholder='What looked wrong? (optional)';
+  const bar=document.createElement('div');bar.className='rdbar';
+  const sv=document.createElement('button');sv.className='pri';sv.textContent='Save report';
+  const cn=document.createElement('button');cn.textContent='Cancel';
+  sv.onclick=()=>{saveReport(lines,ta.value.trim(),opts.extra);o.remove();if(opts.after)opts.after()};
+  cn.onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
+  bar.append(sv,cn);p.append(h,sm,ta,bar);o.append(p);document.body.append(o);setTimeout(()=>ta.focus(),50);
+}
+async function sendReport(lines,opts){reportDialog(lines,opts)}
+// After a planned trip: "Did this plan work?" with one-tap answers; the tally is shown on the Beta notes page.
+let OUTC=[];try{OUTC=JSON.parse(localStorage.getItem('bt-outcomes')||'[]')}catch(e){}
+const OUTN={ok:'right',late:'bus late',missed:'bus missed',stop:'wrong stop',other:'other'};
+function outcomeSummary(){
+  if(!OUTC.length)return'';const c={};OUTC.forEach(x=>{c[x.o]=(c[x.o]||0)+1});
+  return 'Trips checked: '+OUTC.length+' · '+Object.keys(OUTN).filter(k=>c[k]).map(k=>c[k]+' '+OUTN[k]).join(' · ');
+}
+let LASTJ=null;try{LASTJ=JSON.parse(localStorage.getItem('bt-lastj')||'null')}catch(e){}
+const lastjStore=()=>{try{localStorage.setItem('bt-lastj',JSON.stringify(LASTJ))}catch(e){}};
+function tripQHide(){const e=document.getElementById('tripq');if(e)e.remove()}
+function tripQAnswer(o){
+  const r=LASTJ;if(!r)return;r.done=1;lastjStore();tripQHide();
+  if(o==='skip')return;
+  OUTC.push({t:Date.now(),o,title:r.title});OUTC=OUTC.slice(-200);try{localStorage.setItem('bt-outcomes',JSON.stringify(OUTC))}catch(e){}
+  if(o==='ok'){toastMsg('Thanks, logged as right');if(pageOpen==='notes')drawNotesPage();return}
+  reportDialog(r.ctx||[],{title:'What happened?',sub:'Outcome: '+OUTN[o]+'. The journey details are added for you. Say what you saw if you want to.',extra:['Outcome: '+OUTN[o]+' (after the trip)']});
+}
+function tripQCheck(){
+  const r=LASTJ,now=Date.now();
+  if(!r||r.done||now<r.expires||document.getElementById('tripq'))return;
+  if(now>r.expires+4*3600e3){r.done=1;lastjStore();return}
+  const q=document.createElement('div');q.id='tripq';
+  const h=document.createElement('b');h.textContent='Did this plan work?';
+  const sm=document.createElement('small');sm.textContent=r.title+' · '+r.when;
+  const bar=document.createElement('div');bar.className='tqb';
+  [['✓ Yes, right','ok'],['Bus late','late'],['Bus missed','missed'],['Wrong stop','stop'],['Something else','other'],["Didn't take it",'skip']].forEach(([t,o])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>tripQAnswer(o);bar.append(b)});
+  q.append(h,sm,bar);document.body.append(q);
+}
+setTimeout(tripQCheck,4000);setInterval(tripQCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tripQCheck,500)});
 function reportBtn(getLines,label){const b=document.createElement('button');b.className='jtool rep';b.textContent=label||'⚑ Report wrong time';b.onclick=e=>{e.stopPropagation();let l;try{l=getLines()}catch(x){l=['(could not read details)']}sendReport(l)};return b}
 function drawWnPage(){
   const d=document.getElementById('pwn');d.innerHTML='';
@@ -2168,7 +2214,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     for(const j of wj){
       walkRoute(j.A,j.B).then(w=>{
         if(!w)return;
-        j.line=w.line;
+        j.line=w.line;j.dist=w.dist;
         try{
           j.pl.setLatLngs(w.line);j.pl.setStyle({color:WALKCOL});nStreet++;kStreet.hidden=false;kEst.hidden=nStreet>=wj.length;
           const m=Math.max(1,Math.round(w.dist/(WALKSPD*60)));j.mins=m;
@@ -2189,7 +2235,7 @@ function showJourney(legs,walk,ends,nav,quiet){
             if(ttlEl)ttlEl.textContent=`${hhmm(L2)} → ${hhmm(A2)} · ${Math.max(1,Math.round((A2-L2)/60))} min · ${legs.length>1?'1 change':'direct'}`;
             if(rEnd){const tm=rEnd.querySelector('.tm');if(tm)tm.textContent=hhmm(A2);lines[endIdx]=hhmm(A2)+'  Arrive'}
             if(J.f){const tm=J.f.r.querySelector('.tm');if(tm)tm.textContent=hhmm(L2)}
-            info.leave=L2;info.arrive=A2;info.expires=Date.now()+(A2-ukSvc(new Date()))*1000+dayAdd+300000;
+            info.leave=L2;info.arrive=A2;info.expires=Date.now()+(A2-ukSvc(new Date()))*1000+dayAdd+300000;lastjSave();
           }
         }catch(e){}
       });
@@ -2202,6 +2248,19 @@ function showJourney(legs,walk,ends,nav,quiet){
     const b=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;top.append(x);return x};
     if(nav&&nav.n>1){b('◀',()=>nav.go(-1));const c=document.createElement('small');c.textContent=`${nav.i+1} of ${nav.n}`;top.append(c);b('▶',()=>nav.go(1))}
     if(nav)b('All',()=>nav.all());
+    const journeyCtx=()=>{
+      const pf=v=>v?v.map(x=>(+x).toFixed(5)).join(','):'-',L=['Journey: '+info.title,'Shown: '+ttl.textContent,'Asked: '+(jny.day?'tomorrow ':'')+(jny.when!=null?(jny.arrive?'arrive by ':'leave after ')+hhmm(jny.when):'now'),'Plan date: '+info.date];
+      if(ends)L.push('From point: '+pf(ends.f)+' · To point: '+pf(ends.t));
+      L.push('Settings: sort '+jny.sort+', walk '+(jny.maxWalk||'any')+', change wait '+jny.maxWait+', start stop '+(jny.useStop||'nearest')+(nav?', option '+(nav.i+1)+' of '+nav.n:''));
+      legs.forEach((lg,k)=>{const ss=lg.tr[5];L.push('Bus '+(k+1)+': '+lg.tr[0]+(lg.tr[1]?' towards '+lg.tr[1]:'')+', operator '+lg.tr[2]+', starts at '+stopName(lg.tr[3])+', board '+stopName(ss[lg.a])+' ('+TT.stops[ss[lg.a]][0]+') '+hhmm(lg.tr[6][lg.a])+', get off '+stopName(ss[lg.b])+' ('+TT.stops[ss[lg.b]][0]+') '+hhmm(lg.tr[6][lg.b])+(lg.tr[7]?', road shape '+lg.tr[7]:', no road shape'))});
+      [['start',J.f],['change',J.c],['end',J.t]].forEach(([k,j])=>{if(j)L.push('Walk '+k+': planned '+j.plan+' min'+(j.mins?', by street '+j.mins+' min'+(j.dist?' ('+j.dist+' m)':''):', straight-line estimate'))});
+      L.push('Live buses on the map: '+markers.size,'Journey text:',...lines);return L;
+    };
+    const lastjSave=()=>{
+      const k=info.title+'|'+Math.round(info.leave/60)+'|'+info.date,keep=LASTJ&&LASTJ.k===k?LASTJ.done:0;
+      LASTJ={k,title:info.title,when:hhmm(info.leave)+' → '+hhmm(info.arrive),expires:info.expires,ctx:journeyCtx().slice(0,60),done:keep};lastjStore();
+    };
+    b('⚑ Problem',()=>reportDialog(journeyCtx(),{title:'Report a problem with this journey'}));
     const svb2=b(tripSaved(info)?'★ One-off saved':'☆ Save one-off',()=>{
       const on=toggleTrip(info);svb2.textContent=on?'★ One-off saved':'☆ Save one-off';toastMsg(on?'Saved in One-off trips. It is removed after it arrives.':'One-off trip removed');
     });
@@ -2254,7 +2313,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       try{await navigator.clipboard.writeText(txt);say('Journey copied')}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){say('Could not copy')}}});
     b('◂ Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
     b('✕',()=>clearJRoute());
-    jsheet.append(top,alertPanel,wk,sb);
+    jsheet.append(top,alertPanel,wk,sb);lastjSave();
     g.addTo(map);jLayer=g;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;
     map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[40,70],paddingBottomRight:[40,Math.round(innerHeight*.45)+10],maxZoom:16});
   }catch(e){}

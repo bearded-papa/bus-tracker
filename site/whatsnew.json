@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.147",
+   "date": "2026-11-16",
+   "title": "Easier reporting",
+   "text": "New ⚑ Problem button on the journey sheet saves a report with the journey, stops, walks, times and app details filled in, and lets you add a note. After a trip the app asks Did this plan work? with one-tap answers; the tally shows on Beta notes. New notes are numbered FT-001 onwards. Needs the bus-tracker-api redeploy for the new numbering."
+  },
+  {
    "id": "2026-11-15.146",
    "date": "2026-11-16",
    "title": "Tidy up",
