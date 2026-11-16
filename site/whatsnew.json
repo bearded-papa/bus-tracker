@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.145",
+   "date": "2026-11-16",
+   "title": "Report route removed",
+   "text": "The Report route button is gone from the journey sheet now that walks use the newer OpenStreetMap router."
+  },
+  {
    "id": "2026-11-15.144",
    "date": "2026-11-16",
    "title": "Walking directions",
