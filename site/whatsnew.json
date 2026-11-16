@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.149",
+   "date": "2026-11-16",
+   "title": "Daily alerts for journeys with a change",
+   "text": "In Saved > Repeats > Set alerts, a leave-at repeat now has a First bus line box. Type the line of your first bus (for example 363) and the daily alert follows the first bus of that line from your start stop, even if it does not go straight to your end stop. Leave it empty for direct buses as before. Needs the bus-tracker-api redeploy."
+  },
+  {
    "id": "2026-11-15.147",
    "date": "2026-11-16",
    "title": "Easier reporting",

@@ -529,9 +529,10 @@ def check_commutes():
         if now < lo or now > hi: continue
         if time.time() - _last_try.get(r["id"], 0) < 60: continue
         _last_try[r["id"]] = time.time()
-        si = TT.stops.get(r["stop"]); tsi = TT.stops.get(to) if to else None
-        if si is None or (to and tsi is None): continue
         want = {x.lower() for x in re.split(r"[ ,]+", r.get("route", "")) if x}
+        follow = bool(r.get("follow")) and mode == "depart" and bool(want)  # journey needs a change: follow the first bus of this line, ignore where it ends
+        si = TT.stops.get(r["stop"]); tsi = TT.stops.get(to) if to and not follow else None
+        if si is None or (to and not follow and tsi is None): continue
         best = None
         for t in d["trips"]:
             if want and str(t[0]).lower() not in want: continue
@@ -742,9 +743,10 @@ class H(BaseHTTPRequestHandler):
                 jid = str(b.get("jid") or "")
                 if jid and not re.fullmatch(r"[A-Za-z0-9]{1,20}", jid): raise ValueError
                 lead = max(60, min(3600, int(b["lead"]))) if b.get("lead") else 0
+                follow = bool(b.get("follow")) and mode == "depart" and bool(route.strip())
                 with LOCK:
                     if len(STATE["commutes"]) >= 10: return self.send(400, {"error": "too many commutes"})
-                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {})}); save_state(STATE)
+                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"follow": True} if follow else {})}); save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
                 cid = self.path.split("/")[3]
