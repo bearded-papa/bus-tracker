@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.92",
+   "date": "2026-11-16",
+   "title": "Tidier flow",
+   "text": "Messages now pop up instead of hiding. One Alert menu on the journey sheet. Plan filters sit behind an Options button. Daily alerts are set from a saved repeat (the old commute form is gone). Copy link moved into the map style menu. Saved tab renamed Bus routes."
+  },
+  {
    "id": "2026-11-15.6",
    "date": "2026-11-15",
    "title": "Cleaner look",
