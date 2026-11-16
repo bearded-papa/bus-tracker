@@ -3,10 +3,16 @@
  "days": 14,
  "items": [
   {
-   "id": "2026-11-15.136",
+   "id": "2026-11-15.137",
    "date": "2026-11-16",
    "title": "Report a wrong walking route",
    "text": "On a journey sheet, Report route opens OpenStreetMap at the start or end walk so you can leave a note when a footpath is missing. The street data then gets fixed for everyone."
+  },
+  {
+   "id": "2026-11-15.136",
+   "date": "2026-11-16",
+   "title": "Get off at: pick your stop on the map",
+   "text": "On a journey sheet for today, Get off at shows the stops on your last bus near your destination as numbered markers with the walk from each. Walks are only fetched when you open the list. Tap a row or marker to get off there; the times update."
   },
   {
    "id": "2026-11-15.135",
@@ -141,10 +147,6 @@
    "text": "The manual Alerts picture now shows the tidier daily alert rows, and a stray colon after page closed on the Alerts page is gone."
   },
   {
-   "id": "2026-11-15.113",
-   "date": "2026-11-16",
-   "title": "Daily alerts easier to read",
-   "text": "Daily alerts on the Alerts page now show the name, days and time on short lines with Pause and Delete as full-width buttons underneath. Raw stop codes are gone.",
    "id": "2026-11-15.112",
    "date": "2026-11-16",
    "title": "Manual: new More menu picture",
