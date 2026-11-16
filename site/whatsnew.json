@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.138",
+   "date": "2026-11-16",
+   "title": "Report route opens on the walk",
+   "text": "Report route now centres OpenStreetMap on the middle of the walk as drawn on the streets, zoomed out a little so you can see the whole walk."
+  },
+  {
    "id": "2026-11-15.137",
    "date": "2026-11-16",
    "title": "Report a wrong walking route",
