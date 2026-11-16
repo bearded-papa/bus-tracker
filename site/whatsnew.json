@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.132",
+   "date": "2026-11-16",
+   "title": "Wording no longer assumes Huddersfield",
+   "text": "The tour and the manual now describe the tracker for any area you have downloaded."
+  },
+  {
    "id": "2026-11-15.131",
    "date": "2026-11-16",
    "title": "Info button on every page, longer tour",

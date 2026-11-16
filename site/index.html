@@ -3022,7 +3022,7 @@ if(manualLoc&&!fromLink)setTimeout(()=>locate(),0);
 {const rp=new URLSearchParams(location.hash.slice(1));if(rp.get('repeat'))setTimeout(()=>openRepeatJourney(rp.get('repeat'),rp.get('route')),600)}
 // ---- First-run tour: short cards, shown once per device and replayable from the menu ----
 const TOUR=[
-  ['🚌','Welcome','Live buses, stop boards and a journey planner for Huddersfield. A few quick cards will show you around. You can skip now and take the tour again any time from the menu.'],
+  ['🚌','Welcome','Live buses, stop boards and a journey planner for wherever you have downloaded map data. A few quick cards will show you around. You can skip now and take the tour again any time from the menu.'],
   ['🗺️','The map',['Tap a <b>bus</b> to see its route and how late it is.','Tap a <b>stop</b> (zoom in first) for its board of live and scheduled times.','Type a route number such as 328 in the search box to see only that route.','<b>Follow</b> a bus to keep the map centred on it.']],
   ['📍','Near me and stop boards',['Tap <b>Near me</b> for the closest stops and their next buses.','On a stop board, <b>live</b> means the bus is being tracked; <b>scheduled</b> is the timetable time.','<b>Rest of today</b> and <b>Tomorrow</b> show later buses.']],
   ['🧭','Plan a journey',['Choose where from and where to, then leave now, later or arrive by a time.','You get the best ways to get there, with walking and changes.','<b>⚙ Options</b> changes the walk limit, pace and change wait. <b>✕ Clear plan</b> starts again.']],
