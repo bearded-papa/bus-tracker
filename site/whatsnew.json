@@ -511,6 +511,12 @@
    "date": "2026-11-16",
    "title": "Your location dot stands out from routes",
    "text": "Your blue location dot now has a white ring, a dark edge and a slow pulse, and sits above route lines, so a blue route no longer hides it."
+  },
+  {
+   "id": "2026-11-15.88",
+   "date": "2026-11-16",
+   "title": "Location dot is bright cyan",
+   "text": "Your location dot (and its accuracy circle) is now bright cyan, a colour nothing else on the map uses, so it cannot be mistaken for a route or a bus."
   }
  ]
 }
