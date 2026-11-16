@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.133",
+   "date": "2026-11-16",
+   "title": "Manual: alerts explained better",
+   "text": "The manual now explains that daily alerts only watch direct buses, which notifications open the journey and which open the map, and shows a real Leave alert notification."
+  },
+  {
    "id": "2026-11-15.132",
    "date": "2026-11-16",
    "title": "Wording no longer assumes Huddersfield",
