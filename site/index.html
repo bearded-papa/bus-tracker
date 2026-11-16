@@ -965,7 +965,9 @@ setInterval(async()=>{
 const loadTT=()=>ttP||(ttP=(async()=>{
   try{
     const r=await fetch('data/timetable.json',{cache:'no-cache'});if(!r.ok)return null;ttTag=r.headers.get('etag')||r.headers.get('last-modified')||'';
-    const j=await r.json();if(!j||j.v!==1)return null;
+    let j=await r.json();if(!j||j.v!==1)return null;
+    // Between midnight and the 03:30 refresh the main file is still yesterday's: use the ready-made one for today instead.
+    if(j.date&&j.date<ukToday()){try{const r2=await fetch('data/timetable-tomorrow.json',{cache:'no-cache'});if(r2.ok){const j2=await r2.json();if(j2&&j2.v===1&&j2.date===ukToday())j=j2}}catch(e){}}
     j.stops.forEach((st,i)=>push(stopGrid,cellOf(st[1],st[2]),i));
     j.trips.forEach((tr,ti)=>{for(const si of tr[5])push(tripsAt,si,ti);const r0=String(tr[0]).toLowerCase();push(byKey,r0+'|'+tr[3],ti);push(byRoute,r0,ti)});
     j.trips.forEach(tr=>{if(tr[1])tr[1]=pretty(tr[1])});

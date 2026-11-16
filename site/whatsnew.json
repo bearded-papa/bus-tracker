@@ -481,6 +481,12 @@
    "date": "2026-11-15",
    "title": "Alerts for tomorrow's planned journeys",
    "text": "Remind and Leave alert now work on journeys planned for tomorrow. They wait on the Alerts page (marked Tomorrow) and start tracking the bus on the day. Tomorrow's times come from the timetable, so they are a guide until the day. Needs a bus-tracker-api redeploy."
+  },
+  {
+   "id": "2026-11-15.83",
+   "date": "2026-11-16",
+   "title": "Planning works after midnight",
+   "text": "Between midnight and the 03:30 refresh the page now uses the ready-made timetable for the new day, so you can plan today's journeys. Alerts for the new day are kept until the Pi has loaded it. Needs a bus-tracker-api redeploy."
   }
  ]
 }
