@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.148",
+   "date": "2026-11-16",
+   "title": "Status page and quiet problem log",
+   "text": "New 🩺 Status link in the menu: app version, timetable age, whether the Pi and walking router answered, walk calls today and recent problems. Save it as a report in one tap. The app now also remembers recent errors and adds them to reports. Needs the bus-tracker-api redeploy for the Pi part."
+  },
+  {
    "id": "2026-11-15.147",
    "date": "2026-11-16",
    "title": "Easier reporting",
