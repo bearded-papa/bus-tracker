@@ -246,7 +246,7 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + var(--nav) + 66px)}body.sheet
 <div id="bar"><span id="title"><span class="tt">Bus tracker</span></span><button id="bell" title="Notifications" aria-label="Notifications">🔔</button><input id="line" placeholder="Route or place, e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="places" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <nav id="nav" aria-label="Main"><button data-k="map"><i><svg viewBox="0 0 24 24" width="22" height="22" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg></i>Map</button><button data-k="near"><i>📍</i>Near me</button><button data-k="journey"><i>🧭</i>Plan</button><button data-k="saved"><i>⭐</i>Saved</button><button data-k="more"><i>☰</i>More</button></nav>
 <div id="map"></div>
-<div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="pins" title="Show or hide saved places on the map" aria-label="Show or hide saved places"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button><button id="stopsb" title="Show or hide bus stops on the map" aria-label="Show or hide bus stops"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V3"/><rect x="8" y="4" width="11" height="7" rx="1.5"/><path d="M5 21h6"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button><button id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
+<div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="pins" title="Show or hide saved places on the map" aria-label="Show or hide saved places"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button><button id="stopsb" title="Show or hide bus stops on the map" aria-label="Show or hide bus stops"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V3"/><rect x="8" y="4" width="11" height="7" rx="1.5"/><path d="M5 21h6"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
 <div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pnotes" hidden></div><div id="pwhere" hidden></div></div></div>
 <script src="config.js"></script>
@@ -290,6 +290,8 @@ function drawLayMenu(){
     r.onchange=()=>{styleChosen=true;map.removeLayer(STYLES[styleKey].layer);styleKey=k;STYLES[k].layer.addTo(map);try{localStorage.setItem('bt-style',k)}catch(e){}laymenu.hidden=true};
     l.append(r,' '+v.name);laymenu.append(l);
   }
+  const cl=document.createElement('button');cl.className='laycopy';cl.style.cssText='display:block;width:100%;margin-top:6px;padding:8px 6px;border:0;border-top:1px solid #8885;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;';cl.textContent='🔗 Copy link to this view';
+  cl.onclick=e=>{e.stopPropagation();laymenu.hidden=true;copyViewLink()};laymenu.append(cl);
 }
 document.getElementById('lay').onclick=e=>{e.stopPropagation();drawLayMenu();laymenu.hidden=!laymenu.hidden};
 map.on('click',()=>{laymenu.hidden=true;if(menuOpen){menuOpen=false;drawChips()}});
@@ -824,7 +826,7 @@ function drawRoutesPage(){
   if(!favs.length)pempty(d,'★','No saved routes yet','Type a route number at the top, then tap ☆ beside it to save it here.');
 }
 // Pages that belong together share a row of tabs: Saved (Places, Routes, Repeats, One-off) and Alerts (Alerts, Disruptions).
-const SAVED_TABS=[['stops','Places'],['routes','Routes'],['saved','Repeats'],['trips','One-off']];
+const SAVED_TABS=[['stops','Places'],['routes','Bus routes'],['saved','Repeats'],['trips','One-off']];
 let savedTab='stops',scrollDis=false;
 const TAB_DESC={stops:'Stops and places you use. Press and hold the map to pin a place. ✎ renames, ✕ removes.',routes:'Tap a route to show only its buses on the map. Tap it again to show everything.',saved:'REPEATS: journeys you do again and again. Each one is planned again on today\'s timetable whenever you open it (it says when no bus runs). It stays saved until you remove it.',trips:'ONE-OFF trips: one exact trip with its real buses and times, for one day. It is removed automatically once it has arrived.'};
 function pdesc(d,text){const p=document.createElement('p');p.className='pdesc';p.textContent=text;d.append(p)}
@@ -1142,7 +1144,7 @@ async function toggleAlert(si,ti,tr,date){
       const k=tripKey(si,tr,dt),ex=srv.alerts.find(x=>akey(x)===k);
       const res=ex?await api('DELETE','/alerts/'+ex.id):await api('POST','/alerts',{stop:st[0],route:tr[0],origin:tr[3],start:tr[4],label,date:dt});
       srv.alerts=res.alerts;srv.notify=res.notify;
-    }catch(e){status.textContent='Could not reach the alert server: '+e.message}
+    }catch(e){say('Could not reach the alert server: '+e.message)}
     drawAlerts();return;
   }
   unlockAudio();const key=si+'|'+ti;
@@ -1228,7 +1230,7 @@ function renderBoard(si,buses){
       // No live bus matched to this trip yet: tapping shows the buses on this route so you can see what is coming.
       a.style.cursor='pointer';a.title='Show the buses on this route';
       const go=document.createElement('button');go.className='follow sm grey';go.textContent='Show buses';go.title='Show the buses on this route';
-      a.onclick=go.onclick=()=>{setRoute(r.tr[0]);if(map.getZoom()>15)map.setZoom(15);status.textContent=`Showing route ${r.tr[0]} buses. This one is not live yet, so it may not be on the map.`};d.append(go);
+      a.onclick=go.onclick=()=>{setRoute(r.tr[0]);if(map.getZoom()>15)map.setZoom(15);say(`Showing route ${r.tr[0]} buses. This one is not live yet, so it may not be on the map.`)};d.append(go);
     }
     const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
     bell.onclick=async()=>{
@@ -1237,7 +1239,7 @@ function renderBoard(si,buses){
           const k=tripKey(si,r.tr),ex=srv.alerts.find(x=>akey(x)===k);
           const res=ex?await api('DELETE','/alerts/'+ex.id):await api('POST','/alerts',{stop:st[0],route:r.tr[0],origin:r.tr[3],start:r.tr[4],label:`${r.tr[0]} to ${r.tr[1]||'?'} at ${st[3]}`,date:TT.date});
           srv.alerts=res.alerts;srv.notify=res.notify;
-        }catch(e){status.textContent='Could not reach the alert server: '+e.message}
+        }catch(e){say('Could not reach the alert server: '+e.message)}
         bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';drawAlerts();return;
       }
       unlockAudio();
@@ -1263,7 +1265,7 @@ function renderBoard(si,buses){
   {
     const fb=document.createElement('button');fb.className='follow grey2';
     const has=()=>favStops().some(x=>x.id===st[0]),lab=()=>{fb.textContent=has()?'⭐ Saved (tap to remove)':'⭐ Save stop'};lab();
-    fb.onclick=()=>{if(has())places.stops=favStops().filter(x=>x.id!==st[0]);else{if(favStops().length>=20){status.textContent='You can save up to 20 stops.';return}favStops().push({id:st[0],name:st[3]+scode(st)})}savePlaces();lab();drawChips()};
+    fb.onclick=()=>{if(has())places.stops=favStops().filter(x=>x.id!==st[0]);else{if(favStops().length>=20){say('You can save up to 20 stops.');return}favStops().push({id:st[0],name:st[3]+scode(st)})}savePlaces();lab();drawChips()};
     pr.append(fb);
   }
   box.append(pr);
@@ -1315,9 +1317,9 @@ async function bnPoll(){
 setInterval(bnPoll,15000);
 async function bnEnable(){
   try{
-    if(!('Notification' in window)){status.textContent='This browser cannot show notifications.';return}
+    if(!('Notification' in window)){say('This browser cannot show notifications.');return}
     const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();
-    if(p!=='granted'){status.textContent='Notifications are blocked. Allow them for this site in the browser settings.';drawAlerts();return}
+    if(p!=='granted'){say('Notifications are blocked. Allow them for this site in the browser settings.');drawAlerts();return}
     try{const j=await api('GET','/outbox?since=-1');localStorage.setItem('bt-bn-last',String(j.last))}catch(e){}
     localStorage.setItem('bt-bn','1');
   }catch(e){}
@@ -1331,7 +1333,7 @@ function bnRow(a){
   r.append(t);
   if(!blocked&&!bnOn()){const b=document.createElement('button');b.textContent='Turn on';b.onclick=bnEnable;r.append(b)}
   if(bnOn()){
-    const x=document.createElement('button');x.textContent='Test';x.onclick=async()=>{try{await api('POST','/notify-test');setTimeout(bnPoll,1500)}catch(e){status.textContent=e.message}};
+    const x=document.createElement('button');x.textContent='Test';x.onclick=async()=>{try{await api('POST','/notify-test');setTimeout(bnPoll,1500)}catch(e){say(e.message)}};
     const o=document.createElement('button');o.textContent='Turn off';o.onclick=()=>{try{localStorage.removeItem('bt-bn')}catch(e){}drawAlerts()};r.append(x,o);
   }
   a.append(r);
@@ -1360,67 +1362,28 @@ function drawAlerts(){
 }
 // ---- Regular commutes: the server sets an alert for the first bus after a chosen time on chosen days ----
 const DAYN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-let cform=null;
 function nearestStop(lat,lon){
   let bi=-1,bd=1e12;
   TT.stops.forEach((st,i)=>{const d=distM(lat,lon,st[1],st[2]);if(d<bd){bd=d;bi=i}});
   return bi<0?null:TT.stops[bi][0];
 }
 const whereAmI=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(new Error('location unavailable')),{enableHighAccuracy:true,timeout:15000}):no(new Error('no location support')));
-function buildCommuteForm(){
-  const f=document.createElement('div');f.className='cform';f.style.cssText='margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border-radius:12px';
-  const nm=document.createElement('input');nm.placeholder='Name (e.g. To work)';nm.style.width='100%';nm.maxLength=30;
-  const from=document.createElement('select'),to=document.createElement('select');
-  const rt=document.createElement('input');rt.placeholder='Route (optional)';rt.style.width='150px';rt.maxLength=30;
-  const mode=document.createElement('select');for(const [v,l] of [['depart','Leave at'],['arrive','Arrive by']]){const o=document.createElement('option');o.value=v;o.textContent=l;mode.append(o)}
-  const days=new Set([0,1,2,3,4]),dr=document.createElement('div');dr.style.cssText='display:flex;gap:4px;flex-wrap:wrap';
-  DAYN.forEach((d,i)=>{const b=document.createElement('button');b.textContent=d;b.className=days.has(i)?'on':'';b.onclick=()=>{if(days.has(i))days.delete(i);else days.add(i);b.className=days.has(i)?'on':''};dr.append(b)});
-  const tm=document.createElement('input');tm.type='time';tm.value='07:30';tm.style.width='120px';
-  const add=document.createElement('button');add.textContent='Add commute';
-  const lab=t=>{const l=document.createElement('span');l.textContent=t;l.style.cssText='font-size:12px;color:#555';return l};
-  add.onclick=async()=>{
-    if(!from.value){status.textContent='Set a home or work stop first (open a stop and tap the button at the bottom), or pick Nearest to me now.';return}
-    if(!days.size){status.textContent='Pick at least one day.';return}
-    if(mode.value==='arrive'&&!to.value){status.textContent='Arrive by needs a destination stop.';return}
-    try{
-      let a=from.value,b=to.value;
-      if(a==='@me'||b==='@me'){
-        status.textContent='Finding you…';const c=await whereAmI(),ns=nearestStop(c.latitude,c.longitude);
-        if(a==='@me')a=ns;if(b==='@me')b=ns;
-      }
-      const res=await api('POST','/commutes',{name:nm.value||'Commute',stop:a,to:b,mode:mode.value,route:rt.value,days:[...days],time:tm.value});
-      srv.commutes=res.commutes;nm.value='';status.textContent='Commute saved.';drawAlerts();
-    }catch(e){status.textContent='Could not save the commute: '+e.message}
-  };
-  f.append(nm,lab('From'),from,lab('To'),to,rt,mode,tm,dr,add);f._from=from;f._to=to;return f;
-}
 function drawCommutes(a){
   const h=document.createElement('div');h.className='phead2';h.style.marginTop='14px';
   h.textContent='Regular commutes';a.append(h);
-  const hs=document.createElement('div');hs.className='pintro';hs.style.marginTop='-2px';hs.textContent=(srv.commutes||[]).length?'Each one sets an alert for the first bus after the time you choose.':'Set up your daily journey once and the alert is created for you. Choose where from and to, the time, and the days.';a.append(hs);
+  const hs=document.createElement('div');hs.className='pintro';hs.style.marginTop='-2px';hs.textContent=(srv.commutes||[]).length?'Daily alerts, set up from a saved repeat. Each one sets an alert for the first bus after (or before) the time you chose.':'No daily alerts yet. Save a journey as a Repeat (Plan, then Save), then open Saved > Repeats and tap Set alerts for this journey. The Pi sets the alert up for you on the days you pick.';a.append(hs);
   for(const c of srv.commutes||[]){
     const r=document.createElement('div');r.className='arow crow';
     const t=document.createElement('span'),sn=TT&&TT.stops.find(x=>x[0]===c.stop);
     const tn=c.to&&TT&&TT.stops.find(x=>x[0]===c.to);
     t.textContent=`${c.name}: ${c.days.map(d=>DAYN[d]).join(' ')} ${c.mode==='arrive'?'arrive by':'leave at'} ${hhmm(c.time)}${c.lead?' · leave alert':''}${c.route?' · route '+c.route:''} · ${sn?sn[3]:c.stop}${c.to?' → '+(tn?tn[3]:c.to):''}${c.on===false?' · paused':''}`;
     const tg=document.createElement('button');tg.textContent=c.on===false?'Resume':'Pause';
-    tg.onclick=async()=>{try{const res=await api('POST','/commutes/'+c.id+'/toggle');srv.commutes=res.commutes}catch(e){status.textContent=e.message}drawAlerts()};
+    tg.onclick=async()=>{try{const res=await api('POST','/commutes/'+c.id+'/toggle');srv.commutes=res.commutes}catch(e){say(e.message)}drawAlerts()};
     const x=document.createElement('button');x.textContent='Delete';
-    x.onclick=async()=>{try{const res=await api('DELETE','/commutes/'+c.id);srv.commutes=res.commutes}catch(e){status.textContent=e.message}drawAlerts()};
+    x.onclick=async()=>{try{const res=await api('DELETE','/commutes/'+c.id);srv.commutes=res.commutes}catch(e){say(e.message)}drawAlerts()};
     r.append(t,tg,x);a.append(r);
   }
-  if(!cform)cform=buildCommuteForm();
-  const nameOf=id=>{const x=TT&&TT.stops.find(q=>q[0]===id);return x?x[3]:''};
-  const fill=(sel,any)=>{
-    const keep=sel.value;sel.innerHTML='';
-    if(any){const o=document.createElement('option');o.value='';o.textContent='Any destination';sel.append(o)}
-    for(const [kind,lab] of [['home','Home stop'],['work','Work stop']])if(places[kind]){const o=document.createElement('option');o.value=places[kind];o.textContent=lab+(nameOf(places[kind])?' – '+nameOf(places[kind]):'');sel.append(o)}
-    for(const f of favStops()){const o=document.createElement('option');o.value=f.id;o.textContent='⭐ '+f.name;sel.append(o)}
-    const m=document.createElement('option');m.value='@me';m.textContent='Nearest to me now';sel.append(m);
-    if(keep&&[...sel.options].some(o=>o.value===keep))sel.value=keep;
-  };
-  fill(cform._from,false);fill(cform._to,true);
-  a.append(cform);
+  pbtn(a,'🔁 Set up daily alerts from a saved repeat ›',()=>openPage('saved'),'jtool');
 }
 let watchBusy=false;
 async function watchTick(){
@@ -1504,6 +1467,8 @@ async function loadWn(){
 
 // Beta tools: version string, "report a wrong time" and the "update available" banner.
 const appVer=()=>WN.latest||'?',idCmp=(a,b)=>a.localeCompare(b,'en',{numeric:true});
+// Messages from buttons and forms: set the status line (map view) and also show a pop-up, because the status line is hidden behind pages and sheets.
+function say(m){status.textContent=m;toastMsg(m)}
 function toastMsg(t){let e=document.getElementById('toastm');if(!e){e=document.createElement('div');e.id='toastm';document.body.append(e)}e.textContent=t;e.className='show';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',3500)}
 // ---- Beta notes: reports and free notes, kept on the Pi (api /notes) and cached on this device until they reach it ----
 let noteDraft='';
@@ -1803,7 +1768,7 @@ map.on('click',e=>{
   if(pickKey==='me'){const ll=e.latlng;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');setMyPlace(ll.lat,ll.lng,'Picked on the map');return}
   if(!pickKey||!TT)return;
   const key=pickKey,ns=nearestStopTo(e.latlng.lat,e.latlng.lng);
-  if(ns.d>3000){status.textContent='No bus stop within 3 km of there. Tap closer to a stop.';return}
+  if(ns.d>3000){say('No bus stop within 3 km of there. Tap closer to a stop.');return}
   const o=setOpts(key,e.latlng.lat,e.latlng.lng,'Where you tapped');
   jny.go=false;jny[key]=o.list[0].i;jny[key+'Label']=null;jny[key+'Note']='';
   setTimeout(()=>{closeSheet();endPick()},0);
@@ -1897,10 +1862,10 @@ async function drawJourney(){
   mk('from','','Place, postcode or stop name',S[0]);mk('to','','Place, postcode or stop name',S[1]);drawOpts('from');drawOpts('to');
   if(homeWorkPt('home')&&homeWorkPt('work')){
     const q=document.createElement('div');q.className='jwhen';
-    const go=(a,b)=>{const pa=homeWorkPt(a),pb=homeWorkPt(b);if(!pa||!pb){status.textContent='Home or Work is not in the downloaded timetable.';return}
+    const go=(a,b)=>{const pa=homeWorkPt(a),pb=homeWorkPt(b);if(!pa||!pb){say('Home or Work is not in the downloaded timetable.');return}
       // Home and Work are treated as places (a pinned spot, or their saved stop), so every stop within a mile of each is considered.
       const lab={home:'Home',work:'Work'};jny.go=true;jcol=true;
-      for(const [key,pt,pl] of [['from',pa,a],['to',pb,b]]){const o=setOpts(key,pt.lat,pt.lon,lab[pl]);if(!o.list.length){status.textContent=lab[pl]+' has no bus stops nearby.';jny.go=false;return}jny[key]=o.list[0].i;jny[key+'Label']=lab[pl];jny[key+'Note']='';fields[key].value=lab[pl];notes[key].textContent=''}
+      for(const [key,pt,pl] of [['from',pa,a],['to',pb,b]]){const o=setOpts(key,pt.lat,pt.lon,lab[pl]);if(!o.list.length){say(lab[pl]+' has no bus stops nearby.');jny.go=false;return}jny[key]=o.list[0].i;jny[key+'Label']=lab[pl];jny[key+'Note']='';fields[key].value=lab[pl];notes[key].textContent=''}
       jRun()};
     pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');S[0].append(q);
   }
@@ -1925,7 +1890,7 @@ async function drawJourney(){
   const goStep=i=>{
     step=jstep=i;S.forEach((e,k)=>e.hidden=k!==i);drawBar();nav.innerHTML='';
     if(i>0)pbtn(nav,'‹ Back',()=>goStep(i-1),'jtool');
-    if(i<3)pbtn(nav,'Next ›',()=>{if(i===0&&jny.from<0){status.textContent='Choose where you are leaving from first.';return}if(i===1&&jny.to<0){status.textContent='Choose where you are going first.';return}goStep(i+1)},'jtool');
+    if(i<3)pbtn(nav,'Next ›',()=>{if(i===0&&jny.from<0){say('Choose where you are leaving from first.');return}if(i===1&&jny.to<0){say('Choose where you are going first.');return}goStep(i+1)},'jtool');
     else pbtn(nav,'🔍 Find buses',find,'follow jfind');
   };
   const paint=()=>{
@@ -2120,18 +2085,30 @@ function showJourney(legs,walk,ends,nav,quiet){
       const on=toggleTrip(info);svb2.textContent=on?'★ One-off saved':'☆ Save one-off';toastMsg(on?'Saved in One-off trips. It is removed after it arrives.':'One-off trip removed');
     });
     const adate=jny.day?ukTomorrow():TT.date;
+    const alertPanel=document.createElement('div');alertPanel.className='jpanel';alertPanel.hidden=true;
+    let remindBtn=null,leaveBtn=null;
+    const alertState=()=>{
+      const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a],lk=tripKey(si0,l0.tr,adate)+'|leave';
+      return {rem:isWatched(si0,ti0,l0.tr,adate),lv:API&&srv.alerts.some(x=>akey(x)===lk)};
+    };
+    const alb=b('🔔 Alert ▾',()=>{alertPanel.hidden=!alertPanel.hidden});
+    const alSync=()=>{const s=alertState();alb.textContent=(s.rem||s.lv?'🔔 Alert on':'🔔 Alert')+(alertPanel.hidden?' ▾':' ▴');
+      if(remindBtn)remindBtn.textContent=s.rem?'🔔 Remind: on (tap to remove)':'🔔 Remind me 3 min before the bus';
+      if(leaveBtn)leaveBtn.textContent=s.lv?'🚶 Leave alert: on (tap to remove)':'🚶 Leave alert: tell me when to set off'};
+    alb.addEventListener('click',alSync);
+    const pb2=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;alertPanel.append(x);return x};
     if(!jny.day||API){
-      const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a],on=()=>isWatched(si0,ti0,l0.tr,adate)?'🔔 On':'🔔 Remind';
-      const rb=b(on(),async()=>{
-        const was=isWatched(si0,ti0,l0.tr,adate);rb.disabled=true;
+      const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a];
+      remindBtn=pb2('',async()=>{
+        const was=isWatched(si0,ti0,l0.tr,adate);remindBtn.disabled=true;
         try{await toggleAlert(si0,ti0,l0.tr,adate)}catch(e){}
-        rb.disabled=false;rb.textContent=on();const now=isWatched(si0,ti0,l0.tr,adate),nm=(jny.day?'tomorrow ':'')+`${l0.tr[0]} at ${stopName(si0)}`;
+        remindBtn.disabled=false;alSync();const now=isWatched(si0,ti0,l0.tr,adate),nm=(jny.day?'tomorrow ':'')+`${l0.tr[0]} at ${stopName(si0)}`;
         toastMsg(now===was?'Could not set the alert. '+(status.textContent||'Try again.'):now?`Alert set: ${nm}, about 3 min before the bus`:`Alert removed: ${nm}`);
       });
     }
     if(API){
-      const l1=legs[0],si1=l1.tr[5][l1.a],lk=tripKey(si1,l1.tr,adate)+'|leave',lon=()=>srv.alerts.some(x=>akey(x)===lk)?'🚶 Leave on':'🚶 Leave alert';
-      const lb=b(lon(),async()=>{
+      const l1=legs[0],si1=l1.tr[5][l1.a],lk=tripKey(si1,l1.tr,adate)+'|leave';
+      const lb=leaveBtn=pb2('',async()=>{
         lb.disabled=true;
         try{
           const ex=srv.alerts.find(x=>akey(x)===lk),nm=(jny.day?'tomorrow ':'')+`${l1.tr[0]} at ${stopName(si1)}`;
@@ -2146,14 +2123,16 @@ function showJourney(legs,walk,ends,nav,quiet){
             }
           }
         }catch(e){toastMsg('Could not set the leave alert: '+(e&&e.message||'error'))}
-        lb.disabled=false;lb.textContent=lon();
+        lb.disabled=false;alSync();
       });
     }
+    if(!remindBtn&&!leaveBtn)alb.remove();
+    alSync();
     b('Copy',async()=>{const txt=ttl.textContent+'\n'+lines.join('\n')+'\nScheduled times, check before you travel.';
-      try{await navigator.clipboard.writeText(txt);status.textContent='Journey copied'}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){status.textContent='Could not copy'}}});
-    b('Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
+      try{await navigator.clipboard.writeText(txt);say('Journey copied')}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){say('Could not copy')}}});
+    b('◂ Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
     b('✕',()=>clearJRoute());
-    jsheet.append(top,wk,sb);
+    jsheet.append(top,alertPanel,wk,sb);
     g.addTo(map);jLayer=g;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;
     map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[40,70],paddingBottomRight:[40,Math.round(innerHeight*.45)+10],maxZoom:16});
   }catch(e){}
@@ -2343,8 +2322,8 @@ function drawPins(){
 function pinPopup(p){
   const d=document.createElement('div');d.className='pinpop';const b=document.createElement('b');b.textContent=p.label;d.append(b);
   const row=document.createElement('div');row.className='pinrow';d.append(row);
-  const go=key=>()=>{map.closePopup();if(!TT){status.textContent='No timetable yet. Open Map data first.';return}
-    const o=setOpts(key,p.lat,p.lon,p.label);if(!o.list.length){status.textContent='No bus stops near '+p.label;return}
+  const go=key=>()=>{map.closePopup();if(!TT){say('No timetable yet. Open Map data first.');return}
+    const o=setOpts(key,p.lat,p.lon,p.label);if(!o.list.length){say('No bus stops near '+p.label);return}
     jny.go=false;jny[key]=o.list[0].i;jny[key+'Label']=p.label;jny[key+'Note']='';openPage('journey')};
   pbtn(row,'🧭 From here',go('from'));pbtn(row,'🧭 To here',go('to'));
   pbtn(row,p.role==='home'?'🏠 Not Home':'🏠 Make Home',()=>{setRole(p,'home');map.closePopup()});pbtn(row,p.role==='work'?'💼 Not Work':'💼 Make Work',()=>{setRole(p,'work');map.closePopup()});
@@ -2486,7 +2465,7 @@ function drawSavedPage(){
           const done=()=>{const v=i.value.trim();if(v)sv.name=v;saveJ();again()};i.onkeydown=k=>{if(k.key==='Enter')done()};i.onblur=done;i.onclick=k=>k.stopPropagation()};
         const bx=document.createElement('span');bx.append(ed,x);hd.append(b,bx);c.append(hd);
         const st=routeStatus(sv);if(st){const t=document.createElement('div');t.className='jstat'+(st.bad?' bad':'');t.textContent=st.text;c.append(t)}
-        const go=document.createElement('div');go.className='jgo';go.textContent='Plan it again today ›';c.append(go);c.onclick=()=>openSavedRoute(sv);
+        const go=document.createElement('div');go.className='jgo';go.textContent='Plan again today ›';c.append(go);c.onclick=()=>openSavedRoute(sv);
         if(API){
           const ar=document.createElement('div');ar.className='jalr';ar.onclick=e=>e.stopPropagation();
           const ex=(srv.commutes||[]).find(q=>q.jid===sv.id);
@@ -2559,7 +2538,14 @@ function optTools(){
      s.onchange=()=>{jny.useStop=s.value||null;try{localStorage.setItem('jstart',s.value)}catch(e){}jRun(true)};d.append(s);
    }}
   const b=pbtn(d,'Direct only',()=>{jny.direct=!jny.direct;jRun()},'jtool');b.classList.toggle('sel',!!jny.direct);
-  return d;
+  // One Options button; the filters open beneath it and it says what has been changed from the defaults.
+  const ch=[];if(jny.sort&&jny.sort!=='arr')ch.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);if(jny.maxWalk)ch.push('walk ≤ '+jny.maxWalk+' min');if(jny.maxWait&&jny.maxWait!==60)ch.push('change wait ≤ '+jny.maxWait);if(jny.useStop)ch.push('from '+jny.useStop);if(jny.direct)ch.push('direct only');
+  const w=document.createElement('div');w.className='jopts2';
+  let open=!!jny.optOpen;d.hidden=!open;
+  const ob=pbtn(w,'',()=>{open=!open;jny.optOpen=open;d.hidden=!open;ob.textContent=lab()},'jtool');
+  const lab=()=>'⚙ Options'+(ch.length?' · '+ch.join(', '):'')+(open?' ▴':' ▾');
+  ob.textContent=lab();ob.classList.toggle('sel',ch.length>0);
+  w.append(d);return w;
 }
 // Late at night: nothing runs in the next hour, so offer the first buses tomorrow.
 function tomorrowBtn(res){
@@ -2809,11 +2795,13 @@ function persistNow(){
   try{history.replaceState(null,'','#map='+z+'/'+c.lat.toFixed(5)+'/'+c.lng.toFixed(5)+(r?'&route='+encodeURIComponent(r):''))}catch(e){}
 }
 map.on('moveend',persist);lineBox.addEventListener('input',persist);
-document.getElementById('share').onclick=async()=>{
+// The copy-link button now lives in the map style menu (one fewer button on the side bar).
+async function copyViewLink(){
   persistNow();
-  try{await navigator.clipboard.writeText(location.href);status.textContent='Link to this view copied'}
-  catch(e){status.textContent='Could not copy: the address bar holds the link'}
-};
+  try{await navigator.clipboard.writeText(location.href);say('Link to this view copied')}
+  catch(e){say('Could not copy: the address bar holds the link')}
+}
+{const old=document.getElementById('share');if(old)old.remove()}
 // "My location": one-shot (no continuous tracking, saves battery). Needs HTTPS, which Pangolin provides.
 let meDot=null,meAcc=null;
 // A place you set yourself (for laptops, where the browser's guess can be miles out). Used instead of the device location until you switch back.
@@ -2829,7 +2817,7 @@ function showMe(ll,acc){
 function setMyPlace(lat,lon,name){
   manualLoc={lat,lon,name:String(name||'My chosen place').slice(0,60)};try{localStorage.setItem('bt-loc',JSON.stringify(manualLoc))}catch(e){}
   lastMe=L.latLng(lat,lon);showMe(lastMe,0);locbar.hidden=true;closePage();
-  map.setView([lat,lon],16,{animate:false});status.textContent='Location set to '+manualLoc.name;if(!near.hidden)nearTick();
+  map.setView([lat,lon],16,{animate:false});say('Location set to '+manualLoc.name);if(!near.hidden)nearTick();
 }
 function useDevicePlace(){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;closePage();locate()}
 function drawWherePage(){
@@ -2866,7 +2854,7 @@ map.on('locationfound',e=>{
   showMe(e.latlng,e.accuracy);
   if(e.accuracy>1500){locbar.firstChild.textContent=`Location looks rough (±${(e.accuracy/1000).toFixed(e.accuracy>9500?0:1)} km)`;locbar.hidden=false}else locbar.hidden=true;
 });
-map.on('locationerror',e=>{status.textContent='Location unavailable: '+e.message;locbar.firstChild.textContent="Couldn't find you.";locbar.hidden=false});
+map.on('locationerror',e=>{say('Location unavailable: '+e.message);locbar.firstChild.textContent="Couldn't find you.";locbar.hidden=false});
 if(manualLoc&&!fromLink)setTimeout(()=>locate(),0);
 persistNow();load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);
 </script></body></html>
