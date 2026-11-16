@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.131",
+   "date": "2026-11-16",
+   "title": "Info button on every page, longer tour",
+   "text": "Every page now has an i button beside its title explaining what the page is for. The tour has three more cards: Near me and stop boards, Saved places, and Beta notes. You can replay the tour from Take the tour on the bottom line of the menu."
+  },
+  {
    "id": "2026-11-15.130",
    "date": "2026-11-16",
    "title": "Take the tour",

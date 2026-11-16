@@ -222,6 +222,7 @@ html.dark #pbody .jplan{background:#1a73e8;color:#fff}#pbody .jalp>b{font-size:1
 #tour .tbtns{display:flex;gap:8px;align-items:center;justify-content:space-between}#tour .tbtns button{font:inherit;font-size:15px;border:0;border-radius:999px;padding:10px 18px;cursor:pointer}
 #tour .tskip{background:none;color:#5f6368}#tour .tback{background:#f1f3f4;color:#202124}#tour .tnext{background:#1a73e8;color:#fff;font-weight:700}
 html.dark #tour .tcard{background:#252a36;color:#e8eaed}html.dark #tour .tdots i{background:#464d5d}html.dark #tour .tdots i.on{background:#8ab4f8}html.dark #tour .tskip{color:#9aa0a6}html.dark #tour .tback{background:#2d3240;color:#e8eaed}
+#phead #pinfo{flex:none;width:28px;height:28px;padding:0;border:1.5px solid #fff;border-radius:50%;font:700 14px/1 system-ui;margin-right:4px}#pinfobox{flex:none;background:#f1f3f4;color:#3c4043;font-size:14px;line-height:1.45;padding:10px 14px;border-bottom:1px solid #dadce0}#pinfobox[hidden]{display:none}#pinfobox a{font-weight:600;color:#1a73e8}html.dark #pinfobox{background:#2d3240;color:#e8eaed;border-color:#3a4152}html.dark #pinfobox a{color:#8ab4f8}
 .jopt-ico{background:none;border:0}.jopt-ico span{display:block;width:24px;height:24px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;color:#fff;font:700 13px/20px system-ui;text-align:center;box-shadow:0 1px 4px #0006}
 #places{padding:2px 0}.stopico{background:none;border:0}.stopico svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}#places .jit{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#f1f3f4;color:inherit;border-radius:10px;padding:10px;margin-top:4px;font:inherit;cursor:pointer;text-align:left}#places .jit b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .jit small{flex:none;color:#666;font-size:11px}html.dark #places .jit{background:#2d3240}#places .plrow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #eee}#places .plgo{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;cursor:pointer;color:inherit}#places .plgo b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plgo small{display:block;color:#666;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plme{flex:none;border:0;border-radius:999px;background:#e8f0fe;color:#1a73e8;font:600 12px system-ui;padding:6px 10px;cursor:pointer}#places .plhd{font-size:12px;color:#666;padding:4px}
 html.dark #places .plrow{border-color:#3a4050}html.dark #places .plgo small,html.dark #places .plhd{color:#9aa0a6}html.dark #places .plme{background:#223656;color:#8ab4f8}
@@ -677,7 +678,28 @@ const notesN=()=>NOTES.length,notesSave=()=>{try{localStorage.setItem('bnotes',J
 const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 let menuSrc=false,pageFromMenu=false;
-function openPage(k){if(k==='disruptions'){k='alerts';scrollDis=true}menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=PAGES[k][0];renderPage();drawChips();if(k==='notes')notesSync()}
+const PAGEHELP={
+  stops:['Saved places: stops you starred and places you pinned. Tap one to open it on the map. Unstar a stop to remove it.','map'],
+  routes:['Saved bus routes: routes you starred with ☆. Tap one to see only that route on the map and any disruptions.','saved'],
+  saved:['Repeats are journeys you do often. A repeat saves the two places and the time, not particular buses, and is planned again on today\'s timetable each time. You can set daily alerts from it.','saved'],
+  trips:['One-off trips keep one exact journey with its real buses. They are removed automatically once you have arrived.','saved'],
+  alerts:['Alerts are messages about a bus, plus any disruptions on your routes. Daily alerts come from saved repeats. Alerts reach you with the page closed only if Gotify is set up.','alerts'],
+  data:['Map data is the timetable the planner and stop boards use. Download your area, then it refreshes itself every night.','data'],
+  journey:['Plan a journey: pick two places, a day and time, then Find buses. Results can be sorted and filtered, and you can save one as a repeat or a one-off.','plan'],
+  whatsnew:['What\'s new lists recent changes to the tracker, newest first.','tips'],
+  notes:['Beta notes are reports and notes about things that look wrong. Each gets a BT number and is kept on the Pi, so your phone and laptop share one list.','notes'],
+  where:['My location lets you set where you are yourself when the device guesses wrongly, which is common on laptops.','map']
+};
+function setPageHelp(k){
+  const hd=document.getElementById('phead'),t=document.getElementById('ptitle');
+  let b=document.getElementById('pinfo'),bx=document.getElementById('pinfobox');
+  if(!b){b=document.createElement('button');b.id='pinfo';b.type='button';b.textContent='i';b.setAttribute('aria-label','About this page');t.after(b)}
+  if(!bx){bx=document.createElement('div');bx.id='pinfobox';bx.hidden=true;hd.after(bx)}
+  const h=PAGEHELP[k];b.hidden=!h;bx.hidden=true;bx.textContent='';
+  if(h){bx.append(h[0]);if(h[1]){const a=document.createElement('a');a.href='manual.html#'+h[1];a.target='_blank';a.rel='noopener';a.textContent='Read more in the manual ›';bx.append(document.createElement('br'),a)}}
+  b.onclick=()=>{bx.hidden=!bx.hidden};
+}
+function openPage(k){if(k==='disruptions'){k='alerts';scrollDis=true}menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=PAGES[k][0];setPageHelp(k);renderPage();drawChips();if(k==='notes')notesSync()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,wasOpen=menuOpen;menuOpen=false;if(k==='map'){pageFromMenu=false;near.hidden=true;closePage();drawChips();return}if(k==='near'){if(pageOpen)closePage();toggleNear();drawChips();return}if(k==='more'){near.hidden=true;if(pageOpen)closePage();menuOpen=!wasOpen;drawChips();return}near.hidden=true;if(k==='saved')openPage(savedTab);else openPage(k)});
 function navMark(){document.querySelectorAll('#nav button').forEach(b=>{const k=b.dataset.k,cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;b.classList.toggle('on',k==='map'?!pageOpen&&!menuOpen&&near.hidden:k==='more'?!pageOpen&&menuOpen:k==='near'?!pageOpen&&!near.hidden:k===cur)});}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
@@ -2998,12 +3020,15 @@ map.on('locationfound',e=>{
 map.on('locationerror',e=>{say('Location unavailable: '+e.message);locbar.firstChild.textContent="Couldn't find you.";locbar.hidden=false});
 if(manualLoc&&!fromLink)setTimeout(()=>locate(),0);
 {const rp=new URLSearchParams(location.hash.slice(1));if(rp.get('repeat'))setTimeout(()=>openRepeatJourney(rp.get('repeat'),rp.get('route')),600)}
-// ---- First-run tour: five short cards, shown once per device and replayable from the menu ----
+// ---- First-run tour: short cards, shown once per device and replayable from the menu ----
 const TOUR=[
-  ['🚌','Welcome','Live buses, stop boards and a journey planner for Huddersfield. Five quick cards will show you around. You can skip now and take the tour again any time from the menu.'],
+  ['🚌','Welcome','Live buses, stop boards and a journey planner for Huddersfield. A few quick cards will show you around. You can skip now and take the tour again any time from the menu.'],
   ['🗺️','The map',['Tap a <b>bus</b> to see its route and how late it is.','Tap a <b>stop</b> (zoom in first) for its board of live and scheduled times.','Type a route number such as 328 in the search box to see only that route.','<b>Follow</b> a bus to keep the map centred on it.']],
+  ['📍','Near me and stop boards',['Tap <b>Near me</b> for the closest stops and their next buses.','On a stop board, <b>live</b> means the bus is being tracked; <b>scheduled</b> is the timetable time.','<b>Rest of today</b> and <b>Tomorrow</b> show later buses.']],
   ['🧭','Plan a journey',['Choose where from and where to, then leave now, later or arrive by a time.','You get the best ways to get there, with walking and changes.','<b>⚙ Options</b> changes the walk limit, pace and change wait. <b>✕ Clear plan</b> starts again.']],
+  ['⭐','Saved places',['Press and hold the map to pin a place, or tap ⭐ Save on a stop.','<b>Saved</b> has four tabs: Places, Bus routes, Repeats (journeys you do often) and One-off trips.','The pin button on the map switches between all your saved places and only Home and Work.']],
   ['🔔','Save and alerts',['Save a journey as a <b>Repeat</b>, then set daily alerts from it.','<b>Remind</b> tells you 3 minutes before the bus. <b>Leave alert</b> tells you when to set off.','Alerts reach you with the page closed only if Gotify is set up. Otherwise keep the page open, even in the background.']],
+  ['📝','Beta notes',['Something looks wrong? Tap <b>⚑ Report wrong time</b> on a plan option or stop board.','Notes and photos are kept on the Pi with a BT number, so your phone and laptop share one list.','Open them from <b>📝 Beta notes</b> on the bottom line of the menu.']],
   ['🧩','Map data and help',['Open <b>More › Map data</b> to download your area. It updates itself each night.','If a bar says a new version is ready, tap Reload.','Tap a small <b>i</b> for a quick explanation, and see the <b>📖 Manual</b> for everything.']]
 ];
 let tourI=0;
