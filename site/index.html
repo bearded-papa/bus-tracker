@@ -214,6 +214,14 @@ html.dark .jpanel{border-color:#3a4152}html.dark .jgrp>small{color:#9aa0a6}html.
 .jacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#pbody .jplan{flex:1 1 100%;background:#1a73e8;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:700}#pbody .jacts .jlbl{flex:1;background:#fff;color:#202124;border:1px solid #6a7080;border-radius:10px;padding:8px 10px;font-size:14px}#pbody .jacts .jlbl.del{color:#c5221f;border-color:#c5221f}html.dark #pbody .jacts .jlbl{background:#2d3240;color:#e8eaed;border-color:#6a7080}html.dark #pbody .jacts .jlbl.del{color:#f28b82;border-color:#f28b82}
 html.dark #pbody .jplan{background:#1a73e8;color:#fff}#pbody .jalp>b{font-size:13px;margin-top:4px}#pbody .jalp>small{font-size:12px;color:#5f6368}html.dark #pbody .jalp>small{color:#9aa0a6}
 #pbody .jinfo,#jbar .jinfo,#sheet .jinfo{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:6px;padding:0;border:1.5px solid currentColor;border-radius:50%;background:none;color:#5f6368;font:700 12px/1 system-ui;cursor:pointer;vertical-align:middle}.jmore{display:inline-block;margin-top:4px;font-weight:600;color:#1a73e8}html.dark .jmore{color:#8ab4f8}
+.nintro{font-size:13px;font-weight:600;color:#5f6368;margin:2px 4px 6px}html.dark .nintro{color:#9aa0a6}.near .jinfo,#near .jinfo{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:6px;padding:0;border:1.5px solid currentColor;border-radius:50%;background:none;color:inherit;font:700 12px/1 system-ui;cursor:pointer;vertical-align:middle}
+#tour{position:fixed;inset:0;z-index:3200;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}#tour[hidden]{display:none}
+#tour .tcard{background:#fff;color:#202124;border-radius:18px;max-width:380px;width:100%;padding:22px 20px 16px;box-shadow:0 8px 30px #0006;text-align:center}
+#tour .tic{font-size:54px;line-height:1.1}#tour h2{margin:6px 0 8px;font-size:20px}#tour p{margin:0 0 6px;font-size:15px;line-height:1.45;text-align:left}#tour ul{margin:0 0 6px;padding-left:20px;text-align:left;font-size:15px;line-height:1.5}
+#tour .tdots{display:flex;gap:6px;justify-content:center;margin:12px 0}#tour .tdots i{width:8px;height:8px;border-radius:50%;background:#dadce0}#tour .tdots i.on{background:#1a73e8}
+#tour .tbtns{display:flex;gap:8px;align-items:center;justify-content:space-between}#tour .tbtns button{font:inherit;font-size:15px;border:0;border-radius:999px;padding:10px 18px;cursor:pointer}
+#tour .tskip{background:none;color:#5f6368}#tour .tback{background:#f1f3f4;color:#202124}#tour .tnext{background:#1a73e8;color:#fff;font-weight:700}
+html.dark #tour .tcard{background:#252a36;color:#e8eaed}html.dark #tour .tdots i{background:#464d5d}html.dark #tour .tdots i.on{background:#8ab4f8}html.dark #tour .tskip{color:#9aa0a6}html.dark #tour .tback{background:#2d3240;color:#e8eaed}
 .jopt-ico{background:none;border:0}.jopt-ico span{display:block;width:24px;height:24px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;color:#fff;font:700 13px/20px system-ui;text-align:center;box-shadow:0 1px 4px #0006}
 #places{padding:2px 0}.stopico{background:none;border:0}.stopico svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}#places .jit{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#f1f3f4;color:inherit;border-radius:10px;padding:10px;margin-top:4px;font:inherit;cursor:pointer;text-align:left}#places .jit b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .jit small{flex:none;color:#666;font-size:11px}html.dark #places .jit{background:#2d3240}#places .plrow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #eee}#places .plgo{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;cursor:pointer;color:inherit}#places .plgo b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plgo small{display:block;color:#666;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plme{flex:none;border:0;border-radius:999px;background:#e8f0fe;color:#1a73e8;font:600 12px system-ui;padding:6px 10px;cursor:pointer}#places .plhd{font-size:12px;color:#666;padding:4px}
 html.dark #places .plrow{border-color:#3a4050}html.dark #places .plgo small,html.dark #places .plhd{color:#9aa0a6}html.dark #places .plme{background:#223656;color:#8ab4f8}
@@ -891,7 +899,7 @@ function drawChips(){
   item({auto:'🌓',dark:'🌙',light:'☀️'}[themePref]||'🌓','Theme','Now: '+{auto:'auto',dark:'dark',light:'light'}[themePref],cycleTheme,'','t-purple');
   item('📖','Manual','How everything works, with pictures',()=>{location.href='manual.html'},'','t-amber');
   const cap=document.createElement('div');cap.className='mcap';
-  cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+WN.latest:'')+' · ';{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent='📝 Beta notes'+(notesN()?' ('+notesN()+')':'');l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('notes')}finally{menuSrc=false}drawChips()};cap.append(l)}chips.append(cap);
+  cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+WN.latest:'')+' · ';{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent='📝 Beta notes'+(notesN()?' ('+notesN()+')':'');l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('notes')}finally{menuSrc=false}drawChips()};cap.append(l)}cap.append(' · ');{const l2=document.createElement('a');l2.href='#';l2.className='mnote';l2.textContent='🎓 Take the tour';l2.onclick=e=>{e.preventDefault();menuOpen=false;drawChips();startTour()};cap.append(l2)}chips.append(cap);
   const ky=document.createElement('div');ky.className='mkeys';ky.textContent='Keys: / search · P plan · N near me · S saved · A alerts · M menu';chips.append(ky);
   chips.hidden=!menuOpen;
   if(pageOpen==='stops'||pageOpen==='routes')renderPage();
@@ -2658,7 +2666,7 @@ function optTools(){
      const m=new Map();TT.stops.forEach((st,i)=>{const dd=distM(fo.lat,fo.lon,st[1],st[2]);if(dd<=1500){const n=stopName(i),o=m.get(n);if(o==null||dd<o)m.set(n,dd)}});
      const list=[...m].sort((a,b)=>a[1]-b[1]).slice(0,30);
      if(jny.useStop&&m.has(jny.useStop)&&!list.some(q=>q[0]===jny.useStop))list.push([jny.useStop,m.get(jny.useStop)]);
-     const gs=document.createElement('div');gs.className='jstartrow';const gl=document.createElement('b');gl.textContent='Start from';gs.append(gl);startRow=gs;
+     const gs=document.createElement('div');gs.className='jstartrow';const gl=document.createElement('b');gl.textContent='Start from';{const [ib,ibox]=mkInfo('The planner starts from the nearest stop to your starting place by default. Pick another stop within a mile if you would rather board there. Times and walking are worked out from the stop you choose.','plan');gl.append(ib);gs.append(gl);gs.dataset.box='1';startRow=gs;startRow._box=ibox;}
      const s=document.createElement('select');s.setAttribute('aria-label','Start from this stop');
      const o0=document.createElement('option');o0.value='';o0.textContent='Nearest stop';s.append(o0);
      for(const [n,dd] of list){const o=document.createElement('option');o.value=n;o.textContent=`${n} · ${walkMin(dd)} min`;if(n===jny.useStop)o.selected=true;s.append(o)}
@@ -2679,7 +2687,7 @@ function optTools(){
   ob.textContent=lab();ob.classList.toggle('sel',ch.length>0);
   {const cb=pbtn(row,'✕ Clear plan',()=>resetPlan(),'jtool jclear');cb.setAttribute('aria-label','Clear the whole plan and start again')}
   if(ch.length){const sm=document.createElement('small');sm.className='jchg';sm.textContent=ch.join(' · ');w.append(sm)}
-  w.prepend(top);if(startRow)w.insertBefore(startRow,row);w.append(panel);return w;
+  w.prepend(top);if(startRow){w.insertBefore(startRow,row);if(startRow._box)w.insertBefore(startRow._box,row)}w.append(panel);return w;
 }
 // Late at night: nothing runs in the next hour, so offer the first buses tomorrow.
 function tomorrowBtn(res){
@@ -2876,6 +2884,7 @@ async function nearTick(){
     if(!top.length){near.innerHTML='<div class="bnone">No stops within 600 m of you.</div>';return}
     let buses=[];try{buses=await fetchBuses(L.latLngBounds([me.lat-.025,me.lng-.045],[me.lat+.025,me.lng+.045]))}catch(e){}
     near.innerHTML='';
+    {const nh=document.createElement('div');nh.className='nintro';nh.textContent='Closest stops to you';const [ib,ibox]=mkInfo('Shows up to five stops within 600 m of your location, nearest first, with their next buses. "live" means the bus is being tracked; "scheduled" is the timetable time. Tap a card to open that stop on the map.','map');nh.append(ib);near.append(nh,ibox)}
     for(const {si,d} of top){
       const st=TT.stops[si],rows=rowsFor(si,buses).slice(0,3);
       const row=document.createElement('div');row.className='ncard';
@@ -2989,5 +2998,35 @@ map.on('locationfound',e=>{
 map.on('locationerror',e=>{say('Location unavailable: '+e.message);locbar.firstChild.textContent="Couldn't find you.";locbar.hidden=false});
 if(manualLoc&&!fromLink)setTimeout(()=>locate(),0);
 {const rp=new URLSearchParams(location.hash.slice(1));if(rp.get('repeat'))setTimeout(()=>openRepeatJourney(rp.get('repeat'),rp.get('route')),600)}
+// ---- First-run tour: five short cards, shown once per device and replayable from the menu ----
+const TOUR=[
+  ['🚌','Welcome','Live buses, stop boards and a journey planner for Huddersfield. Five quick cards will show you around. You can skip now and take the tour again any time from the menu.'],
+  ['🗺️','The map',['Tap a <b>bus</b> to see its route and how late it is.','Tap a <b>stop</b> (zoom in first) for its board of live and scheduled times.','Type a route number such as 328 in the search box to see only that route.','<b>Follow</b> a bus to keep the map centred on it.']],
+  ['🧭','Plan a journey',['Choose where from and where to, then leave now, later or arrive by a time.','You get the best ways to get there, with walking and changes.','<b>⚙ Options</b> changes the walk limit, pace and change wait. <b>✕ Clear plan</b> starts again.']],
+  ['🔔','Save and alerts',['Save a journey as a <b>Repeat</b>, then set daily alerts from it.','<b>Remind</b> tells you 3 minutes before the bus. <b>Leave alert</b> tells you when to set off.','Alerts reach you with the page closed only if Gotify is set up. Otherwise keep the page open, even in the background.']],
+  ['🧩','Map data and help',['Open <b>More › Map data</b> to download your area. It updates itself each night.','If a bar says a new version is ready, tap Reload.','Tap a small <b>i</b> for a quick explanation, and see the <b>📖 Manual</b> for everything.']]
+];
+let tourI=0;
+function startTour(i){
+  tourI=i||0;let t=document.getElementById('tour');
+  if(!t){t=document.createElement('div');t.id='tour';t.setAttribute('role','dialog');t.setAttribute('aria-modal','true');t.setAttribute('aria-label','Tour of the bus tracker');document.body.append(t)}
+  t.hidden=false;drawTour();
+}
+function endTour(){const t=document.getElementById('tour');if(t)t.hidden=true;try{localStorage.setItem('bt-tour','1')}catch(e){}}
+function drawTour(){
+  const t=document.getElementById('tour');t.innerHTML='';
+  const [ic,ti,body]=TOUR[tourI],c=document.createElement('div');c.className='tcard';
+  const a=document.createElement('div');a.className='tic';a.textContent=ic;const h=document.createElement('h2');h.textContent=ti;c.append(a,h);
+  if(Array.isArray(body)){const ul=document.createElement('ul');for(const x of body){const li=document.createElement('li');li.innerHTML=x;ul.append(li)}c.append(ul)}
+  else{const p=document.createElement('p');p.textContent=body;c.append(p)}
+  const dots=document.createElement('div');dots.className='tdots';TOUR.forEach((_,k)=>{const d=document.createElement('i');if(k===tourI)d.className='on';dots.append(d)});c.append(dots);
+  const bt=document.createElement('div');bt.className='tbtns';
+  const sk=document.createElement('button');sk.className='tskip';sk.textContent=tourI===TOUR.length-1?'':'Skip';sk.onclick=endTour;if(tourI===TOUR.length-1)sk.style.visibility='hidden';
+  const bk=document.createElement('button');bk.className='tback';bk.textContent='Back';bk.onclick=()=>{tourI--;drawTour()};if(!tourI)bk.style.visibility='hidden';
+  const nx=document.createElement('button');nx.className='tnext';nx.textContent=tourI===TOUR.length-1?'Done':'Next';nx.onclick=()=>{if(tourI===TOUR.length-1)endTour();else{tourI++;drawTour()}};
+  bt.append(sk,bk,nx);c.append(bt);t.append(c);
+}
+{let seen=false;try{seen=localStorage.getItem('bt-tour')==='1'}catch(e){seen=true}
+ if(!seen&&!fromLink)setTimeout(()=>{if(!document.getElementById('tour')||document.getElementById('tour').hidden)startTour()},1500)}
 persistNow();load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);
 </script></body></html>
