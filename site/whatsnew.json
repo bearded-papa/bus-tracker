@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.142",
+   "date": "2026-11-16",
+   "title": "Report route: says it copied the text",
+   "text": "Report route now tells you it has copied a short description to paste into the OpenStreetMap note, in the banner, the popup and a Copied message."
+  },
+  {
    "id": "2026-11-15.141",
    "date": "2026-11-16",
    "title": "Report route instructions as a banner",
