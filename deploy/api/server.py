@@ -16,7 +16,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import areas, disruptions, re, datetime, json, math, os, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import areas, disruptions, re, datetime, json, math, os, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo

@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.146",
+   "date": "2026-11-16",
+   "title": "Tidy up",
+   "text": "Removed old unused code and styles behind the scenes. Nothing should look or work differently."
+  },
+  {
    "id": "2026-11-15.144",
    "date": "2026-11-16",
    "title": "Walking directions",
