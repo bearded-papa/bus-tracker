@@ -146,25 +146,32 @@ def build_areas(path, areas, day, log=lambda m: None, report=None):
 def shape_report(zf, names, areas, hit, trips, tshape, route, day, report, log):
     """Count how many running trips have a shape in the feed (shapes.txt), per area. Nothing is drawn from this yet:
     it only answers whether the feed is good enough to draw bus routes on real roads."""
-    per = {a["id"]: {"trips": 0, "with_shape": 0, "ids": set(), "no_shape_routes": {}} for a in areas}
+    per = {a["id"]: {"trips": 0, "with_shape": 0, "ids": set(), "no_shape_routes": {}, "routes": {}} for a in areas}
     for tid, ars in hit.items():
         sid, rname = tshape.get(tid, ""), route[trips[tid][0]][0]
         for aid in ars:
             d = per[aid]; d["trips"] += 1
-            if sid: d["with_shape"] += 1; d["ids"].add(sid)
+            rr = d["routes"].setdefault(rname, [0, 0]); rr[1] += 1
+            if sid: d["with_shape"] += 1; d["ids"].add(sid); rr[0] += 1
             else: d["no_shape_routes"][rname] = d["no_shape_routes"].get(rname, 0) + 1
     need = set().union(*[d["ids"] for d in per.values()]) if per else set()
     have_file = "shapes.txt" in names
-    pts, km, prev = {}, {}, {}
+    pts, km, raw = {}, {}, {}
     if have_file and need:
+        from array import array
         for r in rows(zf, "shapes.txt"):
             sid = r.get("shape_id")
             if sid not in need: continue
-            try: la, lo = float(r["shape_pt_lat"]), float(r["shape_pt_lon"])
+            try: sq, la, lo = float(r["shape_pt_sequence"]), float(r["shape_pt_lat"]), float(r["shape_pt_lon"])
             except (ValueError, KeyError): continue
-            pts[sid] = pts.get(sid, 0) + 1
-            if sid in prev: km[sid] = km.get(sid, 0.0) + dist_km(prev[sid][0], prev[sid][1], la, lo)
-            prev[sid] = (la, lo)
+            t = raw.get(sid)
+            if t is None: t = raw[sid] = (array("d"), array("d"), array("d"))
+            t[0].append(sq); t[1].append(la); t[2].append(lo)
+        for sid, (sq, la, lo) in raw.items():        # points are walked in shape_pt_sequence order, not file order
+            order = sorted(range(len(sq)), key=sq.__getitem__)
+            pts[sid] = len(order)
+            km[sid] = sum(dist_km(la[order[i - 1]], lo[order[i - 1]], la[order[i]], lo[order[i]]) for i in range(1, len(order)))
+        raw.clear()
     out = {}
     for aid, d in per.items():
         found = [i for i in d["ids"] if i in pts]
@@ -175,6 +182,7 @@ def shape_report(zf, names, areas, hit, trips, tshape, route, day, report, log):
                     "distinct_shapes_used": len(d["ids"]), "shapes_found_in_file": len(found),
                     "avg_points_per_shape": round(tp / len(found), 1) if found else 0, "points_per_km": ppk,
                     "routes_without_shape": sorted(d["no_shape_routes"], key=lambda k: -d["no_shape_routes"][k])[:20],
+                    "routes": {k: f"{v[0]}/{v[1]} trips have a shape" for k, v in sorted(d["routes"].items())},
                     "verdict": ("good: draw the real shapes" if cover >= 0.9 and len(found) >= 0.95 * len(d["ids"]) and ppk >= 10 else
                                 "patchy: draw shapes where present, fall back elsewhere" if cover >= 0.5 and found else
                                 "poor: shapes not worth using for this area")}

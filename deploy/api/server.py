@@ -588,7 +588,12 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/areas": return self.send(200, areas.status())
         if self.path.split("?")[0] == "/api/shape-report":
             try:
-                with open(os.path.join(DATA, "shape-report.json")) as f: return self.send(200, json.load(f))
+                with open(os.path.join(DATA, "shape-report.json")) as f: rep = json.load(f)
+                q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("route")
+                if q:   # /api/shape-report?route=328 : just that route, per area
+                    rt = q[0].strip().upper()
+                    return self.send(200, {"route": rt, "per_area": {k: {n: v for n, v in (a.get("routes") or {}).items() if n.upper() == rt} for k, a in rep.get("areas", {}).items()}, "made": rep.get("made")})
+                return self.send(200, rep)
             except (OSError, ValueError): return self.send(404, {"error": "No shape report yet. Press Update now in Map data and look again after it finishes."})
         if self.path.split("?")[0] == "/api/outbox":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)

@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.120",
+   "date": "2026-11-16",
+   "title": "Route shape report: fixed and per route",
+   "text": "The Pi shape report now measures detail correctly and lists every route. Open /api/shape-report?route=328 to check one route."
+  },
+  {
    "id": "2026-11-15.119",
    "date": "2026-11-16",
    "title": "Route shape check",
