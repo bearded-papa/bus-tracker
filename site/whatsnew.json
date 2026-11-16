@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.124",
+   "date": "2026-11-16",
+   "title": "Tidier journey options",
+   "text": "Sort stays on view as three buttons. Under Options, choices are grouped as Walking, Changing bus and Start from, with buttons instead of dropdowns, walking pace beside the walk limit, and a Reset to defaults."
+  },
+  {
    "id": "2026-11-15.123",
    "date": "2026-11-16",
    "title": "Manual: road lines, scale bar and walking pace",
