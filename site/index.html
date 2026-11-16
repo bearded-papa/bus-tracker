@@ -227,7 +227,7 @@ html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:
 html.dark .cform,html.dark #pbody .pempty,html.dark .pempty,html.dark .wncard,html.dark #pbody .jsg button{background:#252a36;color:#cfd3d8}
 html.dark .cform select,html.dark .cform input{background:#323848;color:#e8eaed;border:1px solid #464d5d}html.dark .wncard small{color:#9aa0a6}
 #toastm{position:fixed;left:50%;bottom:calc(var(--nav,0px) + 24px);transform:translateX(-50%);z-index:1500;background:#202124;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toastm.show{opacity:1}
-#updbar{position:fixed;left:10px;right:10px;bottom:calc(var(--nav,0px) + 12px);z-index:1500;border:0;border-radius:12px;background:#1a73e8;color:#fff;font:700 15px system-ui;padding:14px;box-shadow:0 4px 16px #0006;cursor:pointer}
+#updbar{bottom:calc(var(--nav,0px) + 12px);z-index:1500;background:#1a56c4;color:#fff}#updbar span{color:#fff;font-weight:700}#updbar button:not(.x){background:#fff;color:#1a56c4;font-weight:700}
 #pbody .jtool.rep,.bacts .rep{font-size:13px}
 #nav{display:none}
 @media (max-width:819px){
@@ -1580,13 +1580,6 @@ async function sendReport(lines){
   try{await navigator.clipboard.writeText(txt);toastMsg('Saved to Beta notes and copied')}catch(e){toastMsg('Saved to Beta notes')}
 }
 function reportBtn(getLines,label){const b=document.createElement('button');b.className='jtool rep';b.textContent=label||'⚑ Report wrong time';b.onclick=e=>{e.stopPropagation();let l;try{l=getLines()}catch(x){l=['(could not read details)']}sendReport(l)};return b}
-let updShown=false;
-async function checkUpdate(){
-  if(updShown||!WN.latest)return;
-  try{const r=await fetch('whatsnew.json?c='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();const ids=(j.items||[]).map(x=>x.id).sort(idCmp);const top=ids[ids.length-1];
-    if(top&&idCmp(top,WN.latest)>0){updShown=true;const b=document.createElement('button');b.id='updbar';b.textContent='A new version is ready. Tap to refresh';b.onclick=()=>location.reload();document.body.append(b)}}catch(e){}
-}
-setInterval(checkUpdate,600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 function drawWnPage(){
   const d=document.getElementById('pwn');d.innerHTML='';
   hero(d,'✨',"What's new",`Changes to the bus tracker from the last ${WN.days} days.`,'t-purple');

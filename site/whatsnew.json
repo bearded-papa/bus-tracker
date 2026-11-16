@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.116",
+   "date": "2026-11-16",
+   "title": "One update bar",
+   "text": "Removed an old duplicate update banner and gave the new one clearer colours so its text and Reload button show."
+  },
+  {
    "id": "2026-11-15.115",
    "date": "2026-11-16",
    "title": "Manual: Gotify notification picture",
