@@ -1864,9 +1864,9 @@ async function drawJourney(){
     const q=document.createElement('div');q.className='jwhen';
     const go=(a,b)=>{const pa=homeWorkPt(a),pb=homeWorkPt(b);if(!pa||!pb){say('Home or Work is not in the downloaded timetable.');return}
       // Home and Work are treated as places (a pinned spot, or their saved stop), so every stop within a mile of each is considered.
-      const lab={home:'Home',work:'Work'};jny.go=true;jcol=true;
+      const lab={home:'Home',work:'Work'};jny.go=false;jcol=false;
       for(const [key,pt,pl] of [['from',pa,a],['to',pb,b]]){const o=setOpts(key,pt.lat,pt.lon,lab[pl]);if(!o.list.length){say(lab[pl]+' has no bus stops nearby.');jny.go=false;return}jny[key]=o.list[0].i;jny[key+'Label']=lab[pl];jny[key+'Note']='';fields[key].value=lab[pl];notes[key].textContent=''}
-      colUpd();goStep(3);jRun()};
+      jny.go=false;jcol=false;colUpd();goStep(2);jRun()};
     pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');S[0].append(q);
   }
   pruneSaved();{const nr=savedJ.filter(x=>x.kind==='route').length,nt=savedJ.filter(x=>x.kind==='trip').length;if(nr||nt||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved jwhen';pbtn(sl,`🧭 Saved repeats and one-offs (${nr+nt}) ›`,()=>openPage(nr?'saved':'trips'),'jtool');S[0].append(sl)}}
