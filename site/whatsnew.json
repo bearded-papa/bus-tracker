@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.126",
+   "date": "2026-11-16",
+   "title": "Clear button on the plan results",
+   "text": "When you have changed any options, a red Clear button now sits beside the Options button, so you can put everything back without opening it."
+  },
+  {
    "id": "2026-11-15.125",
    "date": "2026-11-16",
    "title": "Start stop and Options easier to find",
