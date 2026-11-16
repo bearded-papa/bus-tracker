@@ -63,7 +63,7 @@ def fill_times(ts):
     return [int(round(t)) for t in ts]
 
 
-def build_areas(path, areas, day, log=lambda m: None):
+def build_areas(path, areas, day, log=lambda m: None, report=None):
     """areas: [{"id","lat","lon","radius_km"}]. Returns {id: timetable dict}."""
     zf = zipfile.ZipFile(path)
     near = {a["id"]: {} for a in areas}      # per area: stop_id -> index in that area's stop list
@@ -96,11 +96,13 @@ def build_areas(path, areas, day, log=lambda m: None):
     # so they are added too, shifted back a day (their early stops get negative times, which the page copes with).
     on_y = active_services(zf, day - datetime.timedelta(days=1))
     trips = {}                               # trip_id -> (route_id, headsign, shifts): only what is needed, to keep memory low
+    tshape = {}                              # trip_id -> shape_id (only counted in the shape report; nothing is drawn from it yet)
     for r in rows(zf, "trips.txt"):
         if r["route_id"] not in route: continue
         sh = ((0,) if r["service_id"] in on else ()) + ((86400,) if r["service_id"] in on_y else ())
         if sh:
             trips[r["trip_id"]] = (r["route_id"], (r.get("trip_headsign") or "").strip(), sh)
+            tshape[r["trip_id"]] = (r.get("shape_id") or "").strip()
     log(f"{len(trips)} trips running on {day} (or late from the day before)")
 
     hit = {}                                 # trip_id -> area ids it calls in
@@ -108,6 +110,9 @@ def build_areas(path, areas, day, log=lambda m: None):
         ar = union.get(r["stop_id"])
         if ar is not None and r["trip_id"] in trips:
             hit.setdefault(r["trip_id"], set()).update(ar)
+    if report is not None:
+        try: shape_report(zf, names, areas, hit, trips, tshape, route, day, report, log)
+        except Exception as e: log(f"shape report failed: {e}")
     times = {}
     for r in rows(zf, "stop_times.txt"):
         if r["trip_id"] in hit:
@@ -136,6 +141,46 @@ def build_areas(path, areas, day, log=lambda m: None):
         res[a["id"]] = {"v": 1, "made": made, "date": str(day), "centre": [a["lat"], a["lon"]], "radius_km": a["radius_km"],
                         "stops": stops[a["id"]], "trips": t}
     return res
+
+
+def shape_report(zf, names, areas, hit, trips, tshape, route, day, report, log):
+    """Count how many running trips have a shape in the feed (shapes.txt), per area. Nothing is drawn from this yet:
+    it only answers whether the feed is good enough to draw bus routes on real roads."""
+    per = {a["id"]: {"trips": 0, "with_shape": 0, "ids": set(), "no_shape_routes": {}} for a in areas}
+    for tid, ars in hit.items():
+        sid, rname = tshape.get(tid, ""), route[trips[tid][0]][0]
+        for aid in ars:
+            d = per[aid]; d["trips"] += 1
+            if sid: d["with_shape"] += 1; d["ids"].add(sid)
+            else: d["no_shape_routes"][rname] = d["no_shape_routes"].get(rname, 0) + 1
+    need = set().union(*[d["ids"] for d in per.values()]) if per else set()
+    have_file = "shapes.txt" in names
+    pts, km, prev = {}, {}, {}
+    if have_file and need:
+        for r in rows(zf, "shapes.txt"):
+            sid = r.get("shape_id")
+            if sid not in need: continue
+            try: la, lo = float(r["shape_pt_lat"]), float(r["shape_pt_lon"])
+            except (ValueError, KeyError): continue
+            pts[sid] = pts.get(sid, 0) + 1
+            if sid in prev: km[sid] = km.get(sid, 0.0) + dist_km(prev[sid][0], prev[sid][1], la, lo)
+            prev[sid] = (la, lo)
+    out = {}
+    for aid, d in per.items():
+        found = [i for i in d["ids"] if i in pts]
+        tp, tk = sum(pts[i] for i in found), sum(km.get(i, 0.0) for i in found)
+        cover = d["with_shape"] / d["trips"] if d["trips"] else 0
+        ppk = round(tp / tk, 1) if tk else 0
+        out[aid] = {"trips": d["trips"], "trips_with_shape_id": d["with_shape"], "trips_without_shape_id": d["trips"] - d["with_shape"],
+                    "distinct_shapes_used": len(d["ids"]), "shapes_found_in_file": len(found),
+                    "avg_points_per_shape": round(tp / len(found), 1) if found else 0, "points_per_km": ppk,
+                    "routes_without_shape": sorted(d["no_shape_routes"], key=lambda k: -d["no_shape_routes"][k])[:20],
+                    "verdict": ("good: draw the real shapes" if cover >= 0.9 and len(found) >= 0.95 * len(d["ids"]) and ppk >= 10 else
+                                "patchy: draw shapes where present, fall back elsewhere" if cover >= 0.5 and found else
+                                "poor: shapes not worth using for this area")}
+    report.update({"made": datetime.datetime.now().isoformat(timespec="seconds"), "date": str(day), "shapes_txt_in_feed": have_file, "areas": out,
+                   "how_to_read": "points_per_km 10 or more means the line follows the road; under about 3 means mostly straight lines between stops."})
+    log("shape report: " + "; ".join(f"{k} {v['trips_with_shape_id']}/{v['trips']} trips have a shape, {v['points_per_km']} pts/km: {v['verdict']}" for k, v in out.items()))
 
 
 def merge(datas):
@@ -175,7 +220,14 @@ if __name__ == "__main__":
     if len(sys.argv) != 6 or sys.argv[1] != "build":
         sys.exit(__doc__)
     _, _, zpath, day, outdir, ajson = sys.argv
-    res = build_areas(zpath, json.loads(ajson), datetime.date.fromisoformat(day), lambda m: print(m, flush=True))
+    rep = {} if os.path.basename(os.path.abspath(outdir)) == "areas" else None     # only today's build reports, not the tomorrow one
+    res = build_areas(zpath, json.loads(ajson), datetime.date.fromisoformat(day), lambda m: print(m, flush=True), rep)
+    if rep:
+        rpath = os.path.join(os.path.dirname(os.path.abspath(outdir)), "shape-report.json")
+        try: prev = json.load(open(rpath)).get("areas", {}) if os.path.exists(rpath) else {}
+        except Exception: prev = {}
+        prev.update(rep.get("areas", {})); rep["areas"] = prev      # keep other areas from earlier builds
+        write_json(rpath, rep)
     for aid, d in res.items():
         write_json(os.path.join(outdir, aid + ".json"), d)
         print(f"wrote {aid}: {len(d['stops'])} stops, {len(d['trips'])} trips", flush=True)

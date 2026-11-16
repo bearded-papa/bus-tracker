@@ -586,6 +586,10 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
         if self.path.split("?")[0] == "/api/areas": return self.send(200, areas.status())
+        if self.path.split("?")[0] == "/api/shape-report":
+            try:
+                with open(os.path.join(DATA, "shape-report.json")) as f: return self.send(200, json.load(f))
+            except (OSError, ValueError): return self.send(404, {"error": "No shape report yet. Press Update now in Map data and look again after it finishes."})
         if self.path.split("?")[0] == "/api/outbox":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: since = int(q.get("since", ["-1"])[0])
