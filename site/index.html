@@ -2490,15 +2490,19 @@ function drawSavedPage(){
         const go=document.createElement('div');go.className='jgo';go.textContent='Plan again today ›';c.append(go);c.onclick=()=>openSavedRoute(sv);
         if(API){
           const ar=document.createElement('div');ar.className='jalr';ar.onclick=e=>e.stopPropagation();
-          const ex=(srv.commutes||[]).find(q=>q.jid===sv.id);
+          // Rules made from this repeat are linked by id. Older rules (made before repeats could set alerts) are matched by place:
+          // their start stop is within a mile of the repeat's start, their end (if any) within a mile of its end, and same mode.
+          const near=(id,pl)=>{const st=TT&&TT.stops.find(x=>x[0]===id);return !!(st&&pl&&typeof pl.lat==='number'&&distM(st[1],st[2],pl.lat,pl.lon)<=1600)};
+          const mine=q=>q.jid===sv.id||(!q.jid&&(q.mode==='arrive')===!!sv.arrive&&near(q.stop,sv.from)&&(!q.to||near(q.to,sv.to)));
+          const ex=(srv.commutes||[]).find(mine);
           if(ex){
-            const t=document.createElement('span');t.textContent=`🔔 Alerts on: ${ex.days.map(d=>DAYN[d]).join(' ')} · ${ex.lead?'leave alert':'3 min before'}${ex.on===false?' · paused':''}`;
+            const t=document.createElement('span');t.textContent=`🔔 Alerts on: ${ex.days.map(d=>DAYN[d]).join(' ')} · ${ex.lead?'leave alert':'3 min before'}${ex.on===false?' · paused':''}${ex.jid?'':' · older rule: '+ex.name}`;
             const off=document.createElement('button');off.textContent='Turn off';
             off.onclick=async()=>{try{const res=await api('DELETE','/commutes/'+ex.id);srv.commutes=res.commutes;toastMsg('Alerts turned off for '+sv.name)}catch(e){toastMsg('Could not turn them off: '+(e&&e.message||'error'))}again()};
             ar.append(t,off);
             const lk=document.createElement('button');lk.textContent='See it in Alerts ›';lk.className='jtool';lk.onclick=()=>openPage('alerts');ar.append(lk);
           }else{
-            const others=(srv.commutes||[]).filter(q=>!q.jid).length;
+            const others=(srv.commutes||[]).filter(q=>!q.jid&&!mine(q)).length;
             if(others){const nt0=document.createElement('small');nt0.textContent=`No alerts linked to this journey yet. You have ${others} older daily alert${others>1?'s':''} (not linked).`;ar.append(nt0);const lk0=document.createElement('button');lk0.className='jtool';lk0.textContent='See them in Alerts ›';lk0.onclick=()=>openPage('alerts');ar.append(lk0)}
             const open=document.createElement('button');open.textContent='🔔 Set alerts for this journey…';ar.append(open);
             const pn=document.createElement('div');pn.className='jalp';pn.hidden=true;ar.append(pn);
