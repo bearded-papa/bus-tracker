@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.97",
+   "date": "2026-11-16",
+   "title": "Stops a bit smaller again",
+   "text": "Bus stop dots are smaller again on phones and laptops, so buses stand out. Tap area unchanged."
+  },
+  {
    "id": "2026-11-15.96",
    "date": "2026-11-16",
    "title": "Smaller buses on a laptop",
