@@ -515,8 +515,9 @@ def check_commutes():
         ts, t, arr = best; st = d["stops"][si]
         al = {"stop": r["stop"], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
+        if r.get("lead"): al["lead"] = int(r["lead"])  # a leave alert: message this long before the bus, not 3 minutes
         with LOCK:
-            if len(STATE["alerts"]) < 20 and not any(all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) for x in STATE["alerts"]):
+            if len(STATE["alerts"]) < 20 and not any(all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")) for x in STATE["alerts"]):
                 al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al)
             for x in STATE["commutes"]:
                 if x["id"] == r["id"]: x["last"] = today
@@ -680,9 +681,12 @@ class H(BaseHTTPRequestHandler):
                 to = str(b.get("to") or ""); mode = "arrive" if b.get("mode") == "arrive" else "depart"
                 if not re.fullmatch(r"[A-Za-z0-9]{1,24}", stop) or not re.fullmatch(r"[A-Za-z0-9 ,-]*", route) or not days or not 0 <= secs < 86400: raise ValueError
                 if (to and not re.fullmatch(r"[A-Za-z0-9]{1,24}", to)) or (mode == "arrive" and not to): raise ValueError
+                jid = str(b.get("jid") or "")
+                if jid and not re.fullmatch(r"[A-Za-z0-9]{1,20}", jid): raise ValueError
+                lead = max(60, min(3600, int(b["lead"]))) if b.get("lead") else 0
                 with LOCK:
                     if len(STATE["commutes"]) >= 10: return self.send(400, {"error": "too many commutes"})
-                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True}); save_state(STATE)
+                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {})}); save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
                 cid = self.path.split("/")[3]
