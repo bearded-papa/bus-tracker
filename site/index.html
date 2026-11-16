@@ -248,7 +248,7 @@ html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:
 .cform,.pempty,.wncard{background:#f8f9fa}
 html.dark .cform,html.dark #pbody .pempty,html.dark .pempty,html.dark .wncard,html.dark #pbody .jsg button{background:#252a36;color:#cfd3d8}
 html.dark .cform select,html.dark .cform input{background:#323848;color:#e8eaed;border:1px solid #464d5d}html.dark .wncard small{color:#9aa0a6}
-#toastm{position:fixed;left:50%;bottom:calc(var(--nav,0px) + 24px);transform:translateX(-50%);z-index:1500;background:#202124;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toastm.show{opacity:1}
+#repban{position:fixed;top:70px;left:8px;right:8px;z-index:1400;background:#fff8e1;color:#202124;border:2px solid #f9ab00;border-radius:12px;padding:10px 38px 10px 12px;font-size:13px;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.3)}#repban[hidden]{display:none}#repban b{display:block;margin-bottom:2px}#repban button{position:absolute;top:4px;right:4px;border:0;background:none;font-size:18px;color:inherit;padding:4px 8px;cursor:pointer}html.dark #repban{background:#3b3115;color:#f1e9d2;border-color:#c99a1c}#toastm{position:fixed;left:50%;bottom:calc(var(--nav,0px) + 24px);transform:translateX(-50%);z-index:1500;background:#202124;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toastm.show{opacity:1}
 #updbar{bottom:calc(var(--nav,0px) + 12px);z-index:1500;background:#1a56c4;color:#fff}#updbar span{color:#fff;font-weight:700}#updbar button:not(.x){background:#fff;color:#1a56c4;font-weight:700}
 #pbody .jtool.rep,.bacts .rep{font-size:13px}
 #nav{display:none}
@@ -2025,10 +2025,11 @@ function oneChange(cand,F=jny.from,B=jny.to,cx={}){
 function legRow(tr,txt){const d=document.createElement('div');d.className='jleg';const a=document.createElement('span');a.className='rt';a.textContent=tr[0];a.style.background=tagCol(tr[0]);const t=document.createElement('span');t.textContent=txt;d.append(a,t);return d}
 // Draw a journey on the map: one coloured line per bus leg, a dashed grey line for any walk.
 var jLayer=null;const jbar=document.createElement('div');jbar.id='jbar';jbar.hidden=true;jbar.innerHTML='<span>Showing your journey</span><button>Plan</button><button>Clear</button>';document.body.append(jbar);jbar.children[1].onclick=()=>openPage('journey');
-function clearJRoute(){if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
+function clearJRoute(){if(typeof repBan!=='undefined')repBan.hidden=true;if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
 jbar.lastChild.onclick=clearJRoute;
 var LEGCOLS=['#1a73e8','#e8710a','#9334e6'];
 const jsheet=document.createElement('div');jsheet.id='jsheet';jsheet.hidden=true;document.body.append(jsheet);
+const repBan=document.createElement('div');repBan.id='repban';repBan.hidden=true;document.body.append(repBan);
 function optNav(items,i,ends,W){return{i,n:items.length,go:d=>{const j=(i+d+items.length)%items.length;W(()=>showJourney(items[j].legs,items[j].walk,ends,optNav(items,j,ends,W)))},all:()=>showOptionsMap(items,ends,W)}}
 const tripSaved=info=>savedJ.find(x=>x.kind==='trip'&&x.date===info.date&&JSON.stringify(x.legs)===JSON.stringify(info.legs));
 function toggleTrip(info){const e=tripSaved(info);if(e)savedJ=savedJ.filter(x=>x!==e);else savedJ.push({...info,id:Date.now().toString(36)});saveJ();return !e}
@@ -2269,11 +2270,12 @@ function showJourney(legs,walk,ends,nav,quiet){
     {
       const ws=[['start walk',J.f],['change walk',J.c],['end walk',J.t]].filter(x=>x[1]&&x[1].pl);
       if(ws.length){
-        const rp=document.createElement('div');rp.className='jpanel';rp.hidden=true;
-        const rh=document.createElement('b');rh.textContent='Walk route wrong?';
-        {const [ib,ibox]=mkInfo('If a walk goes a long way round or misses a footpath, the street data may be missing it. Tap the walk on the map where it looks wrong, then the link opens OpenStreetMap there so you can leave a note. Mappers then fix it for everyone.','plan');rh.append(ib);rp.append(rh,ibox)}
-        const hint=document.createElement('div');hint.style.cssText='font-size:13px;margin:6px 0;line-height:1.4';
-        hint.innerHTML='<b>Report the way you think you should have gone</b>, not the pink line. The pink line is only what the map data allowed.<br>1. Tap the pink walk near where your shortcut starts.<br>2. Tap the link. OpenStreetMap opens at that spot (drag the marker if needed).<br>3. Write what is missing, e.g. "Footpath from X to Y is not mapped", or "this path is private or closed". Only report what you have seen yourself, and never copy from other maps.';rp.append(hint);
+        let armed=false,rb=null;
+        const showBan=on=>{
+          repBan.hidden=!on;if(!on)return;
+          repBan.innerHTML='<b>Report a wrong walk</b>Report the way you think you should have gone, not the pink line.<br>1. Tap the pink walk near where your shortcut starts.<br>2. Tap the link, then drag the marker if needed.<br>3. Say what is missing, e.g. "Footpath from X to Y is not mapped", or "this path is private or closed". Only report what you have seen yourself; never copy from other maps.';
+          const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=()=>{armed=false;arm(false);showBan(false)};repBan.append(x);
+        };
         const hits=L.layerGroup();
         const arm=on=>{
           hits.clearLayers();if(!on){g.removeLayer(hits);map.closePopup();return}
@@ -2293,8 +2295,7 @@ function showJourney(legs,walk,ends,nav,quiet){
           });
           g.addLayer(hits);
         };
-        const rb=b('🚩 Report route',()=>{rp.hidden=!rp.hidden;arm(!rp.hidden)});
-        gp=rp;
+        rb=b('🚩 Report route',()=>{armed=!armed;arm(armed);showBan(armed)});
       }
     }
     b('Copy',async()=>{const txt=ttl.textContent+'\n'+lines.join('\n')+'\nScheduled times, check before you travel.';
