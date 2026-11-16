@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.135",
+   "date": "2026-11-16",
+   "title": "Arrive time follows the street walk",
+   "text": "When a walk is redrawn on real streets and turns out longer than planned, the leave time, arrive time and trip length at the top of the journey sheet now update too, not just the walk line."
+  },
+  {
    "id": "2026-11-15.134",
    "date": "2026-11-16",
    "title": "Better stops to get off at",

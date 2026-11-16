@@ -2122,7 +2122,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       r.append(a,l,t);if(pt)r.onclick=()=>map.panTo(pt);sb.append(r);return r;
     };
     const f0=legs[0],fs=f0.tr[5][f0.a],tb0=f0.tr[6][f0.a],z=legs[legs.length-1],zs=z.tr[5][z.b],tz=z.tr[6][z.b];
-    let leave=tb0,arrive=tz;
+    let leave=tb0,arrive=tz,rEnd=null,endIdx=-1,adjL=0,adjA=0;
     if(ends&&ends.f){
       const d=L.latLng(ends.f).distanceTo(L.latLng(st(fs)));
       if(d>=40){const w=Math.round(d/WALKSPD);leave=tb0-w;const r0=row('wk',hhmm(leave),`Walk about ${walkMin(d)} min to ${stopName(fs)}`,GREY,ends.f);J.f={r:r0,idx:lines.length-1,pre:hhmm(leave)+'  ',A:ends.f,B:st(fs),plan:walkMin(d),txt:m=>`Walk ${m} min to ${stopName(fs)} (by street)`}}
@@ -2171,7 +2171,7 @@ function showJourney(legs,walk,ends,nav,quiet){
         const pt=L.polyline([z0,ends.t],dash).addTo(g);L.circleMarker(ends.t,{radius:7,weight:3,color:'#fff',fillColor:'#d93025',fillOpacity:1}).bindTooltip('Destination',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(ends.t);
         const d=L.latLng(z0).distanceTo(L.latLng(ends.t));
         if(d>=40){arrive=tz+Math.round(d/WALKSPD);const rt=row('wk',hhmm(tz),`Walk about ${walkMin(d)} min to destination`,GREY,ends.t);J.t={r:rt,idx:lines.length-1,pre:hhmm(tz)+'  ',A:z0,B:ends.t,pl:pt,plan:walkMin(d),txt:m=>`Walk ${m} min to destination (by street)`}}
-        row('end',hhmm(arrive),'Arrive',GREY,ends.t,true);
+        rEnd=row('end',hhmm(arrive),'Arrive',GREY,ends.t,true);endIdx=lines.length-1;
       }
     }
     const dayAdd=jny.day&&TT.date===ukToday()?864e5:0;
@@ -2180,6 +2180,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       walk:walk?[TT.stops[walk[0]][0],TT.stops[walk[1]][0]]:null,ends:ends||null,expires:Date.now()+(arrive-ukSvc(new Date()))*1000+dayAdd+300000};
     if(quiet)return info;
     upgradeShapes(SHL,g);
+    let ttlEl=null;
     const wj=Object.values(J).filter(j=>j.pl),wk=document.createElement('div');wk.className='wkey';wk.hidden=!wj.length;
     const kStreet=document.createElement('span'),kEst=document.createElement('span');
     kStreet.className='ks';kStreet.textContent='Walk on real streets';kStreet.hidden=true;kEst.className='ke';kEst.textContent='Walk estimated in a straight line';
@@ -2192,14 +2193,23 @@ function showJourney(legs,walk,ends,nav,quiet){
           const m=Math.max(1,Math.round(w.dist/(WALKSPD*60)));j.mins=m;
           let t=j.txt(m);if(!j.keepWarn&&m>j.plan)t+=` · plan allowed ${j.plan}`;
           const x=j.r.querySelector('.tx');if(x)x.textContent=t;
+          // A street walk that is longer (or shorter) than the plan moves the leave and arrive times too.
+          if(j===J.t)adjA=(m-j.plan)*60;else if(j===J.f){adjL=-(m-j.plan)*60;j.pre=hhmm(leave+adjL)+'  '}
           lines[j.idx]=j.pre+t;
+          if(j===J.t||j===J.f){
+            const L2=leave+adjL,A2=arrive+adjA;
+            if(ttlEl)ttlEl.textContent=`${hhmm(L2)} → ${hhmm(A2)} · ${Math.max(1,Math.round((A2-L2)/60))} min · ${legs.length>1?'1 change':'direct'}`;
+            if(rEnd){const tm=rEnd.querySelector('.tm');if(tm)tm.textContent=hhmm(A2);lines[endIdx]=hhmm(A2)+'  Arrive'}
+            if(J.f){const tm=J.f.r.querySelector('.tm');if(tm)tm.textContent=hhmm(L2)}
+            info.leave=L2;info.arrive=A2;info.expires=Date.now()+(A2-ukSvc(new Date()))*1000+dayAdd+300000;
+          }
         }catch(e){}
       });
     }
     // Sheet: summary, option stepper, and the stop-by-stop card.
     jsheet.innerHTML='';
     const top=document.createElement('div');top.className='jsh';
-    const ttl=document.createElement('span');ttl.className='jst';
+    const ttl=document.createElement('span');ttl.className='jst';ttlEl=ttl;
     ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${legs.length>1?'1 change':'direct'}`;top.append(ttl);
     const b=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;top.append(x);return x};
     if(nav&&nav.n>1){b('◀',()=>nav.go(-1));const c=document.createElement('small');c.textContent=`${nav.i+1} of ${nav.n}`;top.append(c);b('▶',()=>nav.go(1))}
