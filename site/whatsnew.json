@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.96",
+   "date": "2026-11-16",
+   "title": "Smaller buses on a laptop",
+   "text": "Buses are drawn a little smaller when you use a mouse. Phones are unchanged."
+  },
+  {
    "id": "2026-11-15.95",
    "date": "2026-11-16",
    "title": "Smaller bus stops",
