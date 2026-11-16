@@ -238,7 +238,7 @@ html.dark #pbody .jtool{background:#223656;color:#8ab4f8}html.dark .jnote{color:
 .bmore{margin:4px 0}.bmore .brow{padding:4px 0}.pempty,.wncard{background:#f8f9fa}html.dark #pbody .pempty,html.dark .pempty,html.dark .wncard,html.dark #pbody .jsg button{background:#252a36;color:#cfd3d8}html.dark .wncard small{color:#9aa0a6}
 #jsheet .wst{margin-left:6px;padding:2px 8px;border:1px solid currentColor;border-radius:10px;background:none;color:inherit;font:inherit;font-size:12px;opacity:.85;cursor:pointer}.wsteps{margin:6px 0 2px;padding-left:20px;font-size:12px;line-height:1.5;font-weight:400}.wsteps[hidden]{display:none}#rdlg{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}#rdlg .rdbox{background:#fff;color:#202124;border-radius:14px;padding:14px;width:100%;max-width:460px;box-shadow:0 4px 20px rgba(0,0,0,.4)}#rdlg .rdbox b{display:block;font-size:16px}#rdlg .rdbox small{display:block;margin:4px 0 8px;opacity:.8;line-height:1.35}#rdlg textarea{width:100%;box-sizing:border-box}#rdlg .rdbar{display:flex;gap:8px;margin-top:8px}#rdlg .rdbar button{flex:1;padding:10px;border-radius:10px;border:1px solid #dadce0;background:#f1f3f4;color:inherit;font:inherit;font-weight:600;cursor:pointer}#rdlg .rdbar button.pri{background:#1a73e8;color:#fff;border-color:#1a73e8}html.dark #rdlg .rdbox{background:#252a36;color:#e8eaed}html.dark #rdlg .rdbar button{background:#323848;border-color:#464d5d;color:#e8eaed}html.dark #rdlg .rdbar button.pri{background:#1a73e8;color:#fff;border-color:#1a73e8}
 #tripq{position:fixed;top:70px;left:8px;right:8px;z-index:1400;background:#e8f0fe;color:#202124;border:2px solid #1a73e8;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.3)}#tripq b{display:block;font-size:15px}#tripq small{display:block;opacity:.85}#tripq .tqb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#tripq .tqb button{padding:7px 10px;border-radius:999px;border:1px solid #1a73e8;background:#fff;color:#1a73e8;font:inherit;font-weight:600;cursor:pointer}html.dark #tripq{background:#1e2a44;color:#e8eaed;border-color:#8ab4f8}html.dark #tripq .tqb button{background:#2d3240;color:#8ab4f8;border-color:#8ab4f8}.ntsum{margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:#e8f0fe;font-size:13px}html.dark .ntsum{background:#1e2a44;color:#e8eaed}
-#toastm{position:fixed;left:50%;bottom:calc(var(--nav,0px) + 24px);transform:translateX(-50%);z-index:1500;background:#202124;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toastm.show{opacity:1}
+.strow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(128,128,128,.25);font-size:13px}.strow:last-child{border-bottom:0}.strow b{text-align:right;font-weight:600;word-break:break-word}.stok{color:#188038}.stbad{color:#d93025}html.dark .stok{color:#81c995}html.dark .stbad{color:#f28b82}.sth{margin:12px 0 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.7}#toastm{position:fixed;left:50%;bottom:calc(var(--nav,0px) + 24px);transform:translateX(-50%);z-index:1500;background:#202124;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px system-ui;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toastm.show{opacity:1}
 #updbar{bottom:calc(var(--nav,0px) + 12px);z-index:1500;background:#1a56c4;color:#fff}#updbar span{color:#fff;font-weight:700}#updbar button:not(.x){background:#fff;color:#1a56c4;font-weight:700}
 #pbody .jtool.rep,.bacts .rep{font-size:13px}
 #nav{display:none}
@@ -263,7 +263,7 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + var(--nav) + 66px)}body.sheet
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="pins" title="Show or hide saved places on the map" aria-label="Show or hide saved places"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
-<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pnotes" hidden></div><div id="pwhere" hidden></div></div></div>
+<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pnotes" hidden></div><div id="pwhere" hidden></div><div id="pstatus" hidden></div></div></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -472,6 +472,12 @@ function relabel(){
   }
 }
 var WN={days:14,items:[]};
+// Recent problems (script errors, failed API and walk calls) are kept on this device and added to reports.
+let ERRL=[];try{ERRL=JSON.parse(localStorage.getItem('bt-errs')||'[]')}catch(e){}
+function logErr(kind,msg){try{const m=String(msg||'').slice(0,160),l=ERRL[ERRL.length-1];if(l&&l.k===kind&&l.m===m){l.n=(l.n||1)+1;l.t=Date.now()}else ERRL.push({t:Date.now(),k:kind,m});ERRL=ERRL.slice(-15);localStorage.setItem('bt-errs',JSON.stringify(ERRL))}catch(e){}}
+const errLines=()=>ERRL.length?['Recent problems on this device:',...ERRL.slice(-8).map(x=>'  '+new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+' '+x.k+': '+x.m+(x.n>1?' (x'+x.n+')':''))]:[];
+window.addEventListener('error',e=>logErr('js',(e.message||'error')+(e.lineno?' (line '+e.lineno+')':'')));
+window.addEventListener('unhandledrejection',e=>logErr('promise',(e.reason&&e.reason.message)||e.reason));
 let ctl=null,timer=null,lastBox=null,routeNote='',routeInfo='',routeLate='',lastAll=[];
 function wc(){try{return watches.size}catch(e){return 0}}
 function alertCount(){try{return API?srv.alerts.length:wc()}catch(e){return 0}}
@@ -665,7 +671,7 @@ const favStops=()=>places.stops||(places.stops=[]);
 let API=false,pageOpen=null;
 let NOTES=[];try{NOTES=JSON.parse(localStorage.getItem('bnotes')||'[]')}catch(e){}
 const notesN=()=>NOTES.length,notesSave=()=>{try{localStorage.setItem('bnotes',JSON.stringify(NOTES))}catch(e){}};
-const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere']};
+const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere'],status:['Status','pstatus']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 let menuSrc=false,pageFromMenu=false;
 const PAGEHELP={
@@ -678,6 +684,7 @@ const PAGEHELP={
   journey:['Plan a journey: pick two places, a day and time, then Find buses. Results can be sorted and filtered, and you can save one as a repeat or a one-off.','plan'],
   whatsnew:['What\'s new lists recent changes to the tracker, newest first.','tips'],
   notes:['Beta notes are reports and notes about things that look wrong. Each gets a BT number and is kept on the Pi, so your phone and laptop share one list.','notes'],
+  status:['Status shows how the app and the Pi are doing: versions, timetable age, whether the walking router answered, and recent problems. Save it as a report to send me everything at once.','tips'],
   where:['My location lets you set where you are yourself when the device guesses wrongly, which is common on laptops.','map']
 };
 function setPageHelp(k){
@@ -699,7 +706,7 @@ function renderPage(){
   {const pb=document.getElementById('pback');if(pb)pb.textContent=pageFromMenu&&pageOpen?'← Menu':'← Map'}
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
-  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();
+  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='status')drawStatusPage();
 }
 // Back and close return to the menu when the page was opened from it, otherwise to the map.
 function backPage(){const m=pageFromMenu;closePage();pageFromMenu=false;if(m){menuOpen=true;drawChips()}}
@@ -911,7 +918,7 @@ function drawChips(){
   item({auto:'🌓',dark:'🌙',light:'☀️'}[themePref]||'🌓','Theme','Now: '+{auto:'auto',dark:'dark',light:'light'}[themePref],cycleTheme,'','t-purple');
   item('📖','Manual','How everything works, with pictures',()=>{location.href='manual.html'},'','t-amber');
   const cap=document.createElement('div');cap.className='mcap';
-  cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+WN.latest:'')+' · ';{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent='📝 Beta notes'+(notesN()?' ('+notesN()+')':'');l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('notes')}finally{menuSrc=false}drawChips()};cap.append(l)}cap.append(' · ');{const l2=document.createElement('a');l2.href='#';l2.className='mnote';l2.textContent='🎓 Take the tour';l2.onclick=e=>{e.preventDefault();menuOpen=false;drawChips();startTour()};cap.append(l2)}chips.append(cap);
+  cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+WN.latest:'')+' · ';{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent='📝 Beta notes'+(notesN()?' ('+notesN()+')':'');l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('notes')}finally{menuSrc=false}drawChips()};cap.append(l)}cap.append(' · ');{const l2=document.createElement('a');l2.href='#';l2.className='mnote';l2.textContent='🎓 Take the tour';l2.onclick=e=>{e.preventDefault();menuOpen=false;drawChips();startTour()};cap.append(l2)}cap.append(' · ');{const l3=document.createElement('a');l3.href='#';l3.className='mnote';l3.textContent='🩺 Status';l3.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('status')}finally{menuSrc=false}drawChips()};cap.append(l3)}chips.append(cap);
   const ky=document.createElement('div');ky.className='mkeys';ky.textContent='Keys: / search · P plan · N near me · S saved · A alerts · M menu';chips.append(ky);
   chips.hidden=!menuOpen;
   if(pageOpen==='stops'||pageOpen==='routes')renderPage();
@@ -1609,7 +1616,7 @@ function drawNotesPage(){
   if(!NOTES.length)pempty(d,'📝','No notes yet','Tap ⚑ Report wrong time on a journey or stop board, or add a note above.');
 }
 // Reports: the details are filled in for you; you can add a note about what looked wrong before saving.
-const ctxLines=()=>['Device: '+(window.innerWidth<820?'phone':'wide screen')+(document.documentElement.classList.contains('dark')?', dark':', light'),'Screen: '+(pageOpen||'map'),'Pi API: '+(API?'yes':'no'),'Walking pace: '+WALKSPD+' m/s','Online: '+(navigator.onLine?'yes':'no')];
+const ctxLines=()=>['Device: '+(window.innerWidth<820?'phone':'wide screen')+(document.documentElement.classList.contains('dark')?', dark':', light'),'Screen: '+(pageOpen||'map'),'Pi API: '+(API?'yes':'no'),'Walking pace: '+WALKSPD+' m/s','Online: '+(navigator.onLine?'yes':'no'),...errLines()];
 function saveReport(lines,note,extra){
   const txt=['BUS TRACKER REPORT',...(note?['Note: '+note]:[]),...(extra||[]),...lines,'Version: '+appVer(),'Timetable: '+((typeof TT!=='undefined'&&TT&&TT.date)||'none'),...ctxLines(),'Sent: '+new Date().toLocaleString('en-GB',{timeZone:'Europe/London'})].join('\n');
   notesAdd('report',txt);toastMsg('Saved to Beta notes');
@@ -2103,9 +2110,9 @@ async function walkRoute(a,b){
   if(WALKC.has(k))return WALKC.get(k);
   try{
     const r=await fetch('api/walk?flat='+(+a[0]).toFixed(5)+'&flon='+(+a[1]).toFixed(5)+'&tlat='+(+b[0]).toFixed(5)+'&tlon='+(+b[1]).toFixed(5));
-    if(r.status===501){walkOff=Date.now()+6e5;return null}
-    if(r.status===429){walkOff=Date.now()+3e5;return null}
-    if(!r.ok)throw 0;
+    if(r.status===501){walkOff=Date.now()+6e5;logErr('walk','not available (501)');return null}
+    if(r.status===429){walkOff=Date.now()+3e5;logErr('walk','limit reached (429)');return null}
+    if(!r.ok){logErr('walk','routing failed ('+r.status+')');throw 0}
     const j=await r.json();if(!j.line||j.line.length<2)throw 0;
     WALKC.set(k,j);return j;
   }catch(e){walkOff=Date.now()+3e4;return null}
@@ -3005,8 +3012,8 @@ setInterval(()=>{if(!near.hidden)nearTick()},C.REFRESH_SECONDS*1000);
 // ---- Optional server (deploy/api): saved routes and alerts shared between devices, alerts pushed through Gotify ----
 const srv={alerts:[],commutes:[],notify:false};
 async function api(method,path,body){
-  const r=await fetch('api'+path,{method,cache:'no-store',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined});
-  if(!r.ok)throw new Error('api '+r.status);
+  let r;try{r=await fetch('api'+path,{method,cache:'no-store',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined})}catch(e){logErr('api',method+' '+path+' unreachable');throw e}
+  if(!r.ok){logErr('api',method+' '+path+' '+r.status);throw new Error('api '+r.status)}
   return r.json();
 }
 const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start+'|'+(a.date||'')+(a.lead?'|leave':'');
@@ -3068,6 +3075,56 @@ function setMyPlace(lat,lon,name){
   map.setView([lat,lon],16,{animate:false});say('Location set to '+manualLoc.name);if(!near.hidden)nearTick();
 }
 function useDevicePlace(){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;closePage();locate()}
+async function drawStatusPage(){
+  const d=document.getElementById('pstatus');d.innerHTML='';
+  hero(d,'🩺','Status','How the app and the Pi are doing. Save it as a report to send everything at once.','t-teal');
+  const L=['STATUS'],when=t=>t?new Date(t*1000).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'never';
+  const box=document.createElement('div');box.className='wncard';d.append(box);
+  const sec=t=>{const h=document.createElement('div');h.className='sth';h.textContent=t;box.append(h);L.push('',t.toUpperCase())};
+  const row=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;if(cls)b.className=cls;r.append(a,b);box.append(r);L.push(k+': '+v)};
+  const tt=typeof TT!=='undefined'&&TT;
+  sec('This device');
+  row('App version',appVer());
+  row('Timetable date',(tt&&tt.date)||'not loaded',ttStale()?'stbad':'');
+  if(tt&&tt.trips)row('Trips and stops',tt.trips.length+' trips, '+tt.stops.length+' stops');
+  row('Live buses in view',String(markers.size));
+  row('Screen',(window.innerWidth<820?'phone':'wide screen')+(document.documentElement.classList.contains('dark')?', dark':', light'));
+  row('Online',navigator.onLine?'yes':'no',navigator.onLine?'stok':'stbad');
+  row('Notifications',typeof Notification!=='undefined'?Notification.permission:'not supported');
+  row('Walking pace',WALKSPD+' m/s');
+  try{let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length}row('Stored on this device',Math.round(n/1024)+' KB')}catch(e){}
+  const pi=document.createElement('div');pi.className='jnote';pi.textContent='Asking the Pi…';box.append(pi);
+  const bar=document.createElement('div');bar.className='ntbar';d.append(bar);
+  const btn=(t,fn)=>{const b=document.createElement('button');b.className='jtool';b.textContent=t;b.onclick=fn;bar.append(b);return b};
+  btn('Save as report',()=>reportDialog(L,{title:'Report with status',sub:'The status below is added for you. Say what looked wrong if you want to.'}));
+  btn('Copy status',async()=>{try{await navigator.clipboard.writeText(L.join('\n'));toastMsg('Status copied')}catch(e){toastMsg('Could not copy')}});
+  btn('Refresh',()=>drawStatusPage());
+  // Pi part
+  pi.remove();sec('The Pi (API)');
+  if(!API){row('Pi API','not reachable from this page','stbad')}
+  else{
+    const t0=Date.now();let s=null,err='';
+    try{s=await api('GET','/status')}catch(e){err=String(e&&e.message||e)}
+    if(!s){row('Pi API',err.includes('404')?'too old for this page: redeploy bus-tracker-api':'did not answer ('+err+')','stbad')}
+    else{
+      row('Pi API','answered in '+(Date.now()-t0)+' ms','stok');
+      row('Running for',s.uptime>86400?Math.floor(s.uptime/86400)+' days':s.uptime>3600?Math.floor(s.uptime/3600)+' hours':Math.floor(s.uptime/60)+' min');
+      row('Timetable built',when(s.timetable_built));row('Tomorrow built',when(s.tomorrow_built));
+      row('Road shape files',String(s.shape_files));
+      const w=s.walk||{};row('Walk routes today',(w.today||0)+' of '+w.cap_day,(w.today||0)>=w.cap_day*.8?'stbad':'');row('Saved walks',String(w.cached||0));
+      for(const [k,v] of Object.entries(w.providers||{})){
+        if(k==='openrouteservice'&&!(s.keys&&s.keys.ors))continue;
+        row(k==='osrm'?'OSRM router':'ORS router',v.ok+' worked, '+v.fail+' failed'+(v.fail&&v.last_err?' (last: '+v.last_err+', '+when(v.last_err_t)+')':''),v.fail&&v.last_err_t>v.last_ok?'stbad':'');
+      }
+      const c=s.counts||{};row('Saved on the Pi',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
+      const k=s.keys||{};row('Set up',['BODS '+(k.bods?'yes':'NO'),'OS places '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'ORS fallback '+(k.ors?'yes':'no')].join(' · '));
+    }
+  }
+  sec('Recent problems');
+  if(!ERRL.length)row('None noticed','');
+  else ERRL.slice(-8).reverse().forEach(x=>row(new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+' '+x.k,x.m+(x.n>1?' (x'+x.n+')':'')));
+  if(ERRL.length)btn('Clear problems',()=>{ERRL=[];try{localStorage.removeItem('bt-errs')}catch(e){}drawStatusPage()});
+}
 function drawWherePage(){
   const d=document.getElementById('pwhere');d.innerHTML='';
   hero(d,'📍','My location','If your browser puts you in the wrong place (common on laptops), set where you are yourself.','t-green');

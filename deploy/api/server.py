@@ -16,7 +16,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import areas, disruptions, re, datetime, json, math, os, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import areas, disruptions, re, datetime, json, math, os, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -114,6 +114,14 @@ try:
 except (OSError, ValueError): WALK_CACHE = {}
 # Cache keys carry a version so routes from an older router (or older logic) are ignored.
 WALK_CACHE = {k: v for k, v in WALK_CACHE.items() if k.startswith("v3:")}
+START_T = time.time()
+WALK_STATS = {n: {"ok": 0, "fail": 0, "last_ok": 0, "last_err": "", "last_err_t": 0} for n in ("osrm", "openrouteservice")}
+
+def _walk_note(name, ok, err=""):
+    st = WALK_STATS[name]
+    if ok: st["ok"] += 1; st["last_ok"] = int(time.time())
+    else: st["fail"] += 1; st["last_err"] = err[:60]; st["last_err_t"] = int(time.time())
+
 OSRM_URL = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson&steps=true"
 
 def _walk_osrm(a, b, c, d):
@@ -166,11 +174,12 @@ def walk_route(a, b, c, d):
         try:
             line, dist, dur, steps = fn(a, b, c, d)
             if len(line) < 2: raise ValueError("empty route")
+            _walk_note(name, True)
             break
         except urllib.error.HTTPError as e:
-            log("walk:", name, "returned", e.code); line = None
+            log("walk:", name, "returned", e.code); line = None; _walk_note(name, False, "HTTP %s" % e.code)
         except Exception as e:
-            log("walk:", name, "failed:", type(e).__name__); line = None
+            log("walk:", name, "failed:", type(e).__name__); line = None; _walk_note(name, False, type(e).__name__)
     if line is None: return 502, {"error": "routing service unavailable"}
     out = {"dist": round(dist), "dur": round(dur), "line": line, "steps": steps}
     with LOCK:
@@ -184,6 +193,25 @@ def walk_route(a, b, c, d):
         except OSError as e: log("walk cache not saved:", e)
     return 200, out
 
+
+
+def status_info():
+    """Health and counts for the app's Status page. No keys or personal data: only numbers and yes/no flags."""
+    def mt(p):
+        try: return int(os.path.getmtime(p))
+        except OSError: return 0
+    try: nshp = len([f for f in os.listdir(os.path.join(DATA, "shapes")) if f.endswith(".json")])
+    except OSError: nshp = 0
+    with LOCK:
+        today = time.strftime("%Y-%m-%d")
+        counts = {k: len(STATE.get(k) or []) for k in ("alerts", "commutes", "notes")}
+        out = {"now": int(time.time()), "uptime": int(time.time() - START_T), "python": sys.version.split()[0],
+               "timetable_built": mt(TT_PATH), "tomorrow_built": mt(os.path.join(os.path.dirname(TT_PATH), "timetable-tomorrow.json")),
+               "walk": {"today": WALK_DAY[1] if WALK_DAY[0] == today else 0, "cap_day": WALK_MAX_PER_DAY, "cap_min": WALK_MAX_PER_MIN,
+                        "cached": len(WALK_CACHE), "providers": {k: dict(v) for k, v in WALK_STATS.items()}},
+               "counts": counts, "shape_files": nshp,
+               "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(GURL and GTOK), "public_url": bool(PUBLIC)}}
+    return out
 
 
 def geocode(q, lat=None, lon=None):
@@ -672,6 +700,7 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/notes":
             with LOCK: return self.send(200, {"items": list(STATE["notes"])})
         if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
+        if self.path.split("?")[0] == "/api/status": return self.send(200, status_info())
         self.send(404, {"error": "not found"})
 
     def do_PUT(self):
