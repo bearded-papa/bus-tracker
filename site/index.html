@@ -1034,7 +1034,14 @@ function drawRoute(){
   let p=0,bd=1e12;
   for(let k=0;k<pts.length-1;k++){const f=segFrac(v,pts[k],pts[k+1]),d=distM(v.lat,v.lon,pts[k][1]+(pts[k+1][1]-pts[k][1])*f,pts[k][2]+(pts[k+1][2]-pts[k][2])*f);if(d<bd){bd=d;p=k+f}}
   const cut=Math.min(pts.length-1,Math.floor(p)),ll=a=>[a[1],a[2]];
-  const done=pts.slice(0,cut+1).map(ll),ahead=pts.slice(cut).map(ll);
+  let done=pts.slice(0,cut+1).map(ll),ahead=pts.slice(cut).map(ll);
+  {const key=tr[7];   // along the road when the trip has a saved shape; otherwise the stop-to-stop line above
+   if(key&&API){
+     const sp=SHPC.get(key);
+     if(sp){const ln=shapeSlice(key,[pts[0][1],pts[0][2]],[pts[pts.length-1][1],pts[pts.length-1][2]]);
+       if(ln&&ln.length>2){let bi=0,bd2=1e12;ln.forEach((q,i)=>{const d=distM(v.lat,v.lon,q[0],q[1]);if(d<bd2){bd2=d;bi=i}});done=ln.slice(0,bi+1);ahead=ln.slice(bi)}}
+     else if(!SHPBAD.has(key))loadShapes([key]).then(()=>{if(routeM===m&&SHPC.has(key))drawRoute()});
+   }}
   if(done.length>1)L.polyline(done,{color:'#888',weight:4,opacity:.7,dashArray:'6 6',interactive:false}).addTo(routeLayer);
   L.polyline(ahead,{color:'#1a73e8',weight:5,opacity:.8,interactive:false}).addTo(routeLayer);
   // Delay: where the timetable says the bus should be right now versus where it is.
@@ -1986,6 +1993,44 @@ const tripSaved=info=>savedJ.find(x=>x.kind==='trip'&&x.date===info.date&&JSON.s
 function toggleTrip(info){const e=tripSaved(info);if(e)savedJ=savedJ.filter(x=>x!==e);else savedJ.push({...info,id:Date.now().toString(36)});saveJ();return !e}
 // Street routes for walking legs, from the Pi (openrouteservice). Needs ORS_API_KEY on the API; without it, or if it fails, the straight dotted line and the estimate stay.
 const WALKC=new Map();let walkOff=0;const WALKCOL='#e0108c';
+// ---- Real road lines for bus legs (the Pi saves them from the timetable feed; a trip's 8th item is its shape key) ----
+// Trips without a shape, or a failed fetch, keep the old straight stop-to-stop line.
+const SHPC=new Map(),SHPBAD=new Set();let shpOff=0;
+async function loadShapes(keys){
+  if(!API||Date.now()<shpOff)return;
+  const need=[...new Set(keys.filter(k=>k&&!SHPC.has(k)&&!SHPBAD.has(k)))];
+  for(let i=0;i<need.length;i+=40){
+    const part=need.slice(i,i+40);
+    try{
+      const j=await api('GET','/shapes?ids='+encodeURIComponent(part.join(',')));
+      for(const k of part){const f=j[k];if(f&&f.length>=4){const pl=[];for(let q=0;q+1<f.length;q+=2)pl.push([f[q],f[q+1]]);SHPC.set(k,pl)}else SHPBAD.add(k)}
+    }catch(e){shpOff=Date.now()+6e4;return}
+  }
+}
+// The part of a shape between two stops (each [lat,lon]); null if either stop is more than 80 m from the line or they are the wrong way round.
+function shapeSlice(key,A,B){
+  const p=SHPC.get(key);if(!p||p.length<2)return null;
+  const k=Math.cos(A[0]*Math.PI/180),X=q=>q[1]*111320*k,Y=q=>q[0]*110574;
+  const proj=(P,from)=>{let best=null;const px=X(P),py=Y(P);
+    for(let i=from;i<p.length-1;i++){
+      const ax=X(p[i]),ay=Y(p[i]),dx=X(p[i+1])-ax,dy=Y(p[i+1])-ay,l=dx*dx+dy*dy;
+      let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));
+      const d=Math.hypot(px-ax-t*dx,py-ay-t*dy);
+      if(!best||d<best.d)best={d,i,t,pt:[p[i][0]+(p[i+1][0]-p[i][0])*t,p[i][1]+(p[i+1][1]-p[i][1])*t]};
+    }
+    return best};
+  const a=proj(A,0);if(!a||a.d>80)return null;
+  const b=proj(B,a.i);if(!b||b.d>80||b.i+b.t<=a.i+a.t)return null;
+  return [a.pt,...p.slice(a.i+1,b.i+1),b.pt];
+}
+// list: [{key,A,B,pls:[polyline,...]}]; once the shapes arrive each polyline is redrawn along the road, if the layer is still showing.
+function upgradeShapes(list,g){
+  const keys=list.map(x=>x.key).filter(Boolean);if(!keys.length||!API)return;
+  loadShapes(keys).then(()=>{
+    if(jLayer!==g)return;
+    for(const x of list){if(!x.key)continue;const sl=shapeSlice(x.key,x.A,x.B);if(sl)for(const pl of x.pls)try{pl.setLatLngs(sl)}catch(e){}}
+  });
+}
 async function walkRoute(a,b){
   if(!API||Date.now()<walkOff)return null;
   const k=[a[0],a[1],b[0],b[1]].map(v=>(+v).toFixed(5)).join(',');
@@ -2004,7 +2049,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     clearJRoute();const g=L.layerGroup(),all=[],st=i=>[TT.stops[i][1],TT.stops[i][2]],J={};
     const dash={color:'#5f6368',weight:4,dashArray:'2 8',lineCap:'round'},GREY='#5f6368';
     const sb=document.createElement('div');sb.className='jsb';
-    const lines=[];
+    const lines=[],SHL=[];
     const row=(cls,tm,txt,col,pt,mj)=>{
       lines.push((tm?tm+'  ':'          ')+txt);
       const r=document.createElement('div');r.className='jtr '+cls;r.style.setProperty('--c',col||GREY);
@@ -2021,7 +2066,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     }
     legs.forEach((lg,k)=>{
       const col=LEGCOLS[k%LEGCOLS.length],ss=lg.tr[5],tt=lg.tr[6],pts=ss.slice(lg.a,lg.b+1).map(st);all.push(...pts);
-      L.polyline(pts,{color:'#fff',weight:9,opacity:.9}).addTo(g);L.polyline(pts,{color:col,weight:5}).addTo(g);
+      const pw=L.polyline(pts,{color:'#fff',weight:9,opacity:.9}).addTo(g),pc=L.polyline(pts,{color:col,weight:5}).addTo(g);SHL.push({key:lg.tr[7],A:pts[0],B:pts[pts.length-1],pls:[pw,pc]});
       for(let q=lg.a+1;q<lg.b;q++)L.circleMarker(st(ss[q]),{radius:3,weight:1.5,color:col,fillColor:'#fff',fillOpacity:1}).bindTooltip(hhmm(tt[q])+' '+stopName(ss[q])).addTo(g);
       L.circleMarker(pts[0],{radius:6,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).bindTooltip(lg.tr[0]+' from '+stopName(ss[lg.a])).addTo(g);
       L.circleMarker(pts[pts.length-1],{radius:6,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(g);
@@ -2071,6 +2116,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       legs:legs.map(lg=>({r:lg.tr[0],o:lg.tr[3],s:lg.tr[4],a:TT.stops[lg.tr[5][lg.a]][0],b:TT.stops[lg.tr[5][lg.b]][0]})),
       walk:walk?[TT.stops[walk[0]][0],TT.stops[walk[1]][0]]:null,ends:ends||null,expires:Date.now()+(arrive-ukSvc(new Date()))*1000+dayAdd+300000};
     if(quiet)return info;
+    upgradeShapes(SHL,g);
     const wj=Object.values(J).filter(j=>j.pl),wk=document.createElement('div');wk.className='wkey';wk.hidden=!wj.length;
     const kStreet=document.createElement('span'),kEst=document.createElement('span');
     kStreet.className='ks';kStreet.textContent='Walk on real streets';kStreet.hidden=true;kEst.className='ke';kEst.textContent='Walk estimated in a straight line';
@@ -2744,12 +2790,12 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
 }
 function showOptionsMap(items,ends,W){
   W(()=>{
-    clearJRoute();const g=L.layerGroup(),all=[],st=i=>[TT.stops[i][1],TT.stops[i][2]];
+    clearJRoute();const g=L.layerGroup(),all=[],SHL=[],st=i=>[TT.stops[i][1],TT.stops[i][2]];
     items.forEach((x,i)=>{
       const col=OPT_COLS[i%OPT_COLS.length];
       for(const lg of x.legs){
         const pts=lg.tr[5].slice(lg.a,lg.b+1).map(st);all.push(...pts);
-        L.polyline(pts,{color:'#fff',weight:8,opacity:.9}).addTo(g);L.polyline(pts,{color:col,weight:4,opacity:.9}).addTo(g);
+        const pw=L.polyline(pts,{color:'#fff',weight:8,opacity:.9}).addTo(g),pc=L.polyline(pts,{color:col,weight:4,opacity:.9}).addTo(g);SHL.push({key:lg.tr[7],A:pts[0],B:pts[pts.length-1],pls:[pw,pc]});
       }
       if(x.walk)L.polyline([st(x.walk[0]),st(x.walk[1])],{color:'#5f6368',weight:3,dashArray:'2 7'}).addTo(g);
       const lg0=x.legs[0],p0=st(lg0.tr[5][lg0.a]);
@@ -2761,6 +2807,7 @@ function showOptionsMap(items,ends,W){
       L.circleMarker(pt,{radius:7,weight:3,color:'#fff',fillColor:col,fillOpacity:1}).bindTooltip(txt,{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);
     }
     g.addTo(map);jLayer=g;closePage();jbar.firstChild.textContent='Tap a numbered option';jbar.hidden=false;
+    upgradeShapes(SHL,g);
     map.fitBounds(L.latLngBounds(all),{padding:[50,50],maxZoom:16});
   });
 }
