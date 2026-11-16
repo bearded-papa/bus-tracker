@@ -493,6 +493,18 @@
    "date": "2026-11-16",
    "title": "Show on map from a saved one-off trip",
    "text": "Show on map on a saved one-off trip now waits for the timetable to load, and says why in a pop-up if it cannot show the trip instead of doing nothing."
+  },
+  {
+   "id": "2026-11-15.85",
+   "date": "2026-11-16",
+   "title": "Alerts on plan cards and saved journeys",
+   "text": "Each plan option has an Alert me button with Remind and Leave alert. Saved journeys have Set alerts for this journey: pick the days and either 3 min before or a leave alert, and the Pi sets them up each day. Needs a bus-tracker-api redeploy."
+  },
+  {
+   "id": "2026-11-15.86",
+   "date": "2026-11-16",
+   "title": "Clearer save names: Repeats and One-off",
+   "text": "The save buttons on a journey are now Save one-off (that exact trip, today only) and Save repeat (planned again each time), and the Saved tab Journeys is now called Repeats, so the names match everywhere."
   }
  ]
 }
