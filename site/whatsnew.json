@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.118",
+   "date": "2026-11-16",
+   "title": "Scale bar and walking pace",
+   "text": "A scale bar on the map. In Options you can now choose a slower or faster walking pace; the plan re-times straight away. Recommended (75 m a minute) stays the default."
+  },
+  {
    "id": "2026-11-15.117",
    "date": "2026-11-16",
    "title": "Lighter location ring",

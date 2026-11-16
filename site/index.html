@@ -76,6 +76,8 @@ html.dark #chips .mgrid:not(.one) .mic.t-red{background:#4a2a30}html.dark #chips
 #tobus{position:absolute;z-index:1000;right:10px;bottom:76px;border:0;border-radius:22px;background:#fff;color:#1a73e8;font:600 14px system-ui,sans-serif;padding:11px 16px;box-shadow:0 2px 8px #0006;cursor:pointer}
 #unfollow{position:absolute;z-index:1000;right:10px;bottom:24px;border:0;border-radius:22px;background:#1a73e8;color:#fff;font:600 14px system-ui,sans-serif;padding:11px 16px;box-shadow:0 2px 8px #0006;cursor:pointer}
 .follow{margin-top:6px;border:0;background:#1a73e8;color:#fff;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+/* scale bar sits above the phone's bottom bar */
+.leaflet-control-scale{margin-bottom:calc(var(--nav,0px) + 26px)!important;margin-right:10px!important}.leaflet-control-scale-line{background:#ffffffcc!important;font-weight:600;color:#202124!important}
 #legend{position:absolute;z-index:1000;bottom:24px;left:10px;max-width:60%;max-height:40%;overflow:auto;background:#fff;padding:6px 8px;border-radius:8px;box-shadow:0 2px 8px #0004;font-size:12px}
 #legend div{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
 #legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}#legend .off{opacity:.35}
@@ -265,6 +267,7 @@ const fromLink=okView(start);
 if(!fromLink){start=null;try{const sv=JSON.parse(localStorage.getItem('bt-view')||'null');if(okView(sv))start=sv}catch(e){}}
 if(!start)start={z:C.ZOOM,lat:C.LAT,lon:C.LON};
 const map=L.map('map',{renderer:L.canvas({tolerance:8}),zoomControl:false}).setView([start.lat,start.lon],start.z),markers=new Map(),hidden=new Set();
+L.control.scale({position:'bottomright',maxWidth:90,metric:true,imperial:true}).addTo(map);
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
 if(hp.get('route'))lineBox.value=hp.get('route');
 // A link from an alert can carry follow=<vehicle>: start following that bus as soon as it appears.
@@ -1922,7 +1925,9 @@ async function drawJourney(){
 // Journeys with one change: ride a bus from the start to a stop X, change there (or walk up to 400 m to another stop Y),
 // then ride on to the destination. Walking is counted at about 75 m a minute (a brisk pace that still allows a little for crossing roads), plus 2 minutes to spare.
 // Planning walks are straight-line distances at 1.25 m/s (75 m a minute). Street routes, where available, are shown on the journey sheet only.
-const WALKMAX=400,WALKSPD=1.25,LEAVE_BUFFER=300;
+const WALKMAX=400,WALKBASE=1.25,LEAVE_BUFFER=300;
+// Walking pace (m/s): 1.25 (75 m a minute) is the recommended default; the Options menu can change it and the choice is remembered on this device.
+let WALKSPD=(()=>{try{const v=+localStorage.getItem('bt-pace');return [1,1.25,1.5].includes(v)?v:WALKBASE}catch(e){return WALKBASE}})();
 function oneChange(cand,F=jny.from,B=jny.to,cx={}){
   // cx lets a caller reuse the per-destination lookups when it asks about many start stops.
   const near=cx.near||(cx.near=new Map());
@@ -2075,7 +2080,7 @@ function showJourney(legs,walk,ends,nav,quiet){
         if(!w)return;
         try{
           j.pl.setLatLngs(w.line);j.pl.setStyle({color:WALKCOL});nStreet++;kStreet.hidden=false;kEst.hidden=nStreet>=wj.length;
-          const m=Math.max(1,Math.round(w.dist/75));j.mins=m;
+          const m=Math.max(1,Math.round(w.dist/(WALKSPD*60)));j.mins=m;
           let t=j.txt(m);if(!j.keepWarn&&m>j.plan)t+=` · plan allowed ${j.plan}`;
           const x=j.r.querySelector('.tx');if(x)x.textContent=t;
           lines[j.idx]=j.pre+t;
@@ -2565,6 +2570,9 @@ function optTools(){
     s.onchange=()=>{jny[key]=key==='sort'?s.value:+s.value;jRun()};d.append(s)};
   sel('Sort by','sort',[['arr','Earliest'],['chg','Fewest changes'],['walk','Least walking']]);
   sel('Longest walk','maxWalk',[[0,'Any walk'],[5,'Walk up to 5 min'],[10,'Up to 10 min'],[15,'Up to 15 min']]);
+  {const ps=document.createElement('select');ps.setAttribute('aria-label','Walking pace');
+   for(const [v,t] of [[1,'Slower pace (60 m a min)'],[1.25,'Recommended pace (75 m a min)'],[1.5,'Faster pace (90 m a min)']]){const o=document.createElement('option');o.value=v;o.textContent=t;if(v===WALKSPD)o.selected=true;ps.append(o)}
+   ps.onchange=()=>{WALKSPD=+ps.value;try{localStorage.setItem('bt-pace',String(WALKSPD))}catch(e){}toastMsg(WALKSPD===WALKBASE?'Walking pace: recommended. Plan updated':'Walking pace: '+(WALKSPD<WALKBASE?'slower':'faster')+'. Plan updated');jRun(true)};d.append(ps)}
   sel('Longest wait to change bus','maxWait',[[30,'Change wait up to 30 min'],[45,'Up to 45 min'],[60,'Up to 60 min'],[90,'Up to 90 min']]);
   {const fo=TOMO&&TOMO.from||jny.fromOpts;
    if(fo&&fo.lat!=null){
@@ -2578,7 +2586,7 @@ function optTools(){
    }}
   const b=pbtn(d,'Direct only',()=>{jny.direct=!jny.direct;jRun()},'jtool');b.classList.toggle('sel',!!jny.direct);
   // One Options button; the filters open beneath it and it says what has been changed from the defaults.
-  const ch=[];if(jny.sort&&jny.sort!=='arr')ch.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);if(jny.maxWalk)ch.push('walk ≤ '+jny.maxWalk+' min');if(jny.maxWait&&jny.maxWait!==60)ch.push('change wait ≤ '+jny.maxWait);if(jny.useStop)ch.push('from '+jny.useStop);if(jny.direct)ch.push('direct only');
+  const ch=[];if(jny.sort&&jny.sort!=='arr')ch.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);if(jny.maxWalk)ch.push('walk ≤ '+jny.maxWalk+' min');if(WALKSPD!==WALKBASE)ch.push(WALKSPD<WALKBASE?'slower pace':'faster pace');if(jny.maxWait&&jny.maxWait!==60)ch.push('change wait ≤ '+jny.maxWait);if(jny.useStop)ch.push('from '+jny.useStop);if(jny.direct)ch.push('direct only');
   const w=document.createElement('div');w.className='jopts2';
   let open=!!jny.optOpen;d.hidden=!open;
   const ob=pbtn(w,'',()=>{open=!open;jny.optOpen=open;d.hidden=!open;ob.textContent=lab()},'jtool');
@@ -2593,7 +2601,7 @@ function tomorrowBtn(res){
 }
 function planOptions(T,later,arr,nowS,ov){
   const fo=ov?ov.from:jny.fromOpts,to=ov?ov.to:jny.toOpts;
-  const lim=jny.maxWalk?jny.maxWalk*75:1e9;
+  const lim=jny.maxWalk?jny.maxWalk*WALKSPD*60:1e9;
   let FL=(fo?fo.list:[{i:jny.from,d:0,o:ov?ov.f0:jny.from}]).filter(x=>x.d<=lim).slice(0,OPTCAP);const TL=(to?to.list:[{i:jny.to,d:0,o:ov?ov.t0:jny.to}]).filter(x=>x.d<=lim).slice(0,OPTCAP);
   // A start stop you chose (Board at): use just that stop, wherever it ranks by distance.
   if(jny.useStop&&fo&&fo.lat!=null){
