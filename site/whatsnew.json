@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.119",
+   "date": "2026-11-16",
+   "title": "Route shape check",
+   "text": "The Pi now counts how many bus trips have a real road shape in the timetable feed. Nothing changes on the map yet. After Update now in Map data, open /api/shape-report to read the result."
+  },
+  {
    "id": "2026-11-15.118",
    "date": "2026-11-16",
    "title": "Scale bar and walking pace",
