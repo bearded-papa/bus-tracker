@@ -109,7 +109,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <li><b>Bus stops</b> are the red dots (they appear when you zoom in). Tap one for its board: live and scheduled times, <b>Rest of today</b> and <b>Tomorrow</b>.</li>
 <li><b>Search</b> the box at the top: a route number (such as <code>328</code>) shows only that route's buses; a place name or postcode jumps the map there.</li>
 <li><b>Follow</b> a bus: tap it, then Follow. The map keeps it centred. Drag the map to look around; <b>Back to bus</b> returns, and <b>Stop following</b> ends it.</li>
-<li><b>Centre on me</b> (the target button) shows your position as a cyan dot. If your browser puts you in the wrong place (common on laptops), open More and use the location page to set where you are yourself.</li>
+<li><b>Centre on me</b> (the target button) shows your position as a cyan dot. The ring round it shows how sure the device is: small on a phone with GPS, often large and faint on a laptop, which has no GPS and guesses from Wi-Fi or your connection. Trust the dot loosely when the ring is big. If your browser puts you in the wrong place (common on laptops), open More and use the location page to set where you are yourself.</li>
 <li><b>Pins</b> button: shows all your saved places, or only Home and Work. Blue means showing.</li>
 <li><b>Map style</b> button: street map, light grey, dark grey or satellite. It also holds <b>Copy link to this view</b>.</li></ul>
 <div class="note">Buses and stops are drawn smaller with a mouse than on a phone, so the map is not crowded on a laptop. The tap area is the same size either way.</div>
@@ -224,6 +224,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <li><b>Buses look stale or "No live buses".</b> Check the line under the More menu tiles for the timetable date and the count of live buses. If the date is old, the Pi has not updated; see Map data.</li>
 <li><b>No alert arrived.</b> A browser notification only arrives while the page is open. With the app fully closed, only Gotify can reach your phone. Check Alerts shows notifications on and press Test.</li>
 <li><b>A daily alert did not appear on the Alerts page.</b> It is created when its window opens (before the bus time you set). Check the repeat shows green Alerts on in Saved.</li>
+<li><b>Big ring round my blue dot.</b> The ring is how far off your position could be. On a laptop it is often hundreds of metres because there is no GPS. Use the location page in More to set where you are, or use your phone.</li>
 <li><b>Walk shows as a straight line.</b> Street walking routes need a routing key on the Pi. Without it you get a straight-line estimate.</li>
 <li><b>Still wrong?</b> Tap <b>⚑</b> or open Beta notes and describe it. It gets a BT number.</li>
 </ul>
