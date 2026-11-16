@@ -9,6 +9,12 @@
    "text": "An alert set from a saved repeat now opens the planned journey (with the walk) when you tap the notification, ready to follow. Needs the API redeploy and PUBLIC_URL."
   },
   {
+   "id": "2026-11-15.99",
+   "date": "2026-11-16",
+   "title": "Repeat alerts link to Alerts",
+   "text": "A saved repeat with daily alerts now has a link to see them in Alerts. One without says if you have older daily alerts that are not linked to it."
+  },
+  {
    "id": "2026-11-15.98",
    "date": "2026-11-16",
    "title": "Buses a touch smaller on phones",

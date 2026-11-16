@@ -2496,7 +2496,10 @@ function drawSavedPage(){
             const off=document.createElement('button');off.textContent='Turn off';
             off.onclick=async()=>{try{const res=await api('DELETE','/commutes/'+ex.id);srv.commutes=res.commutes;toastMsg('Alerts turned off for '+sv.name)}catch(e){toastMsg('Could not turn them off: '+(e&&e.message||'error'))}again()};
             ar.append(t,off);
+            const lk=document.createElement('button');lk.textContent='See it in Alerts ›';lk.className='jtool';lk.onclick=()=>openPage('alerts');ar.append(lk);
           }else{
+            const others=(srv.commutes||[]).filter(q=>!q.jid).length;
+            if(others){const nt0=document.createElement('small');nt0.textContent=`No alerts linked to this journey yet. You have ${others} older daily alert${others>1?'s':''} (not linked).`;ar.append(nt0);const lk0=document.createElement('button');lk0.className='jtool';lk0.textContent='See them in Alerts ›';lk0.onclick=()=>openPage('alerts');ar.append(lk0)}
             const open=document.createElement('button');open.textContent='🔔 Set alerts for this journey…';ar.append(open);
             const pn=document.createElement('div');pn.className='jalp';pn.hidden=true;ar.append(pn);
             open.onclick=()=>{
