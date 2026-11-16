@@ -17,6 +17,12 @@ section.sec h2{border-top:0;margin:12px 0 6px;color:var(--hc);display:flex;gap:1
 section.sec h2 .ic{font-size:26px}
 section.sec h3{color:var(--hc)}
 section.sec figure{background:var(--bg)}
+.nyc{display:inline-block;background:var(--warnbg);color:var(--warn);border-radius:999px;padding:0 9px;font-size:13px;font-weight:600;white-space:nowrap}
+.up{text-align:right;margin:8px 0 0;font-size:14px}.up a{text-decoration:none;color:var(--hc);font-weight:600}
+dl.gl dt{font-weight:700;margin-top:8px;color:var(--hc)}dl.gl dd{margin:0 0 4px}
+ol.steps{counter-reset:s;list-style:none;padding:0}ol.steps li{counter-increment:s;position:relative;padding:8px 10px 8px 46px;margin:8px 0;background:var(--bg);border-radius:12px}
+ol.steps li::before{content:counter(s);position:absolute;left:10px;top:8px;width:26px;height:26px;border-radius:50%;background:var(--hc);color:var(--bg);font-weight:700;text-align:center;line-height:26px}
+@media print{body{background:#fff;color:#000}.hero{background:#fff;color:#000;box-shadow:none;border:1px solid #999}.hero p,.hero h1{color:#000}.hero .btn,.toc2,.up{display:none}section.sec{background:#fff;border:1px solid #bbb;break-inside:avoid-page}section.sec h2,section.sec h3{color:#000}figure{break-inside:avoid}}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:16px 16px 64px}
 h1{font-size:26px;margin:8px 0}h2{font-size:21px;margin:34px 0 8px;padding-top:8px;border-top:1px solid var(--line)}h3{font-size:17px;margin:22px 0 6px}
@@ -32,11 +38,20 @@ figure.shot{text-align:center}figure.shot img{width:100%;max-width:300px;height:
 figcaption{font-size:14px;color:var(--mut);margin-top:6px}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{fill:var(--mut)}svg .s{stroke:var(--fg);fill:none;stroke-width:1.4}svg .f{fill:var(--bg);stroke:var(--line);stroke-width:1.2}svg .b{fill:var(--acc);stroke:none}svg .bt{fill:var(--onacc)}svg .g{fill:var(--okbg);stroke:var(--ok)}svg .gt{fill:var(--ok)}svg .a{stroke:var(--acc);stroke-width:1.5;fill:none}
-</style></head><body><main>
-<div class="hero"><h1>🚌 Bus tracker manual</h1><p>A private live bus tracker and journey planner for Huddersfield. This manual covers the site as it is on <b>16 November 2026</b> (beta). Everything marked <b>Not yet confirmed</b> has been tested only with made-up data, not against the real timetable.</p>
+</style></head><body><main id="top">
+<div class="hero"><h1>🚌 Bus tracker manual</h1><p>A private live bus tracker and journey planner for Huddersfield. This manual covers the site as it is on <b>16 November 2026</b> (beta). Everything marked <span class="nyc">⚠ Not yet confirmed</span> has been tested only with made-up data, not against the real timetable.</p>
 <a class="btn" href="./">← Back to the map</a></div>
-<div class="toc2"><a class="c-blue" href="#start"><b>🧭</b>Getting around</a><a class="c-teal" href="#map"><b>🗺️</b>The map</a><a class="c-red" href="#near"><b>📍</b>Near me</a><a class="c-blue" href="#plan"><b>🧭</b>Planning a journey</a><a class="c-amber" href="#saved"><b>⭐</b>Saved</a><a class="c-purple" href="#alerts"><b>🔔</b>Alerts</a><a class="c-green" href="#notes"><b>📝</b>Beta notes</a><a class="c-teal" href="#data"><b>🧩</b>Map data</a><a class="c-amber" href="#tips"><b>💡</b>Tips and limits</a></div>
+<div class="toc2"><a class="c-green" href="#first"><b>🚀</b>First five minutes</a><a class="c-blue" href="#start"><b>🧭</b>Getting around</a><a class="c-teal" href="#map"><b>🗺️</b>The map</a><a class="c-red" href="#near"><b>📍</b>Near me</a><a class="c-blue" href="#plan"><b>🧭</b>Planning a journey</a><a class="c-amber" href="#saved"><b>⭐</b>Saved</a><a class="c-purple" href="#alerts"><b>🔔</b>Alerts</a><a class="c-green" href="#notes"><b>📝</b>Beta notes</a><a class="c-teal" href="#data"><b>🧩</b>Map data</a><a class="c-red" href="#fix"><b>🛠️</b>Not working?</a><a class="c-purple" href="#words"><b>📚</b>Words used</a><a class="c-amber" href="#tips"><b>💡</b>Tips and limits</a></div>
 
+<section class="sec c-green"><h2 id="first"><span class="ic">🚀</span>Your first five minutes</h2>
+<p>Three things worth doing on day one.</p>
+<ol class="steps">
+<li><b>Look at the map.</b> Tap <b>Map</b>. Buses show as tags with their route number; tap one to follow it, tap a red dot to see departures at that stop.</li>
+<li><b>Plan Home to Work.</b> Tap <b>Plan</b>, pick Home then Work, choose Now (or Leave at / Arrive by) and tap <b>Find buses</b>. Tap a card to see the route and the walk.</li>
+<li><b>Save it as a repeat.</b> On a result tap <b>Save</b> and choose a repeat, then in <b>Saved &gt; Repeats</b> turn on alerts. You get a message before the bus on the days you chose.</li>
+</ol>
+<p class="up"><a href="#top">↑ Back to top</a></p>
+</section>
 <section class="sec c-blue"><h2 id="start"><span class="ic">🧭</span>Getting around</h2>
 <p>On a phone, the bar along the bottom is the main menu. On a laptop the same buttons sit in a side panel and the keys work too.</p>
 <figure class="shot"><img src="manual/more-menu.jpg" alt="The More menu with tiles and the version line" loading="lazy"><figcaption>The More menu: Plan a journey, Near me, Saved, Alerts, Map data and Theme. The line under the tiles shows live buses, the timetable date, the version, Beta notes and this Manual.</figcaption></figure>
@@ -65,6 +80,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <p>On a laptop the keys are: <kbd>/</kbd> search, <kbd>P</kbd> plan, <kbd>N</kbd> near me, <kbd>S</kbd> saved, <kbd>A</kbd> alerts, <kbd>M</kbd> menu.</p>
 <p>The <b>Theme</b> tile in More switches between auto (follows your phone), dark and light.</p>
 
+<p class="up"><a href="#top">↑ Back to top</a></p>
 </section>
 <section class="sec c-teal"><h2 id="map"><span class="ic">🗺️</span>The map</h2>
 <ul><li><b>Buses</b> are drawn as small tags in the colour of their operator. With the map zoomed in they show the route number and an arrow for the direction. Tap one to see its route, next stops and how late it is.</li>
@@ -77,10 +93,12 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <div class="note">Buses and stops are drawn smaller with a mouse than on a phone, so the map is not crowded on a laptop. The tap area is the same size either way.</div>
 <p>The line at the top says how fresh the bus data is. If it says the data is old, or you see <b>Offline</b>, the live feed is not reaching the site; the planner still works from the saved timetable.</p>
 
+<p class="up"><a href="#top">↑ Back to top</a></p>
 </section>
 <section class="sec c-red"><h2 id="near"><span class="ic">📍</span>Near me</h2>
 <p>Tap <b>Near me</b>. The tracker finds your location and lists the nearest stops with their next buses. Tap a stop to open its board; tap a bus to follow it.</p>
 
+<p class="up"><a href="#top">↑ Back to top</a></p>
 </section>
 <section class="sec c-blue"><h2 id="plan"><span class="ic">🧭</span>Planning a journey</h2>
 <p>Tap <b>Plan</b>. You answer four short steps, then tap <b>Find buses</b>.</p>
@@ -123,6 +141,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <p>Tap a card and the map shows the route with a sheet below it: the leave and arrive times, <b>◀ 1 of 4 ▶</b> to flick between options, <b>All</b> to see every option, <b>Save one-off</b>, <b>🔔 Alert</b>, <b>Copy</b> (text of the journey), <b>◂ Plan</b> (back to the planner) and <b>✕</b>. Walks are shown in pink when they follow real streets and as a dotted line when they are estimated. <span class="warn" style="display:inline-block;padding:2px 8px;margin:0">Street walks need the routing key (issue #230).</span></p>
 <figure class="shot"><img src="manual/journey-sheet.jpg" alt="Journey sheet with route and times" loading="lazy"><figcaption>The journey sheet: route on the map, ◀ 1 of 6 ▶ to flick between options, and Save one-off, Alert, Copy, ◂ Plan and ✕ underneath. The walk is drawn in pink.</figcaption></figure>
 
+<p class="up"><a href="#top">↑ Back to top</a></p>
 </section>
 <section class="sec c-amber"><h2 id="saved"><span class="ic">⭐</span>Saved</h2>
 <figure><svg viewBox="0 0 520 90" role="img" aria-label="The four tabs on the Saved page"><rect class="f" x="10" y="16" width="500" height="34" rx="8"/><text x="28" y="38">Places</text><text x="150" y="38">Bus routes</text><text x="285" y="38" style="fill:var(--acc)">Repeats</text><rect class="b" x="270" y="46" width="76" height="3"/><text x="420" y="38">One-off</text><text class="m" x="10" y="78">Tap a tab to switch. Each has a one-line explanation under it.</text></svg><figcaption>Figure 4. Saved tabs.</figcaption></figure>
@@ -134,6 +153,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <p>Save from a plan result with <b>☆ Save ▾</b>: <b>Save one-off</b> or <b>Save repeat</b>. The ✎ on a repeat renames it; ✕ removes it.</p>
 <figure class="shot"><img src="manual/saved-repeats.jpg" alt="Saved repeats with alerts on" loading="lazy"><figcaption>Saved > Repeats. Each repeat with alerts shows the green Alerts on box, Turn off and See in Alerts.</figcaption></figure>
 
+<p class="up"><a href="#top">↑ Back to top</a></p>
 </section>
 <section class="sec c-purple"><h2 id="alerts"><span class="ic">🔔</span>Alerts</h2>
 <p>Alerts need the Pi's API. They are messages to your phone, sent by the Pi even when the page is closed, through Gotify if set up, or as a browser notification while the page is open.</p>
@@ -157,27 +177,56 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <p><b>When does the alert appear?</b> A leave-at repeat creates today's alert at its time and watches for 45 minutes. An arrive-by repeat starts 90 minutes before the time. The Pi picks the first suitable bus, and the alert then shows at the top of the Alerts page with the bus's live or scheduled time. After it fires it goes, and tomorrow the rule does it again.</p>
 <div class="note">Daily alerts work for <b>direct</b> buses between the stops nearest your start and end. A journey with a change cannot have a daily alert.</div>
 <h3>Opening the journey from the notification</h3>
-<p>A notification from a repeat's daily alert opens the tracker, plans that repeat and shows the journey sheet for the bus that triggered it, with the walk, ready to follow. This needs <code>PUBLIC_URL</code> set on the API, and works on the device that holds the saved repeat. <b>Not yet confirmed on a real alert.</b></p>
+<p>A notification from a repeat's daily alert opens the tracker, plans that repeat and shows the journey sheet for the bus that triggered it, with the walk, ready to follow. This needs <code>PUBLIC_URL</code> set on the API, and works on the device that holds the saved repeat. <span class="nyc">⚠ Not yet confirmed</span></p>
 <h3>The Alerts page</h3>
 <p>Open <b>More › Alerts</b>. From the top: today's alerts (with Cancel), the notification settings (browser notifications, Test), <b>Daily alerts</b> (your rules, each with Pause and Delete, and when today's alert gets set up) and <b>Disruptions</b> on your routes. The 🔔 in the top bar and the number on More show how many alerts are active.</p>
 <figure class="shot"><img src="manual/alerts-page.jpg" alt="Alerts page with daily alerts" loading="lazy"><figcaption>The Alerts page: notification settings, today's alerts (none yet), then the Daily alerts list with Pause and Delete.</figcaption></figure>
 
+<p class="up"><a href="#top">↑ Back to top</a></p>
 </section>
 <section class="sec c-green"><h2 id="notes"><span class="ic">📝</span>Beta notes</h2>
 <p>For reporting problems while testing. Tap <b>⚑</b> on a plan result or a stop board to save a ready-made report (what you asked for and what it showed), or open <b>More › 📝 Beta notes</b> and write a note. Each note gets a number such as <b>BT-012</b> that is never reused. You can add up to four photos to a note. <b>Share all</b> copies the text and then opens the share sheet for the photos, so you can paste the lot into Claude. Notes live on the Pi, so your phone and laptop share one list.</p>
 
+<p class="up"><a href="#top">↑ Back to top</a></p>
 </section>
 <section class="sec c-teal"><h2 id="data"><span class="ic">🧩</span>Map data</h2>
 <p><b>More › Map data</b> shows the timetable the planner uses: the date it covers, its age and the areas installed. It is rebuilt each night after about 03:30, and tomorrow's timetable is built ahead of time. <b>Update now</b> fetches fresh data straight away. If the timetable is more than a day old the planner warns you.</p>
 
+<p class="up"><a href="#top">↑ Back to top</a></p>
+</section>
+<section class="sec c-red"><h2 id="fix"><span class="ic">🛠️</span>Something not working?</h2>
+<ul>
+<li><b>Page looks old or a new feature is missing.</b> Hard-refresh. On a phone, close the tab and reopen it. The version number is in the line under the More menu tiles.</li>
+<li><b>Buses look stale or "No live buses".</b> Check the line under the More menu tiles for the timetable date and the count of live buses. If the date is old, the Pi has not updated; see Map data.</li>
+<li><b>No alert arrived.</b> A browser notification only arrives while the page is open. With the app fully closed, only Gotify can reach your phone. Check Alerts shows notifications on and press Test.</li>
+<li><b>A daily alert did not appear on the Alerts page.</b> It is created when its window opens (before the bus time you set). Check the repeat shows green Alerts on in Saved.</li>
+<li><b>Walk shows as a straight line.</b> Street walking routes need a routing key on the Pi. Without it you get a straight-line estimate.</li>
+<li><b>Still wrong?</b> Tap <b>⚑</b> or open Beta notes and describe it. It gets a BT number.</li>
+</ul>
+<p class="up"><a href="#top">↑ Back to top</a></p>
+</section>
+<section class="sec c-purple"><h2 id="words"><span class="ic">📚</span>Words used here</h2>
+<dl class="gl">
+<dt>Repeat</dt><dd>A journey you do again and again, such as Home to Work. It stays saved until you remove it.</dd>
+<dt>One-off</dt><dd>A journey saved for one day only.</dd>
+<dt>Leave at / Arrive by</dt><dd>Plan from a start time, or backwards from when you need to be there.</dd>
+<dt>Now</dt><dd>Uses live bus positions. Other times use the timetable.</dd>
+<dt>Daily alert</dt><dd>An alert set up from a repeat. It makes today's alert when its window opens.</dd>
+<dt>Pink dotted line</dt><dd>The walk to or from a stop.</dd>
+<dt>Direct</dt><dd>No change of bus.</dd>
+<dt>BT number</dt><dd>The reference given to each beta report.</dd>
+</dl>
+<p class="up"><a href="#top">↑ Back to top</a></p>
 </section>
 <section class="sec c-amber"><h2 id="tips"><span class="ic">💡</span>Tips and limits</h2>
+<div class="warn"><b>⚠ Not yet confirmed on real data</b> (tested only with made-up data so far): leave alerts and tomorrow alerts firing, daily alerts from repeats, the notification opening the planned journey, street walks, and planning after midnight on the Pi.</div>
 <ul><li><b>After an update</b>: hard-refresh the page to get the new version. The version number (the latest What's new id) is in the line under the More menu tiles.</li>
 <li><b>Timetables are not real life.</b> Plan results use scheduled times; only Now results use live positions. Check before you travel.</li>
 <li><b>One change at most.</b> The planner finds direct buses and journeys with one change.</li>
 <li><b>Bank holidays, school holidays and Sundays</b> have not been checked against real timetables.</li>
-<li><b>Not yet confirmed on real data</b>: leave alerts and tomorrow alerts firing, daily alerts from repeats, street walks, planning after midnight on the Pi, and the notification opening the planned journey.</li>
+<li><span class="nyc">⚠ Not yet confirmed</span>: leave alerts and tomorrow alerts firing, daily alerts from repeats, street walks, planning after midnight on the Pi, and the notification opening the planned journey.</li>
 <li>Found something wrong? Use <b>⚑</b> or Beta notes. Every report gets a BT number so it can be tracked.</li></ul>
 <p class="m" style="color:var(--mut);font-size:14px">The numbered diagrams are drawn from the app's layout, so they stay readable in dark mode. The phone pictures are real screenshots (light mode) taken on 16 November.</p>
+<p class="up"><a href="#top">↑ Back to top</a></p>
 </section>
 </main></body></html>
