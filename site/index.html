@@ -2411,13 +2411,16 @@ function findLegs(sv){
   return legs;
 }
 async function showSavedTrip(sv){
-  const tb=sv.date!==ukToday()?await loadTomorrow():null;
-  if(sv.date!==ukToday()&&!(tb&&tb.TT.date===sv.date)){status.textContent='That day\'s timetable is not loaded, so the map is not available. The times are on the card.';return}
-  runWith(tb,()=>{
-    const legs=findLegs(sv);if(!legs){status.textContent='The timetable has changed since you saved this, so the map is not available.';return}
-    const wk=sv.walk?sv.walk.map(id=>TT.stops.findIndex(x=>x[0]===id)):null;
-    showJourney(legs,wk&&wk[0]>=0&&wk[1]>=0?wk:null,sv.ends);
-  });
+  try{
+    if(!await loadTT()){toastMsg('The timetable is not loaded. Open Map data and download your area first.');return}
+    const tb=sv.date!==ukToday()?await loadTomorrow():null;
+    if(sv.date!==ukToday()&&!(tb&&tb.TT.date===sv.date)){toastMsg('That day\'s timetable is not loaded, so the map is not available. The times are on the card.');return}
+    runWith(tb,()=>{
+      const legs=findLegs(sv);if(!legs){toastMsg('The timetable has changed since you saved this, so the map is not available. The times are on the card.');return}
+      const wk=sv.walk?sv.walk.map(id=>TT.stops.findIndex(x=>x[0]===id)):null;
+      showJourney(legs,wk&&wk[0]>=0&&wk[1]>=0?wk:null,sv.ends);
+    });
+  }catch(e){toastMsg('Could not show that trip on the map: '+(e&&e.message||'error'))}
 }
 function drawSavedPage(){
   const kind=pageOpen==='trips'?'trip':'route',d=document.getElementById(kind==='trip'?'ptrips':'psaved');d.innerHTML='';
