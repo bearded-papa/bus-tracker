@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.100",
+   "date": "2026-11-16",
+   "title": "Repeat alerts open the journey",
+   "text": "An alert set from a saved repeat now opens the planned journey (with the walk) when you tap the notification, ready to follow. Needs the API redeploy and PUBLIC_URL."
+  },
+  {
    "id": "2026-11-15.99",
    "date": "2026-11-16",
    "title": "Repeat alerts link to Alerts",

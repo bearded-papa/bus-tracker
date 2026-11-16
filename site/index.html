@@ -584,6 +584,7 @@ window.addEventListener('hashchange',()=>{
   if(v.length===3&&okView({z:v[0],lat:v[1],lon:v[2]}))map.setView([v[1],v[2]],v[0],{animate:false});
   if(p.has('route')){lineBox.value=p.get('route')||'';try{drawChips()}catch(e){}}
   stopFollow();wantFollow=p.get('follow')||null;followTries=0;load(true);
+  if(p.get('repeat'))openRepeatJourney(p.get('repeat'),p.get('route'));
 });
 function stopFollow(){freeLook=false;stopFollowWatch();if(followed){if(routeM===followed&&!followed.isPopupOpen())clearRoute();followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
 const unfollowBtn=document.getElementById('unfollow'),tobus=document.getElementById('tobus');
@@ -2410,7 +2411,7 @@ async function openSavedRoute(sr){
   // The timetable loads on demand, so wait for it (opening Saved straight after the page loads used to do nothing).
   // Anything that goes wrong is shown as a message, because the status line is hidden behind the Saved page.
   try{
-    if(!await loadTT()){toastMsg('The timetable is not loaded. Open Map data and download your area first.');return}
+    if(!await loadTT()){toastMsg('The timetable is not loaded. Open Map data and download your area first.');return false}
     const ns=ukSecs(new Date());let when=sr.when,arrive=!!sr.arrive;if(when!=null&&when<=ns+300){when=null;arrive=false}
     Object.assign(jny,{go:true,day:0,when,arrive});
     const bad=[];
@@ -2422,6 +2423,23 @@ async function openSavedRoute(sr){
       jny[k]=o.list[0].i;jny[k+'Label']=pl.label;jny[k+'Note']=''}
     if(bad.length)toastMsg(bad.join('. ')+'. Pick it in the planner.');
     jcol=jny.go;if(pageOpen==='journey')drawJourney();else openPage('journey');
+    return true;
+  }catch(e){toastMsg('Could not open that journey: '+(e&&e.message||'error'));return false}
+}
+// An alert made from a saved repeat opens this: plan that repeat now and show the option that uses the alerted bus, with its walk, ready to follow.
+async function openRepeatJourney(id,route){
+  try{
+    const sv=savedJ.find(x=>x.kind==='route'&&x.id===id);
+    if(!sv){toastMsg('That saved repeat is not on this device.');return}
+    if(!await openSavedRoute(sv))return;
+    if(!jny.go||jny.from<0||jny.to<0){toastMsg('Could not plan that repeat. Pick it in the planner.');return}
+    const nowS=ukSecs(new Date()),fo=jny.fromOpts,to=jny.toOpts;
+    const pool=planOptions(null,false,false,nowS,null);
+    if(!pool.length){toastMsg('No bus found for that repeat right now. The planner is open.');return}
+    let i=pool.findIndex(x=>String(x.legs[0].tr[0])===String(route));if(i<0)i=0;
+    const items=pool.slice(0,6);if(i>=items.length){items.push(pool[i]);i=items.length-1}
+    const ends={f:fo?[fo.lat,fo.lon]:null,t:to?[to.lat,to.lon]:null},W=fn=>fn();
+    showJourney(items[i].legs,items[i].walk,ends,optNav(items,i,ends,W));
   }catch(e){toastMsg('Could not open that journey: '+(e&&e.message||'error'))}
 }
 function findLegs(sv){
@@ -2860,5 +2878,6 @@ map.on('locationfound',e=>{
 });
 map.on('locationerror',e=>{say('Location unavailable: '+e.message);locbar.firstChild.textContent="Couldn't find you.";locbar.hidden=false});
 if(manualLoc&&!fromLink)setTimeout(()=>locate(),0);
+{const rp=new URLSearchParams(location.hash.slice(1));if(rp.get('repeat'))setTimeout(()=>openRepeatJourney(rp.get('repeat'),rp.get('route')),600)}
 persistNow();load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);
 </script></body></html>
