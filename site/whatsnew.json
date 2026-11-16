@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.94",
+   "date": "2026-11-16",
+   "title": "Home to Work asks the time",
+   "text": "Home to Work and Work to Home fill in From and To, then take you to the Day step so you can choose when, then Find buses."
+  },
+  {
    "id": "2026-11-15.93",
    "date": "2026-11-16",
    "title": "Planner steps",
