@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.134",
+   "date": "2026-11-16",
+   "title": "Better stops to get off at",
+   "text": "After planning, the nearest stops at each end are checked with real street walks and the plan is redone. A stop whose street walk loops round a block is no longer picked just because it looks close on the map."
+  },
+  {
    "id": "2026-11-15.133",
    "date": "2026-11-16",
    "title": "Manual: alerts explained better",

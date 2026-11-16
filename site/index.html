@@ -2084,6 +2084,29 @@ async function walkRoute(a,b){
     WALKC.set(k,j);return j;
   }catch(e){walkOff=Date.now()+3e4;return null}
 }
+// Stops are ranked by straight-line walking distance. For the nearest few stops at each end, ask for the real street distance and plan
+// again, so a stop whose street route loops round the block is not picked just because it looks close on the map. Other stops are scaled
+// by the typical difference. Needs the street routing key on the Pi; without it nothing changes.
+const REALN=8;
+async function streetRefine(){
+  if(!API||Date.now()<walkOff)return false;
+  const jobs=[];
+  for(const [o,end] of [[jny.fromOpts,'f'],[jny.toOpts,'t']])if(o&&o.lat!=null&&o.list&&o.list.length&&!o.real){o.real=true;jobs.push([o,end])}
+  if(!jobs.length)return false;
+  let changed=false;
+  for(const [o,end] of jobs){
+    const near=o.list.slice(0,REALN),ratios=[];let k=0;
+    const work=async()=>{while(k<near.length){const it=near[k++],st=TT.stops[it.i],sp=[st[1],st[2]],pl=[o.lat,o.lon];
+      const w=await walkRoute(end==='f'?pl:sp,end==='f'?sp:pl);
+      if(w&&w.dist>0){if(it.d0==null)it.d0=it.d;it.d=Math.max(w.dist,it.d0);it.rd=true;ratios.push(it.d/Math.max(it.d0,20))}}};
+    await Promise.all([work(),work(),work()]);
+    if(!ratios.length)continue;
+    ratios.sort((a,b)=>a-b);const r=Math.min(3,Math.max(1,ratios[ratios.length>>1]));
+    for(const it of o.list)if(!it.rd){if(it.d0==null)it.d0=it.d;it.d=it.d0*r}
+    o.list.sort((a,b)=>a.d-b.d);changed=true;
+  }
+  return changed;
+}
 function showJourney(legs,walk,ends,nav,quiet){
   try{
     clearJRoute();const g=L.layerGroup(),all=[],st=i=>[TT.stops[i][1],TT.stops[i][2]],J={};
@@ -2268,6 +2291,7 @@ async function jRun(quiet){
   if(jny.from===jny.to){res.innerHTML='';pempty(res,'🤔','Same stop','Pick a different stop to get to.');return}
   if(!jny.go){res.innerHTML='';pempty(res,'🔍','Ready when you are','Tap Find buses and the best ways to get there from places within a mile will appear, planned for your time and direction.');return}
   if(!quiet)skelInto(res,3);
+  if(API)streetRefine().then(ch=>{if(ch&&my===jseq&&pageOpen==='journey'){toastMsg('Walks checked on real streets. Plan updated');jRun(true)}}).catch(()=>{});
   if(jny.day){
     const tb=await loadTomorrow();
     if(my!==jseq||pageOpen!=='journey')return;
