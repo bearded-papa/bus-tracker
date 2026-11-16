@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.117",
+   "date": "2026-11-16",
+   "title": "Lighter location ring",
+   "text": "When your location is only roughly known (over 200 m), the ring round your dot is now faint and dashed, and drawn no bigger than 1.5 km. The manual explains the ring."
+  },
+  {
    "id": "2026-11-15.116",
    "date": "2026-11-16",
    "title": "One update bar",

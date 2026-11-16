@@ -2849,7 +2849,7 @@ const locbar=document.createElement('div');locbar.id='locbar';locbar.hidden=true
 locbar.querySelector('.go').onclick=()=>{locbar.hidden=true;openPage('where')};locbar.querySelector('.x').onclick=()=>{locbar.hidden=true};
 function showMe(ll,acc){
   if(meDot)map.removeLayer(meDot);if(meAcc)map.removeLayer(meAcc);meAcc=null;
-  if(acc)meAcc=L.circle(ll,{radius:acc,weight:1,color:'#00a5c0',fillColor:'#00c8e6',fillOpacity:.12,interactive:false}).addTo(map);
+  if(acc){const poor=acc>200;meAcc=L.circle(ll,{radius:Math.min(acc,1500),weight:1,color:'#00a5c0',dashArray:poor?'4 6':null,fillColor:'#00c8e6',fillOpacity:poor?.04:.12,opacity:poor?.5:1,interactive:false}).addTo(map)}
   // A marker (not a circle) so it sits above route lines, with a white ring, dark edge and a slow pulse so a blue route cannot hide it.
   meDot=L.marker(ll,{icon:L.divIcon({className:'medot',html:'<i></i>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,keyboard:false,zIndexOffset:1000}).addTo(map);
 }
