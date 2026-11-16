@@ -223,7 +223,7 @@ html.dark #pbody .jplan{background:#1a73e8;color:#fff}#pbody .jalp>b{font-size:1
 #tour .tskip{background:none;color:#5f6368}#tour .tback{background:#f1f3f4;color:#202124}#tour .tnext{background:#1a73e8;color:#fff;font-weight:700}
 html.dark #tour .tcard{background:#252a36;color:#e8eaed}html.dark #tour .tdots i{background:#464d5d}html.dark #tour .tdots i.on{background:#8ab4f8}html.dark #tour .tskip{color:#9aa0a6}html.dark #tour .tback{background:#2d3240;color:#e8eaed}
 #phead #pinfo{flex:none;width:28px;height:28px;padding:0;border:1.5px solid #fff;border-radius:50%;font:700 14px/1 system-ui;margin-right:4px}#pinfobox{flex:none;background:#f1f3f4;color:#3c4043;font-size:14px;line-height:1.45;padding:10px 14px;border-bottom:1px solid #dadce0}#pinfobox[hidden]{display:none}#pinfobox a{font-weight:600;color:#1a73e8}html.dark #pinfobox{background:#2d3240;color:#e8eaed;border-color:#3a4152}html.dark #pinfobox a{color:#8ab4f8}
-#pbody .jgo2,#sheet .jgo2{display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px;border:1px solid #dadce0;border-radius:10px;background:#fff;color:#202124;font:inherit;font-size:13px;cursor:pointer}#sheet .jgo2.sel{border-color:#1a73e8;background:#e8f0fe}html.dark #sheet .jgo2{background:#2d3240;color:#e8eaed;border-color:#464d5d}html.dark #sheet .jgo2.sel{background:#223656;border-color:#8ab4f8}
+#pbody .jgo2,#sheet .jgo2{display:block;box-sizing:border-box;text-decoration:none;width:100%;text-align:left;margin:4px 0;padding:8px 10px;border:1px solid #dadce0;border-radius:10px;background:#fff;color:#202124;font:inherit;font-size:13px;cursor:pointer}#sheet .jgo2.sel{border-color:#1a73e8;background:#e8f0fe}html.dark #sheet .jgo2{background:#2d3240;color:#e8eaed;border-color:#464d5d}html.dark #sheet .jgo2.sel{background:#223656;border-color:#8ab4f8}
 .jopt-ico{background:none;border:0}.jopt-ico span{display:block;width:24px;height:24px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;color:#fff;font:700 13px/20px system-ui;text-align:center;box-shadow:0 1px 4px #0006}
 #places{padding:2px 0}.stopico{background:none;border:0}.stopico svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}#places .jit{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#f1f3f4;color:inherit;border-radius:10px;padding:10px;margin-top:4px;font:inherit;cursor:pointer;text-align:left}#places .jit b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .jit small{flex:none;color:#666;font-size:11px}html.dark #places .jit{background:#2d3240}#places .plrow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #eee}#places .plgo{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;cursor:pointer;color:inherit}#places .plgo b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plgo small{display:block;color:#666;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plme{flex:none;border:0;border-radius:999px;background:#e8f0fe;color:#1a73e8;font:600 12px system-ui;padding:6px 10px;cursor:pointer}#places .plhd{font-size:12px;color:#666;padding:4px}
 html.dark #places .plrow{border-color:#3a4050}html.dark #places .plgo small,html.dark #places .plhd{color:#9aa0a6}html.dark #places .plme{background:#223656;color:#8ab4f8}
@@ -2108,21 +2108,8 @@ async function streetRefine(){
   }
   return changed;
 }
-// Get off at: the stops after the boarding stop on the last bus, near the destination, nearest first (up to 6, the current one always included).
-const ALIGHT=new Map();
-function getOffCands(lg,dest){
-  const out=[];
-  lg.tr[5].forEach((si,ix)=>{if(ix<=lg.a)return;const d=distM(dest[0],dest[1],TT.stops[si][1],TT.stops[si][2]);if(d<=900||ix===lg.b)out.push({ix,si,d,t:lg.tr[6][ix]})});
-  out.sort((a,b)=>a.d-b.d);
-  const top=out.slice(0,6);
-  if(!top.some(c=>c.ix===lg.b)){const cur=out.find(c=>c.ix===lg.b);if(cur){top.pop();top.push(cur);top.sort((a,b)=>a.d-b.d)}}
-  return top;
-}
 function showJourney(legs,walk,ends,nav,quiet){
   try{
-    // A stop you picked with Get off at is remembered for this bus and destination.
-    if(ends&&ends.t&&!jny.day){const lg=legs[legs.length-1],k=lg.tr[0]+'|'+lg.tr[3]+'|'+lg.tr[4]+'|'+(+ends.t[0]).toFixed(4)+','+(+ends.t[1]).toFixed(4),sid=ALIGHT.get(k);
-      if(sid!=null){const j=lg.tr[5].findIndex((si,ix)=>ix>lg.a&&TT.stops[si][0]===sid);if(j>0&&j!==lg.b)legs=legs.map((x,ix)=>ix===legs.length-1?{...x,b:j}:x)}}
     clearJRoute();const g=L.layerGroup(),all=[],st=i=>[TT.stops[i][1],TT.stops[i][2]],J={};
     const dash={color:'#5f6368',weight:4,dashArray:'2 8',lineCap:'round'},GREY='#5f6368';
     const sb=document.createElement('div');sb.className='jsb';
@@ -2276,30 +2263,23 @@ function showJourney(legs,walk,ends,nav,quiet){
     }
     if(!remindBtn&&!leaveBtn)alb.remove();
     alSync();
-    // Get off at: pick another stop on the same bus and compare the walks on the map.
     let gp=null;
-    if(ends&&ends.t&&!jny.day){
-      const lgL=legs[legs.length-1],cands=getOffCands(lgL,ends.t);
-      if(cands.length>1){
-        gp=document.createElement('div');gp.className='jpanel';gp.hidden=true;
-        const gh=document.createElement('b');gh.textContent='Where to get off';
-        {const [ib,ibox]=mkInfo('Stops on the same bus near your destination. Each row shows when the bus gets there and the walk from it. Walks use real streets where possible; one can look longer than it is if a footpath is missing from the map. Tap a row to get off there.','plan');gh.append(ib);gp.append(gh,ibox)}
-        const gl=L.layerGroup(),rowsEl=[],fetchers=[];let fetched=false;
-        const key=lgL.tr[0]+'|'+lgL.tr[3]+'|'+lgL.tr[4]+'|'+(+ends.t[0]).toFixed(4)+','+(+ends.t[1]).toFixed(4);
-        cands.forEach((c,k)=>{
-          const col=OPT_COLS[k%OPT_COLS.length],sp=st(c.si);
-          const r=document.createElement('button');r.type='button';r.className='jgo2'+(c.ix===lgL.b?' sel':'');
-          const label=m=>{r.textContent=`${k+1}. ${stopName(c.si)} · bus ${hhmm(c.t)} · walk ${m} min · arrive ${hhmm(c.t+m*60)}${c.ix===lgL.b?' ✓':''}`};
-          label(walkMin(c.d));
-          r.onclick=()=>{ALIGHT.set(key,TT.stops[c.si][0]);showJourney(legs,walk,ends,nav)};
-          gp.append(r);rowsEl.push(r);
-          const mk=L.marker(sp,{zIndexOffset:900+k,icon:L.divIcon({className:'jopt-ico',iconSize:[26,26],iconAnchor:[13,13],html:`<span style="background:${col}">${k+1}</span>`})}).bindTooltip(stopName(c.si),{direction:'top',offset:[0,-12]});
-          mk.on('click',()=>{ALIGHT.set(key,TT.stops[c.si][0]);showJourney(legs,walk,ends,nav)});
-          const ln=L.polyline([sp,ends.t],{color:col,weight:3,opacity:.85,dashArray:'2 7',lineCap:'round'});
-          gl.addLayer(ln).addLayer(mk);
-          fetchers.push(()=>walkRoute(sp,ends.t).then(w=>{if(!w)return;try{ln.setLatLngs(w.line);ln.setStyle({dashArray:null,weight:4});label(Math.max(1,Math.round(w.dist/(WALKSPD*60))))}catch(e){}}));
-        });
-        const gb=b('🚏 Get off at ▾',()=>{gp.hidden=!gp.hidden;gb.textContent='🚏 Get off at '+(gp.hidden?'▾':'▴');if(gp.hidden)g.removeLayer(gl);else{g.addLayer(gl);if(!fetched){fetched=true;fetchers.forEach(f=>f())}}});
+    // Report a wrong walking route to OpenStreetMap (opens a new map note at the walk).
+    {
+      const ws=[J.f&&['Start walk',J.f],J.t&&['End walk',J.t]].filter(Boolean);
+      if(ws.length){
+        const rp=document.createElement('div');rp.className='jpanel';rp.hidden=true;
+        const rh=document.createElement('b');rh.textContent='Walk route wrong?';
+        {const [ib,ibox]=mkInfo('If a walk goes a long way round or misses a footpath, the street data may be missing it. This opens OpenStreetMap at that walk so you can leave a note, which mappers then fix. Routes here improve after the map data is rebuilt.','plan');rh.append(ib);rp.append(rh,ibox)}
+        ws.forEach(([nm,w])=>{
+          const m=[(w.A[0]+w.B[0])/2,(w.A[1]+w.B[1])/2];
+          const a=document.createElement('a');a.className='jgo2';a.target='_blank';a.rel='noopener';
+          a.href=`https://www.openstreetmap.org/note/new#map=18/${m[0].toFixed(5)}/${m[1].toFixed(5)}`;
+          a.textContent=`🚩 ${nm}: report on OpenStreetMap`;
+          a.onclick=()=>{try{navigator.clipboard.writeText(`Walking route is wrong here: ${nm.toLowerCase()} from ${w.A[0].toFixed(5)},${w.A[1].toFixed(5)} to ${w.B[0].toFixed(5)},${w.B[1].toFixed(5)}. A footpath or link may be missing.`)}catch(e){}};
+          rp.append(a)});
+        const rb=b('🚩 Report route',()=>{rp.hidden=!rp.hidden});
+        gp=rp;
       }
     }
     b('Copy',async()=>{const txt=ttl.textContent+'\n'+lines.join('\n')+'\nScheduled times, check before you travel.';
