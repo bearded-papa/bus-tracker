@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.127",
+   "date": "2026-11-16",
+   "title": "Clear plan on the results page",
+   "text": "A red Clear plan button now sits beside Options on the plan results and wipes the whole plan so you can start again. The option reset inside Options is now called Reset options to defaults."
+  },
+  {
    "id": "2026-11-15.126",
    "date": "2026-11-16",
    "title": "Clear button on the plan results",
