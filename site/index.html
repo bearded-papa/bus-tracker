@@ -2272,7 +2272,8 @@ function showJourney(legs,walk,ends,nav,quiet){
         const rp=document.createElement('div');rp.className='jpanel';rp.hidden=true;
         const rh=document.createElement('b');rh.textContent='Walk route wrong?';
         {const [ib,ibox]=mkInfo('If a walk goes a long way round or misses a footpath, the street data may be missing it. Tap the walk on the map where it looks wrong, then the link opens OpenStreetMap there so you can leave a note. Mappers then fix it for everyone.','plan');rh.append(ib);rp.append(rh,ibox)}
-        const hint=document.createElement('div');hint.style.cssText='font-size:13px;margin:6px 0';hint.textContent='Tap the pink walk on the map where it looks wrong.';rp.append(hint);
+        const hint=document.createElement('div');hint.style.cssText='font-size:13px;margin:6px 0;line-height:1.4';
+        hint.innerHTML='<b>Report the way you think you should have gone</b>, not the pink line. The pink line is only what the map data allowed.<br>1. Tap the pink walk near where your shortcut starts.<br>2. Tap the link. OpenStreetMap opens at that spot (drag the marker if needed).<br>3. Write what is missing, e.g. "Footpath from X to Y is not mapped", or "this path is private or closed". Only report what you have seen yourself, and never copy from other maps.';rp.append(hint);
         const hits=L.layerGroup();
         const arm=on=>{
           hits.clearLayers();if(!on){g.removeLayer(hits);map.closePopup();return}
@@ -2285,7 +2286,9 @@ function showJourney(legs,walk,ends,nav,quiet){
               const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.textContent='🚩 Report here on OpenStreetMap';
               a.href=`https://www.openstreetmap.org/note/new#map=19/${la}/${lo}`;
               a.onclick=()=>{try{navigator.clipboard.writeText(`Walking route is wrong here (${nm}, around ${la},${lo}). A footpath or link may be missing.`)}catch(x){}};
-              html.append(a);L.popup().setLatLng(ll).setContent(html).openOn(map);
+              const tip=document.createElement('div');tip.style.cssText='font-size:12px;line-height:1.35;margin-bottom:6px;max-width:220px';
+              tip.textContent='In OpenStreetMap, say what you think the right way is, e.g. "Footpath from X to Y is not mapped". Only report what you have seen yourself.';
+              html.append(tip,a);L.popup().setLatLng(ll).setContent(html).openOn(map);
             });
           });
           g.addLayer(hits);

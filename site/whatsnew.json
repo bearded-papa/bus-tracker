@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.140",
+   "date": "2026-11-16",
+   "title": "Report route: clear instructions",
+   "text": "Report route now explains first what to report (the way you think you should have gone, not the pink line), and the steps to follow before it opens OpenStreetMap."
+  },
+  {
    "id": "2026-11-15.139",
    "date": "2026-11-16",
    "title": "Report route: tap the walk",
