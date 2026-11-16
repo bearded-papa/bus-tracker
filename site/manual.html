@@ -15,6 +15,7 @@ nav.toc{background:var(--card);border-radius:12px;padding:10px 16px;margin:14px 
 .note,.warn,.ok{border-radius:10px;padding:10px 14px;margin:12px 0;font-size:15px}
 .note{background:var(--card)}.warn{background:var(--warnbg);color:var(--warn)}.ok{background:var(--okbg);color:var(--ok)}
 figure{margin:14px 0;background:var(--card);border-radius:12px;padding:10px}figure svg{width:100%;height:auto;display:block}
+figure.shot{text-align:center}figure.shot img{width:100%;max-width:300px;height:auto;border-radius:12px;border:1px solid var(--line)}
 figcaption{font-size:14px;color:var(--mut);margin-top:6px}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{fill:var(--mut)}svg .s{stroke:var(--fg);fill:none;stroke-width:1.4}svg .f{fill:var(--bg);stroke:var(--line);stroke-width:1.2}svg .b{fill:var(--acc);stroke:none}svg .bt{fill:var(--onacc)}svg .g{fill:var(--okbg);stroke:var(--ok)}svg .gt{fill:var(--ok)}svg .a{stroke:var(--acc);stroke-width:1.5;fill:none}
@@ -42,6 +43,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <text x="446" y="49">Zoom in / out</text><text x="446" y="114">Centre on me</text><text x="446" y="169">Home and Work pins</text><text x="446" y="224">Map style, copy link</text><text x="446" y="326">Bottom bar</text>
 <text x="8" y="49">Search a route</text><text x="8" y="104">Live bus count</text><text x="8" y="164">A bus</text><text x="8" y="219">A bus stop</text>
 </svg><figcaption>Figure 1. The main screen. (Drawn from the app's layout; the map behind is not shown.)</figcaption></figure>
+<figure class="shot"><img src="manual/map.jpg" alt="The live map with buses and stops" loading="lazy"><figcaption>The live map on the satellite style: buses as tags with their route number, stops as red dots, the legend at the bottom left.</figcaption></figure>
 <table><tr><th>Button</th><th>What it does</th></tr>
 <tr><td>Map</td><td>Back to the live map.</td></tr><tr><td>Near me</td><td>Stops closest to you and their next buses.</td></tr>
 <tr><td>Plan</td><td>The journey planner.</td></tr><tr><td>Saved</td><td>Places, bus routes, repeats and one-off trips.</td></tr>
@@ -73,6 +75,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <rect class="b" x="486" y="30" width="108" height="46" rx="8"/><text class="bt" x="502" y="58">Find buses</text>
 <g class="a"><path d="M102 53 L126 53"/><path d="M222 53 L246 53"/><path d="M342 53 L366 53"/><path d="M462 53 L486 53"/></g>
 <text class="m" x="6" y="104">Home to Work and Work to Home fill in From and To, then take you to step 3.</text></svg><figcaption>Figure 2. The planner steps.</figcaption></figure>
+<figure class="shot"><img src="manual/plan-step-time.jpg" alt="Planner step 4, choosing the time" loading="lazy"><figcaption>Step 4, Time, with Home and Work already filled in. Tap Find buses when ready.</figcaption></figure>
 <h3>Choosing places</h3>
 <ul><li>Type a stop name, a place or a postcode. Suggestions appear; tap one.</li>
 <li><b>Nearest to me</b> uses your location. <b>Pick on map</b> lets you tap the map.</li>
@@ -95,11 +98,13 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <text x="152" y="232">⑤ Route &amp; times ›</text><text class="m" x="152" y="250">scheduled / live · on time</text>
 <text x="396" y="28">① When to leave</text><text x="396" y="66">② Walk to the stop</text><text x="396" y="92">③ Other stops you</text><text x="396" y="106">   could board at</text><text x="396" y="142">④ Change details</text><text x="396" y="200">⑥ Save, alert, report</text><text x="396" y="232">⑤ Opens the map</text>
 </svg><figcaption>Figure 3. One result card. Numbers match the list below.</figcaption></figure>
+<figure class="shot"><img src="manual/plan-results.jpg" alt="Plan results with the options open" loading="lazy"><figcaption>Results with ⚙ Options open: sort, walk limit, change wait, start stop and Direct only. The first card is flagged Fastest.</figcaption></figure>
 <ol><li>The leave time already includes the walk. Fastest and Least walking are flagged when there is a choice.</li><li>Walking uses a brisk 75 metres a minute. Where street routes are switched on, the journey map redraws the walk on real streets and the minutes update.</li><li><b>Board at</b> lets you catch the same bus from a different stop on its route.</li><li>One-change journeys show the change stop, the wait, or the walk to a nearby stop.</li><li>Tap the card for the map and the stop-by-stop times.</li><li><b>Save</b>, <b>Alert</b> and the <b>⚑</b> flag (report a wrong time) are explained below.</li></ol>
 <h3>Options</h3>
 <p>The <b>⚙ Options</b> button hides the filters. Its label lists anything you have changed: sort (earliest, fewest changes, least walking), longest walk, longest wait to change bus, which stop to start from and <b>Direct only</b>.</p>
 <h3>The journey sheet</h3>
 <p>Tap a card and the map shows the route with a sheet below it: the leave and arrive times, <b>◀ 1 of 4 ▶</b> to flick between options, <b>All</b> to see every option, <b>Save one-off</b>, <b>🔔 Alert</b>, <b>Copy</b> (text of the journey), <b>◂ Plan</b> (back to the planner) and <b>✕</b>. Walks are shown in pink when they follow real streets and as a dotted line when they are estimated. <span class="warn" style="display:inline-block;padding:2px 8px;margin:0">Street walks need the routing key (issue #230).</span></p>
+<figure class="shot"><img src="manual/journey-sheet.jpg" alt="Journey sheet with route and times" loading="lazy"><figcaption>The journey sheet: route on the map, ◀ 1 of 6 ▶ to flick between options, and Save one-off, Alert, Copy, ◂ Plan and ✕ underneath. The walk is drawn in pink.</figcaption></figure>
 
 <h2 id="saved">Saved</h2>
 <figure><svg viewBox="0 0 520 90" role="img" aria-label="The four tabs on the Saved page"><rect class="f" x="10" y="16" width="500" height="34" rx="8"/><text x="28" y="38">Places</text><text x="150" y="38">Bus routes</text><text x="285" y="38" style="fill:var(--acc)">Repeats</text><rect class="b" x="270" y="46" width="76" height="3"/><text x="420" y="38">One-off</text><text class="m" x="10" y="78">Tap a tab to switch. Each has a one-line explanation under it.</text></svg><figcaption>Figure 4. Saved tabs.</figcaption></figure>
@@ -109,6 +114,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <tr><td>Repeats</td><td>Journeys you do again and again (for example Work to Home). Planned afresh on today's timetable each time you open one. <b>Plan again today ›</b> opens it in the planner. Stays until you remove it.</td></tr>
 <tr><td>One-off</td><td>One exact trip with its real buses. Removed automatically once it has arrived. <b>Show on map ›</b> draws it.</td></tr></table>
 <p>Save from a plan result with <b>☆ Save ▾</b>: <b>Save one-off</b> or <b>Save repeat</b>. The ✎ on a repeat renames it; ✕ removes it.</p>
+<figure class="shot"><img src="manual/saved-repeats.jpg" alt="Saved repeats with alerts on" loading="lazy"><figcaption>Saved > Repeats. Each repeat with alerts shows the green Alerts on box, Turn off and See in Alerts.</figcaption></figure>
 
 <h2 id="alerts">Alerts</h2>
 <p>Alerts need the Pi's API. They are messages to your phone, sent by the Pi even when the page is closed, through Gotify if set up, or as a browser notification while the page is open.</p>
@@ -135,6 +141,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <p>A notification from a repeat's daily alert opens the tracker, plans that repeat and shows the journey sheet for the bus that triggered it, with the walk, ready to follow. This needs <code>PUBLIC_URL</code> set on the API, and works on the device that holds the saved repeat. <b>Not yet confirmed on a real alert.</b></p>
 <h3>The Alerts page</h3>
 <p>Open <b>More › Alerts</b>. From the top: today's alerts (with Cancel), the notification settings (browser notifications, Test), <b>Daily alerts</b> (your rules, each with Pause and Delete, and when today's alert gets set up) and <b>Disruptions</b> on your routes. The 🔔 in the top bar and the number on More show how many alerts are active.</p>
+<figure class="shot"><img src="manual/alerts-page.jpg" alt="Alerts page with daily alerts" loading="lazy"><figcaption>The Alerts page: notification settings, today's alerts (none yet), then the Daily alerts list with Pause and Delete.</figcaption></figure>
 
 <h2 id="notes">Beta notes</h2>
 <p>For reporting problems while testing. Tap <b>⚑</b> on a plan result or a stop board to save a ready-made report (what you asked for and what it showed), or open <b>More › 📝 Beta notes</b> and write a note. Each note gets a number such as <b>BT-012</b> that is never reused. You can add up to four photos to a note. <b>Share all</b> copies the text and then opens the share sheet for the photos, so you can paste the lot into Claude. Notes live on the Pi, so your phone and laptop share one list.</p>
@@ -149,5 +156,5 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <li><b>Bank holidays, school holidays and Sundays</b> have not been checked against real timetables.</li>
 <li><b>Not yet confirmed on real data</b>: leave alerts and tomorrow alerts firing, daily alerts from repeats, street walks, planning after midnight on the Pi, and the notification opening the planned journey.</li>
 <li>Found something wrong? Use <b>⚑</b> or Beta notes. Every report gets a BT number so it can be tracked.</li></ul>
-<p class="m" style="color:var(--mut);font-size:14px">The pictures in this manual are drawn from the app's layout rather than screenshots, so they stay readable in dark mode. If you would like real screenshots in place of any of them, send them and they can be swapped in.</p>
+<p class="m" style="color:var(--mut);font-size:14px">The numbered diagrams are drawn from the app's layout, so they stay readable in dark mode. The phone pictures are real screenshots (light mode) taken on 16 November.</p>
 </main></body></html>
