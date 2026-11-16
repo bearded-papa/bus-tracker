@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.109",
+   "date": "2026-11-16",
+   "title": "Manual contents tidier on phones",
+   "text": "On a phone the manual contents is now one slim row of chips that scrolls sideways and stays at the top."
+  },
+  {
    "id": "2026-11-15.108",
    "date": "2026-11-16",
    "title": "Manual wider on a computer",

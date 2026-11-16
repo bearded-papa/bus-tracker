@@ -22,6 +22,13 @@ section.sec figure{background:var(--bg)}
 dl.gl dt{font-weight:700;margin-top:8px;color:var(--hc)}dl.gl dd{margin:0 0 4px}
 ol.steps{counter-reset:s;list-style:none;padding:0}ol.steps li{counter-increment:s;position:relative;padding:8px 10px 8px 46px;margin:8px 0;background:var(--bg);border-radius:12px}
 ol.steps li::before{content:counter(s);position:absolute;left:10px;top:8px;width:26px;height:26px;border-radius:50%;background:var(--hc);color:var(--bg);font-weight:700;text-align:center;line-height:26px}
+@media(max-width:899px){
+.toc2{display:flex;grid-template-columns:none;overflow-x:auto;gap:6px;position:sticky;top:0;z-index:5;margin:10px -16px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.toc2::-webkit-scrollbar{display:none}
+.toc2 a{flex:0 0 auto;padding:6px 11px;border-radius:999px;font-size:14px;white-space:nowrap}
+.toc2 a b{font-size:16px}
+section.sec{scroll-margin-top:60px}section.sec h2{scroll-margin-top:60px}
+}
 @media(min-width:900px){
 main#top{max-width:1180px;display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:28px;align-items:start}
 main#top>.hero{grid-column:1/-1}
