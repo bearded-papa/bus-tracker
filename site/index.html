@@ -1429,7 +1429,7 @@ function stopBrg(si){
   return best<0?null:first[best];
 }
 // The drawn dot is smaller (more so with a mouse); the icon box, which is the tap area, keeps its size.
-const DOTSC=(window.matchMedia&&matchMedia('(pointer:fine)').matches)?.55:.8;
+const DOTSC=(window.matchMedia&&matchMedia('(pointer:fine)').matches)?.5:.62;
 function stopIcon(r,brg){
   const z=Math.round(r*3.4);
   const arrow=brg==null?'':`<path d="M20 0.5 L31 16 L9 16 Z" fill="#c62828" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" transform="rotate(${Math.round(brg)} 20 20)"/>`;
