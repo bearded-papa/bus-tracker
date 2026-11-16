@@ -210,6 +210,9 @@ html.dark #pbody .jsv.kr .jtag{color:#8ab4f8}html.dark #pbody .jsv.kt .jtag{colo
 html.dark .jpanel{border-color:#3a4152}html.dark .jgrp>small{color:#9aa0a6}html.dark #pbody .jchip{background:#2d3240;color:#e8eaed;border-color:#464d5d}html.dark #pbody .jchip.sel{background:#1a73e8;color:#fff;border-color:#1a73e8}html.dark #pbody .jreset{color:#8ab4f8;background:none}html.dark .jpanel select{background:#2d3240;color:#e8eaed;border-color:#3a4152}
 .jstartrow{display:flex;align-items:center;gap:8px;margin:6px 0}.jstartrow>b{font-size:13px;white-space:nowrap}.jstartrow select{flex:1;min-width:0;font:inherit;font-size:14px;padding:7px 8px;border-radius:10px;border:1.5px solid #dadce0;background:#fff;color:#202124}html.dark .jstartrow select{background:#2d3240;color:#e8eaed;border-color:#464d5d}
 #pbody .jopbtn{display:block;flex:1;min-width:0;text-align:center;padding:10px 14px;font-size:15px;border:1.5px solid #1a73e8;border-radius:12px}.jobrow{display:flex;gap:8px;align-items:stretch}#pbody .jtool.jclear{flex:0 0 auto;border:1.5px solid #d93025;color:#d93025;background:#fff;border-radius:12px;padding:10px 14px;font-size:15px}html.dark #pbody .jtool.jclear{background:#2d3240;color:#f28b82;border-color:#f28b82}.jchg{display:block;margin:4px 2px 0;font-size:12px;color:#5f6368}html.dark .jchg{color:#9aa0a6}
+#pbody .jinfo{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:6px;padding:0;border:1.5px solid currentColor;border-radius:50%;background:none;color:#5f6368;font:700 12px/1 system-ui;cursor:pointer;vertical-align:middle}.jinfobox{font-size:12.5px;line-height:1.4;background:#f1f3f4;color:#3c4043;border-radius:8px;padding:8px 10px;margin:4px 0}html.dark #pbody .jinfo{color:#9aa0a6;background:none}html.dark .jinfobox{background:#2d3240;color:#e8eaed}
+.jacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#pbody .jplan{flex:1 1 100%;background:#1a73e8;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:700}#pbody .jacts .jlbl{flex:1;background:#fff;color:#202124;border:1px solid #6a7080;border-radius:10px;padding:8px 10px;font-size:14px}#pbody .jacts .jlbl.del{color:#c5221f;border-color:#c5221f}html.dark #pbody .jacts .jlbl{background:#2d3240;color:#e8eaed;border-color:#6a7080}html.dark #pbody .jacts .jlbl.del{color:#f28b82;border-color:#f28b82}
+html.dark #pbody .jplan{background:#1a73e8;color:#fff}#pbody .jalp>b{font-size:13px;margin-top:4px}#pbody .jalp>small{font-size:12px;color:#5f6368}html.dark #pbody .jalp>small{color:#9aa0a6}
 .jopt-ico{background:none;border:0}.jopt-ico span{display:block;width:24px;height:24px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;color:#fff;font:700 13px/20px system-ui;text-align:center;box-shadow:0 1px 4px #0006}
 #places{padding:2px 0}.stopico{background:none;border:0}.stopico svg{display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}#places .jit{display:flex;align-items:center;gap:8px;width:100%;border:0;background:#f1f3f4;color:inherit;border-radius:10px;padding:10px;margin-top:4px;font:inherit;cursor:pointer;text-align:left}#places .jit b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .jit small{flex:none;color:#666;font-size:11px}html.dark #places .jit{background:#2d3240}#places .plrow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #eee}#places .plgo{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;cursor:pointer;color:inherit}#places .plgo b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plgo small{display:block;color:#666;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#places .plme{flex:none;border:0;border-radius:999px;background:#e8f0fe;color:#1a73e8;font:600 12px system-ui;padding:6px 10px;cursor:pointer}#places .plhd{font-size:12px;color:#666;padding:4px}
 html.dark #places .plrow{border-color:#3a4050}html.dark #places .plgo small,html.dark #places .plhd{color:#9aa0a6}html.dark #places .plme{background:#223656;color:#8ab4f8}
@@ -2449,7 +2452,7 @@ function routeStatus(sr){
     const items=planOptions(T,true,arr,nowS,null),old=TT.date&&TT.date!==ukToday()?`⚠ Timetable is for ${dayWord(TT.date)}. `:'';
     if(!items.length)return{bad:true,text:old+(sr.when!=null?`No bus on this route ${sr.arrive?'in time':'around '+hhmm(sr.when)} today`:'No bus on this route in the next hour')};
     const x=items[0],wf=Math.round(x.f.d/WALKSPD);
-    return{bad:false,text:old+`Next: leave ${hhmm(x.ts-wf)} · there ${hhmm(x.there)}${x.legs.length>1?' · 1 change':''}`};
+    return{bad:false,text:old+`Next bus: leave ${hhmm(x.ts-wf)} · there ${hhmm(x.there)}${x.legs.length>1?' · 1 change':''}`};
   }catch(e){return null}finally{jny.from=sv.f;jny.to=sv.t;jny.fromOpts=sv.fo;jny.toOpts=sv.to;jny.maxWalk=sv.mw;jny.direct=sv.d}
 }
 // Alerts for a saved journey: the server makes a commute rule (first bus after / before your time, on the days you pick).
@@ -2523,6 +2526,9 @@ async function showSavedTrip(sv){
     });
   }catch(e){toastMsg('Could not show that trip on the map: '+(e&&e.message||'error'))}
 }
+// A small (i): hover for a tooltip on a mouse, tap to show or hide the note on a phone.
+function mkInfo(text){const b=document.createElement('button');b.type='button';b.className='jinfo';b.textContent='i';b.title=text;b.setAttribute('aria-label','More information: '+text);
+  const box=document.createElement('div');box.className='jinfobox';box.textContent=text;box.hidden=true;b.onclick=e=>{e.stopPropagation();box.hidden=!box.hidden};return [b,box]}
 function drawSavedPage(){
   const kind=pageOpen==='trips'?'trip':'route',d=document.getElementById(kind==='trip'?'ptrips':'psaved');d.innerHTML='';
   tabsBar(d,SAVED_TABS);
@@ -2541,16 +2547,19 @@ function drawSavedPage(){
     for(const sv of list){
       const c=document.createElement('div');c.className='jcard jsv '+(sv.kind==='route'?'kr':'kt');
       const tag=document.createElement('div');tag.className='jtag';tag.textContent=sv.kind==='route'?'🔁 REPEAT · PLANNED AGAIN EACH TIME':'🎫 ONE-OFF · '+(sv.date===ukToday()?'TODAY':sv.date===ukTomorrow()?'TOMORROW':dayWord(sv.date).toUpperCase());c.append(tag);
+      {const [ib,ibox]=mkInfo(sv.kind==='route'?'A repeat saves the two places and the time, not particular buses. Each time you open it, it is planned again on today\'s timetable. Alerts set from it work the same way every day.':'A one-off keeps this exact trip with its real buses. It is removed once it has arrived.');tag.append(ib);c.append(ibox)}
       const hd=document.createElement('div');hd.className='jh';const b=document.createElement('b');
       const x=mkx(()=>{savedJ=savedJ.filter(y=>y!==sv);saveJ();again()});
       if(sv.kind==='route'){
-        b.textContent='★ '+sv.name+(sv.when!=null?` · ${sv.arrive?'arrive by ':''}${hhmm(sv.when)}`:'');
+        b.textContent='★ '+sv.name+(sv.when!=null?` · ${sv.arrive?'arrive by ':'leave at '}${hhmm(sv.when)}`:'');
         const ed=document.createElement('button');ed.className='jx';ed.textContent='✎';ed.setAttribute('aria-label','Rename');
         ed.onclick=e=>{e.stopPropagation();const i=document.createElement('input');i.className='jin';i.value=sv.name;i.maxLength=60;hd.replaceChildren(i);i.focus();i.select();
           const done=()=>{const v=i.value.trim();if(v)sv.name=v;saveJ();again()};i.onkeydown=k=>{if(k.key==='Enter')done()};i.onblur=done;i.onclick=k=>k.stopPropagation()};
-        const bx=document.createElement('span');bx.append(ed,x);hd.append(b,bx);c.append(hd);
+        ed.textContent='✎ Rename';x.textContent='🗑 Delete';x.setAttribute('aria-label','Delete this repeat');ed.classList.add('jlbl');x.classList.add('jlbl','del');ed.setAttribute('aria-label','Rename this repeat');
+        hd.append(b);c.append(hd);
         const st=routeStatus(sv);if(st){const t=document.createElement('div');t.className='jstat'+(st.bad?' bad':'');t.textContent=st.text;c.append(t)}
-        const go=document.createElement('div');go.className='jgo';go.textContent='Plan again today ›';c.append(go);c.onclick=()=>openSavedRoute(sv);
+        const acts=document.createElement('div');acts.className='jacts';acts.onclick=e=>e.stopPropagation();
+        const pl=document.createElement('button');pl.className='jplan';pl.textContent='▶ Plan this now';pl.onclick=()=>openSavedRoute(sv);acts.append(pl,ed,x);c.append(acts);c.onclick=()=>openSavedRoute(sv);
         if(API){
           const ar=document.createElement('div');ar.className='jalr';ar.onclick=e=>e.stopPropagation();
           // Rules made from this repeat are linked by id. Older rules (made before repeats could set alerts) are matched by place:
@@ -2560,9 +2569,11 @@ function drawSavedPage(){
           const ex=(srv.commutes||[]).find(mine);
           if(ex){
             const chip=document.createElement('div');chip.className='jalchip';
-            const cb=document.createElement('b');cb.textContent=`🔔 Alerts on${ex.on===false?' (paused)':''}`;
-            const cs=document.createElement('small');cs.textContent=`${ex.days.length===7?'Every day':ex.days.map(d=>DAYN[d]).join(' ')} · ${ex.lead?'leave alert':'3 min before'}${ex.jid?'':' · older rule: '+ex.name}`;
+            const cb=document.createElement('b');cb.textContent=`🔔 Daily alert ${ex.on===false?'paused':'on'}`;
+            const cs=document.createElement('small');cs.textContent=`${ex.days.length===7?'Every day':ex.days.map(d=>DAYN[d]).join(' ')} · ${ex.lead?'tells you when to set off':'tells you 3 min before the bus'}`;
             chip.append(cb,cs);
+            if(!ex.jid){const ol=document.createElement('small');ol.textContent='Older alert (made before repeats could be linked). Its notification will not open this journey. Turn it off, then set alerts here again.';chip.append(ol)}
+            {const [ib,ibox]=mkInfo(ex.jid?'A daily alert checks the first bus for this repeat each day it is switched on and sends a notification. Pause or delete it from the Alerts page.':'This alert was made before alerts could be linked to a repeat, so the app matches it to this repeat by place. Turn it off and set alerts again here to link it properly.');cb.append(ib);chip.append(ibox)}
             const bx=document.createElement('div');bx.className='jalbtns';
             const off=document.createElement('button');off.textContent='Turn off';
             off.onclick=async()=>{try{const res=await api('DELETE','/commutes/'+ex.id);srv.commutes=res.commutes;toastMsg('Alerts turned off for '+sv.name)}catch(e){toastMsg('Could not turn them off: '+(e&&e.message||'error'))}again()};
@@ -2582,14 +2593,16 @@ function drawSavedPage(){
               const k1=document.createElement('button'),k2=document.createElement('button');k1.textContent='🔔 3 min before the bus';k2.textContent='🚶 Leave alert (walk + 5 min)';
               const upk=()=>{k1.classList.toggle('sel',!leave);k2.classList.toggle('sel',leave)};k1.onclick=()=>{leave=false;upk()};k2.onclick=()=>{leave=true;upk()};upk();kr.append(k1,k2);
               const tm=document.createElement('input');tm.type='time';tm.value=hhmm(sv.when!=null?sv.when:7.5*3600).slice(0,5);
-              const lb=document.createElement('small');lb.textContent=sv.arrive?'Arrive by':'Leave at';
               const sb2=document.createElement('button');sb2.textContent='Save alerts';sb2.className='jtool';
               sb2.onclick=async()=>{
                 if(!days.size){toastMsg('Pick at least one day.');return}
                 sb2.disabled=true;const ok=await saveJourneyAlerts(sv,{days:[...days].sort(),leave,time:tm.value});sb2.disabled=false;if(ok)again();
               };
               const nt=document.createElement('small');nt.textContent='Works for direct buses between the stops nearest your start and end.';
-              pn.append(dr,kr,lb,tm,sb2,nt);
+              const h1=document.createElement('b');h1.textContent='1. Which days';const h2=document.createElement('b');h2.textContent='2. What to tell you';const h3=document.createElement('b');h3.textContent='3. '+(sv.arrive?'Arrive by':'Leave at');
+              const ex2=document.createElement('small');const upx=()=>{ex2.textContent=leave?'Leave alert: tells you when to set off (the walk to the first stop plus 5 minutes).':'3 min before: tells you about 3 minutes before the first bus reaches the stop.'};upx();k1.addEventListener('click',upx);k2.addEventListener('click',upx);
+              const [ib,ibox]=mkInfo('The time is when you usually set off (or must arrive). The alert is made from about then and picks the first suitable bus each day.');h3.append(ib);
+              pn.append(h1,dr,h2,kr,ex2,h3,ibox,tm,sb2,nt);
             };
           }
           c.append(ar);
