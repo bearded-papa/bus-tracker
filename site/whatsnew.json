@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.98",
+   "date": "2026-11-16",
+   "title": "Buses a touch smaller on phones",
+   "text": "Buses are drawn slightly smaller on phones too (laptops already were). Tap area unchanged."
+  },
+  {
    "id": "2026-11-15.97",
    "date": "2026-11-16",
    "title": "Stops a bit smaller again",
