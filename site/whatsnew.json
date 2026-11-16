@@ -523,6 +523,12 @@
    "date": "2026-11-16",
    "title": "Selected buttons show in dark mode",
    "text": "The day buttons and alert type buttons on a saved repeat now show which are selected (blue), and so do the Alert on and saved buttons on plan cards, in dark mode."
+  },
+  {
+   "id": "2026-11-15.90",
+   "date": "2026-11-16",
+   "title": "Alert panel text centred",
+   "text": "The day buttons, alert type buttons and Save alerts on a saved repeat now have their text centred, and the Set alerts line lines up with the card text."
   }
  ]
 }
