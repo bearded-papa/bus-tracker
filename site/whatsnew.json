@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.125",
+   "date": "2026-11-16",
+   "title": "Start stop and Options easier to find",
+   "text": "The Start from stop choice now sits on its own row above a full-width Options button. The button shows how many filters you have changed and lists them underneath."
+  },
+  {
    "id": "2026-11-15.124",
    "date": "2026-11-16",
    "title": "Tidier journey options",
