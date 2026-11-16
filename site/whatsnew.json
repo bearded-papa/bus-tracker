@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.101",
+   "date": "2026-11-16",
+   "title": "Repeats show their alerts",
+   "text": "A saved repeat now shows when it has daily alerts, including older commute rules that match its places, with a link to them in Alerts."
+  },
+  {
    "id": "2026-11-15.100",
    "date": "2026-11-16",
    "title": "Repeat alerts open the journey",
