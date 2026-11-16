@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.102",
+   "date": "2026-11-16",
+   "title": "Clearer repeat alerts",
+   "text": "A repeat with alerts now shows a green Alerts on box with days and type, and two buttons: Turn off and See in Alerts."
+  },
+  {
    "id": "2026-11-15.101",
    "date": "2026-11-16",
    "title": "Repeats show their alerts",
