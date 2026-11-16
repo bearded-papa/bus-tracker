@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.110",
+   "date": "2026-11-16",
+   "title": "Manual banner smaller on phones",
+   "text": "The blue banner at the top of the manual is now much shorter on a phone."
+  },
+  {
    "id": "2026-11-15.109",
    "date": "2026-11-16",
    "title": "Manual contents tidier on phones",
