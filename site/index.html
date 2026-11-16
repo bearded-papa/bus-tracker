@@ -2113,8 +2113,8 @@ function showJourney(legs,walk,ends,nav,quiet){
     const b=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;top.append(x);return x};
     if(nav&&nav.n>1){b('◀',()=>nav.go(-1));const c=document.createElement('small');c.textContent=`${nav.i+1} of ${nav.n}`;top.append(c);b('▶',()=>nav.go(1))}
     if(nav)b('All',()=>nav.all());
-    const svb2=b(tripSaved(info)?'★ Saved':'☆ Save trip',()=>{
-      const on=toggleTrip(info);svb2.textContent=on?'★ Saved':'☆ Save trip';status.textContent=on?'Saved in One-off trips. It is removed after it arrives.':'Saved trip removed';
+    const svb2=b(tripSaved(info)?'★ One-off saved':'☆ Save one-off',()=>{
+      const on=toggleTrip(info);svb2.textContent=on?'★ One-off saved':'☆ Save one-off';toastMsg(on?'Saved in One-off trips. It is removed after it arrives.':'One-off trip removed');
     });
     const adate=jny.day?ukTomorrow():TT.date;
     if(!jny.day||API){
@@ -2464,8 +2464,8 @@ function drawSavedPage(){
   pruneSaved();
   const again=()=>drawSavedPage();
   if(!savedJ.some(x=>x.kind===kind)){
-    if(kind==='trip')pempty(d,'🎫','No one-off trips saved','Tap Save trip on a journey option in the planner to keep that exact trip with its real buses. It is removed once it has arrived.');
-    else pempty(d,'🔁','No journeys saved','Tap Save journey on an option in the planner. It will be planned again on today\'s timetable each time you open it.');
+    if(kind==='trip')pempty(d,'🎫','No one-off trips saved','Tap Save one-off on a journey option in the planner to keep that exact trip with its real buses. It is removed once it has arrived.');
+    else pempty(d,'🔁','No journeys saved','Tap Save repeat on an option in the planner. It will be planned again on today\'s timetable each time you open it.');
     pbtn(d,'🧭 Open the planner',()=>openPage('journey'),'jtool');return}
   const mkx=fn=>{const x=document.createElement('button');x.className='jx';x.textContent='✕';x.setAttribute('aria-label','Remove');x.onclick=e=>{e.stopPropagation();fn()};return x};
   const section=(kind,title)=>{
@@ -2681,8 +2681,8 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
     {const sv=document.createElement('div');sv.className='jsavrow';
      const mkb=(get,flip,on,off)=>{const bt=document.createElement('button');const up=()=>{bt.textContent=get()?on:off;bt.classList.toggle('sel',!!get())};up();refresh.push(up);bt.onclick=e=>{e.stopPropagation();flip();refresh.forEach(f=>f())};sv.append(bt)};
      let inf;const getInf=()=>inf||(inf=W(()=>showJourney(x.legs,x.walk,ends,null,true)));
-     mkb(()=>{const t=getInf();return t&&tripSaved(t)},()=>{const t=getInf();if(t)toggleTrip(t)},'★ Trip saved','☆ Save trip');
-     if(cur)mkb(()=>!!exR(),()=>{const e=exR();if(e)savedJ=savedJ.filter(y=>y!==e);else savedJ.push({...cur,id:Date.now().toString(36)});saveJ()},'★ Journey saved','☆ Save journey');
+     mkb(()=>{const t=getInf();return t&&tripSaved(t)},()=>{const t=getInf();if(t)toggleTrip(t)},'★ One-off saved','☆ Save one-off');
+     if(cur)mkb(()=>!!exR(),()=>{const e=exR();if(e)savedJ=savedJ.filter(y=>y!==e);else savedJ.push({...cur,id:Date.now().toString(36)});saveJ()},'★ Repeat saved','☆ Save repeat');
      sv.append(reportBtn(()=>{const L=[`Journey: ${fl} to ${tl}`,`When asked: ${jny.day?'tomorrow ':''}${later?(arr?'arrive by ':'leave after ')+hhmm(jny.when):'now'}`,`Option ${i+1}: leave ${hhmm(x.ts-wf)}, arrive ${hhmm(x.there)}, ${x.legs.length>1?'1 change':'direct'}`,`Board: ${stopName(x.f.i)} (${walkMin(x.f.d)} min walk) at ${hhmm(x.ts)}`];
        if(x.legs.length===1)L.push(`Bus ${x.legs[0].tr[0]} to ${stopName(x.t.i)} at ${hhmm(x.arrT)}`);else{const c=x.c;L.push(`Bus ${c.r.tr[0]} to ${stopName(c.X)} at ${hhmm(c.a1)}`,`Change to ${c.o.tr[0]} at ${stopName(c.Y)} ${hhmm(c.d2)}, arrive ${hhmm(c.arr)}`)}
        L.push(`What I expected: (write here)`,`Settings: sort ${jny.sort}, walk ${jny.maxWalk||'any'}, change wait ${jny.maxWait}, start stop ${jny.useStop||'nearest'}`);return L}));
