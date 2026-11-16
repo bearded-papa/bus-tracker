@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.121",
+   "date": "2026-11-16",
+   "title": "Bus road shapes saved on the Pi",
+   "text": "The Pi now saves a simplified road line for each bus trip that has one in the timetable feed. Nothing is drawn on the map yet."
+  },
+  {
    "id": "2026-11-15.120",
    "date": "2026-11-16",
    "title": "Route shape report: fixed and per route",

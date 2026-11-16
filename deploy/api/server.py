@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
 DATA = os.environ.get("DATA_DIR", "/data")
+SHAPES = {}          # region tag -> (file mtime, {shape key: flat points}), loaded on first use (reloaded when the server restarts)
 TT_PATH = os.environ.get("TIMETABLE", "/site/data/timetable.json")
 KEY = os.environ.get("BODS_API_KEY", "")
 OSKEY = os.environ.get("OS_API_KEY", "")
@@ -586,6 +587,19 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
         if self.path.split("?")[0] == "/api/areas": return self.send(200, areas.status())
+        if self.path.split("?")[0] == "/api/shapes":     # /api/shapes?ids=region:SH1,region:SH2 (at most 40): {id: [lat, lon, lat, lon, ...]}
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("ids", [""])[0]
+            got = {}
+            for sid in [x for x in q.split(",") if x][:40]:
+                tg, _, _ = sid.partition(":")
+                if not re.fullmatch(r"[A-Za-z0-9_-]{1,24}", tg or "feed"): continue
+                try:
+                    fp = os.path.join(DATA, "shapes", (tg or "feed") + ".json"); mt = os.path.getmtime(fp)
+                    if tg not in SHAPES or SHAPES[tg][0] != mt:      # reload after the nightly build rewrites the file
+                        with open(fp) as f: SHAPES[tg] = (mt, json.load(f))
+                except (OSError, ValueError): continue
+                if sid in SHAPES[tg][1]: got[sid] = SHAPES[tg][1][sid]
+            return self.send(200, got)
         if self.path.split("?")[0] == "/api/shape-report":
             try:
                 with open(os.path.join(DATA, "shape-report.json")) as f: rep = json.load(f)
