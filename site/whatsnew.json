@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.115",
+   "date": "2026-11-16",
+   "title": "Manual: Gotify notification picture",
+   "text": "The manual Alerts section now also shows a Gotify notification with its Open the map link."
+  },
+  {
    "id": "2026-11-15.114",
    "date": "2026-11-16",
    "title": "Manual: new Alerts picture",
