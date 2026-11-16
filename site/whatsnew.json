@@ -487,6 +487,12 @@
    "date": "2026-11-16",
    "title": "Planning works after midnight",
    "text": "Between midnight and the 03:30 refresh the page now uses the ready-made timetable for the new day, so you can plan today's journeys. Alerts for the new day are kept until the Pi has loaded it. Needs a bus-tracker-api redeploy."
+  },
+  {
+   "id": "2026-11-15.84",
+   "date": "2026-11-16",
+   "title": "Show on map from a saved one-off trip",
+   "text": "Show on map on a saved one-off trip now waits for the timetable to load, and says why in a pop-up if it cannot show the trip instead of doing nothing."
   }
  ]
 }
