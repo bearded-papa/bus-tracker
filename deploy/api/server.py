@@ -236,10 +236,12 @@ def load_state():
     except Exception:
         s = {}
     s.setdefault("favs", []); s.setdefault("alerts", []); s.setdefault("places", {}); s.setdefault("commutes", []); s.setdefault("journeys", {"items": [], "myplaces": [], "recents": []}); s.setdefault("notes", [])
-    # Beta note numbers (BT-001...): permanent, never reused after a delete or Clear all. Older notes are numbered in time order.
-    s["seq"] = max(int(s.get("seq", 0) or 0), max([n.get("num", 0) for n in s["notes"]] or [0]))
+    # Beta note numbers are permanent, never reused after a delete or Clear all. The first beta used BT-001... (counter "seq");
+    # from 16 Nov new notes are numbered FT-001... (counter "fseq", prefix "pfx") so they never clash with the BT numbers on record.
+    s["seq"] = max(int(s.get("seq", 0) or 0), max([n.get("num", 0) for n in s["notes"] if n.get("pfx") != "FT"] or [0]))
+    s["fseq"] = max(int(s.get("fseq", 0) or 0), max([n.get("num", 0) for n in s["notes"] if n.get("pfx") == "FT"] or [0]))
     for n in sorted([n for n in s["notes"] if not n.get("num")], key=lambda n: n.get("t", 0)):
-        s["seq"] += 1; n["num"] = s["seq"]
+        s["fseq"] += 1; n["num"] = s["fseq"]; n["pfx"] = "FT"
     return s
 
 
@@ -781,8 +783,10 @@ class H(BaseHTTPRequestHandler):
                     old = next((n for n in STATE["notes"] if n["id"] == nid), None)
                     new = {"id": nid, "kind": kind, "text": txt, "t": t}
                     if old and old.get("imgs"): new["imgs"] = old["imgs"]
-                    if old and old.get("num"): new["num"] = old["num"]
-                    else: STATE["seq"] = STATE.get("seq", 0) + 1; new["num"] = STATE["seq"]
+                    if old and old.get("num"):
+                        new["num"] = old["num"]
+                        if old.get("pfx"): new["pfx"] = old["pfx"]
+                    else: STATE["fseq"] = STATE.get("fseq", 0) + 1; new["num"] = STATE["fseq"]; new["pfx"] = "FT"
                     srt = sorted([n for n in STATE["notes"] if n["id"] != nid] + [new], key=lambda n: n["t"])
                     for n in srt[:-500]: rm_imgs(n)
                     STATE["notes"] = srt[-500:]
