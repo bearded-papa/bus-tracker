@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.139",
+   "date": "2026-11-16",
+   "title": "Report route: tap the walk",
+   "text": "Report route now lets you tap the pink walk on the map where it looks wrong, and opens OpenStreetMap at that exact spot. Works for start, change and end walks."
+  },
+  {
    "id": "2026-11-15.138",
    "date": "2026-11-16",
    "title": "Report route opens on the walk",

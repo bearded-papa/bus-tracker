@@ -2265,21 +2265,32 @@ function showJourney(legs,walk,ends,nav,quiet){
     if(!remindBtn&&!leaveBtn)alb.remove();
     alSync();
     let gp=null;
-    // Report a wrong walking route to OpenStreetMap (opens a new map note at the walk).
+    // Report a wrong walking route: tap the walk where it looks wrong, then open an OpenStreetMap note there.
     {
-      const ws=[J.f&&['Start walk',J.f],J.t&&['End walk',J.t]].filter(Boolean);
+      const ws=[['start walk',J.f],['change walk',J.c],['end walk',J.t]].filter(x=>x[1]&&x[1].pl);
       if(ws.length){
         const rp=document.createElement('div');rp.className='jpanel';rp.hidden=true;
         const rh=document.createElement('b');rh.textContent='Walk route wrong?';
-        {const [ib,ibox]=mkInfo('If a walk goes a long way round or misses a footpath, the street data may be missing it. This opens OpenStreetMap at that walk so you can leave a note, which mappers then fix. Routes here improve after the map data is rebuilt.','plan');rh.append(ib);rp.append(rh,ibox)}
-        ws.forEach(([nm,w])=>{
-          const mid=()=>w.line&&w.line.length>1?w.line[Math.floor(w.line.length/2)]:[(w.A[0]+w.B[0])/2,(w.A[1]+w.B[1])/2];
-          const a=document.createElement('a');a.className='jgo2';a.target='_blank';a.rel='noopener';
-          const setHref=()=>{const m=mid();a.href=`https://www.openstreetmap.org/note/new#map=17/${m[0].toFixed(5)}/${m[1].toFixed(5)}`};setHref();
-          a.textContent=`🚩 ${nm}: report on OpenStreetMap`;
-          a.onclick=()=>{setHref();try{navigator.clipboard.writeText(`Walking route is wrong here: ${nm.toLowerCase()} from ${w.A[0].toFixed(5)},${w.A[1].toFixed(5)} to ${w.B[0].toFixed(5)},${w.B[1].toFixed(5)}. A footpath or link may be missing.`)}catch(e){}};
-          rp.append(a)});
-        const rb=b('🚩 Report route',()=>{rp.hidden=!rp.hidden});
+        {const [ib,ibox]=mkInfo('If a walk goes a long way round or misses a footpath, the street data may be missing it. Tap the walk on the map where it looks wrong, then the link opens OpenStreetMap there so you can leave a note. Mappers then fix it for everyone.','plan');rh.append(ib);rp.append(rh,ibox)}
+        const hint=document.createElement('div');hint.style.cssText='font-size:13px;margin:6px 0';hint.textContent='Tap the pink walk on the map where it looks wrong.';rp.append(hint);
+        const hits=L.layerGroup();
+        const arm=on=>{
+          hits.clearLayers();if(!on){g.removeLayer(hits);map.closePopup();return}
+          ws.forEach(([nm,w])=>{
+            const hl=L.polyline(w.line&&w.line.length>1?w.line:[w.A,w.B],{color:'#000',weight:26,opacity:0,interactive:true}).addTo(hits);
+            hl.on('click',e=>{
+              L.DomEvent.stopPropagation(e);
+              const ll=e.latlng,la=ll.lat.toFixed(5),lo=ll.lng.toFixed(5);
+              const html=document.createElement('div');
+              const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.textContent='🚩 Report here on OpenStreetMap';
+              a.href=`https://www.openstreetmap.org/note/new#map=19/${la}/${lo}`;
+              a.onclick=()=>{try{navigator.clipboard.writeText(`Walking route is wrong here (${nm}, around ${la},${lo}). A footpath or link may be missing.`)}catch(x){}};
+              html.append(a);L.popup().setLatLng(ll).setContent(html).openOn(map);
+            });
+          });
+          g.addLayer(hits);
+        };
+        const rb=b('🚩 Report route',()=>{rp.hidden=!rp.hidden;arm(!rp.hidden)});
         gp=rp;
       }
     }
