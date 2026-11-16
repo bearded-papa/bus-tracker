@@ -6,7 +6,7 @@
    "id": "2026-11-15.136",
    "date": "2026-11-16",
    "title": "Get off at: pick your stop on the map",
-   "text": "On a journey sheet for today, Get off at shows the stops on your last bus near your destination as numbered markers with the walk from each. Tap a row or marker to get off there; the times update."
+   "text": "On a journey sheet for today, Get off at shows the stops on your last bus near your destination as numbered markers with the walk from each. Walks are only fetched when you open the list. Tap a row or marker to get off there; the times update."
   },
   {
    "id": "2026-11-15.135",
