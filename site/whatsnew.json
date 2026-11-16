@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.122",
+   "date": "2026-11-16",
+   "title": "Bus routes follow the road",
+   "text": "Bus legs on journey maps, the all-options map and the route of a selected bus now follow the real road where the timetable feed has a shape. Trips without one keep the straight stop-to-stop line."
+  },
+  {
    "id": "2026-11-15.121",
    "date": "2026-11-16",
    "title": "Bus road shapes saved on the Pi",
