@@ -517,6 +517,12 @@
    "date": "2026-11-16",
    "title": "Location dot is bright cyan",
    "text": "Your location dot (and its accuracy circle) is now bright cyan, a colour nothing else on the map uses, so it cannot be mistaken for a route or a bus."
+  },
+  {
+   "id": "2026-11-15.89",
+   "date": "2026-11-16",
+   "title": "Selected buttons show in dark mode",
+   "text": "The day buttons and alert type buttons on a saved repeat now show which are selected (blue), and so do the Alert on and saved buttons on plan cards, in dark mode."
   }
  ]
 }
