@@ -1540,7 +1540,7 @@ function drawAlerts(){
   const a=document.getElementById('alerts');drawChips.n!==alertCount()&&(drawChips.n=alertCount(),drawChips());
   if(a.hidden)return;
   a.innerHTML='';
-  const items=API?srv.alerts.map(x=>({label:x.lead?'🚶 Leave alert: '+x.label:x.label,future:x.date>ukToday(),leave:x.lead&&x.eta!=null?Math.max(0,Math.round((x.eta-x.lead)/60)):null,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
+  const items=API?srv.alerts.map(x=>({label:x.lead?'🚶 Leave alert: '+x.label:x.label,future:x.date>ukToday(),leave:x.lead&&x.eta!=null?Math.max(0,Math.round((x.eta-x.lead)/60)):null,sched:x.leave!=null&&x.eta!=null?(()=>{const n=ukSecs(new Date()),due=n+x.eta;return{at:Math.min(due-x.lead,x.leave),late:due-(x.walk||0),due}})():null,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
   pdesc(a,'A message about 3 minutes before your bus reaches a stop (or, for a Leave alert, in time to walk to it plus a few minutes to set off), daily alerts made from your saved repeats, and any disruptions on your routes.');
   bnRow(a);
   const h=document.createElement('div');h.className='phead2';
@@ -1549,7 +1549,7 @@ function drawAlerts(){
   for(const it of items){
     const r=document.createElement('div');r.className='arow';
     const t=document.createElement('span');
-    t.textContent=it.label+' · '+(it.future?'waiting for tomorrow':it.eta==null?'checking…':(it.leave!=null?(it.leave<1?'time to leave now':'tell you in '+it.leave+' min')+' · bus ':'')+(it.eta<45?'due':Math.max(0,Math.round(it.eta/60))+' min')+(it.ok?' (live)':' (scheduled)'));
+    t.textContent=it.label+' · '+(it.future?'waiting for tomorrow':it.eta==null?'checking…':it.sched?`alert at ${hhmm(it.sched.at)}, latest set-off ${hhmm(it.sched.late)}, bus due ${hhmm(it.sched.due)}`+(it.ok?' (live)':' (scheduled)'):(it.leave!=null?(it.leave<1?'time to leave now':'tell you in '+it.leave+' min')+' · bus ':'')+(it.eta<45?'due':Math.max(0,Math.round(it.eta/60))+' min')+(it.ok?' (live)':' (scheduled)'));
     const x=document.createElement('button');x.textContent='Cancel';x.onclick=it.cancel;
     r.append(t,x);a.append(r);
   }
@@ -1558,6 +1558,23 @@ function drawAlerts(){
 }
 // ---- Regular commutes: the server sets an alert for the first bus after a chosen time on chosen days ----
 const DAYN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function setOffNote(c){
+  const walk=Math.max(0,c.lead-LEAVE_BUFFER),wm=Math.round(walk/60);
+  let t=`Looks from ${hhmm(c.time-LEAVE_BUFFER)} for a bus you can reach (${wm} min walk + ${LEAVE_BUFFER/60} min to get ready). Sent by ${hhmm(c.time)} at the latest.`;
+  try{
+    const si=TT&&TT.stops.findIndex(x=>String(x[0])===String(c.stop));
+    if(TT&&si>=0&&TT.date===ukToday()){
+      const want=new Set(String(c.route||'').toLowerCase().split(/[ ,]+/).filter(Boolean));let best=null;
+      for(const tr of TT.trips){
+        if(want.size&&!want.has(String(tr[0]).toLowerCase()))continue;
+        const j=tr[5].indexOf(si);if(j<0)continue;
+        const ts=tr[6][j];if(ts>=c.time+walk-60&&(!best||ts<best.ts))best={ts,r:tr[0]};
+      }
+      if(best)t+=` Expected today: alert about ${hhmm(Math.min(best.ts-c.lead,c.time))} for the ${hhmm(best.ts)} ${best.r}, latest set-off ${hhmm(best.ts-walk)}.`;
+    }
+  }catch(e){}
+  return t;
+}
 function drawCommutes(a){
   const h=document.createElement('div');h.className='phead2';h.style.marginTop='14px';
   h.textContent='Daily alerts';{const [ib,ibox]=mkInfo('A daily alert is made from a saved repeat. Each day it is switched on, the Pi picks the first suitable bus and sends you a notification. Pause switches it off for a while; Delete removes it.','alerts');h.append(ib);a.append(h,ibox)}
@@ -1567,7 +1584,7 @@ function drawCommutes(a){
     const t=document.createElement('span'),fs=id=>TT&&TT.stops.find(x=>String(x[0])===String(id));
     const sn=fs(c.stop),tn=c.to&&fs(c.to);
     const today=(new Date(ukToday()+'T12:00:00').getDay()+6)%7;
-    const st=c.on===false?'Paused':(c.days.includes(today)?(c.mode==='arrive'?`Starts looking for a bus at ${hhmm(c.time-5400)}`:c.lead?`Looks for a bus you can reach, from ${hhmm(c.time+Math.max(0,c.lead-LEAVE_BUFFER))} (leave time + walk). Tells you ${Math.round(c.lead/60)} min before it, or at ${hhmm(c.time)} if that time has already passed.`:`Looks for a bus from ${hhmm(c.time)}. Tells you 3 min before it.`):'');
+    const st=c.on===false?'Paused':(c.days.includes(today)?(c.mode==='arrive'?`Starts looking for a bus at ${hhmm(c.time-5400)}`:c.lead?setOffNote(c):`Looks for a bus from ${hhmm(c.time)}. Tells you 3 min before it.`):'');
     const dd=c.days.length===7?'Every day':c.days.map(d=>DAYN[d]).join(' ');
     const l1=document.createElement('b');l1.textContent=c.name;
     const l2=document.createElement('div');l2.className='crow2';l2.textContent=`${dd} · ${c.mode==='arrive'?'arrive by':'leave at'} ${hhmm(c.time)}${c.lead?` · 🚶 set-off alert (leave to reach ${sn?sn[3]:'the stop'} in time, allows ${Math.max(0,Math.round(c.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:' · 🔔 time alert (3 min before the bus arrives)'}${c.route?' · route '+c.route:''}${sn?' · '+sn[3]+(c.to&&tn?' → '+tn[3]:''):''}`;
@@ -2869,7 +2886,7 @@ function drawSavedPage(){
           if(ex){
             const chip=document.createElement('div');chip.className='jalchip';
             const cb=document.createElement('b');cb.textContent=`🔔 Daily alert ${ex.on===false?'paused':'on'}`;
-            const cs=document.createElement('small');cs.textContent=`${ex.days.length===7?'Every day':ex.days.map(d=>DAYN[d]).join(' ')} · ${ex.lead?`🚶 Set-off alert: tells you when to leave to reach ${(()=>{const q=TT&&TT.stops.find(x=>x[0]===ex.stop);return q?q[3]:'the stop'})()} in time for the bus (allows ${Math.max(0,Math.round(ex.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:'🔔 Time alert: tells you 3 min before the bus arrives'}`;
+            const cs=document.createElement('small');cs.textContent=`${ex.days.length===7?'Every day':ex.days.map(d=>DAYN[d]).join(' ')} · ${ex.lead?`🚶 Set-off alert, sent by ${hhmm(ex.time)} at the latest. Gives the latest time to set off to reach ${(()=>{const q=TT&&TT.stops.find(x=>x[0]===ex.stop);return q?q[3]:'the stop'})()} for the bus (${Math.max(0,Math.round(ex.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:'🔔 Time alert: tells you 3 min before the bus arrives'}`;
             chip.append(cb,cs);
             if(!ex.jid){const ol=document.createElement('small');ol.textContent='Older alert (made before repeats could be linked). Its notification will not open this journey. Turn it off, then set alerts here again.';chip.append(ol)}
             {const [ib,ibox]=mkInfo(ex.jid?'A daily alert checks the first bus for this repeat each day it is switched on and sends a notification. Pause or delete it from the Alerts page.':'This alert was made before alerts could be linked to a repeat, so the app matches it to this repeat by place. Turn it off and set alerts again here to link it properly.');cb.append(ib);chip.append(ibox)}

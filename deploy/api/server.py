@@ -519,10 +519,14 @@ def check_alerts():
             loc = locate(d, trip, bus)
             if loc and loc[0] <= 300: away = max(0, j - int(loc[1] + 0.02))
         lead = int(al.get("lead") or LEAD)
-        if eta <= lead and eta > -600:
+        leave = al.get("leave")   # a set-off alert from a repeat: goes by the leave time at the latest
+        if (eta <= lead or (leave is not None and now >= leave)) and eta > -600:
             mins = max(1, round(eta / 60))
             msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
-            if al.get("lead"): msg = f"Time to leave: {al['label']}. Bus {'due now' if eta < 45 else 'in about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
+            if leave is not None:
+                due = now + eta; latest = due - int(al.get("walk") or 0); sn = d["stops"][si][3]
+                msg = f"Leave {'now' if latest <= now else 'by ' + _hm(latest) + ' at the latest'} to reach {sn} for the {al['route']} due {_hm(due)}. {round(int(al.get('walk') or 0) / 60)} min walk.{'' if ok else ' (scheduled)'}"
+            elif al.get("lead"): msg = f"Time to leave: {al['label']}. Bus {'due now' if eta < 45 else 'in about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
             if away is not None and away > 0 and eta >= 45: msg += f" · {away} stop{'s' if away != 1 else ''} away"
             if al.get("jid") and PUBLIC:
                 link = f"{PUBLIC}/#repeat={urllib.parse.quote(str(al['jid']))}&route={urllib.parse.quote(trip[0])}"
@@ -532,7 +536,7 @@ def check_alerts():
                 st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}"
             else:
                 link = None
-            if notify("Time to leave" if al.get("lead") else "Bus coming", msg, link):
+            if notify("Get ready to leave" if leave is not None else "Time to leave" if al.get("lead") else "Bus coming", msg, link):
                 log("alert sent:", msg); drop.add(al["id"])
             else:
                 al["fails"] = al.get("fails", 0) + 1
@@ -573,6 +577,7 @@ def check_commutes():
         lo, hi = (r["time"], r["time"] + 45 * 60) if mode == "depart" else (r["time"] - 90 * 60, r["time"])
         # A set-off alert has lead = walk to the stop + 5 min; for a leave-at rule only buses you can reach after that walk count (the 5 min is only the warning).
         walk = max(0, int(r.get("lead") or 0) - 300) if mode == "depart" and r.get("lead") else 0
+        if mode == "depart" and walk: lo = r["time"] - 300   # the get-ready warning can go up to 5 min before the leave time
         if now < lo or now > hi: _cn(r["id"], f"waiting: looks for a bus {_hm(lo)} to {_hm(hi)}"); continue
         if time.time() - _last_try.get(r["id"], 0) < 60: continue
         _last_try[r["id"]] = time.time()
@@ -592,7 +597,7 @@ def check_commutes():
             else:
                 arr = None
             if mode == "depart":
-                if ts >= max(r["time"] + walk, now) - 60 and (best is None or ts < best[0]): best = (ts, t, arr)
+                if ts >= max(r["time"], now) + walk - 60 and (best is None or ts < best[0]): best = (ts, t, arr)
             else:
                 if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr)
         if best is None:
@@ -602,6 +607,7 @@ def check_commutes():
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
         if r.get("jid"): al["jid"] = r["jid"]  # made from a saved repeat: the notification opens that planned journey
         if r.get("lead"): al["lead"] = int(r["lead"])  # a leave alert: message this long before the bus, not 3 minutes
+        if mode == "depart" and walk: al["leave"] = int(r["time"]); al["walk"] = int(walk)  # never later than the leave time; message gives the latest set-off
         with LOCK:
             if len(STATE["alerts"]) < 20 and not any(all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")) for x in STATE["alerts"]):
                 al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al)
