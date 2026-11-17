@@ -6,7 +6,9 @@
    "id": "2026-11-15.165",
    "date": "2026-11-17",
    "title": "Tidy-ups from the full site check",
-   "text": "Plan: typing in From or To now offers your saved places (Home, Work, pinned places) first, stops show which way their buses head, and the Day step has its own Find buses button. Disruptions that have already ended are hidden. The stop board shows longer destination names, the Alert menu buttons match the others, the tour card keeps its size from card to card, and the version number no longer splits across two lines.",
+   "text": "Plan: typing in From or To now offers your saved places (Home, Work, pinned places) first, stops show which way their buses head, and the Day step has its own Find buses button. Disruptions that have already ended are hidden. The stop board shows longer destination names, the Alert menu buttons match the others, the tour card keeps its size from card to card, and the version number no longer splits across two lines."
+  },
+  {
    "id": "2026-11-15.164",
    "date": "2026-11-17",
    "title": "Journey sheet opens again",
