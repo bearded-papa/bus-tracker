@@ -1570,7 +1570,7 @@ function drawCommutes(a){
     const st=c.on===false?'Paused':(c.days.includes(today)?`Today's alert is set up from ${hhmm(c.mode==='arrive'?c.time-5400:c.time)}`:'');
     const dd=c.days.length===7?'Every day':c.days.map(d=>DAYN[d]).join(' ');
     const l1=document.createElement('b');l1.textContent=c.name;
-    const l2=document.createElement('div');l2.className='crow2';l2.textContent=`${dd} · ${c.mode==='arrive'?'arrive by':'leave at'} ${hhmm(c.time)}${c.lead?` · 🚶 set-off alert (leave to reach the stop in time, allows ${Math.max(0,Math.round(c.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:' · 🔔 time alert (3 min before the bus arrives)'}${c.route?' · route '+c.route:''}${sn?' · '+sn[3]+(c.to&&tn?' → '+tn[3]:''):''}`;
+    const l2=document.createElement('div');l2.className='crow2';l2.textContent=`${dd} · ${c.mode==='arrive'?'arrive by':'leave at'} ${hhmm(c.time)}${c.lead?` · 🚶 set-off alert (leave to reach ${sn?sn[3]:'the stop'} in time, allows ${Math.max(0,Math.round(c.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:' · 🔔 time alert (3 min before the bus arrives)'}${c.route?' · route '+c.route:''}${sn?' · '+sn[3]+(c.to&&tn?' → '+tn[3]:''):''}`;
     t.append(l1,l2);
     if(st){const l3=document.createElement('div');l3.className='crow3';l3.textContent=st;t.append(l3)}
     const tg=document.createElement('button');tg.textContent=c.on===false?'Resume':'Pause';
@@ -2726,22 +2726,29 @@ function routeStatus(sr){
 }
 // Alerts for a saved journey: the server makes a commute rule (first bus after / before your time, on the days you pick).
 // With "Leave alert" it messages you walk-to-the-stop + 5 min before that bus instead of 3 min before. Direct buses only.
-// For a leave-at repeat: if no bus goes straight from the stop nearest the start to the one nearest the end, return the line of the first bus of the planned journey from that start stop (the daily alert follows it); otherwise ''.
-function firstLineFor(sv,secs){
+// Which stop a daily alert watches, and (for a leave-at journey with a change) the line to follow. If the planner's remembered "Start from"
+// stop (jny.useStop, e.g. Fartown Bar) is within 1500 m of the start, use it, so the alert allows the walk you really make; else the nearest stop.
+// A direct bus from the stop to the stop nearest the end means no line is needed (the Pi's own test); otherwise the first bus of the planned journey from that stop.
+function alertStart(sv,secs){
   const sj={f:jny.from,t:jny.to,fo:jny.fromOpts,to:jny.toOpts,mw:jny.maxWalk,d:jny.direct,u:jny.useStop};
   try{
     const fo=stopsNear(sv.from.lat,sv.from.lon),to=stopsNear(sv.to.lat,sv.to.lon);
-    if(!fo.length||!to.length)return '';
-    jny.fromOpts={lat:sv.from.lat,lon:sv.from.lon,label:sv.from.label,list:fo};jny.toOpts={lat:sv.to.lat,lon:sv.to.lon,label:sv.to.label,list:to};
-    jny.from=fo[0].i;jny.to=to[0].i;jny.maxWalk=0;jny.direct=false;jny.useStop=null;
+    if(!fo.length||!to.length)return null;
+    const C=[];if(jny.useStop)TT.stops.forEach((st,i)=>{if(stopName(i)===jny.useStop){const d=distM(sv.from.lat,sv.from.lon,st[1],st[2]);if(d<=1500)C.push({i,d,o:i})}});
+    C.sort((p,q)=>p.d-q.d);
+    const z=to[0].i,direct=a=>TT.trips.some(tr=>{const j=tr[5].indexOf(a);return j>=0&&tr[5].lastIndexOf(z)>j});
     const nowS=ukSvc(new Date()),kToday=TT.date?dayDiff(ukToday(),TT.date):0,off=86400*(kToday>=0&&kToday<=1?kToday:0);
-    // Same test the Pi uses: a direct bus from the stop nearest the start to the stop nearest the end. If there is one, no line is needed.
-    const a=fo[0].i,z=to[0].i;
-    if(TT.trips.some(tr=>{const j=tr[5].indexOf(a);return j>=0&&tr[5].lastIndexOf(z)>j}))return '';
-    const items=planOptions(secs+off,true,false,nowS,null).filter(x=>x.f.i===a&&x.legs.length>1);
-    if(!items.length)return '';
-    return String(items[0].legs[0].tr[0]).replace(/[^A-Za-z0-9 ,-]/g,'').slice(0,30);
-  }catch(e){return ''}finally{jny.from=sj.f;jny.to=sj.t;jny.fromOpts=sj.fo;jny.toOpts=sj.to;jny.maxWalk=sj.mw;jny.direct=sj.d;jny.useStop=sj.u}
+    const cand=[...C,fo[0]],dc=cand.find(c=>direct(c.i));
+    if(dc)return{st:dc,line:''};
+    for(const c of cand){
+      if(sv.arrive||secs==null)continue;
+      jny.fromOpts={lat:sv.from.lat,lon:sv.from.lon,label:sv.from.label,list:[c,...fo.filter(x=>x.i!==c.i)]};jny.toOpts={lat:sv.to.lat,lon:sv.to.lon,label:sv.to.label,list:to};
+      jny.from=c.i;jny.to=z;jny.maxWalk=0;jny.direct=false;jny.useStop=null;
+      const items=planOptions(secs+off,true,false,nowS,null).filter(x=>x.f.i===c.i&&x.legs.length>1);
+      if(items.length)return{st:c,line:String(items[0].legs[0].tr[0]).replace(/[^A-Za-z0-9 ,-]/g,'').slice(0,30)};
+    }
+    return{st:fo[0],line:''};
+  }catch(e){return null}finally{jny.from=sj.f;jny.to=sj.t;jny.fromOpts=sj.fo;jny.toOpts=sj.to;jny.maxWalk=sj.mw;jny.direct=sj.d;jny.useStop=sj.u}
 }
 async function saveJourneyAlerts(sv,o){
   try{
@@ -2750,8 +2757,11 @@ async function saveJourneyAlerts(sv,o){
     if(!f||!t||typeof f.lat!=='number'||typeof t.lat!=='number'){toastMsg('This journey has no saved start or end place.');return false}
     const fl=stopsNear(f.lat,f.lon),tl=stopsNear(t.lat,t.lon);
     if(!fl.length||!tl.length){toastMsg('No bus stops near the start or end in your downloaded map area.');return false}
-    const a=fl[0],wmin=a.d>=40?walkMin(a.d):0;
-    if(!sv.arrive&&o.time){const [hh,mm]=o.time.split(':').map(Number);o.line=firstLineFor(sv,hh*3600+mm*60)}
+    let secs=null;if(!sv.arrive&&o.time){const [hh,mm]=o.time.split(':').map(Number);secs=hh*3600+mm*60}
+    const r=alertStart(sv,secs),a=r?r.st:fl[0];let wmin=a.d>=40?walkMin(a.d):0;
+    // the real street walk to that stop (the same pace the planner uses), if the walking router answers
+    try{const wr=await walkRoute([f.lat,f.lon],[TT.stops[a.i][1],TT.stops[a.i][2]]);if(wr&&wr.dist)wmin=Math.max(1,Math.round(wr.dist/(WALKSPD*60)))}catch(e){}
+    if(secs!=null)o.line=r?r.line:'';
     const res=await api('POST','/commutes',{name:String(sv.name).slice(0,30),stop:TT.stops[a.i][0],to:TT.stops[tl[0].i][0],mode:sv.arrive?'arrive':'depart',days:o.days,time:o.time,jid:sv.id,...(o.line?{route:o.line,follow:true}:{}),...(o.leave?{lead:wmin*60+LEAVE_BUFFER}:{})});
     srv.commutes=res.commutes;
     toastMsg(`Alerts set for ${o.days.map(d=>DAYN[d]).join(' ')}${o.line?` on the first ${o.line}`:''}: ${o.leave?`I'll message you ${wmin+LEAVE_BUFFER/60} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60})`:'about 3 min before the bus'}. They show on Alerts as the day comes.`);
@@ -2859,7 +2869,7 @@ function drawSavedPage(){
           if(ex){
             const chip=document.createElement('div');chip.className='jalchip';
             const cb=document.createElement('b');cb.textContent=`🔔 Daily alert ${ex.on===false?'paused':'on'}`;
-            const cs=document.createElement('small');cs.textContent=`${ex.days.length===7?'Every day':ex.days.map(d=>DAYN[d]).join(' ')} · ${ex.lead?`🚶 Set-off alert: tells you when to leave to reach the stop in time for the bus (allows ${Math.max(0,Math.round(ex.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:'🔔 Time alert: tells you 3 min before the bus arrives'}`;
+            const cs=document.createElement('small');cs.textContent=`${ex.days.length===7?'Every day':ex.days.map(d=>DAYN[d]).join(' ')} · ${ex.lead?`🚶 Set-off alert: tells you when to leave to reach ${(()=>{const q=TT&&TT.stops.find(x=>x[0]===ex.stop);return q?q[3]:'the stop'})()} in time for the bus (allows ${Math.max(0,Math.round(ex.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:'🔔 Time alert: tells you 3 min before the bus arrives'}`;
             chip.append(cb,cs);
             if(!ex.jid){const ol=document.createElement('small');ol.textContent='Older alert (made before repeats could be linked). Its notification will not open this journey. Turn it off, then set alerts here again.';chip.append(ol)}
             {const [ib,ibox]=mkInfo(ex.jid?'A daily alert checks the first bus for this repeat each day it is switched on and sends a notification. Pause or delete it from the Alerts page.':'This alert was made before alerts could be linked to a repeat, so the app matches it to this repeat by place. Turn it off and set alerts again here to link it properly.');cb.append(ib);chip.append(ibox)}

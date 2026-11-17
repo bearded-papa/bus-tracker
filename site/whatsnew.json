@@ -5,8 +5,8 @@
   {
    "id": "2026-11-15.183",
    "date": "2026-11-17",
-   "title": "Clearer wording for set-off and time alerts",
-   "text": "A set-off alert now says it tells you when to leave to reach the stop in time for the bus, and shows what it allows (the walk plus 5 minutes to get ready), not that it comes before the bus. A time alert says it comes 3 minutes before the bus arrives."
+   "title": "Set-off alerts use your real start stop and walk",
+   "text": "New daily alerts watch the Start from stop you use in the planner (such as Fartown Bar) when it is within 1500 metres of the start, and the set-off alert allows the real street walk to that stop plus 5 minutes to get ready. The repeat card and Alerts page name the stop and show the walk and the 5 minutes, and a time alert says it comes 3 minutes before the bus arrives. Alerts you already have keep their old stop until you turn them off and set them again."
   },
   {
    "id": "2026-11-15.182",
