@@ -616,7 +616,9 @@ def check_commutes():
             save_state(STATE)
         link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(str(t[0]))}" if PUBLIC else None
         if walk and mode == "depart":
-            notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {'You'll be told by ' + _hm(min(ts - int(r['lead']), r['time'])) + '.' if min(ts - int(r['lead']), r['time']) > now else 'Telling you now.'}", link, 4)
+            at = min(ts - int(r["lead"]), r["time"])
+            tell = f"You'll be told by {_hm(at)}." if at > now else "Telling you now."
+            notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {tell}", link, 4)
         else:
             notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][tsi][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link)
 
