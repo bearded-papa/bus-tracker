@@ -451,10 +451,37 @@ function distM(a,b,c,d){const x=rad(c-a),y=rad(d-b),q=Math.sin(x/2)**2+Math.cos(
 function bearingTo(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (Math.atan2(y,x)*180/Math.PI+360)%360}
 // Smooth movement: each bus glides from where it is drawn to its new position over one refresh.
 let animating=false;
+// Catching up along the road: a forecast bus that is corrected to its real report moves along its trip's road line (about 3 stops either side),
+// not in a straight line, so it no longer cuts across buildings on bends. Falls back to the straight glide when the bus is not near that line.
+function roadPath(m){
+  const c=m._fc;if(!c||!TT)return null;const tr=TT.trips[c.ti];if(!tr)return null;
+  const n=tr[5].length,pts=[],cum=[];
+  for(let k=Math.max(0,c.k-3);k<=Math.min(n-2,c.k+3);k++){
+    const l=segLine(c.ti,k);
+    for(const p of l.pts){const q=pts[pts.length-1];if(q&&q[0]===p[0]&&q[1]===p[1])continue;cum.push(q?cum[cum.length-1]+distM(q[0],q[1],p[0],p[1]):0);pts.push(p)}
+  }
+  return pts.length>1?{pts,cum}:null;
+}
+function projOn(P,lat,lon){   // nearest point on the line: distance away (m) and distance along it (m)
+  const K=111320,c=Math.cos(rad(lat)),px=lon*c*K,py=lat*K;let best=null;
+  for(let i=1;i<P.pts.length;i++){
+    const A=P.pts[i-1],B=P.pts[i],ax=A[1]*c*K,ay=A[0]*K,dx=B[1]*c*K-ax,dy=B[0]*K-ay,q=dx*dx+dy*dy,t=q?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/q)):0;
+    const d=Math.hypot(ax+dx*t-px,ay+dy*t-py);
+    if(!best||d<best.d)best={d,s:P.cum[i-1]+t*(P.cum[i]-P.cum[i-1])};
+  }
+  return best;
+}
+function atS(P,s){
+  const e=P.cum.length-1;if(s<=0)return P.pts[0];if(s>=P.cum[e])return P.pts[e];
+  let i=1;while(P.cum[i]<s)i++;
+  const sl=P.cum[i]-P.cum[i-1],t=sl?(s-P.cum[i-1])/sl:0;
+  return [P.pts[i-1][0]+(P.pts[i][0]-P.pts[i-1][0])*t,P.pts[i-1][1]+(P.pts[i][1]-P.pts[i-1][1])*t];
+}
 function glide(m,lat,lon){
   const a=m.getLatLng();
   if(distM(a.lat,a.lng,lat,lon)>600||document.hidden){m.setLatLng([lat,lon]);m._tw=null;return}
   m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?Math.min(5000,Math.max(1000,Math.round(distM(a.lat,a.lng,lat,lon)*30))):(C.REFRESH_SECONDS||10)*1000};   // forecast buses: 1 s for small corrections, 30 ms per metre beyond 33 m, at most 5 s
+  if(m._fc){try{const P=roadPath(m);if(P){const pa=projOn(P,a.lat,a.lng),pt=projOn(P,lat,lon);if(pa&&pt&&pa.d<40&&pt.d<40){m._tw.P=P;m._tw.s0=pa.s}}}catch(e){}}
   if(!animating){animating=true;requestAnimationFrame(tick)}
 }
 function tick(now){
@@ -462,7 +489,9 @@ function tick(now){
   for(const m of markers.values()){
     const w=m._tw;if(!w)continue;
     const k=Math.min(1,(now-w.t0)/w.dur),fp=m._fc?fcPos(m,Date.now()):null,tl=fp?fp[0]:w.lat,tn=fp?fp[1]:w.lon;   // with a forecast the target keeps moving, so the bus catches up smoothly
-    m.setLatLng([w.a.lat+(tl-w.a.lat)*k,w.a.lng+(tn-w.a.lng)*k]);
+    let tp=null;if(w.P){try{tp=projOn(w.P,tl,tn)}catch(e){}}
+    if(tp&&tp.d<60)m.setLatLng(atS(w.P,w.s0+(tp.s-w.s0)*k));   // along the road
+    else m.setLatLng([w.a.lat+(tl-w.a.lat)*k,w.a.lng+(tn-w.a.lng)*k]);
     if(k>=1)m._tw=null;else any=true;
   }
   if(followed&&!freeLook)centreBus(followed.getLatLng());

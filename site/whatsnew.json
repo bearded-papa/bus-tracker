@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.177",
+   "date": "2026-11-17",
+   "title": "Buses catch up along the road",
+   "text": "When a live bus has to catch up to its real position it now follows the road line instead of sliding in a straight line across buildings on bends. Buses with no matching timetable trip move as before."
+  },
+  {
    "id": "2026-11-15.176",
    "date": "2026-11-17",
    "title": "Locate me: closer on a laptop, a bit wider on a phone",
