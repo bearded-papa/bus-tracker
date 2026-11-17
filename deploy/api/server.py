@@ -10,6 +10,9 @@ Environment:
   ORS_API_KEY      optional: free openrouteservice.org key, used only as a fallback for walks if the OpenStreetMap router (OSRM, no key) is down
   GOTIFY_URL       e.g. https://gotify.example.com   (alerts are pushed here)
   GOTIFY_TOKEN     a Gotify application token
+  NTFY_URL         optional, e.g. https://ntfy.example.com   (a test: every alert is also sent here)
+  NTFY_TOPIC       the ntfy topic to publish to, e.g. bus-tracker
+  NTFY_TOKEN       optional ntfy access token, if the server needs one
   DATA_DIR         where state.json lives (default /data)
   TIMETABLE        path to timetable.json made by make-timetable.py (default /site/data/timetable.json)
                    (the Map data page also writes it, so mount that folder read-write; areas live in DATA_DIR/areas)
@@ -29,6 +32,9 @@ OSKEY = os.environ.get("OS_API_KEY", "")
 ORSKEY = os.environ.get("ORS_API_KEY", "")
 GURL = os.environ.get("GOTIFY_URL", "").rstrip("/")
 GTOK = os.environ.get("GOTIFY_TOKEN", "")
+NURL = os.environ.get("NTFY_URL", "").rstrip("/")
+NTOPIC = os.environ.get("NTFY_TOPIC", "")
+NTOK = os.environ.get("NTFY_TOKEN", "")
 PUBLIC = os.environ.get("PUBLIC_URL", "").rstrip("/")
 LEAD = int(os.environ.get("ALERT_LEAD_SECONDS", "180"))
 EVERY = int(os.environ.get("POLL_SECONDS", "10"))
@@ -466,8 +472,23 @@ def outbox_add(title, message, link):
         del OUTBOX[:-50]
 
 
+def ntfy_send(title, message, link, priority):
+    """Test copy of every alert to a self-hosted ntfy server. Never affects the Gotify result."""
+    if not (NURL and NTOPIC): return
+    body = {"topic": NTOPIC, "title": title, "message": message, "priority": 5 if priority >= 10 else 4 if priority >= 8 else 3}
+    if link: body["click"] = link
+    hdr = {"Content-Type": "application/json"}
+    if NTOK: hdr["Authorization"] = "Bearer " + NTOK
+    try:
+        req = urllib.request.Request(NURL, method="POST", data=json.dumps(body).encode(), headers=hdr)
+        with urllib.request.urlopen(req, timeout=10) as r: log("ntfy test sent:", r.status)
+    except Exception as e:
+        log("ntfy test failed:", e)
+
+
 def notify(title, message, link=None, priority=8):
     outbox_add(title, message, link)
+    ntfy_send(title, message, link, priority)
     if not (GURL and GTOK):
         log("Gotify not configured; browser notification queued:", message); return True
     body = {"title": title, "message": message, "priority": priority}
@@ -902,5 +923,5 @@ if __name__ == "__main__":
     threading.Thread(target=watcher, daemon=True).start()
     threading.Thread(target=areas.nightly_loop, daemon=True).start()
     threading.Thread(target=disruptions.loop, daemon=True).start()
-    log(f"bus-tracker API on :{port}; Gotify {'on' if GURL and GTOK else 'NOT configured'}; BODS key {'set' if KEY else 'MISSING'}")
+    log(f"bus-tracker API on :{port}; Gotify {'on' if GURL and GTOK else 'NOT configured'}; ntfy test {'on' if NURL and NTOPIC else 'off'}; BODS key {'set' if KEY else 'MISSING'}")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

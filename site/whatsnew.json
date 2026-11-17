@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.188",
+   "date": "2026-11-17",
+   "title": "Optional ntfy test alongside Gotify",
+   "text": "The API can also send every alert to a self-hosted ntfy server, as a test. It is off unless NTFY_URL and NTFY_TOPIC are set, and Gotify keeps working as before (needs the API redeployed)."
+  },
+  {
    "id": "2026-11-15.187",
    "date": "2026-11-17",
    "title": "Arrive-by set-off alerts give the latest set-off time",

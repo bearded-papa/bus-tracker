@@ -1,0 +1,20 @@
+# A small ntfy server to test alongside Gotify. Nothing else is moved to it.
+# 1. Deploy this stack, then give it a public address (for example through Pangolin) and set NTFY_BASE_URL below to that address.
+# 2. Install the ntfy app on the phone, add that server and subscribe to the topic bus-tracker.
+# 3. Add NTFY_URL (the same address), NTFY_TOPIC=bus-tracker to the bus-tracker-api stack variables and redeploy it.
+# The API then sends every alert to both Gotify and ntfy. Remove the two variables to stop.
+services:
+  ntfy:
+    image: binwiederhier/ntfy
+    container_name: ntfy
+    command: serve
+    restart: unless-stopped
+    environment:
+      TZ: Europe/London
+      NTFY_BASE_URL: https://ntfy.example.com
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_BEHIND_PROXY: "true"
+    volumes:
+      - ./data:/var/lib/ntfy
+    ports:
+      - "8091:80"
