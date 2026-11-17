@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.175",
+   "date": "2026-11-17",
+   "title": "Locate me zooms in a little more",
+   "text": "The locate button now zooms in one step closer again, so the stops around you are bigger and easier to tap. If your phone's location is rough it still stays wider."
+  },
+  {
    "id": "2026-11-15.174",
    "date": "2026-11-17",
    "title": "Status line always centred at the top of the map",
