@@ -3127,6 +3127,7 @@ async function drawStatusPage(){
       row('Pi API','answered in '+(Date.now()-t0)+' ms','stok');
       row('Running for',s.uptime>86400?Math.floor(s.uptime/86400)+' days':s.uptime>3600?Math.floor(s.uptime/3600)+' hours':Math.floor(s.uptime/60)+' min');
       row('Timetable built',when(s.timetable_built));row('Tomorrow built',when(s.tomorrow_built));
+      row('Pi timetable date',(s.timetable_date||'unknown')+(s.today&&s.timetable_date&&s.timetable_date!==s.today?' (not today: daily alerts are skipped)':''),s.today&&s.timetable_date&&s.timetable_date!==s.today?'stbad':'');
       row('Road shape files',String(s.shape_files));
       const w=s.walk||{};row('Walk routes today',(w.today||0)+' of '+w.cap_day,(w.today||0)>=w.cap_day*.8?'stbad':'');row('Saved walks',String(w.cached||0));
       for(const [k,v] of Object.entries(w.providers||{})){
@@ -3134,6 +3135,8 @@ async function drawStatusPage(){
         row(k==='osrm'?'OSRM router':'ORS router',v.ok+' worked, '+v.fail+' failed'+(v.fail&&v.last_err?' (last: '+v.last_err+', '+when(v.last_err_t)+')':''),v.fail&&v.last_err_t>v.last_ok?'stbad':'');
       }
       const c=s.counts||{};row('Saved on the Pi',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
+      for(const q of (s.commutes||[]))row('Daily alert: '+q.name,(q.last?'last made '+q.last:'never made yet')+(q.note?' · '+(q.note_t?when(q.note_t)+' ':'')+q.note:' · not checked yet'));
+      if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
       const k=s.keys||{};row('Set up',['BODS '+(k.bods?'yes':'NO'),'OS places '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'ORS fallback '+(k.ors?'yes':'no')].join(' · '));
     }
   }

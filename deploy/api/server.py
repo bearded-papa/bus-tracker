@@ -202,6 +202,8 @@ def status_info():
         except OSError: return 0
     try: nshp = len([f for f in os.listdir(os.path.join(DATA, "shapes")) if f.endswith(".json")])
     except OSError: nshp = 0
+    try: ttd = (timetable() or {}).get("date") or ""
+    except Exception: ttd = ""
     with LOCK:
         today = time.strftime("%Y-%m-%d")
         counts = {k: len(STATE.get(k) or []) for k in ("alerts", "commutes", "notes")}
@@ -209,6 +211,9 @@ def status_info():
                "timetable_built": mt(TT_PATH), "tomorrow_built": mt(os.path.join(os.path.dirname(TT_PATH), "timetable-tomorrow.json")),
                "walk": {"today": WALK_DAY[1] if WALK_DAY[0] == today else 0, "cap_day": WALK_MAX_PER_DAY, "cap_min": WALK_MAX_PER_MIN,
                         "cached": len(WALK_CACHE), "providers": {k: dict(v) for k, v in WALK_STATS.items()}},
+               "timetable_date": ttd, "today": datetime.datetime.now(LON).strftime("%Y-%m-%d"),
+               "commutes": [{"name": str(r.get("name", ""))[:30], "last": r.get("last", ""), "note": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[1], "note_t": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[0]} for r in STATE.get("commutes") or []],
+               "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]},
                "counts": counts, "shape_files": nshp,
                "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(GURL and GTOK), "public_url": bool(PUBLIC)}}
     return out
@@ -541,6 +546,14 @@ def check_alerts():
 
 # ---------- commute rules: set an alert for the first bus after a chosen time on chosen days ----------
 _last_try = {}
+COMMUTE_NOTE = {}   # rule id -> (time, why the last check did or did not make an alert), shown on the Status page
+COMMUTE_ERR = [0, ""]   # time and text of the last exception in check_commutes
+
+
+def _cn(rid, text): COMMUTE_NOTE[rid] = (int(time.time()), text)
+
+
+def _hm(secs): return f"{int(secs) // 3600 % 24:02d}:{int(secs) % 3600 // 60:02d}"
 
 
 def check_commutes():
@@ -548,19 +561,24 @@ def check_commutes():
     with LOCK: rules = [dict(r) for r in STATE["commutes"]]
     if not rules or not d: return
     nowdt = datetime.datetime.now(LON); today = nowdt.strftime("%Y-%m-%d")
-    if d.get("date") != today: return        # the timetable must be for today
+    if d.get("date") != today:               # the timetable must be for today
+        for r in rules: _cn(r["id"], f"skipped: the Pi's timetable is dated {d.get('date')}, not today")
+        return
     now = nowdt.hour * 3600 + nowdt.minute * 60 + nowdt.second
     for r in rules:
-        if not r.get("on", True) or r.get("last") == today or nowdt.weekday() not in r["days"]: continue
+        if not r.get("on", True): _cn(r["id"], "paused"); continue
+        if r.get("last") == today: _cn(r["id"], "alert already made today"); continue
+        if nowdt.weekday() not in r["days"]: _cn(r["id"], "not a day this one runs"); continue
         mode = r.get("mode", "depart"); to = r.get("to") or ""
         lo, hi = (r["time"], r["time"] + 45 * 60) if mode == "depart" else (r["time"] - 90 * 60, r["time"])
-        if now < lo or now > hi: continue
+        if now < lo or now > hi: _cn(r["id"], f"waiting: looks for a bus {_hm(lo)} to {_hm(hi)}"); continue
         if time.time() - _last_try.get(r["id"], 0) < 60: continue
         _last_try[r["id"]] = time.time()
         want = {x.lower() for x in re.split(r"[ ,]+", r.get("route", "")) if x}
         follow = bool(r.get("follow")) and mode == "depart" and bool(want)  # journey needs a change: follow the first bus of this line, ignore where it ends
         si = TT.stops.get(r["stop"]); tsi = TT.stops.get(to) if to and not follow else None
-        if si is None or (to and not follow and tsi is None): continue
+        if si is None or (to and not follow and tsi is None):
+            _cn(r["id"], "a stop of this alert is not in the Pi's timetable"); continue
         best = None
         for t in d["trips"]:
             if want and str(t[0]).lower() not in want: continue
@@ -575,8 +593,9 @@ def check_commutes():
                 if ts >= max(r["time"], now) - 60 and (best is None or ts < best[0]): best = (ts, t, arr)
             else:
                 if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr)
-        if best is None: continue
-        ts, t, arr = best; st = d["stops"][si]
+        if best is None:
+            _cn(r["id"], f"checked at {_hm(now)}: no {'bus on line ' + r['route'] + ' ' if follow else 'direct bus '}found from {d['stops'][si][3]}" + (f" to {d['stops'][tsi][3]}" if tsi is not None else "") + " in the window"); continue
+        ts, t, arr = best; st = d["stops"][si]; _cn(r["id"], f"made an alert for the {_hm(ts)} {t[0]} at {st[3]}")
         al = {"stop": r["stop"], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
         if r.get("jid"): al["jid"] = r["jid"]  # made from a saved repeat: the notification opens that planned journey
@@ -613,7 +632,8 @@ def watcher():
         try: check_alerts()
         except Exception as e: log("watcher error:", repr(e))
         try: check_commutes()
-        except Exception as e: log("commute check error:", repr(e))
+        except Exception as e:
+            log("commute check error:", repr(e)); COMMUTE_ERR[:] = [int(time.time()), repr(e)[:200]]
         try: check_timetable_age()
         except Exception as e: log("timetable age check error:", repr(e))
         time.sleep(EVERY)
