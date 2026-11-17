@@ -9,6 +9,12 @@
    "text": "The \"2 buses · updated … · on time\" line now stays centred at the top of the map whether or not a bus card is open or collapsed. On a narrow laptop window with the full card open it sits just beside the card so it is not hidden."
   },
   {
+   "id": "2026-11-15.173",
+   "date": "2026-11-17",
+   "title": "Locate me zooms in closer",
+   "text": "The locate button now zooms in far enough to show the stops around you (it stopped one step short before). If your phone's location is rough it stays zoomed out a little."
+  },
+  {
    "id": "2026-11-15.172",
    "date": "2026-11-17",
    "title": "Status line returns to the corner when the bus card is collapsed",
