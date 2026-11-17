@@ -6,7 +6,7 @@
    "id": "2026-11-15.154",
    "date": "2026-11-17",
    "title": "Amber border on forecast buses",
-   "text": "A bus that is being moved by the timetable forecast between live reports now has an amber border instead of white, so you can tell it from a bus at its real reported position. It goes back to white at the next real report. This replaces the paler look. The stop board and the timetable card on the Data page now say so too."
+   "text": "A bus that is being moved by the timetable forecast between live reports now has an amber border instead of white, so you can tell it from a bus at its real reported position. It goes back to white at the next real report. This replaces the paler look. The stop board and the timetable card on the Data page show a small key: a bus with the amber border = estimated location."
   },
   {
    "id": "2026-11-15.153",
