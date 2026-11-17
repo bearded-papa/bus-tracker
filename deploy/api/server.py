@@ -523,7 +523,7 @@ def check_alerts():
         if (eta <= lead or (leave is not None and now >= leave)) and eta > -600:
             mins = max(1, round(eta / 60))
             msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
-            if leave is not None:
+            if al.get("walk") is not None:
                 due = now + eta; latest = due - int(al.get("walk") or 0) - 60; sn = d["stops"][si][3]
                 msg = f"Leave {'now' if latest <= now else 'by ' + _hm(latest) + ' at the latest'} to reach {sn} for the {al['route']} due {_hm(due)}. {round(int(al.get('walk') or 0) / 60)} min walk.{'' if ok else ' (scheduled)'}"
             elif al.get("lead"): msg = f"Time to leave: {al['label']}. Bus {'due now' if eta < 45 else 'in about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
@@ -536,7 +536,7 @@ def check_alerts():
                 st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}"
             else:
                 link = None
-            if notify("Get ready to leave" if leave is not None else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if leave is not None else 8):
+            if notify("Get ready to leave" if al.get("walk") is not None else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if al.get("walk") is not None else 8):
                 log("alert sent:", msg); drop.add(al["id"])
             else:
                 al["fails"] = al.get("fails", 0) + 1
@@ -607,6 +607,7 @@ def check_commutes():
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
         if r.get("jid"): al["jid"] = r["jid"]  # made from a saved repeat: the notification opens that planned journey
         if r.get("lead"): al["lead"] = int(r["lead"])  # a leave alert: message this long before the bus, not 3 minutes
+        if mode == "arrive" and r.get("lead"): al["walk"] = max(0, int(r["lead"]) - 300)   # arrive-by: no leave time, but the message still gives the latest set-off
         if mode == "depart" and walk: al["leave"] = int(r["time"]); al["walk"] = int(walk)  # never later than the leave time; message gives the latest set-off
         with LOCK:
             if len(STATE["alerts"]) < 20 and not any(all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")) for x in STATE["alerts"]):
@@ -615,8 +616,8 @@ def check_commutes():
                 if x["id"] == r["id"]: x["last"] = today
             save_state(STATE)
         link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(str(t[0]))}" if PUBLIC else None
-        if walk and mode == "depart":
-            at = min(ts - int(r["lead"]), r["time"])
+        if r.get("lead") and (walk or mode == "arrive"):
+            at = min(ts - int(r["lead"]), r["time"]) if mode == "depart" else ts - int(r["lead"])
             tell = f"You'll be told by {_hm(at)}." if at > now else "Telling you now."
             notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {tell}", link, 4)
         else:
