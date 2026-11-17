@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.158",
+   "date": "2026-11-17",
+   "title": "Easier to see the dashed key",
+   "text": "The small key for a bus with no recent report now has a lighter fill and a darker dashed outline, so the dashes show up."
+  },
+  {
    "id": "2026-11-15.157",
    "date": "2026-11-17",
    "title": "Smaller key for dashed buses",
