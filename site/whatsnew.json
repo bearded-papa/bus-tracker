@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.190",
+   "date": "2026-11-17",
+   "title": "Right-click the map to set My location",
+   "text": "Right-click (or long-press) anywhere on the map and choose Use as my location. It does the same as picking a place in the My location search, and the map stays where it is."
+  },
+  {
    "id": "2026-11-15.189",
    "date": "2026-11-17",
    "title": "ntfy test messages use a priority for each kind",
