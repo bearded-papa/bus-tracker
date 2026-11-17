@@ -3,6 +3,18 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.171",
+   "date": "2026-11-17",
+   "title": "Close 'Did this plan work?' without answering",
+   "text": "The after-trip question now has a ✕ in its corner. It closes the question without logging an answer."
+  },
+  {
+   "id": "2026-11-15.170",
+   "date": "2026-11-17",
+   "title": "The 🚧 stays, dimmed, for long-running works",
+   "text": "If only long-running planned works affect your saved routes, the 🚧 now shows dimmed with no number so you can still open them from the top bar. It is bright with a number for anything new or short, and gone when nothing affects you."
+  },
+  {
    "id": "2026-11-15.169",
    "date": "2026-11-17",
    "title": "Smoother correction of live buses",
