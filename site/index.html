@@ -2578,7 +2578,7 @@ function routeStatus(sr){
 // Alerts for a saved journey: the server makes a commute rule (first bus after / before your time, on the days you pick).
 // With "Leave alert" it messages you walk-to-the-stop + 5 min before that bus instead of 3 min before. Direct buses only.
 // For a leave-at repeat: if no bus goes straight from the stop nearest the start to the one nearest the end, return the line of the first bus of the planned journey from that start stop (the daily alert follows it); otherwise ''.
-function firstLineFor(sv,secs){
+function firstLineFor(sv,secs,A,Z){
   const sj={f:jny.from,t:jny.to,fo:jny.fromOpts,to:jny.toOpts,mw:jny.maxWalk,d:jny.direct,u:jny.useStop};
   try{
     const fo=stopsNear(sv.from.lat,sv.from.lon),to=stopsNear(sv.to.lat,sv.to.lon);
@@ -2586,10 +2586,9 @@ function firstLineFor(sv,secs){
     jny.fromOpts={lat:sv.from.lat,lon:sv.from.lon,label:sv.from.label,list:fo};jny.toOpts={lat:sv.to.lat,lon:sv.to.lon,label:sv.to.label,list:to};
     jny.from=fo[0].i;jny.to=to[0].i;jny.maxWalk=0;jny.direct=false;jny.useStop=null;
     const nowS=ukSvc(new Date()),kToday=TT.date?dayDiff(ukToday(),TT.date):0,off=86400*(kToday>=0&&kToday<=1?kToday:0);
-    // Same test the Pi uses: a direct bus from the stop nearest the start to the stop nearest the end. If there is one, no line is needed.
-    const a=fo[0].i,z=to[0].i;
-    if(TT.trips.some(tr=>{const j=tr[5].indexOf(a);return j>=0&&tr[5].lastIndexOf(z)>j}))return '';
-    const items=planOptions(secs+off,true,false,nowS,null).filter(x=>x.f.i===a&&x.legs.length>1);
+    // Same test the Pi uses: a direct bus from one of the start stops (A) to one of the end stops (Z). If there is one, no line is needed.
+    if(TT.trips.some(tr=>A.some(a=>{const j=tr[5].indexOf(a);return j>=0&&Z.some(z=>tr[5].lastIndexOf(z)>j)})))return '';
+    const items=planOptions(secs+off,true,false,nowS,null).filter(x=>A.includes(x.f.i)&&x.legs.length>1);
     if(!items.length)return '';
     return String(items[0].legs[0].tr[0]).replace(/[^A-Za-z0-9 ,-]/g,'').slice(0,30);
   }catch(e){return ''}finally{jny.from=sj.f;jny.to=sj.t;jny.fromOpts=sj.fo;jny.toOpts=sj.to;jny.maxWalk=sj.mw;jny.direct=sj.d;jny.useStop=sj.u}
@@ -2602,8 +2601,13 @@ async function saveJourneyAlerts(sv,o){
     const fl=stopsNear(f.lat,f.lon),tl=stopsNear(t.lat,t.lon);
     if(!fl.length||!tl.length){toastMsg('No bus stops near the start or end in your downloaded map area.');return false}
     const a=fl[0],wmin=a.d>=40?walkMin(a.d):0;
-    if(!sv.arrive&&o.time){const [hh,mm]=o.time.split(':').map(Number);o.line=firstLineFor(sv,hh*3600+mm*60)}
-    const res=await api('POST','/commutes',{name:String(sv.name).slice(0,30),stop:TT.stops[a.i][0],to:TT.stops[tl[0].i][0],mode:sv.arrive?'arrive':'depart',days:o.days,time:o.time,jid:sv.id,...(o.line?{route:o.line,follow:true}:{}),...(o.leave?{lead:wmin*60+LEAVE_BUFFER}:{})});
+    // The nearest stops, plus up to 4 more within about a 10 minute walk at each end: the Pi accepts a bus to or from any of them.
+    const nb=L=>L.slice(1,5).filter(x=>x.d<=750);
+    const sa=nb(fl),ta=nb(tl);
+    if(!sv.arrive&&o.time){const [hh,mm]=o.time.split(':').map(Number);o.line=firstLineFor(sv,hh*3600+mm*60,[a.i,...sa.map(x=>x.i)],[tl[0].i,...ta.map(x=>x.i)])}
+    const res=await api('POST','/commutes',{name:String(sv.name).slice(0,30),stop:TT.stops[a.i][0],to:TT.stops[tl[0].i][0],mode:sv.arrive?'arrive':'depart',days:o.days,time:o.time,jid:sv.id,
+      alts:sa.map(x=>[TT.stops[x.i][0],o.leave?(x.d>=40?walkMin(x.d):0)*60+LEAVE_BUFFER:0]),tos:ta.map(x=>TT.stops[x.i][0]),
+      ...(o.line?{route:o.line,follow:true}:{}),...(o.leave?{lead:wmin*60+LEAVE_BUFFER}:{})});
     srv.commutes=res.commutes;
     toastMsg(`Alerts set for ${o.days.map(d=>DAYN[d]).join(' ')}${o.line?` on the first ${o.line}`:''}: ${o.leave?`I'll message you ${wmin+LEAVE_BUFFER/60} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60})`:'about 3 min before the bus'}. They show on Alerts as the day comes.`);
     return true;
@@ -2738,7 +2742,7 @@ function drawSavedPage(){
                 if(!days.size){toastMsg('Pick at least one day.');return}
                 sb2.disabled=true;const ok=await saveJourneyAlerts(sv,{days:[...days].sort(),leave,time:tm.value});sb2.disabled=false;if(ok)again();
               };
-              const nt=document.createElement('small');nt.textContent='Works for direct buses between the stops nearest your start and end. If every way needs a change, a leave-at repeat follows the first bus of the planned journey.';
+              const nt=document.createElement('small');nt.textContent='Works for direct buses between stops near your start and end (the nearest and a few within about a 10 minute walk). If every way needs a change, a leave-at repeat follows the first bus of the planned journey.';
               const h1=document.createElement('b');h1.textContent='1. Which days';const h2=document.createElement('b');h2.textContent='2. What to tell you';const h3=document.createElement('b');h3.textContent='3. '+(sv.arrive?'Arrive by':'Leave at');
               const ex2=document.createElement('small');const upx=()=>{ex2.textContent=leave?'Leave alert: tells you when to set off (the walk to the first stop plus 5 minutes).':'3 min before: tells you about 3 minutes before the first bus reaches the stop.'};upx();k1.addEventListener('click',upx);k2.addEventListener('click',upx);
               const [ib,ibox]=mkInfo('The time is when you usually set off (or must arrive). The alert is made from about then and picks the first suitable bus each day.');h3.append(ib);

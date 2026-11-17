@@ -576,30 +576,38 @@ def check_commutes():
         _last_try[r["id"]] = time.time()
         want = {x.lower() for x in re.split(r"[ ,]+", r.get("route", "")) if x}
         follow = bool(r.get("follow")) and mode == "depart" and bool(want)  # journey needs a change: follow the first bus of this line, ignore where it ends
-        si = TT.stops.get(r["stop"]); tsi = TT.stops.get(to) if to and not follow else None
-        if si is None or (to and not follow and tsi is None):
+        # The stop nearest the start and the one nearest the end, plus a few more close by (the rule's "alts" and "tos"),
+        # so a bus from or to a neighbouring stop still counts. Each start stop carries its own walk time for a leave alert.
+        sidx = {}
+        for sid, ld in [(r["stop"], int(r.get("lead") or 0))] + [(a[0], int(a[1] or 0)) for a in r.get("alts") or []]:
+            i = TT.stops.get(sid)
+            if i is not None and i not in sidx: sidx[i] = (sid, ld)
+        eidx = [] if follow or not to else [TT.stops[e] for e in [to] + list(r.get("tos") or []) if e in TT.stops]
+        if not sidx or (to and not follow and not eidx):
             _cn(r["id"], "a stop of this alert is not in the Pi's timetable"); continue
         best = None
         for t in d["trips"]:
             if want and str(t[0]).lower() not in want: continue
-            if si not in t[5]: continue
-            j = t[5].index(si); ts = t[6][j]
-            if tsi is not None:
-                if tsi not in t[5] or t[5].index(tsi) <= j: continue
-                arr = t[6][t[5].index(tsi)]
-            else:
-                arr = None
-            if mode == "depart":
-                if ts >= max(r["time"], now) - 60 and (best is None or ts < best[0]): best = (ts, t, arr)
-            else:
-                if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr)
+            for si, (sid, ld) in sidx.items():
+                if si not in t[5]: continue
+                j = t[5].index(si); ts = t[6][j]
+                if eidx:
+                    ar = [t[6][pe] for pe in (t[5].index(e) for e in eidx if e in t[5]) if pe > j]
+                    if not ar: continue
+                    arr = min(ar)
+                else:
+                    arr = None
+                if mode == "depart":
+                    if ts >= max(r["time"], now) - 60 and (best is None or ts < best[0]): best = (ts, t, arr, si, sid, ld)
+                else:
+                    if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr, si, sid, ld)
         if best is None:
-            _cn(r["id"], f"checked at {_hm(now)}: no {'bus on line ' + r['route'] + ' ' if follow else 'direct bus '}found from {d['stops'][si][3]}" + (f" to {d['stops'][tsi][3]}" if tsi is not None else "") + " in the window"); continue
-        ts, t, arr = best; st = d["stops"][si]; _cn(r["id"], f"made an alert for the {_hm(ts)} {t[0]} at {st[3]}")
-        al = {"stop": r["stop"], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
+            _cn(r["id"], f"checked at {_hm(now)}: no {'bus on line ' + r['route'] + ' ' if follow else 'direct bus '}found from {' / '.join(d['stops'][i][3] for i in sidx)}" + (f" to {' / '.join(sorted({d['stops'][i][3] for i in eidx}))}" if eidx else "") + " in the window"); continue
+        ts, t, arr, si, sid, ld = best; st = d["stops"][si]; _cn(r["id"], f"made an alert for the {_hm(ts)} {t[0]} at {st[3]}")
+        al = {"stop": sid, "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
         if r.get("jid"): al["jid"] = r["jid"]  # made from a saved repeat: the notification opens that planned journey
-        if r.get("lead"): al["lead"] = int(r["lead"])  # a leave alert: message this long before the bus, not 3 minutes
+        if r.get("lead"): al["lead"] = int(ld or r["lead"])  # a leave alert: message this long before the bus (the walk to this stop + buffer), not 3 minutes
         with LOCK:
             if len(STATE["alerts"]) < 20 and not any(all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")) for x in STATE["alerts"]):
                 al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al)
@@ -607,7 +615,7 @@ def check_commutes():
                 if x["id"] == r["id"]: x["last"] = today
             save_state(STATE)
         link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(str(t[0]))}" if PUBLIC else None
-        notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][tsi][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link)
+        notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link)
 
 
 STALE_AFTER = 36 * 3600   # the timetable is rebuilt nightly; older than this means the job is failing
@@ -793,9 +801,17 @@ class H(BaseHTTPRequestHandler):
                 if jid and not re.fullmatch(r"[A-Za-z0-9]{1,20}", jid): raise ValueError
                 lead = max(60, min(3600, int(b["lead"]))) if b.get("lead") else 0
                 follow = bool(b.get("follow")) and mode == "depart" and bool(route.strip())
+                alts = []; tos = []
+                for a in list(b.get("alts") or [])[:5]:
+                    sid, ld = str(a[0]), int(a[1] or 0)
+                    if not re.fullmatch(r"[A-Za-z0-9]{1,24}", sid): raise ValueError
+                    alts.append([sid, max(60, min(3600, ld)) if ld else 0])
+                for e in list(b.get("tos") or [])[:5]:
+                    if not re.fullmatch(r"[A-Za-z0-9]{1,24}", str(e)): raise ValueError
+                    tos.append(str(e))
                 with LOCK:
                     if len(STATE["commutes"]) >= 10: return self.send(400, {"error": "too many commutes"})
-                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"follow": True} if follow else {})}); save_state(STATE)
+                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"follow": True} if follow else {}), **({"alts": alts} if alts else {}), **({"tos": tos} if tos else {})}); save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
                 cid = self.path.split("/")[3]

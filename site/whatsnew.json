@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.153",
+   "date": "2026-11-17",
+   "title": "Daily alerts look at nearby stops too",
+   "text": "A daily alert used to watch only the one stop nearest your start and the one nearest your end. It now also accepts a bus from or to up to 4 other stops within about a 10 minute walk at each end, and tells you from the stop it actually found. Alerts you already set keep working as before: delete and set them again from Saved > Repeats to use it. Needs the bus-tracker-api redeploy."
+  },
+  {
    "id": "2026-11-15.152",
    "date": "2026-11-17",
    "title": "Status shows why a daily alert did not fire",
