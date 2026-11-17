@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.174",
+   "date": "2026-11-17",
+   "title": "Status line always centred at the top of the map",
+   "text": "The \"2 buses · updated … · on time\" line now stays centred at the top of the map whether or not a bus card is open or collapsed. On a narrow laptop window with the full card open it sits just beside the card so it is not hidden."
+  },
+  {
    "id": "2026-11-15.172",
    "date": "2026-11-17",
    "title": "Status line returns to the corner when the bus card is collapsed",
