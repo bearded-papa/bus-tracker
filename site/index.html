@@ -3278,7 +3278,7 @@ function drawWherePage(){
   if(manualLoc)pbtn(row,'📡 Use my device location again',useDevicePlace,'jtool');
   d.append(row);
 }
-const locate=()=>{if(manualLoc){setMyPlace(manualLoc.lat,manualLoc.lon,manualLoc.name);return}status.textContent='Finding you…';map.locate({setView:true,maxZoom:15,enableHighAccuracy:true,timeout:15000})};
+const locate=()=>{if(manualLoc){setMyPlace(manualLoc.lat,manualLoc.lon,manualLoc.name);return}status.textContent='Finding you…';map.locate({setView:true,maxZoom:17,enableHighAccuracy:true,timeout:15000})};
 document.getElementById('loc').onclick=locate;
 document.getElementById('pins').onclick=()=>{pinsOnlyHW=!pinsOnlyHW;try{localStorage.setItem('bt-pinshw',JSON.stringify(pinsOnlyHW))}catch(e){}drawPins();toastMsg(pinsOnlyHW?'Showing only Home and Work':'Showing all saved places')};
 // Once you have allowed location, open on you (unless the page was opened from a shared link).
