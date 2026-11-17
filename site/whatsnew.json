@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.153",
+   "date": "2026-11-17",
+   "title": "Buses keep moving between reports",
+   "text": "Live buses now keep moving along their route between position reports, using the timetable and the delay they were running at, and are corrected when the real position arrives. They never run past their next stop, and stop after 45 seconds without a report. A bus on the forecast is drawn a little paler until its next real report. Needs the timetable (it now loads in the background after buses appear)."
+  },
+  {
    "id": "2026-11-15.152",
    "date": "2026-11-17",
    "title": "Status shows why a daily alert did not fire",

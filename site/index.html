@@ -388,6 +388,7 @@ L.Canvas.include({_updateBus(l){
   // Reports that are getting old fade out; the followed bus gets a soft pulse.
   const age=l._pos?(Date.now()-l._pos.t)/1000:0;
   if(age>120)ctx.globalAlpha=age>300?.5:age>180?.7:.85;
+  else if(l._fc&&age>2)ctx.globalAlpha=.72;   // a little paler while it is a timetable forecast, solid again at the next real report
   if(l===followed){const ph=(performance.now()%1600)/1600,rr=Math.max(w,h)/2+6;
     ctx.beginPath();ctx.arc(0,0,rr,0,6.2832);ctx.fillStyle='rgba(26,115,232,.18)';ctx.fill();
     ctx.beginPath();ctx.arc(0,0,rr+ph*14,0,6.2832);ctx.strokeStyle=`rgba(26,115,232,${(.7*(1-ph)).toFixed(2)})`;ctx.lineWidth=3;ctx.stroke()}
@@ -427,20 +428,72 @@ let animating=false;
 function glide(m,lat,lon){
   const a=m.getLatLng();
   if(distM(a.lat,a.lng,lat,lon)>600||document.hidden){m.setLatLng([lat,lon]);m._tw=null;return}
-  m._tw={a,lat,lon,t0:performance.now(),dur:(C.REFRESH_SECONDS||10)*1000};
+  m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?1000:(C.REFRESH_SECONDS||10)*1000};
   if(!animating){animating=true;requestAnimationFrame(tick)}
 }
 function tick(now){
   let any=false;
   for(const m of markers.values()){
     const w=m._tw;if(!w)continue;
-    const k=Math.min(1,(now-w.t0)/w.dur);
-    m.setLatLng([w.a.lat+(w.lat-w.a.lat)*k,w.a.lng+(w.lon-w.a.lng)*k]);
+    const k=Math.min(1,(now-w.t0)/w.dur),fp=m._fc?fcPos(m,Date.now()):null,tl=fp?fp[0]:w.lat,tn=fp?fp[1]:w.lon;   // with a forecast the target keeps moving, so the bus catches up smoothly
+    m.setLatLng([w.a.lat+(tl-w.a.lat)*k,w.a.lng+(tn-w.a.lng)*k]);
     if(k>=1)m._tw=null;else any=true;
   }
   if(followed&&!freeLook)centreBus(followed.getLatLng());
   if(any)requestAnimationFrame(tick);else animating=false;
 }
+// ---- Forecast between live reports ----
+// A live bus is placed on its timetable trip from its last report, then kept moving at timetable speed until the next report
+// (up to FCAP seconds), never past the next stop. A new report corrects it: it glides to the real spot. Needs the timetable loaded.
+// Everything here is a forecast from the schedule, not live data; buses with no matching trip move as before.
+const FCAP=45,SEGC=new Map();
+function segLine(ti,k){
+  const tr=TT.trips[ti],key=ti+'|'+k,hit=SEGC.get(key);
+  if(hit&&(hit.sh||!(tr[7]&&SHPC.has(tr[7]))))return hit;
+  const A=TT.stops[tr[5][k]],B=TT.stops[tr[5][k+1]];
+  let pts=tr[7]?shapeSlice(tr[7],[A[1],A[2]],[B[1],B[2]]):null;const sh=!!pts;   // along the road once its shape has loaded
+  if(!pts)pts=[[A[1],A[2]],[B[1],B[2]]];
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+distM(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1]));
+  const l={pts,cum,sh};SEGC.set(key,l);return l;
+}
+function pointAlong(l,f){
+  const tot=l.cum[l.cum.length-1],d=f*tot;if(!tot)return l.pts[0];
+  for(let i=1;i<l.pts.length;i++)if(l.cum[i]>=d){const sl=l.cum[i]-l.cum[i-1],t=sl?(d-l.cum[i-1])/sl:0;return [l.pts[i-1][0]+(l.pts[i][0]-l.pts[i-1][0])*t,l.pts[i-1][1]+(l.pts[i][1]-l.pts[i-1][1])*t]}
+  return l.pts[l.pts.length-1];
+}
+function fcTrack(m,v,tms){
+  m._fc=null;if(!TT)return;
+  try{
+    const ti=[...matchLive([v]).keys()][0];if(ti==null)return;
+    const tr=TT.trips[ti],idx=tr[5],tm=tr[6];let bk=-1,bf=0,bd=1e12;
+    for(let k=0;k<idx.length-1;k++){const a=TT.stops[idx[k]],b=TT.stops[idx[k+1]],f=segFrac(v,a,b),d=distM(v.lat,v.lon,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f);if(d<bd){bd=d;bk=k;bf=f}}
+    if(bk<0||bd>150)return;   // not on this trip's route: no forecast
+    const sched=tm[bk]+(tm[bk+1]-tm[bk])*bf;
+    if(Math.abs(ukSvc(new Date(tms))-sched)>10800)return;
+    m._fc={ti,k:bk,f:bf,s0:sched,t:tms};
+  }catch(e){m._fc=null}
+}
+function fcPos(m,now){
+  const c=m._fc;if(!c||!TT)return null;
+  const tr=TT.trips[c.ti];if(!tr)return null;
+  const tm=tr[6],n=tr[5].length;
+  // The bus keeps the delay it had at its last report, so it is where the schedule puts it a few seconds later, from the real spot.
+  let ns=c.s0+Math.min(Math.max(0,(now-c.t)/1000),FCAP);
+  ns=Math.min(ns,tm[Math.min(n-1,c.f>=.999?c.k+2:c.k+1)]);   // never past the next stop
+  let kk=c.k;while(kk<n-2&&tm[kk+1]<ns)kk++;
+  const f=tm[kk+1]>tm[kk]?Math.max(0,Math.min(1,(ns-tm[kk])/(tm[kk+1]-tm[kk]))):1;
+  return pointAlong(segLine(c.ti,kk),f);
+}
+setInterval(()=>{
+  if(document.hidden||!TT)return;
+  const bn=map.getBounds(),now=Date.now();
+  for(const m of markers.values()){
+    if(!m._fc||m._tw)continue;
+    const p=fcPos(m,now);if(!p)continue;
+    const a=m.getLatLng();if(Math.abs(a.lat-p[0])<1e-6&&Math.abs(a.lng-p[1])<1e-6)continue;
+    if(bn.contains(a))m.setLatLng(p);   // only buses in view are moved; the rest catch up on their next report
+  }
+},250);
 setInterval(()=>{if(document.hidden)return;if(followed)followed.redraw()},100);
 setInterval(()=>{for(const m of markers.values())if(m._pos&&Date.now()-m._pos.t>110000)m.redraw()},30000);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -545,7 +598,7 @@ async function load(user){
         }
         if(!isNaN(v.bearing))m._brg=v.bearing;
         if(!prev||tms>prev.t){
-          m._pos={lat:v.lat,lon:v.lon,t:tms};m._fresh=true;glide(m,v.lat,v.lon);
+          m._pos={lat:v.lat,lon:v.lon,t:tms};m._fresh=true;fcTrack(m,v,tms);glide(m,v.lat,v.lon);
         }
         m._tip=tip;m._dest=v.dest;
         m._v=v;
@@ -556,10 +609,11 @@ async function load(user){
         m=sheetify(new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}),()=>m._tip).addTo(map);
         m._v=v;m.on('popupopen',()=>showRoute(m));m.on('popupclose',()=>{setTimeout(()=>{if(routeM===m&&followed!==m&&!routeDotOpen&&!m.isPopupOpen())clearRoute()},0)});
         m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;m._pos={lat:v.lat,lon:v.lon,t:tms};
-        m._brg=isNaN(v.bearing)?null:v.bearing;markers.set(k,m);
+        m._brg=isNaN(v.bearing)?null:v.bearing;markers.set(k,m);fcTrack(m,v,tms);
       }
     }
     drawLegend(ops);
+    if(!TT&&!ttP&&markers.size)setTimeout(()=>{if(!TT&&!ttP)loadTT()},4000);   // the forecast needs the timetable
     if(routeNote==='waiting for followed bus…')routeNote='';
     for(const [k,m] of markers)if(!seen.has(k)){if(m===followed&&m._v&&m._v.id){
         // Same vehicle now reporting under another route label (end of trip, next journey): keep following it.
@@ -1024,7 +1078,7 @@ const loadTT=()=>ttP||(ttP=(async()=>{
     j.stops.forEach((st,i)=>push(stopGrid,cellOf(st[1],st[2]),i));
     j.trips.forEach((tr,ti)=>{for(const si of tr[5])push(tripsAt,si,ti);const r0=String(tr[0]).toLowerCase();push(byKey,r0+'|'+tr[3],ti);push(byRoute,r0,ti)});
     j.trips.forEach(tr=>{if(tr[1])tr[1]=pretty(tr[1])});
-    TT=j;return j;
+    TT=j;SEGC.clear();return j;
   }catch(e){return null}
 })());
 const segFrac=(v,a,b)=>{const c=Math.cos(rad(a[1])),ax=a[2]*c,bx=b[2]*c,dx=bx-ax,dy=b[1]-a[1],q=dx*dx+dy*dy;if(!q)return 0;return Math.max(0,Math.min(1,((v.lon*c-ax)*dx+(v.lat-a[1])*dy)/q))};
