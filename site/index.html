@@ -857,6 +857,7 @@ function drawDataPage(){
   stat('Next update',managed?(st.due_now?'due now':fmtT(st.next)):'—');
   stat('Space used',fmtB(st.managed_size||st.merged_size));
   el('div','dsub',st.merged_size?`The map loads one ${fmtB(st.merged_size)} timetable${st.date?', dated '+st.date:''}.`:'The map has no timetable yet.',card);
+  el('div','dsub','Live buses are also moved between reports using this timetable. A bus with an amber border is on that forecast, not at a real reported position.',card);
   if(managed){const b=pbtn(card,'↻ Update now',()=>{dataNote='';dataCall('POST','/areas/update')},'dbtn');b.disabled=busy}
   else if(st.legacy)el('div','dsub','Made by your own script. Download an area below and it will update itself every night.',card);
   if(!st.key)el('div','dmsg err','BODS_API_KEY is not set for the API container, so nothing can be downloaded.');
