@@ -2692,7 +2692,7 @@ function pinHere(ll){
 }
 map.on('contextmenu',e=>{
   if(pickKey)return;
-  const d=document.createElement('div');d.className='pinpop';pbtn(d,'📍 Use as my location',()=>{map.closePopup();setMyPlace(e.latlng.lat,e.latlng.lng,'Picked on the map',true)},'pinbtn');pbtn(d,'📌 Pin this place',()=>{map.closePopup();pinHere(e.latlng)},'pinbtn');
+  const d=document.createElement('div');d.className='pinpop';pbtn(d,'🎯 Use as my location',()=>{map.closePopup();setMyPlace(e.latlng.lat,e.latlng.lng,'Picked on the map',true)},'pinbtn');pbtn(d,'📌 Pin this place',()=>{map.closePopup();pinHere(e.latlng)},'pinbtn');
   pbtn(d,'🏠 Pin as Home',()=>{map.closePopup();pinRole(e.latlng,'home')},'pinbtn');pbtn(d,'💼 Pin as Work',()=>{map.closePopup();pinRole(e.latlng,'work')},'pinbtn');
   L.popup({closeButton:false}).setLatLng(e.latlng).setContent(d).openOn(map);
 });
