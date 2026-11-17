@@ -3,6 +3,18 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.187",
+   "date": "2026-11-17",
+   "title": "Arrive-by set-off alerts give the latest set-off time",
+   "text": "A set-off alert on an arrive-by repeat now sends the same Get ready to leave message at top priority, giving the latest time to set off to reach the stop (1 minute of spare). It still goes walk plus 5 minutes before the bus (needs the API redeployed, and the alert set again)."
+  },
+  {
+   "id": "2026-11-15.186",
+   "date": "2026-11-17",
+   "title": "Arrive-by repeat card no longer says sent by the arrival time",
+   "text": "The Daily alert note on a repeat that arrives by a time now says the alert tells you when to leave to reach the stop in time for the bus, instead of saying it is sent by the arrival time. Leave-at repeats keep the sent-by wording."
+  },
+  {
    "id": "2026-11-15.185",
    "date": "2026-11-17",
    "title": "Set-off alerts say the latest time to leave",
