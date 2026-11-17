@@ -388,7 +388,7 @@ L.Canvas.include({_updateBus(l){
   // Reports that are getting old fade out; the followed bus gets a soft pulse.
   const age=l._pos?(Date.now()-l._pos.t)/1000:0;
   if(age>120)ctx.globalAlpha=age>300?.5:age>180?.7:.85;
-  else if(l._fc&&age>2)ctx.globalAlpha=.72;   // a little paler while it is a timetable forecast, solid again at the next real report
+  const fcast=!!l._fc&&age>2&&age<=120;   // on the timetable forecast: amber border instead of white, white again at the next real report
   if(l===followed){const ph=(performance.now()%1600)/1600,rr=Math.max(w,h)/2+6;
     ctx.beginPath();ctx.arc(0,0,rr,0,6.2832);ctx.fillStyle='rgba(26,115,232,.18)';ctx.fill();
     ctx.beginPath();ctx.arc(0,0,rr+ph*14,0,6.2832);ctx.strokeStyle=`rgba(26,115,232,${(.7*(1-ph)).toFixed(2)})`;ctx.lineWidth=3;ctx.stroke()}
@@ -398,7 +398,7 @@ L.Canvas.include({_updateBus(l){
   if(known){let a=(((l._brg-90)%360)+360)%360;if(a>90&&a<=270){a-=180;flip=true}ctx.rotate(a*Math.PI/180)}
   ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,-w/2,-h/2,w,h,3);
   ctx.fillStyle=l.options.fillColor;ctx.fill();
-  ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();
+  ctx.lineWidth=fcast?2:1.5;ctx.strokeStyle=fcast?'#ffb300':'#fff';ctx.stroke();
   if(known){
     const d=flip?-1:1,x=d*(w/2+1.5);
     ctx.beginPath();ctx.moveTo(x,-4.5);ctx.lineTo(x+d*6,0);ctx.lineTo(x,4.5);ctx.closePath();
