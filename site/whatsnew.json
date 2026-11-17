@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.181",
+   "date": "2026-11-17",
+   "title": "Repeat cards say which alert is set",
+   "text": "The green Daily alert box on a Saved repeat now says whether it is a Set-off alert (tells you when to leave, with the minutes before the bus) or a Time alert (tells you 3 minutes before the bus)."
+  },
+  {
    "id": "2026-11-15.180",
    "date": "2026-11-17",
    "title": "No more huge jumps along looping roads",
