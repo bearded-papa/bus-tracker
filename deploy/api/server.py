@@ -571,6 +571,8 @@ def check_commutes():
         if nowdt.weekday() not in r["days"]: _cn(r["id"], "not a day this one runs"); continue
         mode = r.get("mode", "depart"); to = r.get("to") or ""
         lo, hi = (r["time"], r["time"] + 45 * 60) if mode == "depart" else (r["time"] - 90 * 60, r["time"])
+        # A set-off alert has lead = walk to the stop + 5 min; for a leave-at rule only buses you can reach after that walk count (the 5 min is only the warning).
+        walk = max(0, int(r.get("lead") or 0) - 300) if mode == "depart" and r.get("lead") else 0
         if now < lo or now > hi: _cn(r["id"], f"waiting: looks for a bus {_hm(lo)} to {_hm(hi)}"); continue
         if time.time() - _last_try.get(r["id"], 0) < 60: continue
         _last_try[r["id"]] = time.time()
@@ -590,7 +592,7 @@ def check_commutes():
             else:
                 arr = None
             if mode == "depart":
-                if ts >= max(r["time"], now) - 60 and (best is None or ts < best[0]): best = (ts, t, arr)
+                if ts >= max(r["time"] + walk, now) - 60 and (best is None or ts < best[0]): best = (ts, t, arr)
             else:
                 if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr)
         if best is None:

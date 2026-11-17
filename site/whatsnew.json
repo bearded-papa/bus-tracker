@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.184",
+   "date": "2026-11-17",
+   "title": "Set-off alerts only pick a bus you can reach",
+   "text": "A leave-at set-off alert now ignores buses that leave before your leave time plus the walk to the stop (needs the API redeployed, and the alert set again). The Alerts page says when it starts looking and when you are told, instead of saying the alert is set up from your leave time."
+  },
+  {
    "id": "2026-11-15.183",
    "date": "2026-11-17",
    "title": "Set-off alerts use your real start stop and walk",

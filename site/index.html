@@ -1567,7 +1567,7 @@ function drawCommutes(a){
     const t=document.createElement('span'),fs=id=>TT&&TT.stops.find(x=>String(x[0])===String(id));
     const sn=fs(c.stop),tn=c.to&&fs(c.to);
     const today=(new Date(ukToday()+'T12:00:00').getDay()+6)%7;
-    const st=c.on===false?'Paused':(c.days.includes(today)?`Today's alert is set up from ${hhmm(c.mode==='arrive'?c.time-5400:c.time)}`:'');
+    const st=c.on===false?'Paused':(c.days.includes(today)?(c.mode==='arrive'?`Starts looking for a bus at ${hhmm(c.time-5400)}`:c.lead?`Looks for a bus you can reach, from ${hhmm(c.time+Math.max(0,c.lead-LEAVE_BUFFER))} (leave time + walk). Tells you ${Math.round(c.lead/60)} min before it, or at ${hhmm(c.time)} if that time has already passed.`:`Looks for a bus from ${hhmm(c.time)}. Tells you 3 min before it.`):'');
     const dd=c.days.length===7?'Every day':c.days.map(d=>DAYN[d]).join(' ');
     const l1=document.createElement('b');l1.textContent=c.name;
     const l2=document.createElement('div');l2.className='crow2';l2.textContent=`${dd} · ${c.mode==='arrive'?'arrive by':'leave at'} ${hhmm(c.time)}${c.lead?` · 🚶 set-off alert (leave to reach ${sn?sn[3]:'the stop'} in time, allows ${Math.max(0,Math.round(c.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:' · 🔔 time alert (3 min before the bus arrives)'}${c.route?' · route '+c.route:''}${sn?' · '+sn[3]+(c.to&&tn?' → '+tn[3]:''):''}`;
