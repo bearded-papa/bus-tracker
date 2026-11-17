@@ -1315,7 +1315,9 @@ function moreBoard(box,si){
 function quietKey(cls,col){
   const d=document.createElement('div');d.className=cls;d.style.cssText='display:flex;align-items:center;gap:6px';
   d.innerHTML='<svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true"><rect x="1.5" y="2.5" width="17" height="11" rx="2.500" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="2.500 2.500"/><path d="M20.500 5 25 8l-4.500 3z" fill="#9aa0a6"/></svg><span>= no recent report</span>';
-  d.querySelector('rect').setAttribute('fill',col||'#1a73e8');
+  // A lighter fill (the bus colour mixed with white) and a darker outline, so the dashes can be seen
+  const mix=(c,t)=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return '#bcd3f8';const n=parseInt(m[1],16),f=v=>Math.round(v+(255-v)*t);return 'rgb('+f(n>>16)+','+f((n>>8)&255)+','+f(n&255)+')'};
+  const r=d.querySelector('rect');r.setAttribute('fill',mix(col||'#1a73e8',.6));r.setAttribute('stroke','#3c4043');
   return d;
 }
 function renderBoard(si,buses){
