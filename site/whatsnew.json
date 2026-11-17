@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.157",
+   "date": "2026-11-17",
+   "title": "Smaller key for dashed buses",
+   "text": "The key for a bus with no recent report is now a small bus in its own colour with a dashed outline, under the bus name. It only shows on the bus card and the stop board when that bus is dashed."
+  },
+  {
    "id": "2026-11-15.156",
    "date": "2026-11-17",
    "title": "Dashed outline for buses with no recent report",

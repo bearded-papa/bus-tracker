@@ -582,7 +582,8 @@ async function load(user){
       const to=document.createElement('span');to.className='bto';to.textContent='to '+(v.dest||'unknown');head.append(tg,to);
       const sub=document.createElement('div');sub.className='bsub';
       sub.textContent=`${v.operator||''} · ${v.id||''} · `+(when?`updated ${age<90?age+' s':Math.round(age/60)+' min'} ago`:'no position time');
-      tip.append(quietKey('bsub'),head,sub);
+      tip.append(head,sub);
+      if(age!=null&&age>STALEDASH)tip.append(quietKey('bsub',col));   // key only when this bus is dashed
       const dch=disChip(disFor({line:v.line,op:v.operator}));if(dch)tip.append(dch);
       const fb=document.createElement('button');
       fb.className='follow';fb.textContent=followed===markers.get(k)&&followed?'Stop following':'Follow this bus';
@@ -1310,18 +1311,20 @@ function moreBoard(box,si){
   for(const [k,l] of [['today','🕒 Rest of today'],['tom','🌅 Tomorrow']]){bt[k]=pbtn(bar,l,()=>{bm.kind=bm.kind===k?null:k;if(!bm.kind)bm.line='';sync();fill()})}
   box.append(bar,out);sync();fill();
 }
-// Key: a bus with a dashed outline = no recent report (the white dashes sit on a grey tile so they show on a white card)
-function quietKey(cls){
-  const d=document.createElement('div');d.className=cls;d.style.cssText='display:flex;align-items:center;gap:8px';
-  d.innerHTML='<svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><rect width="44" height="26" rx="5" fill="#5f6368"/><rect x="5" y="6" width="26" height="14" rx="3" fill="#1a73e8" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M32.5 9 39 13l-6.500 4z" fill="#fff"/></svg><span>= no recent report (over '+STALEDASH+' s)</span>';
+// Key: a bus in its own colour with a dashed outline = no recent report. Only shown on cards where a bus is dashed.
+function quietKey(cls,col){
+  const d=document.createElement('div');d.className=cls;d.style.cssText='display:flex;align-items:center;gap:6px';
+  d.innerHTML='<svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true"><rect x="1.5" y="2.5" width="17" height="11" rx="2.500" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="2.500 2.500"/><path d="M20.500 5 25 8l-4.500 3z" fill="#9aa0a6"/></svg><span>= no recent report</span>';
+  d.querySelector('rect').setAttribute('fill',col||'#1a73e8');
   return d;
 }
 function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
-  const h=document.createElement('b');h.className='bst';h.textContent=st[3]+scode(st);box.append(h,quietKey('jnote foot'));
+  const h=document.createElement('b');h.className='bst';h.textContent=st[3]+scode(st);box.append(h);
   if(ttStale()){const w=document.createElement('div');w.className='jwarn';w.textContent=`The timetable is ${ttStale()} days old, so scheduled times may be wrong. Open Map data to update it.`;box.append(w)}
   {const lb=TT.date&&TT.date===ukToday()?lastBusFrom(si):null;if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent='Last bus today: '+lastBusText(lb).replace(/^Last /,'')+'.';box.append(n)}}
   const rows=rowsFor(si,buses);
+  {const q=rows.find(r=>r.v&&r.v.time&&Date.now()-new Date(r.v.time)>STALEDASH*1000);if(q)box.append(quietKey('jnote foot',colour(q.v.operator)))}   // key only when a live bus here is dashed
   {const dch=disChip(disUnion(disFor({stop:st[0]}),...rows.slice(0,8).map(r=>disFor({line:r.tr[0],op:r.tr[2]}))));if(dch)box.append(dch)}
   if(!rows.length){const d=document.createElement('div');d.className='bnone';d.textContent='No buses in the next hour.';box.append(d)}
   // First 8 rows, plus any row with a live bus so a tracked bus is never cut off the end of a busy stop.
