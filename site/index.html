@@ -464,7 +464,7 @@ function tick(now){
 // A live bus is placed on its timetable trip from its last report, then kept moving at timetable speed until the next report
 // (up to FCAP seconds), never past the next stop. A new report corrects it: it glides to the real spot. Needs the timetable loaded.
 // Everything here is a forecast from the schedule, not live data; buses with no matching trip move as before.
-const FCAP=45,SEGC=new Map();
+const FCAP=45,FCSPD=1.5,FCSLACK=25,SEGC=new Map();
 function segLine(ti,k){
   const tr=TT.trips[ti],key=ti+'|'+k,hit=SEGC.get(key);
   if(hit&&(hit.sh||!(tr[7]&&SHPC.has(tr[7]))))return hit;
@@ -479,7 +479,7 @@ function pointAlong(l,f){
   for(let i=1;i<l.pts.length;i++)if(l.cum[i]>=d){const sl=l.cum[i]-l.cum[i-1],t=sl?(d-l.cum[i-1])/sl:0;return [l.pts[i-1][0]+(l.pts[i][0]-l.pts[i-1][0])*t,l.pts[i-1][1]+(l.pts[i][1]-l.pts[i-1][1])*t]}
   return l.pts[l.pts.length-1];
 }
-function fcTrack(m,v,tms){
+function fcTrack(m,v,tms,prev){
   m._fc=null;if(!TT)return;
   try{
     const ti=[...matchLive([v]).keys()][0];if(ti==null)return;
@@ -488,7 +488,11 @@ function fcTrack(m,v,tms){
     if(bk<0||bd>150)return;   // not on this trip's route: no forecast
     const sched=tm[bk]+(tm[bk+1]-tm[bk])*bf;
     if(Math.abs(ukSvc(new Date(tms))-sched)>10800)return;
-    m._fc={ti,k:bk,f:bf,s0:sched,t:tms};
+    // The bus's own recent speed (from its last two reports) limits how far the forecast may run ahead of the real spot.
+    // No earlier report, or one too close or too old to give a speed: no limit.
+    let sp=null;
+    if(prev&&tms>prev.t){const gs=(tms-prev.t)/1000;if(gs>=3&&gs<=150)sp=distM(prev.lat,prev.lon,v.lat,v.lon)/gs}
+    m._fc={ti,k:bk,f:bf,s0:sched,t:tms,lat:v.lat,lon:v.lon,sp};
   }catch(e){m._fc=null}
 }
 function fcPos(m,now){
@@ -496,11 +500,19 @@ function fcPos(m,now){
   const tr=TT.trips[c.ti];if(!tr)return null;
   const tm=tr[6],n=tr[5].length;
   // The bus keeps the delay it had at its last report, so it is where the schedule puts it a few seconds later, from the real spot.
-  let ns=c.s0+Math.min(Math.max(0,(now-c.t)/1000),FCAP);
+  const el=Math.min(Math.max(0,(now-c.t)/1000),FCAP);
+  let ns=c.s0+el;
   ns=Math.min(ns,tm[Math.min(n-1,c.f>=.999?c.k+2:c.k+1)]);   // never past the next stop
   let kk=c.k;while(kk<n-2&&tm[kk+1]<ns)kk++;
   const f=tm[kk+1]>tm[kk]?Math.max(0,Math.min(1,(ns-tm[kk])/(tm[kk+1]-tm[kk]))):1;
-  return pointAlong(segLine(c.ti,kk),f);
+  const p=pointAlong(segLine(c.ti,kk),f);
+  // Speed limit: the forecast may not be further from the real spot than about 1.5 times the bus's recent speed allows, plus 25 m.
+  // A bus that was standing stays near where it was reported; a moving one is kept to a believable pace.
+  if(c.sp!=null&&c.lat!=null){
+    const lim=c.sp*el*FCSPD+FCSLACK,d=distM(c.lat,c.lon,p[0],p[1]);
+    if(d>lim)return [c.lat+(p[0]-c.lat)*lim/d,c.lon+(p[1]-c.lon)*lim/d];
+  }
+  return p;
 }
 setInterval(()=>{
   if(document.hidden||!TT)return;
@@ -618,7 +630,7 @@ async function load(user){
         }
         if(!isNaN(v.bearing))m._brg=v.bearing;
         if(!prev||tms>prev.t){
-          m._pos={lat:v.lat,lon:v.lon,t:tms};m._fresh=true;fcTrack(m,v,tms);glide(m,v.lat,v.lon);
+          m._pos={lat:v.lat,lon:v.lon,t:tms};m._fresh=true;fcTrack(m,v,tms,prev);glide(m,v.lat,v.lon);
         }
         m._tip=tip;m._dest=v.dest;
         m._v=v;
