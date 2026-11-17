@@ -396,7 +396,7 @@ function colour(op){let h=0;for(const c of op||'?')h=(h*31+c.charCodeAt(0))>>>0;
 function drawLegend(ops){legend.hidden=!ops.size;legend.innerHTML='';[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${esc(o)}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load(true)};legend.appendChild(d)})}
 // A bus drawn straight onto the map canvas: rounded body, windscreen, wheels, and the route number when zoomed in.
 // Drawn a bit smaller with a mouse; the tap area (_w, _h) is not scaled, so phones are unchanged.
-const STALEDASH=30;   // seconds without a real report before a bus gets a dashed outline
+const STALEDASH=90;   // seconds without a real report before a bus gets a dashed outline
 const BUSSC=(window.matchMedia&&matchMedia('(pointer:fine)').matches)?.8:.88;
 const mctx=document.createElement('canvas').getContext('2d');
 L.Canvas.include({_updateBus(l){
