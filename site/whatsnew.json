@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.182",
+   "date": "2026-11-17",
+   "title": "Alerts page names each daily alert type",
+   "text": "Each daily alert on the Alerts page now says 🚶 set-off alert (with the minutes before the bus) or 🔔 time alert (3 minutes before the bus), instead of only saying leave alert."
+  },
+  {
    "id": "2026-11-15.181",
    "date": "2026-11-17",
    "title": "Repeat cards say which alert is set",
