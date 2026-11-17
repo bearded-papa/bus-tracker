@@ -388,7 +388,7 @@ L.Canvas.include({_updateBus(l){
   // Reports that are getting old fade out; the followed bus gets a soft pulse.
   const age=l._pos?(Date.now()-l._pos.t)/1000:0;
   if(age>120)ctx.globalAlpha=age>300?.5:age>180?.7:.85;
-  else if(l._fc&&age>2)ctx.globalAlpha=.72;   // a little paler while it is a timetable forecast, solid again at the next real report
+  const fcast=!!l._fc&&age>2&&age<=120;   // on the timetable forecast: amber border instead of white, white again at the next real report
   if(l===followed){const ph=(performance.now()%1600)/1600,rr=Math.max(w,h)/2+6;
     ctx.beginPath();ctx.arc(0,0,rr,0,6.2832);ctx.fillStyle='rgba(26,115,232,.18)';ctx.fill();
     ctx.beginPath();ctx.arc(0,0,rr+ph*14,0,6.2832);ctx.strokeStyle=`rgba(26,115,232,${(.7*(1-ph)).toFixed(2)})`;ctx.lineWidth=3;ctx.stroke()}
@@ -398,7 +398,7 @@ L.Canvas.include({_updateBus(l){
   if(known){let a=(((l._brg-90)%360)+360)%360;if(a>90&&a<=270){a-=180;flip=true}ctx.rotate(a*Math.PI/180)}
   ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,-w/2,-h/2,w,h,3);
   ctx.fillStyle=l.options.fillColor;ctx.fill();
-  ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();
+  ctx.lineWidth=fcast?2:1.5;ctx.strokeStyle=fcast?'#ffb300':'#fff';ctx.stroke();
   if(known){
     const d=flip?-1:1,x=d*(w/2+1.5);
     ctx.beginPath();ctx.moveTo(x,-4.5);ctx.lineTo(x+d*6,0);ctx.lineTo(x,4.5);ctx.closePath();
@@ -857,6 +857,7 @@ function drawDataPage(){
   stat('Next update',managed?(st.due_now?'due now':fmtT(st.next)):'—');
   stat('Space used',fmtB(st.managed_size||st.merged_size));
   el('div','dsub',st.merged_size?`The map loads one ${fmtB(st.merged_size)} timetable${st.date?', dated '+st.date:''}.`:'The map has no timetable yet.',card);
+  card.append(fcKey('dsub'));
   if(managed){const b=pbtn(card,'↻ Update now',()=>{dataNote='';dataCall('POST','/areas/update')},'dbtn');b.disabled=busy}
   else if(st.legacy)el('div','dsub','Made by your own script. Download an area below and it will update itself every night.',card);
   if(!st.key)el('div','dmsg err','BODS_API_KEY is not set for the API container, so nothing can be downloaded.');
@@ -1308,11 +1309,18 @@ function moreBoard(box,si){
   for(const [k,l] of [['today','🕒 Rest of today'],['tom','🌅 Tomorrow']]){bt[k]=pbtn(bar,l,()=>{bm.kind=bm.kind===k?null:k;if(!bm.kind)bm.line='';sync();fill()})}
   box.append(bar,out);sync();fill();
 }
+// Key: a bus tag with the amber forecast border = estimated location
+function fcKey(cls){
+  const d=document.createElement('div');d.className=cls;d.style.cssText='display:flex;align-items:center;gap:6px';
+  d.innerHTML='<svg width="38" height="22" viewBox="0 0 38 22" aria-hidden="true"><rect x="2" y="3" width="26" height="16" rx="3" fill="#1a73e8" stroke="#ffb300" stroke-width="2"/><path d="M29.5 6.5 35 11l-5.500 4.500z" fill="#fff" stroke="#222"/></svg><span>= estimated location</span>';
+  return d;
+}
 function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
   const h=document.createElement('b');h.className='bst';h.textContent=st[3]+scode(st);box.append(h);
   if(ttStale()){const w=document.createElement('div');w.className='jwarn';w.textContent=`The timetable is ${ttStale()} days old, so scheduled times may be wrong. Open Map data to update it.`;box.append(w)}
   {const lb=TT.date&&TT.date===ukToday()?lastBusFrom(si):null;if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent='Last bus today: '+lastBusText(lb).replace(/^Last /,'')+'.';box.append(n)}}
+  box.append(fcKey('jnote foot'));
   const rows=rowsFor(si,buses);
   {const dch=disChip(disUnion(disFor({stop:st[0]}),...rows.slice(0,8).map(r=>disFor({line:r.tr[0],op:r.tr[2]}))));if(dch)box.append(dch)}
   if(!rows.length){const d=document.createElement('div');d.className='bnone';d.textContent='No buses in the next hour.';box.append(d)}
