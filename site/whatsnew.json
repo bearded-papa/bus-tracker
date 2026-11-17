@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.176",
+   "date": "2026-11-17",
+   "title": "Locate me: closer on a laptop, a bit wider on a phone",
+   "text": "On a phone the locate button now zooms to the level that shows the nearby stops with the street around them. On a laptop screen it still zooms in closer."
+  },
+  {
    "id": "2026-11-15.175",
    "date": "2026-11-17",
    "title": "Locate me zooms in a little more",
