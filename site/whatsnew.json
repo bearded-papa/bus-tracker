@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.155",
+   "date": "2026-11-17",
+   "title": "Forecast buses look like any other bus",
+   "text": "The amber border and the key for forecast buses are removed. Nearly every bus is on the forecast nearly all the time, so they told you nothing. Buses still move smoothly between live reports and glide to the real position at each report."
+  },
+  {
    "id": "2026-11-15.154",
    "date": "2026-11-17",
    "title": "Amber border on forecast buses",
