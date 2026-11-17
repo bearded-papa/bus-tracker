@@ -481,7 +481,7 @@ function glide(m,lat,lon){
   const a=m.getLatLng();
   if(distM(a.lat,a.lng,lat,lon)>600||document.hidden){m.setLatLng([lat,lon]);m._tw=null;return}
   m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?Math.min(8000,Math.max(1000,Math.round(distM(a.lat,a.lng,lat,lon)*60))):(C.REFRESH_SECONDS||10)*1000};   // forecast buses: 1 s for small corrections, 60 ms per metre beyond 17 m (about 17 m/s at most), at most 8 s
-  if(m._fc){try{const P=roadPath(m);if(P){const pa=projOn(P,a.lat,a.lng),pt=projOn(P,lat,lon);if(pa&&pt&&pa.d<40&&pt.d<40){m._tw.P=P;m._tw.s0=pa.s}}}catch(e){}}
+  if(m._fc){try{const P=roadPath(m);if(P){const pa=projOn(P,a.lat,a.lng),pt=projOn(P,lat,lon);if(pa&&pt&&pa.d<40&&pt.d<40&&Math.abs(pt.s-pa.s)<=distM(a.lat,a.lng,lat,lon)*1.6+120){m._tw.P=P;m._tw.s0=pa.s;m._tw.lim=distM(a.lat,a.lng,lat,lon)*1.6+160}}}catch(e){}}
   if(!animating){animating=true;requestAnimationFrame(tick)}
 }
 function tick(now){
@@ -490,7 +490,7 @@ function tick(now){
     const w=m._tw;if(!w)continue;
     const k=Math.min(1,(now-w.t0)/w.dur),fp=m._fc?fcPos(m,Date.now()):null,tl=fp?fp[0]:w.lat,tn=fp?fp[1]:w.lon;   // with a forecast the target keeps moving, so the bus catches up smoothly
     let tp=null;if(w.P){try{tp=projOn(w.P,tl,tn)}catch(e){}}
-    if(tp&&tp.d<60)m.setLatLng(atS(w.P,w.s0+(tp.s-w.s0)*k));   // along the road
+    if(tp&&tp.d<60&&Math.abs(tp.s-w.s0)<=w.lim)m.setLatLng(atS(w.P,w.s0+(tp.s-w.s0)*k));   // along the road
     else m.setLatLng([w.a.lat+(tl-w.a.lat)*k,w.a.lng+(tn-w.a.lng)*k]);
     if(k>=1)m._tw=null;else any=true;
   }

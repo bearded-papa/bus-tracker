@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.180",
+   "date": "2026-11-17",
+   "title": "No more huge jumps along looping roads",
+   "text": "When a bus caught up along a road that doubles back on itself, it could shoot a long way along the road in a blink. If the way along the road is much longer than the straight distance, it now moves straight instead."
+  },
+  {
    "id": "2026-11-15.179",
    "date": "2026-11-17",
    "title": "Live buses follow the road between reports",
