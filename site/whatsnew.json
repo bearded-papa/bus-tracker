@@ -3,6 +3,18 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.185",
+   "date": "2026-11-17",
+   "title": "Set-off alerts say the latest time to leave",
+   "text": "A leave-at set-off alert now goes at the earlier of your leave time and the bus time minus walk and 5 minutes, and always by your leave time. It starts looking 15 minutes before you leave. The message is sent at top priority and gives the latest time to set off (1 minute of spare). The Alerts page shows the alert time, latest set-off and bus time, and the daily row shows today's expected times (needs the API redeployed, and the alert set again)."
+  },
+  {
+   "id": "2026-11-15.184",
+   "date": "2026-11-17",
+   "title": "Set-off alerts only pick a bus you can reach",
+   "text": "A leave-at set-off alert now ignores buses that leave before your leave time plus the walk to the stop (needs the API redeployed, and the alert set again). The Alerts page says when it starts looking and when you are told, instead of saying the alert is set up from your leave time."
+  },
+  {
    "id": "2026-11-15.183",
    "date": "2026-11-17",
    "title": "Set-off alerts use your real start stop and walk",
