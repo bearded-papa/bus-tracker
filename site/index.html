@@ -379,6 +379,7 @@ function colour(op){let h=0;for(const c of op||'?')h=(h*31+c.charCodeAt(0))>>>0;
 function drawLegend(ops){legend.hidden=!ops.size;legend.innerHTML='';[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${esc(o)}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load(true)};legend.appendChild(d)})}
 // A bus drawn straight onto the map canvas: rounded body, windscreen, wheels, and the route number when zoomed in.
 // Drawn a bit smaller with a mouse; the tap area (_w, _h) is not scaled, so phones are unchanged.
+const STALEDASH=30;   // seconds without a real report before a bus gets a dashed outline
 const BUSSC=(window.matchMedia&&matchMedia('(pointer:fine)').matches)?.8:.88;
 const mctx=document.createElement('canvas').getContext('2d');
 L.Canvas.include({_updateBus(l){
@@ -388,6 +389,7 @@ L.Canvas.include({_updateBus(l){
   // Reports that are getting old fade out; the followed bus gets a soft pulse.
   const age=l._pos?(Date.now()-l._pos.t)/1000:0;
   if(age>120)ctx.globalAlpha=age>300?.5:age>180?.7:.85;
+  const quiet=age>STALEDASH;   // no real report for a while: dashed outline
   if(l===followed){const ph=(performance.now()%1600)/1600,rr=Math.max(w,h)/2+6;
     ctx.beginPath();ctx.arc(0,0,rr,0,6.2832);ctx.fillStyle='rgba(26,115,232,.18)';ctx.fill();
     ctx.beginPath();ctx.arc(0,0,rr+ph*14,0,6.2832);ctx.strokeStyle=`rgba(26,115,232,${(.7*(1-ph)).toFixed(2)})`;ctx.lineWidth=3;ctx.stroke()}
@@ -397,7 +399,7 @@ L.Canvas.include({_updateBus(l){
   if(known){let a=(((l._brg-90)%360)+360)%360;if(a>90&&a<=270){a-=180;flip=true}ctx.rotate(a*Math.PI/180)}
   ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,-w/2,-h/2,w,h,3);
   ctx.fillStyle=l.options.fillColor;ctx.fill();
-  ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();
+  ctx.lineWidth=1.5;ctx.strokeStyle='#fff';if(quiet)ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);
   if(known){
     const d=flip?-1:1,x=d*(w/2+1.5);
     ctx.beginPath();ctx.moveTo(x,-4.5);ctx.lineTo(x+d*6,0);ctx.lineTo(x,4.5);ctx.closePath();
@@ -493,6 +495,7 @@ setInterval(()=>{
     if(bn.contains(a))m.setLatLng(p);   // only buses in view are moved; the rest catch up on their next report
   }
 },250);
+setInterval(()=>{if(document.hidden)return;for(const m of markers.values()){const q=!!m._pos&&Date.now()-m._pos.t>STALEDASH*1000;if(q!==!!m._q){m._q=q;m.redraw()}}},1000);
 setInterval(()=>{if(document.hidden)return;if(followed)followed.redraw()},100);
 setInterval(()=>{for(const m of markers.values())if(m._pos&&Date.now()-m._pos.t>110000)m.redraw()},30000);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -579,7 +582,7 @@ async function load(user){
       const to=document.createElement('span');to.className='bto';to.textContent='to '+(v.dest||'unknown');head.append(tg,to);
       const sub=document.createElement('div');sub.className='bsub';
       sub.textContent=`${v.operator||''} · ${v.id||''} · `+(when?`updated ${age<90?age+' s':Math.round(age/60)+' min'} ago`:'no position time');
-      tip.append(head,sub);
+      tip.append(quietKey('bsub'),head,sub);
       const dch=disChip(disFor({line:v.line,op:v.operator}));if(dch)tip.append(dch);
       const fb=document.createElement('button');
       fb.className='follow';fb.textContent=followed===markers.get(k)&&followed?'Stop following':'Follow this bus';
@@ -1307,9 +1310,15 @@ function moreBoard(box,si){
   for(const [k,l] of [['today','🕒 Rest of today'],['tom','🌅 Tomorrow']]){bt[k]=pbtn(bar,l,()=>{bm.kind=bm.kind===k?null:k;if(!bm.kind)bm.line='';sync();fill()})}
   box.append(bar,out);sync();fill();
 }
+// Key: a bus with a dashed outline = no recent report (the white dashes sit on a grey tile so they show on a white card)
+function quietKey(cls){
+  const d=document.createElement('div');d.className=cls;d.style.cssText='display:flex;align-items:center;gap:8px';
+  d.innerHTML='<svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true"><rect width="44" height="26" rx="5" fill="#5f6368"/><rect x="5" y="6" width="26" height="14" rx="3" fill="#1a73e8" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M32.5 9 39 13l-6.500 4z" fill="#fff"/></svg><span>= no recent report (over '+STALEDASH+' s)</span>';
+  return d;
+}
 function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
-  const h=document.createElement('b');h.className='bst';h.textContent=st[3]+scode(st);box.append(h);
+  const h=document.createElement('b');h.className='bst';h.textContent=st[3]+scode(st);box.append(h,quietKey('jnote foot'));
   if(ttStale()){const w=document.createElement('div');w.className='jwarn';w.textContent=`The timetable is ${ttStale()} days old, so scheduled times may be wrong. Open Map data to update it.`;box.append(w)}
   {const lb=TT.date&&TT.date===ukToday()?lastBusFrom(si):null;if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent='Last bus today: '+lastBusText(lb).replace(/^Last /,'')+'.';box.append(n)}}
   const rows=rowsFor(si,buses);

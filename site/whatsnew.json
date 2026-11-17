@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.156",
+   "date": "2026-11-17",
+   "title": "Dashed outline for buses with no recent report",
+   "text": "A bus that has had no real position report for over 30 seconds now has a dashed outline instead of a solid white one. A small key at the top of the bus card and the stop board explains it."
+  },
+  {
    "id": "2026-11-15.155",
    "date": "2026-11-17",
    "title": "Forecast buses look like any other bus",
