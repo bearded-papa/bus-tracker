@@ -277,6 +277,20 @@ const fromLink=okView(start);
 if(!fromLink){start=null;try{const sv=JSON.parse(localStorage.getItem('bt-view')||'null');if(okView(sv))start=sv}catch(e){}}
 if(!start)start={z:C.ZOOM,lat:C.LAT,lon:C.LON};
 const map=L.map('map',{renderer:L.canvas({tolerance:8}),zoomControl:false}).setView([start.lat,start.lon],start.z),markers=new Map(),hidden=new Set();
+// Buses get their own canvas above the stop markers (the marker pane is 600), so a bus at a stop is not hidden by the stop's red dot.
+// That canvas does not take clicks (so stops under and around buses stay tappable); the map click below finds the bus instead.
+map.createPane('busPane').style.zIndex=650;map.getPane('busPane').style.pointerEvents='none';
+const busR=L.canvas({pane:'busPane',tolerance:8});
+function busAt(ll){   // the bus drawn at this point, if any (nearest wins)
+  let best=null,bd=1e9;const lp=map.latLngToLayerPoint(ll);
+  for(const m of markers.values()){
+    if(!m._point||m._empty()||!m._renderer||!m._w)continue;
+    const dx=Math.abs(lp.x-m._point.x),dy=Math.abs(lp.y-m._point.y),r=Math.max(m._w,m._h)/2+8;
+    if(dx<=r&&dy<=r&&dx+dy<bd){bd=dx+dy;best=m}
+  }
+  return best;
+}
+map.on('click',e=>{if(Date.now()-lastMarkerTap<150)return;const b=busAt(e.latlng);if(b)b.fire('click',{latlng:e.latlng,originalEvent:e.originalEvent})});   // skip if a marker already took this tap
 L.control.scale({position:'bottomright',maxWidth:90,metric:true,imperial:true}).addTo(map);
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
 if(hp.get('route'))lineBox.value=hp.get('route');
@@ -366,7 +380,10 @@ function closeSheet(){const m=sheetOwner;if(!m)return;sheetOwner=null;sheet.hidd
 // Gives a marker the bits of the popup API the rest of the page uses, but shows its content in the bottom panel.
 function sheetify(m,fn){
   m._sheetFn=fn;
-  m.on('click',()=>{lastMarkerTap=Date.now();openSheet(m)});
+  m.on('click',e=>{
+    // a bus is drawn above the stop under it, so a tap on both opens the bus
+    if(m._isStop&&e&&e.latlng){const b=busAt(e.latlng);if(b){b.fire('click',{latlng:e.latlng,originalEvent:e.originalEvent});return}}
+    lastMarkerTap=Date.now();openSheet(m)});
   m.isPopupOpen=()=>sheetOwner===m;
   m.openPopup=()=>{openSheet(m);return m};
   m.closePopup=()=>{if(sheetOwner===m)closeSheet();return m};
@@ -609,7 +626,7 @@ async function load(user){
         if(m._col!==col){m._col=col;m.setStyle({fillColor:col})}
         if(m.isPopupOpen())m.getPopup().update();
       }else{
-        m=sheetify(new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1}),()=>m._tip).addTo(map);
+        m=sheetify(new BusMarker([v.lat,v.lon],{fillColor:col,fillOpacity:1,renderer:busR}),()=>m._tip).addTo(map);
         m._v=v;m.on('popupopen',()=>showRoute(m));m.on('popupclose',()=>{setTimeout(()=>{if(routeM===m&&followed!==m&&!routeDotOpen&&!m.isPopupOpen())clearRoute()},0)});
         m._w=18;m._h=11;m._col=col;m._tip=tip;m._line=v.line;m._dest=v.dest;m._pos={lat:v.lat,lon:v.lon,t:tms};
         m._brg=isNaN(v.bearing)?null:v.bearing;markers.set(k,m);fcTrack(m,v,tms);

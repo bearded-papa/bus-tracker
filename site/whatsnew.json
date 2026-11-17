@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.160",
+   "date": "2026-11-17",
+   "title": "Buses drawn above bus stops",
+   "text": "A bus at a stop is no longer hidden under the stop's red dot, so you can see its route number. Tapping a bus opens it, even at a stop; tapping a stop opens the stop."
+  },
+  {
    "id": "2026-11-15.159",
    "date": "2026-11-17",
    "title": "Dashed outline after 90 seconds",
