@@ -480,7 +480,7 @@ function atS(P,s){
 function glide(m,lat,lon){
   const a=m.getLatLng();
   if(distM(a.lat,a.lng,lat,lon)>600||document.hidden){m.setLatLng([lat,lon]);m._tw=null;return}
-  m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?Math.min(5000,Math.max(1000,Math.round(distM(a.lat,a.lng,lat,lon)*30))):(C.REFRESH_SECONDS||10)*1000};   // forecast buses: 1 s for small corrections, 30 ms per metre beyond 33 m, at most 5 s
+  m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?Math.min(8000,Math.max(1000,Math.round(distM(a.lat,a.lng,lat,lon)*60))):(C.REFRESH_SECONDS||10)*1000};   // forecast buses: 1 s for small corrections, 60 ms per metre beyond 17 m (about 17 m/s at most), at most 8 s
   if(m._fc){try{const P=roadPath(m);if(P){const pa=projOn(P,a.lat,a.lng),pt=projOn(P,lat,lon);if(pa&&pt&&pa.d<40&&pt.d<40){m._tw.P=P;m._tw.s0=pa.s}}}catch(e){}}
   if(!animating){animating=true;requestAnimationFrame(tick)}
 }

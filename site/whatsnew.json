@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.178",
+   "date": "2026-11-17",
+   "title": "Slower, calmer catch-up for live buses",
+   "text": "When a live bus has to catch up to its real position it now takes about twice as long (up to 8 seconds), so it no longer dashes across the map. A bus that is a long way out still takes longer to get there."
+  },
+  {
    "id": "2026-11-15.177",
    "date": "2026-11-17",
    "title": "Buses catch up along the road",
