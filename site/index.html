@@ -184,7 +184,7 @@ html.dark .jwarn{background:#3b3115;color:#ffd98a;border-color:#6b5518}html.dark
 .ntimgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ntimgs img{height:88px;border-radius:8px;border:1px solid #dadce0;cursor:zoom-in}html.dark .ntimgs img{border-color:#464d5d}.ntx{white-space:pre-wrap;font-size:13px;line-height:1.4;overflow-wrap:anywhere}.ntbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ntrow{display:flex;justify-content:space-between;gap:8px;align-items:center}.ntrow button{padding:2px 8px}#pbody textarea.jin{min-height:84px;resize:vertical;margin-top:8px}.ntbadge{font-size:11px;color:#b06000}html.dark .ntbadge{color:#f2b04c}
 .wncard{background:#f8f9fa;border-radius:12px;padding:10px 12px;margin:6px 0}.wncard.new{box-shadow:inset 3px 0 0 #5b3fc4}.wncard small{display:block;color:#5f6368;margin:2px 0 4px}.wntx{font-size:14px;line-height:1.4}html.dark .wncard{background:#2d3240;color:#e8eaed}html.dark .wncard small{color:#9aa0a6}
 #locbar{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:1295;display:flex;align-items:center;gap:8px;background:#202124;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 4px 16px #0007;font-size:14px;white-space:nowrap;max-width:calc(100% - 20px)}#locbar[hidden]{display:none}#locbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}#locbar button{border:0;border-radius:999px;background:#1a73e8;color:#fff;font:600 13px system-ui;padding:6px 12px;cursor:pointer;flex:none}#locbar button.x{background:rgba(255,255,255,.15);padding:6px 10px}
-#bell{border:0;background:none;color:#fff;font-size:20px;padding:0 6px;cursor:pointer;position:relative;line-height:1}#bell .dot{position:absolute;top:-6px;right:-2px;background:#1a73e8;color:#fff;border-radius:9px;font:600 10px system-ui;padding:1px 5px}
+#bell,#dsign{border:0;background:none;color:#fff;font-size:20px;padding:0 6px;cursor:pointer;position:relative;line-height:1}#dsign[hidden]{display:none}#dsign .dot,#bell .dot{position:absolute;top:-6px;right:-2px;background:#1a73e8;color:#fff;border-radius:9px;font:600 10px system-ui;padding:1px 5px}
 @media (max-width:520px){#title .tt{display:none}}
 #jsheet .wkey{display:flex;gap:14px;flex-wrap:wrap;padding:5px 12px;font-size:12px;color:#5f6368}#jsheet .wkey[hidden]{display:none}
 #jsheet .wkey span::before{content:'';display:inline-block;width:22px;border-top:3px dotted #5f6368;margin-right:6px;vertical-align:middle}
@@ -263,7 +263,7 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + var(--nav) + 66px)}body.sheet
 #tour .tcard{min-height:340px;display:flex;flex-direction:column}#tour .tbtns{margin-top:auto}
 @media(max-width:819px){#toastm{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 6px)}#pbody .hero.phero{padding:8px 12px;margin-bottom:8px}#pbody .hero.phero .hi{width:34px;height:34px;font-size:20px;border-radius:10px}#pbody .hero.phero b{margin-bottom:0}#pbody .hero.phero div>span{display:none}#pbody .jnav{margin:6px 0 0}#pbody .bacts{margin-top:6px}}
 </style></head><body>
-<div id="bar"><span id="title"><span class="tt">Bus tracker</span></span><button id="bell" title="Notifications" aria-label="Notifications">🔔</button><input id="line" placeholder="Route or place, e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="places" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
+<div id="bar"><span id="title"><span class="tt">Bus tracker</span></span><button id="dsign" title="Disruptions on your routes" aria-label="Disruptions on your routes" hidden>🚧</button><button id="bell" title="Notifications" aria-label="Notifications">🔔</button><input id="line" placeholder="Route or place, e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="places" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <nav id="nav" aria-label="Main"><button data-k="map"><i><svg viewBox="0 0 24 24" width="22" height="22" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg></i>Map</button><button data-k="near"><i>📍</i>Near me</button><button data-k="journey"><i>🧭</i>Plan</button><button data-k="saved"><i>⭐</i>Saved</button><button data-k="more"><i>☰</i>More</button></nav>
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="pins" title="Show or hide saved places on the map" aria-label="Show or hide saved places"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button></div>
@@ -1005,7 +1005,7 @@ function drawChips(){
   if(places.home&&places.work)item('🚌',commuteKind()==='home'?'To work':'To home','Opens the stop for your usual journey',()=>goStop(places[commuteKind()]),'','t-green');
   item('⭐','Saved','Places, routes and repeats',()=>openPage(savedTab),(nStops+nPins+favs.length+nJ('route')+nJ('trip'))||'','t-amber');
   item('🔔','Alerts','Bus alerts and daily repeats',()=>openPage('alerts'),alertCount()||'','t-blue');
-  if(API)item('🚧','Disruptions',nDis?nDis+' road disruption'+(nDis>1?'s':'')+' on your saved routes':'Diversions and road works',()=>openPage('disruptions'),nDis||'','t-amber');
+  if(API)item('🚧','Disruptions',nDis?nDis+' road disruption'+(nDis>1?'s':'')+' on your saved routes':'Diversions and road works',()=>openPage('disruptions'),(API?disNow().length:0)||'','t-amber');
   // Map data and Theme use the same tiles (coloured icon box, title, short line) as the items above.
   if(API)item('<svg viewBox="0 0 24 24" width="22" height="22" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg>','Map data','Timetables and areas',()=>openPage('data'),'','t-teal');
   item({auto:'🌓',dark:'🌙',light:'☀️'}[themePref]||'🌓','Theme','Now: '+{auto:'auto',dark:'dark',light:'light'}[themePref],cycleTheme,'','t-purple');
@@ -1793,15 +1793,23 @@ function disUnseen(){return disSaved().filter(d=>!isRead(dkey(d)))}
 async function loadInbox(){if(!API)return;try{const j=await api('GET','/outbox?since=0');INBOX=(j.items||[]).slice().sort((a,b)=>b.id-a.id);drawBell();if(!inboxp.hidden)drawInbox()}catch(e){}}
 function drawBell(){
   const b=document.getElementById('bell');if(!b)return;
-  let n=0;try{n=inboxUnseen().length+disUnseen().length+wnUnseen().length}catch(e){}
+  let n=0;try{n=inboxUnseen().length}catch(e){}
   b.innerHTML='🔔'+(n?`<span class="dot">${n>9?'9+':n}</span>`:'');
+  b.title=n?n+' unread alert'+(n>1?'s':''):'Notifications';
+  const g=document.getElementById('dsign');if(!g)return;
+  let all=[],u=0;try{all=API?disNow():[];u=all.filter(d=>!isRead(dkey(d))).length}catch(e){}
+  g.hidden=!all.length;g.innerHTML='🚧'+(u?`<span class="dot">${u>9?'9+':u}</span>`:'');
+  g.title=all.length?(u?u+' new d':'D')+'isruption'+(all.length>1?'s':'')+' on your routes':'Disruptions on your routes';g.setAttribute('aria-label',g.title);
 }
+// Disruptions that matter now: unplanned ones, and planned works that end within 14 days (the feed has no start date).
+// Long-running planned works stay in More > Disruptions but do not light the 🚧.
+function disNow(){const lim=Date.now()+14*864e5;return disSaved().filter(d=>!d.planned||(d.until&&Date.parse(d.until)<=lim))}
 var inboxp=document.createElement('div');inboxp.id='inboxp';inboxp.hidden=true;document.body.append(inboxp);
 var inOpen=new Set(),inWn=false;
 function drawInbox(){
   const keep=inboxp.scrollTop;inboxp.innerHTML='';
   const hd=document.createElement('div');hd.className='inhd';const t=document.createElement('b');t.textContent='Notifications';hd.append(t);
-  const unread=()=>inboxUnseen().length+disUnseen().length+wnUnseen().length;
+  const unread=()=>inboxUnseen().length+wnUnseen().length;
   const all=document.createElement('button');all.textContent='✓ Mark all as read';all.disabled=!unread();
   all.onclick=()=>{for(const x of INBOX)markRead('a'+x.id);for(const x of disSaved())markRead(dkey(x));wnMark();drawInbox()};
   const x=document.createElement('button');x.className='x';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=closeInbox;hd.append(all,x);inboxp.append(hd);
@@ -1824,19 +1832,10 @@ function drawInbox(){
     const p=document.createElement('div');p.textContent='Sent at '+new Date(it.t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})+(it.link?'.':'. Tap the row again to close.');det.append(p);
     if(it.link)link(det,'Show on the map',()=>{closeInbox();location.href=it.link});
   });
-  const sd=disSaved();
-  if(sd.length){
-    sec('Disruptions on your routes and stops');
-    for(const d of sd.slice(0,6))row(dkey(d),'⚠',d.summary,'',det=>{
-      const p=document.createElement('div');p.textContent=(d.planned?'Planned':'Unplanned')+(d.until?' · until '+new Date(d.until).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Europe/London'}):'');p.className='insub';det.append(p);
-      if(d.desc){const q=document.createElement('div');q.textContent=d.desc;det.append(q)}
-      if(d.lines.length){const r=document.createElement('div');r.className='dlines';for(const l of d.lines.slice(0,10)){const g=document.createElement('span');g.className='rt';g.textContent=l;g.style.background=tagCol(l);r.append(g)}det.append(r)}
-    });
-  }
   // What's new sits at the bottom as an inline list
   const wh=document.createElement('button');wh.className='inwn';const wu=wnUnseen().length;
-  wh.innerHTML='<span>✨ What\'s new</span><span class="b"></span><span class="ch"></span>';wh.querySelector('.b').textContent=wu?wu:'';wh.querySelector('.b').hidden=!wu;wh.querySelector('.ch').textContent=inWn?'⌃':'⌄';
-  wh.onclick=()=>{inWn=!inWn;drawInbox()};inboxp.append(wh);
+  wh.innerHTML='<span>✨ What\'s new</span><span class="b"></span><span class="ch"></span>';wh.querySelector('.b').textContent=wu>99?'99+':(wu?wu:'');wh.querySelector('.b').hidden=!wu;wh.querySelector('.ch').textContent=inWn?'⌃':'⌄';
+  wh.onclick=()=>{const was=inWn;inWn=!inWn;if(was)wnMark();drawInbox()};inboxp.append(wh);
   if(inWn){
     if(!WN.items.length){const e=document.createElement('div');e.className='inempty';e.textContent='Nothing new in the last '+WN.days+' days.';inboxp.append(e)}
     for(const it of WN.items)row('w'+it.id,'✨',it.title,new Date(it.date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}),det=>{const p=document.createElement('div');p.textContent=it.text||'';det.append(p)});
@@ -1845,9 +1844,10 @@ function drawInbox(){
   link(ft,'⚠ All disruptions',()=>{closeInbox();openPage('disruptions')});link(ft,'📍 '+(manualLoc?'My location: '+manualLoc.name:'My location'),()=>{closeInbox();openPage('where')});inboxp.append(ft);
   inboxp.scrollTop=keep;
 }
-function closeInbox(){inboxp.hidden=true}
+function closeInbox(){if(!inboxp.hidden&&inWn)wnMark();inboxp.hidden=true}
 function toggleInbox(){if(!inboxp.hidden){closeInbox();return}if(sheetOwner)closeSheet();drawInbox();inboxp.hidden=false;if(API)loadInbox()}
 document.getElementById('bell').onclick=e=>{e.stopPropagation();toggleInbox()};
+document.getElementById('dsign').onclick=e=>{e.stopPropagation();closeInbox();for(const d of disNow())markRead(dkey(d));openPage('disruptions');drawBell();drawChips()};
 document.addEventListener('click',e=>{if(!inboxp.hidden&&e.target.isConnected&&!inboxp.contains(e.target)&&e.target.id!=='bell'&&!e.target.closest('#bell'))closeInbox()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!inboxp.hidden)closeInbox()});
 setInterval(()=>{if(API)loadInbox()},60000);
