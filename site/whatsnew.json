@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.168",
+   "date": "2026-11-17",
+   "title": "Bell for alerts, road-works sign for disruptions",
+   "text": "The 🔔 now shows only your own alerts that have fired. A new 🚧 appears beside it while a disruption affects your saved routes, with a number for ones you haven't looked at, and tapping it opens the list. Long-running planned works no longer light it. What's new keeps its own count inside the bell, capped at 99+, and clears when you close or collapse it. On narrow phones the search box says just 'Route or place' so it isn't cut off."
+  },
+  {
    "id": "2026-11-15.167",
    "date": "2026-11-17",
    "title": "Menu: Disruptions now has its own tile",
