@@ -1314,6 +1314,7 @@ function renderBoard(si,buses){
   const h=document.createElement('b');h.className='bst';h.textContent=st[3]+scode(st);box.append(h);
   if(ttStale()){const w=document.createElement('div');w.className='jwarn';w.textContent=`The timetable is ${ttStale()} days old, so scheduled times may be wrong. Open Map data to update it.`;box.append(w)}
   {const lb=TT.date&&TT.date===ukToday()?lastBusFrom(si):null;if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent='Last bus today: '+lastBusText(lb).replace(/^Last /,'')+'.';box.append(n)}}
+  {const n=document.createElement('div');n.className='jnote foot';n.textContent='Between live reports, buses on the map are moved by the timetable. An amber border marks a forecast position.';box.append(n)}
   const rows=rowsFor(si,buses);
   {const dch=disChip(disUnion(disFor({stop:st[0]}),...rows.slice(0,8).map(r=>disFor({line:r.tr[0],op:r.tr[2]}))));if(dch)box.append(dch)}
   if(!rows.length){const d=document.createElement('div');d.className='bnone';d.textContent='No buses in the next hour.';box.append(d)}
