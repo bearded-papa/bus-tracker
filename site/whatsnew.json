@@ -6,7 +6,7 @@
    "id": "2026-11-15.183",
    "date": "2026-11-17",
    "title": "Clearer wording for set-off and time alerts",
-   "text": "A set-off alert now says it tells you when to leave to reach the stop in time for the bus (and how many minutes it allows), not that it comes before the bus. A time alert says it comes 3 minutes before the bus arrives."
+   "text": "A set-off alert now says it tells you when to leave to reach the stop in time for the bus, and shows what it allows (the walk plus 5 minutes to get ready), not that it comes before the bus. A time alert says it comes 3 minutes before the bus arrives."
   },
   {
    "id": "2026-11-15.182",
