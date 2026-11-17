@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.161",
+   "date": "2026-11-17",
+   "title": "Moving buses no longer run ahead of themselves",
+   "text": "Between live reports a bus is moved along its timetable, but now only as far as its own recent speed allows. A bus standing at a stop stays near where it was reported instead of drifting down the road and snapping back."
+  },
+  {
    "id": "2026-11-15.160",
    "date": "2026-11-17",
    "title": "Buses drawn above bus stops",
