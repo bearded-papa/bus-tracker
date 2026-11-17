@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.163",
+   "date": "2026-11-17",
+   "title": "Menu and Home/Work shortcut fixes",
+   "text": "On a wide screen the menu button now works while a page such as Plan is open (it closes the page and shows the menu). The Home to Work and Work to Home shortcuts now go straight to the buses for now instead of stopping on the Day step."
+  },
+  {
    "id": "2026-11-15.162",
    "date": "2026-11-17",
    "title": "New buses wait for their second report",

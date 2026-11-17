@@ -727,7 +727,7 @@ const routeText=()=>isPlaceText(lineBox.value)?[]:parseF(lineBox.value);
 const norm=()=>routeText().join(' ');
 function setRoute(v){lineBox.value=v;lineBox.dispatchEvent(new Event('input'))}
 const menuBtn=document.getElementById('menu');let menuOpen=false;
-menuBtn.onclick=()=>{menuOpen=!menuOpen;drawChips()};
+menuBtn.onclick=()=>{if(!menuOpen&&pageOpen){near.hidden=true;closePage()}menuOpen=!menuOpen;drawChips()};   // an open page sits above the menu on wide screens, so close it first (as More does on the phone)
 // Saved stops (home, work, favourites) are marked on the map at every zoom.
 const favLayer=L.layerGroup().addTo(map);
 function drawFavMarks(){
@@ -801,7 +801,7 @@ document.getElementById('pback').onclick=document.getElementById('pclose').oncli
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
     const t=e.target;if(!(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))){
-      const go={p:()=>openPage('journey'),s:()=>openPage(savedTab),a:()=>openPage('alerts'),n:()=>toggleNear(),m:()=>{menuOpen=!menuOpen;drawChips()},'/':()=>lineBox.focus()}[e.key.toLowerCase()];
+      const go={p:()=>openPage('journey'),s:()=>openPage(savedTab),a:()=>openPage('alerts'),n:()=>toggleNear(),m:()=>{if(!menuOpen&&pageOpen){near.hidden=true;closePage()}menuOpen=!menuOpen;drawChips()},'/':()=>lineBox.focus()}[e.key.toLowerCase()];
       if(go){e.preventDefault();go();return}
     }
   }
@@ -2055,7 +2055,7 @@ async function drawJourney(){
       // Home and Work are treated as places (a pinned spot, or their saved stop), so every stop within a mile of each is considered.
       const lab={home:'Home',work:'Work'};jny.go=false;jcol=false;
       for(const [key,pt,pl] of [['from',pa,a],['to',pb,b]]){const o=setOpts(key,pt.lat,pt.lon,lab[pl]);if(!o.list.length){say(lab[pl]+' has no bus stops nearby.');jny.go=false;return}jny[key]=o.list[0].i;jny[key+'Label']=lab[pl];jny[key+'Note']='';fields[key].value=lab[pl];notes[key].textContent=''}
-      jny.go=false;jcol=false;colUpd();goStep(2);jRun()};
+      jny.day=0;jny.when=null;jny.arrive=false;paint();goStep(3);find()};   // straight to the results for now, as the shortcut is meant to
     pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');S[0].append(q);
   }
   pruneSaved();{const nr=savedJ.filter(x=>x.kind==='route').length,nt=savedJ.filter(x=>x.kind==='trip').length;if(nr||nt||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved jwhen';pbtn(sl,`🧭 Saved repeats and one-offs (${nr+nt}) ›`,()=>openPage(nr?'saved':'trips'),'jtool');S[0].append(sl)}}
