@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.189",
+   "date": "2026-11-17",
+   "title": "ntfy test messages go at top priority",
+   "text": "When the optional ntfy test is switched on, every message the tracker sends to ntfy now goes at ntfy's highest priority (needs the API redeployed). Gotify is unchanged."
+  },
+  {
    "id": "2026-11-15.188",
    "date": "2026-11-17",
    "title": "Optional ntfy test alongside Gotify",

@@ -475,7 +475,7 @@ def outbox_add(title, message, link):
 def ntfy_send(title, message, link, priority):
     """Test copy of every alert to a self-hosted ntfy server. Never affects the Gotify result."""
     if not (NURL and NTOPIC): return
-    body = {"topic": NTOPIC, "title": title, "message": message, "priority": 5 if priority >= 10 else 4 if priority >= 8 else 3}
+    body = {"topic": NTOPIC, "title": title, "message": message, "priority": 5}   # every bus tracker message goes at ntfy max priority so it is seen
     if link: body["click"] = link
     hdr = {"Content-Type": "application/json"}
     if NTOK: hdr["Authorization"] = "Bearer " + NTOK
