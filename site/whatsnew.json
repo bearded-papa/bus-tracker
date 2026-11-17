@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.162",
+   "date": "2026-11-17",
+   "title": "New buses wait for their second report",
+   "text": "A bus you have only just seen (after loading the page or moving the map) now stays where it was reported until its next report tells the site how fast it is going. Before, it could be drawn well down the road and snap back."
+  },
+  {
    "id": "2026-11-15.161",
    "date": "2026-11-17",
    "title": "Moving buses no longer run ahead of themselves",

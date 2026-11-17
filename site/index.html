@@ -480,7 +480,7 @@ function pointAlong(l,f){
   return l.pts[l.pts.length-1];
 }
 function fcTrack(m,v,tms,prev){
-  m._fc=null;if(!TT)return;
+  const oldSp=m._fc?m._fc.sp:null;m._fc=null;if(!TT)return;
   try{
     const ti=[...matchLive([v]).keys()][0];if(ti==null)return;
     const tr=TT.trips[ti],idx=tr[5],tm=tr[6];let bk=-1,bf=0,bd=1e12;
@@ -489,9 +489,10 @@ function fcTrack(m,v,tms,prev){
     const sched=tm[bk]+(tm[bk+1]-tm[bk])*bf;
     if(Math.abs(ukSvc(new Date(tms))-sched)>10800)return;
     // The bus's own recent speed (from its last two reports) limits how far the forecast may run ahead of the real spot.
-    // No earlier report, or one too close or too old to give a speed: no limit.
-    let sp=null;
-    if(prev&&tms>prev.t){const gs=(tms-prev.t)/1000;if(gs>=3&&gs<=150)sp=distM(prev.lat,prev.lon,v.lat,v.lon)/gs}
+    // A report too close to the last one keeps the speed already known. With no speed yet (first report, or the last one
+    // was too old) the bus is held at its reported spot (speed 0, so only the 25 m slack) until its next report gives one.
+    let sp=0;
+    if(prev&&tms>prev.t){const gs=(tms-prev.t)/1000;if(gs>=3&&gs<=150)sp=distM(prev.lat,prev.lon,v.lat,v.lon)/gs;else if(gs<3&&oldSp!=null)sp=oldSp}
     m._fc={ti,k:bk,f:bf,s0:sched,t:tms,lat:v.lat,lon:v.lon,sp};
   }catch(e){m._fc=null}
 }
