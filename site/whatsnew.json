@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.172",
+   "date": "2026-11-17",
+   "title": "Status line returns to the corner when the bus card is collapsed",
+   "text": "On wide screens the \"2 buses · updated … · on time\" pill stayed beside the bus card even after you collapsed the card. It now goes back to the top-left corner."
+  },
+  {
    "id": "2026-11-15.171",
    "date": "2026-11-17",
    "title": "Close 'Did this plan work?' without answering",

@@ -60,7 +60,7 @@ html.dark #chips .mgrid:not(.one) .mic.t-red{background:#4a2a30}html.dark #chips
   body.sheet-open #tobus{bottom:76px}body.sheet-open #unfollow{bottom:24px}body.sheet-open #legend{display:block;left:424px}
   #drop{left:auto;right:12px;width:380px;top:58px;border-radius:14px;max-height:calc(100% - 76px);box-shadow:0 8px 28px #0006}
   #bar input{flex:0 1 320px}#title{font-size:21px}
-  #status{top:60px;left:12px;border-radius:8px;box-shadow:0 1px 5px #0003}body.sheet-open #status{left:424px;max-width:calc(100% - 448px)}
+  #status{top:60px;left:12px;border-radius:8px;box-shadow:0 1px 5px #0003}body.sheet-open #status{left:424px;max-width:calc(100% - 448px)}body.sheet-open.sheet-min #status{left:12px;max-width:calc(100% - 90px)}
   body #page{inset:auto;top:58px;right:12px;bottom:12px;left:auto;width:470px;border-radius:14px;overflow:hidden;box-shadow:0 8px 28px #0006;background:#fff!important;animation:pageside .18s ease-out}
   @keyframes pageside{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
   #pbody{padding:14px}#pbody>div{max-width:none;margin:0;background:none;border-radius:0;padding:0;box-shadow:none}
@@ -355,7 +355,7 @@ function centreBus(ll,z){
   const off=wide()?[-(sheet.offsetWidth+12)/2,0]:[0,sheet.offsetHeight/2];
   map.setView(map.unproject(map.project(ll,z).add(off),z),z,{animate:false});
 }
-function sheetSize(){document.body.style.setProperty('--sh',(sheet.hidden||wide()?0:sheet.offsetHeight)+'px');document.body.classList.toggle('sheet-open',!sheet.hidden)}
+function sheetSize(){document.body.style.setProperty('--sh',(sheet.hidden||wide()?0:sheet.offsetHeight)+'px');document.body.classList.toggle('sheet-open',!sheet.hidden);document.body.classList.toggle('sheet-min',sheet.classList.contains('min'))}
 let lastSet=0;
 sbody.addEventListener('scroll',()=>{if(sheetOwner&&Date.now()-lastSet>150)sheetOwner._sc=sbody.scrollTop});
 function setSheetContent(n){
