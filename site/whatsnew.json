@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.152",
+   "date": "2026-11-17",
+   "title": "Status shows why a daily alert did not fire",
+   "text": "The Status page now shows the date inside the Pi's timetable and, for each daily alert, when it last made an alert and why not (no bus found, waiting for its window, timetable not dated today, a stop missing, or an error). Needs the bus-tracker-api redeploy."
+  },
+  {
    "id": "2026-11-15.151",
    "date": "2026-11-16",
    "title": "Simpler repeat cards",
