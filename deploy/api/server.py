@@ -472,10 +472,10 @@ def outbox_add(title, message, link):
         del OUTBOX[:-50]
 
 
-def ntfy_send(title, message, link, priority):
+def ntfy_send(title, message, link, nprio):
     """Test copy of every alert to a self-hosted ntfy server. Never affects the Gotify result."""
     if not (NURL and NTOPIC): return
-    body = {"topic": NTOPIC, "title": title, "message": message, "priority": 5}   # every bus tracker message goes at ntfy max priority so it is seen
+    body = {"topic": NTOPIC, "title": title, "message": message, "priority": nprio}
     if link: body["click"] = link
     hdr = {"Content-Type": "application/json"}
     if NTOK: hdr["Authorization"] = "Bearer " + NTOK
@@ -486,9 +486,10 @@ def ntfy_send(title, message, link, priority):
         log("ntfy test failed:", e)
 
 
-def notify(title, message, link=None, priority=8):
+def notify(title, message, link=None, priority=8, nprio=4):
+    """priority is the Gotify priority; nprio is the ntfy priority (1-5): 5 set-off and leave alerts, 4 bus coming and tests, 3 timetable warning, 2 watching."""
     outbox_add(title, message, link)
-    ntfy_send(title, message, link, priority)
+    ntfy_send(title, message, link, nprio)
     if not (GURL and GTOK):
         log("Gotify not configured; browser notification queued:", message); return True
     body = {"title": title, "message": message, "priority": priority}
@@ -557,7 +558,7 @@ def check_alerts():
                 st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}"
             else:
                 link = None
-            if notify("Get ready to leave" if al.get("walk") is not None else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if al.get("walk") is not None else 8):
+            if notify("Get ready to leave" if al.get("walk") is not None else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if al.get("walk") is not None else 8, 5 if al.get("lead") else 4):
                 log("alert sent:", msg); drop.add(al["id"])
             else:
                 al["fails"] = al.get("fails", 0) + 1
@@ -640,9 +641,9 @@ def check_commutes():
         if r.get("lead") and (walk or mode == "arrive"):
             at = min(ts - int(r["lead"]), r["time"]) if mode == "depart" else ts - int(r["lead"])
             tell = f"You'll be told by {_hm(at)}." if at > now else "Telling you now."
-            notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {tell}", link, 4)
+            notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {tell}", link, 4, 2)
         else:
-            notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][tsi][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link)
+            notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][tsi][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link, 8, 2)
 
 
 STALE_AFTER = 36 * 3600   # the timetable is rebuilt nightly; older than this means the job is failing
@@ -659,7 +660,7 @@ def check_timetable_age():
     if age is None or age > STALE_AFTER:
         _last_stale_note = now
         what = "is missing" if age is None else f"is {int(age // 3600)} hours old"
-        notify("Bus tracker", f"The timetable {what}, so stop boards may be out of date. Check bus-tracker-timetable.service.")
+        notify("Bus tracker", f"The timetable {what}, so stop boards may be out of date. Check bus-tracker-timetable.service.", None, 8, 3)
 
 
 def watcher():

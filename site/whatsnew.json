@@ -5,8 +5,8 @@
   {
    "id": "2026-11-15.189",
    "date": "2026-11-17",
-   "title": "ntfy test messages go at top priority",
-   "text": "When the optional ntfy test is switched on, every message the tracker sends to ntfy now goes at ntfy's highest priority (needs the API redeployed). Gotify is unchanged."
+   "title": "ntfy test messages use a priority for each kind",
+   "text": "When the optional ntfy test is on, set-off and leave alerts go to ntfy at top priority (5), the Bus coming alert and test messages at high (4), the timetable warning at default (3) and the quiet watching message at low (2) (needs the API redeployed). Gotify is unchanged."
   },
   {
    "id": "2026-11-15.188",
