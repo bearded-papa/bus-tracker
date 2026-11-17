@@ -281,15 +281,16 @@ const map=L.map('map',{renderer:L.canvas({tolerance:8}),zoomControl:false}).setV
 // That canvas does not take clicks (so stops under and around buses stay tappable); the map click below finds the bus instead.
 map.createPane('busPane').style.zIndex=650;map.getPane('busPane').style.pointerEvents='none';
 const busR=L.canvas({pane:'busPane',tolerance:8});
-map.on('click',e=>{
-  let best=null,bd=1e9;const lp=map.latLngToLayerPoint(e.latlng);
+function busAt(ll){   // the bus drawn at this point, if any (nearest wins)
+  let best=null,bd=1e9;const lp=map.latLngToLayerPoint(ll);
   for(const m of markers.values()){
     if(!m._point||m._empty()||!m._renderer||!m._w)continue;
     const dx=Math.abs(lp.x-m._point.x),dy=Math.abs(lp.y-m._point.y),r=Math.max(m._w,m._h)/2+8;
     if(dx<=r&&dy<=r&&dx+dy<bd){bd=dx+dy;best=m}
   }
-  if(best)best.fire('click',{latlng:e.latlng,originalEvent:e.originalEvent});
-});
+  return best;
+}
+map.on('click',e=>{if(Date.now()-lastMarkerTap<150)return;const b=busAt(e.latlng);if(b)b.fire('click',{latlng:e.latlng,originalEvent:e.originalEvent})});   // skip if a marker already took this tap
 L.control.scale({position:'bottomright',maxWidth:90,metric:true,imperial:true}).addTo(map);
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
 if(hp.get('route'))lineBox.value=hp.get('route');
@@ -379,7 +380,10 @@ function closeSheet(){const m=sheetOwner;if(!m)return;sheetOwner=null;sheet.hidd
 // Gives a marker the bits of the popup API the rest of the page uses, but shows its content in the bottom panel.
 function sheetify(m,fn){
   m._sheetFn=fn;
-  m.on('click',()=>{lastMarkerTap=Date.now();openSheet(m)});
+  m.on('click',e=>{
+    // a bus is drawn above the stop under it, so a tap on both opens the bus
+    if(m._isStop&&e&&e.latlng){const b=busAt(e.latlng);if(b){b.fire('click',{latlng:e.latlng,originalEvent:e.originalEvent});return}}
+    lastMarkerTap=Date.now();openSheet(m)});
   m.isPopupOpen=()=>sheetOwner===m;
   m.openPopup=()=>{openSheet(m);return m};
   m.closePopup=()=>{if(sheetOwner===m)closeSheet();return m};
