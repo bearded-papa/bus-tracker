@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.164",
+   "date": "2026-11-17",
+   "title": "Journey sheet opens again",
+   "text": "Tapping a plan result (or Route & times) now opens the journey sheet with the stops, the Alert menu, Save one-off and the Problem button. It had stopped opening since the reporting update on 16 November. Any future fault there is now written to the Status page."
+  },
+  {
    "id": "2026-11-15.163",
    "date": "2026-11-17",
    "title": "Menu and Home/Work shortcut fixes",
