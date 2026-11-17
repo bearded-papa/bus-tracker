@@ -388,6 +388,7 @@ L.Canvas.include({_updateBus(l){
   // Reports that are getting old fade out; the followed bus gets a soft pulse.
   const age=l._pos?(Date.now()-l._pos.t)/1000:0;
   if(age>120)ctx.globalAlpha=age>300?.5:age>180?.7:.85;
+  else if(l._fc&&age>2)ctx.globalAlpha=.72;   // a little paler while it is a timetable forecast, solid again at the next real report
   if(l===followed){const ph=(performance.now()%1600)/1600,rr=Math.max(w,h)/2+6;
     ctx.beginPath();ctx.arc(0,0,rr,0,6.2832);ctx.fillStyle='rgba(26,115,232,.18)';ctx.fill();
     ctx.beginPath();ctx.arc(0,0,rr+ph*14,0,6.2832);ctx.strokeStyle=`rgba(26,115,232,${(.7*(1-ph)).toFixed(2)})`;ctx.lineWidth=3;ctx.stroke()}
@@ -427,7 +428,7 @@ let animating=false;
 function glide(m,lat,lon){
   const a=m.getLatLng();
   if(distM(a.lat,a.lng,lat,lon)>600||document.hidden){m.setLatLng([lat,lon]);m._tw=null;return}
-  m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?2500:(C.REFRESH_SECONDS||10)*1000};
+  m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?1000:(C.REFRESH_SECONDS||10)*1000};
   if(!animating){animating=true;requestAnimationFrame(tick)}
 }
 function tick(now){
