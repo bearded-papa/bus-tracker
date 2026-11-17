@@ -501,7 +501,8 @@ function tick(now){
 // A live bus is placed on its timetable trip from its last report, then kept moving at timetable speed until the next report
 // (up to FCAP seconds), never past the next stop. A new report corrects it: it glides to the real spot. Needs the timetable loaded.
 // Everything here is a forecast from the schedule, not live data; buses with no matching trip move as before.
-const FCAP=45,FCSPD=1.5,FCSLACK=25,SEGC=new Map();
+const FCAP=45,FCSPD=1.5,FCSLACK=25,FCOFF=80,SEGC=new Map();
+const SHPQ=new Set();setInterval(()=>{if(!SHPQ.size||document.hidden)return;const k=[...SHPQ];SHPQ.clear();loadShapes(k).catch(()=>{})},2000);
 function segLine(ti,k){
   const tr=TT.trips[ti],key=ti+'|'+k,hit=SEGC.get(key);
   if(hit&&(hit.sh||!(tr[7]&&SHPC.has(tr[7]))))return hit;
@@ -530,6 +531,12 @@ function fcTrack(m,v,tms,prev){
     // was too old) the bus is held at its reported spot (speed 0, so only the 25 m slack) until its next report gives one.
     let sp=0;
     if(prev&&tms>prev.t){const gs=(tms-prev.t)/1000;if(gs>=3&&gs<=150)sp=distM(prev.lat,prev.lon,v.lat,v.lon)/gs;else if(gs<3&&oldSp!=null)sp=oldSp}
+    if(tr[7]&&!SHPC.has(tr[7])&&!SHPBAD.has(tr[7]))SHPQ.add(tr[7]);   // fetch the road shape (a few KB) so the forecast follows the road, not the straight stop-to-stop line
+    // Off the road line: the match above only checks the straight stop-to-stop line, but the forecast moves along the road shape. If the real report is
+    // over 80 m from that shape (a diversion, a bus station exit...) the forecast would drag the bus along a road it is not on, so do not forecast it.
+    let offL=1e9,anyL=false;
+    for(let k=Math.max(0,bk-1);k<=Math.min(idx.length-2,bk+1);k++){const l=segLine(ti,k);if(l.sh){anyL=true;const q=projOn(l,v.lat,v.lon);if(q&&q.d<offL)offL=q.d}}
+    if(anyL&&offL>FCOFF)return;
     m._fc={ti,k:bk,f:bf,s0:sched,t:tms,lat:v.lat,lon:v.lon,sp};
   }catch(e){m._fc=null}
 }

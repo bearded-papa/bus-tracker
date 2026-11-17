@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.179",
+   "date": "2026-11-17",
+   "title": "Live buses follow the road between reports",
+   "text": "Buses you are not following used to be moved in straight lines between stops until you tapped them; their road shapes are now loaded for every live bus in view. A bus reported more than about 80 metres from its road (a diversion, or leaving the bus station a different way) is moved from report to report instead of along the wrong road."
+  },
+  {
    "id": "2026-11-15.178",
    "date": "2026-11-17",
    "title": "Slower, calmer catch-up for live buses",
