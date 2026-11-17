@@ -466,11 +466,11 @@ def outbox_add(title, message, link):
         del OUTBOX[:-50]
 
 
-def notify(title, message, link=None):
+def notify(title, message, link=None, priority=8):
     outbox_add(title, message, link)
     if not (GURL and GTOK):
         log("Gotify not configured; browser notification queued:", message); return True
-    body = {"title": title, "message": message, "priority": 8}
+    body = {"title": title, "message": message, "priority": priority}
     if link:
         body["message"] = f"{message}\n\n[Open the map]({link})"
         body["extras"] = {"client::display": {"contentType": "text/markdown"},
@@ -524,7 +524,7 @@ def check_alerts():
             mins = max(1, round(eta / 60))
             msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
             if leave is not None:
-                due = now + eta; latest = due - int(al.get("walk") or 0); sn = d["stops"][si][3]
+                due = now + eta; latest = due - int(al.get("walk") or 0) - 60; sn = d["stops"][si][3]
                 msg = f"Leave {'now' if latest <= now else 'by ' + _hm(latest) + ' at the latest'} to reach {sn} for the {al['route']} due {_hm(due)}. {round(int(al.get('walk') or 0) / 60)} min walk.{'' if ok else ' (scheduled)'}"
             elif al.get("lead"): msg = f"Time to leave: {al['label']}. Bus {'due now' if eta < 45 else 'in about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
             if away is not None and away > 0 and eta >= 45: msg += f" · {away} stop{'s' if away != 1 else ''} away"
@@ -536,7 +536,7 @@ def check_alerts():
                 st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}"
             else:
                 link = None
-            if notify("Get ready to leave" if leave is not None else "Time to leave" if al.get("lead") else "Bus coming", msg, link):
+            if notify("Get ready to leave" if leave is not None else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if leave is not None else 8):
                 log("alert sent:", msg); drop.add(al["id"])
             else:
                 al["fails"] = al.get("fails", 0) + 1
@@ -577,7 +577,7 @@ def check_commutes():
         lo, hi = (r["time"], r["time"] + 45 * 60) if mode == "depart" else (r["time"] - 90 * 60, r["time"])
         # A set-off alert has lead = walk to the stop + 5 min; for a leave-at rule only buses you can reach after that walk count (the 5 min is only the warning).
         walk = max(0, int(r.get("lead") or 0) - 300) if mode == "depart" and r.get("lead") else 0
-        if mode == "depart" and walk: lo = r["time"] - 300   # the get-ready warning can go up to 5 min before the leave time
+        if mode == "depart" and walk: lo = r["time"] - 900   # start looking 15 min before the leave time
         if now < lo or now > hi: _cn(r["id"], f"waiting: looks for a bus {_hm(lo)} to {_hm(hi)}"); continue
         if time.time() - _last_try.get(r["id"], 0) < 60: continue
         _last_try[r["id"]] = time.time()
@@ -615,7 +615,10 @@ def check_commutes():
                 if x["id"] == r["id"]: x["last"] = today
             save_state(STATE)
         link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(str(t[0]))}" if PUBLIC else None
-        notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][tsi][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link)
+        if walk and mode == "depart":
+            notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {'You'll be told by ' + _hm(min(ts - int(r['lead']), r['time'])) + '.' if min(ts - int(r['lead']), r['time']) > now else 'Telling you now.'}", link, 4)
+        else:
+            notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][tsi][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link)
 
 
 STALE_AFTER = 36 * 3600   # the timetable is rebuilt nightly; older than this means the job is failing
