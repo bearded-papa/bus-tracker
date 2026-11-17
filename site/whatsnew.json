@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.169",
+   "date": "2026-11-17",
+   "title": "Smoother correction of live buses",
+   "text": "When a new real report arrives and a bus was well off its forecast, it now glides to the real spot over up to 5 seconds instead of zipping across in one. Small corrections are unchanged."
+  },
+  {
    "id": "2026-11-15.168",
    "date": "2026-11-17",
    "title": "Bell for alerts, road-works sign for disruptions",

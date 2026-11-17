@@ -452,7 +452,7 @@ let animating=false;
 function glide(m,lat,lon){
   const a=m.getLatLng();
   if(distM(a.lat,a.lng,lat,lon)>600||document.hidden){m.setLatLng([lat,lon]);m._tw=null;return}
-  m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?1000:(C.REFRESH_SECONDS||10)*1000};
+  m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?Math.min(5000,Math.max(1000,Math.round(distM(a.lat,a.lng,lat,lon)*30))):(C.REFRESH_SECONDS||10)*1000};   // forecast buses: 1 s for small corrections, 30 ms per metre beyond 33 m, at most 5 s
   if(!animating){animating=true;requestAnimationFrame(tick)}
 }
 function tick(now){
