@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.167",
+   "date": "2026-11-17",
+   "title": "Menu: Disruptions now has its own tile",
+   "text": "The number beside Alerts in the menu was counting road disruptions on your saved routes as well as your own bus alerts, which was confusing. Alerts now counts only your alerts, and a new Disruptions tile shows the road works and diversions on your saved routes and opens them."
+  },
+  {
    "id": "2026-11-15.166",
    "date": "2026-11-17",
    "title": "Phone: clearer messages and a slimmer Plan header",

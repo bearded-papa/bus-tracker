@@ -1004,7 +1004,8 @@ function drawChips(){
   item('📍','Near me','Departures at the closest stops',toggleNear,'','t-red');
   if(places.home&&places.work)item('🚌',commuteKind()==='home'?'To work':'To home','Opens the stop for your usual journey',()=>goStop(places[commuteKind()]),'','t-green');
   item('⭐','Saved','Places, routes and repeats',()=>openPage(savedTab),(nStops+nPins+favs.length+nJ('route')+nJ('trip'))||'','t-amber');
-  item('🔔','Alerts',nDis?nDis+' disruption'+(nDis>1?'s':'')+' on your routes':'Bus alerts and disruptions',()=>openPage('alerts'),(alertCount()+nDis)||'','t-blue');
+  item('🔔','Alerts','Bus alerts and daily repeats',()=>openPage('alerts'),alertCount()||'','t-blue');
+  if(API)item('🚧','Disruptions',nDis?nDis+' road disruption'+(nDis>1?'s':'')+' on your saved routes':'Diversions and road works',()=>openPage('disruptions'),nDis||'','t-amber');
   // Map data and Theme use the same tiles (coloured icon box, title, short line) as the items above.
   if(API)item('<svg viewBox="0 0 24 24" width="22" height="22" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg>','Map data','Timetables and areas',()=>openPage('data'),'','t-teal');
   item({auto:'🌓',dark:'🌙',light:'☀️'}[themePref]||'🌓','Theme','Now: '+{auto:'auto',dark:'dark',light:'light'}[themePref],cycleTheme,'','t-purple');
