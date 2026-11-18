@@ -2,7 +2,7 @@
 // Pages and the timetable are fetched fresh first and the saved copy is only used when the network fails.
 // Live buses, the API and map tiles are never cached here.
 const CACHE='bt-v4';
-const SHELL=['./','style.css','js/map.js','js/routes.js','js/alerts.js','js/notes.js','js/planner.js','js/saved.js','js/server.js','js/start.js','config.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png'];
+const SHELL=['./','style.css','js/map.js','js/routes.js','js/alerts.js','js/notes.js','js/planner.js','js/saved.js','js/server.js','js/start.js','weather.js','status.js','config.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png'];
 const LIB=/^https:\/\/unpkg\.com\/leaflet@/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).catch(()=>{}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
