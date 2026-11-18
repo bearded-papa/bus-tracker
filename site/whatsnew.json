@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.198",
+   "date": "2026-11-18",
+   "title": "Weather",
+   "text": "A new Weather tile in the menu opens a page with the weather now, a rain warning, today by the hour and the next 5 days, for Here, Home or Work, with the place and the time it was updated. A journey now shows a line for the weather on your walk, and the Get ready to leave alert adds a line when it will rain, freeze or be windy. The forecast comes from the Pi (it needs the Pi API redeployed) and may be wrong. If it cannot be reached, everything else works as before."
+  },
+  {
    "id": "2026-11-15.197",
    "date": "2026-11-18",
    "title": "Automated tests for the alert logic",

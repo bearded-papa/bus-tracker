@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import areas, disruptions, re, datetime, json, math, os, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import areas, disruptions, weather, re, datetime, json, math, os, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -220,7 +220,7 @@ def status_info():
                "timetable_date": ttd, "today": datetime.datetime.now(LON).strftime("%Y-%m-%d"),
                "commutes": [{"name": str(r.get("name", ""))[:30], "last": r.get("last", ""), "note": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[1], "note_t": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[0]} for r in STATE.get("commutes") or []],
                "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:], "notify_log": NOTIFY_LOG[-20:], "alert_log": ALERT_LOG[-30:], "tt_log": TT_LOG[-8:],
-               "counts": counts, "shape_files": nshp,
+               "weather": dict(weather.STATS), "counts": counts, "shape_files": nshp,
                "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(GURL and GTOK), "ntfy": bool(NURL and NTOPIC), "public_url": bool(PUBLIC)}}
     return out
 
@@ -604,6 +604,12 @@ def check_alerts():
                 msg = f"Leave {'now' if latest <= now else 'by ' + _hm(latest) + ' at the latest'} to reach {sn} for the {al['route']} due {_hm(due)}. {round(int(al.get('walk') or 0) / 60)} min walk.{'' if ok else ' (scheduled)'}"
             elif al.get("lead"): msg = f"Time to leave: {al['label']}. Bus {'due now' if eta < 45 else 'in about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
             if away is not None and away > 0 and eta >= 45: msg += f" · {away} stop{'s' if away != 1 else ''} away"
+            if al.get("walk") is not None:   # a set-off alert: add a weather line for the walk (rain, frost or wind), never at the cost of the alert
+                try:
+                    st = d["stops"][si]; wdata, _ = weather.forecast(st[1], st[2])
+                    wtxt = weather.walk_text(wdata, datetime.datetime.now(LON).replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None) + datetime.timedelta(seconds=max(now, latest)), datetime.datetime.now(LON).replace(tzinfo=None)) if wdata else ""
+                    if wtxt: msg += "\n\n" + wtxt
+                except Exception as e: log("weather line skipped:", e)
             if al.get("jid") and PUBLIC:
                 link = f"{PUBLIC}/#repeat={urllib.parse.quote(str(al['jid']))}&route={urllib.parse.quote(trip[0])}"
             elif bus and PUBLIC:
@@ -860,6 +866,19 @@ class H(BaseHTTPRequestHandler):
                 items = [x for x in OUTBOX if x["id"] > since and time.time() - x["t"] < 86400] if since >= 0 else []
             return self.send(200, {"last": last, "items": items})
         if self.path.split("?")[0] == "/api/disruptions": return self.send(200, disruptions.view())
+        if self.path.split("?")[0] == "/api/weather":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try: la, lo = float(qs["lat"][0]), float(qs["lon"][0])
+            except (KeyError, ValueError, IndexError): return self.send(400, {"error": "lat and lon are needed"})
+            if not (49.5 <= la <= 61 and -9 <= lo <= 2.5): return self.send(400, {"error": "weather is only for the UK"})
+            data, err = weather.forecast(la, lo)
+            if not data: return self.send(502, {"error": "Weather is not available right now. " + err})
+            body = dict(data)
+            try:   # optional at=2026-11-18T07:02 (UK time): the hour of a walk, with a short line when rain, frost or wind matter
+                when = datetime.datetime.strptime(qs["at"][0][:16], "%Y-%m-%dT%H:%M")
+                body["at"] = weather.at(data, when); body["walk"] = weather.walk_text(data, when)
+            except (KeyError, ValueError, IndexError): pass
+            return self.send(200, body)
         if self.path.split("?")[0] == "/api/geocode":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: la, lo = float(qs["lat"][0]), float(qs["lon"][0])
