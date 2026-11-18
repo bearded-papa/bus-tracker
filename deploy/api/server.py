@@ -593,6 +593,71 @@ def _cn(rid, text):
 def _hm(secs): return f"{int(secs) // 3600 % 24:02d}:{int(secs) % 3600 // 60:02d}"
 
 
+def _commute_window(r):
+    """(mode, first second to look, last second to look, walk seconds) for a daily alert."""
+    mode = r.get("mode", "depart")
+    lo, hi = (r["time"], r["time"] + 45 * 60) if mode == "depart" else (r["time"] - 90 * 60, r["time"])
+    # A set-off alert has lead = walk to the stop + 5 min; for a leave-at rule only buses you can reach after that walk count (the 5 min is only the warning).
+    walk = max(0, int(r.get("lead") or 0) - 300) if mode == "depart" and r.get("lead") else 0
+    if mode == "depart" and walk: lo = r["time"] - 900   # start looking 15 min before the leave time
+    return mode, lo, hi, walk
+
+
+def _commute_find(r, d, now):
+    """Look for the bus of a daily alert as at `now`. Returns (best, why, stop index, destination index); best is (time at stop, trip, arrival) or None, and why says what was seen when there is none."""
+    mode, lo, hi, walk = _commute_window(r); to = r.get("to") or ""
+    want = {x.lower() for x in re.split(r"[ ,]+", r.get("route", "")) if x}
+    follow = bool(r.get("follow")) and mode == "depart" and bool(want)  # journey needs a change: follow the first bus of this line, ignore where it ends
+    si = TT.stops.get(r["stop"]); tsi = TT.stops.get(to) if to and not follow else None
+    if si is None or (to and not follow and tsi is None):
+        return None, "a stop of this alert is not in the Pi's timetable (" + ("the start stop" if si is None else "the destination stop") + " " + str(r["stop"] if si is None else to) + ")", si, tsi
+    best = None
+    for t in d["trips"]:
+        if want and str(t[0]).lower() not in want: continue
+        if si not in t[5]: continue
+        j = t[5].index(si); ts = t[6][j]
+        if tsi is not None:
+            if tsi not in t[5] or t[5].index(tsi) <= j: continue
+            arr = t[6][t[5].index(tsi)]
+        else:
+            arr = None
+        if mode == "depart":
+            if ts >= max(r["time"], now) + walk - 60 and (best is None or ts < best[0]): best = (ts, t, arr)
+        else:
+            if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr)
+    if best is not None: return best, "", si, tsi
+    # Say what was seen, so "nothing found" can be told apart: stop not served, no trip on to the destination, or nothing in time.
+    n_stop = n_both = 0
+    for t in d["trips"]:
+        if want and str(t[0]).lower() not in want: continue
+        if si not in t[5]: continue
+        n_stop += 1; j = t[5].index(si)
+        if tsi is None or (tsi in t[5] and t[5].index(tsi) > j): n_both += 1
+    seen = f" Today {n_stop} trips call at {d['stops'][si][3]}" + (f", {n_both} of them go on to {d['stops'][tsi][3]}" if tsi is not None else "") + "."
+    return None, f"no {'bus on line ' + r['route'] + ' ' if follow else 'direct bus '}found from {d['stops'][si][3]}" + (f" to {d['stops'][tsi][3]}" if tsi is not None else "") + " in the window." + seen, si, tsi
+
+
+def test_commutes():
+    """Check every daily alert as if its window were open now. Nothing is sent or saved."""
+    d = timetable(); out = []
+    with LOCK: rules = [dict(r) for r in STATE["commutes"]]
+    if not d: return [{"name": "", "text": "the Pi has no timetable"}]
+    today = datetime.datetime.now(LON).strftime("%Y-%m-%d")
+    for r in rules:
+        try:
+            mode, lo, hi, walk = _commute_window(r)
+            best, why, si, tsi = _commute_find(r, d, lo)
+            pre = "" if d.get("date") == today else f"The Pi's timetable is dated {d.get('date')}, not today. "
+            if best is None: txt = pre + "at the start of its window: " + why
+            else:
+                ts, t, arr = best
+                txt = pre + f"at the start of its window ({_hm(lo)}) it would make an alert for the {_hm(ts)} {t[0]} at {d['stops'][si][3]}" + (f", arriving {_hm(arr)} at {d['stops'][tsi][3]}" if arr is not None and tsi is not None else "") + "."
+            txt += f" ({'arrive by' if mode == 'arrive' else 'leave at'} {_hm(r['time'])}, {'on' if r.get('on', True) else 'PAUSED'}, stop {r['stop']}" + (f" to {r['to']}" if r.get("to") else "") + ")"
+        except Exception as e: txt = "error: " + repr(e)[:200]
+        out.append({"name": str(r.get("name", ""))[:30], "text": txt})
+    return out
+
+
 def check_commutes():
     d = timetable()
     with LOCK: rules = [dict(r) for r in STATE["commutes"]]
@@ -607,43 +672,12 @@ def check_commutes():
         if not r.get("on", True): _cn(r["id"], "paused"); continue
         if r.get("last") == today: _cn(r["id"], "alert already made today"); continue
         if nowdt.weekday() not in r["days"]: _cn(r["id"], "not a day this one runs"); continue
-        mode = r.get("mode", "depart"); to = r.get("to") or ""
-        lo, hi = (r["time"], r["time"] + 45 * 60) if mode == "depart" else (r["time"] - 90 * 60, r["time"])
-        # A set-off alert has lead = walk to the stop + 5 min; for a leave-at rule only buses you can reach after that walk count (the 5 min is only the warning).
-        walk = max(0, int(r.get("lead") or 0) - 300) if mode == "depart" and r.get("lead") else 0
-        if mode == "depart" and walk: lo = r["time"] - 900   # start looking 15 min before the leave time
+        mode, lo, hi, walk = _commute_window(r)
         if now < lo or now > hi: _cn(r["id"], f"waiting: looks for a bus {_hm(lo)} to {_hm(hi)}"); continue
         if time.time() - _last_try.get(r["id"], 0) < 60: continue
         _last_try[r["id"]] = time.time()
-        want = {x.lower() for x in re.split(r"[ ,]+", r.get("route", "")) if x}
-        follow = bool(r.get("follow")) and mode == "depart" and bool(want)  # journey needs a change: follow the first bus of this line, ignore where it ends
-        si = TT.stops.get(r["stop"]); tsi = TT.stops.get(to) if to and not follow else None
-        if si is None or (to and not follow and tsi is None):
-            _cn(r["id"], "a stop of this alert is not in the Pi's timetable"); continue
-        best = None
-        for t in d["trips"]:
-            if want and str(t[0]).lower() not in want: continue
-            if si not in t[5]: continue
-            j = t[5].index(si); ts = t[6][j]
-            if tsi is not None:
-                if tsi not in t[5] or t[5].index(tsi) <= j: continue
-                arr = t[6][t[5].index(tsi)]
-            else:
-                arr = None
-            if mode == "depart":
-                if ts >= max(r["time"], now) + walk - 60 and (best is None or ts < best[0]): best = (ts, t, arr)
-            else:
-                if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr)
-        if best is None:
-            # Say what was seen, so "nothing found" can be told apart: stop not served, no trip on to the destination, or nothing in time.
-            n_stop = n_both = 0
-            for t in d["trips"]:
-                if want and str(t[0]).lower() not in want: continue
-                if si not in t[5]: continue
-                n_stop += 1; j = t[5].index(si)
-                if tsi is None or (tsi in t[5] and t[5].index(tsi) > j): n_both += 1
-            seen = f" Today {n_stop} trips call at {d['stops'][si][3]}" + (f", {n_both} of them go on to {d['stops'][tsi][3]}" if tsi is not None else "") + "."
-            _cn(r["id"], f"checked at {_hm(now)}: no {'bus on line ' + r['route'] + ' ' if follow else 'direct bus '}found from {d['stops'][si][3]}" + (f" to {d['stops'][tsi][3]}" if tsi is not None else "") + " in the window." + seen); continue
+        best, why, si, tsi = _commute_find(r, d, now)
+        if best is None: _cn(r["id"], why if why.startswith("a stop") else f"checked at {_hm(now)}: {why}"); continue
         ts, t, arr = best; st = d["stops"][si]; _cn(r["id"], f"made an alert for the {_hm(ts)} {t[0]} at {st[3]}")
         al = {"stop": r["stop"], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
@@ -724,6 +758,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
         if self.path.split("?")[0] == "/api/areas": return self.send(200, areas.status())
+        if self.path.split("?")[0] == "/api/commutes/test": return self.send(200, {"results": test_commutes()})
         if self.path.split("?")[0] == "/api/shapes":     # /api/shapes?ids=region:SH1,region:SH2 (at most 40): {id: [lat, lon, lat, lon, ...]}
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("ids", [""])[0]
             got = {}

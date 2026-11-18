@@ -6,7 +6,7 @@
    "id": "2026-11-15.191",
    "date": "2026-11-18",
    "title": "Daily alert log on the Status page",
-   "text": "The Status page now keeps a log of what each daily alert did and why, such as no bus found (with how many trips call at your stop and how many go on to the destination), not a day it runs, or made an alert, so a missed alert can be explained afterwards. It is also written to the API container log, and Set up now shows whether ntfy is on (needs the API redeployed)."
+   "text": "The Status page now keeps a log of what each daily alert did and why, such as no bus found (with how many trips call at your stop and how many go on to the destination), not a day it runs, or made an alert, so a missed alert can be explained afterwards. A new Test daily alerts now button on the Status page checks each daily alert as if its window were open, and shows what it would find without sending anything. It is also written to the API container log, and Set up now shows whether ntfy is on (needs the API redeployed)."
   },
   {
    "id": "2026-11-15.190",
