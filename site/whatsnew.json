@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.210",
+   "date": "2026-11-18",
+   "title": "Same style on Saved, Alerts and the journey sheet",
+   "text": "The buttons on the Saved cards (Rename, Delete, alerts), the Alerts page and the journey sheet now use the same rounded square style as the Plan page: all 44 pixels high with the same text size, so they are easier to tap. Untested on a real phone."
+  },
+  {
    "id": "2026-11-15.209",
    "date": "2026-11-18",
    "title": "Planner: one consistent style",
