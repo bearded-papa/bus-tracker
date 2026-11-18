@@ -9,6 +9,12 @@
    "text": "Nothing changes in the app. A set of 21 tests now checks the daily alert search, the alert watcher, the messages and the saved logs against a made-up timetable, so a change can be checked in seconds before it is merged."
   },
   {
+   "id": "2026-11-15.196",
+   "date": "2026-11-18",
+   "title": "Status page order fixed",
+   "text": "On the Status page the Set up line is back under The Pi (API), and the logs (daily alert log, alert log, messages sent, timetable loads) now come after it."
+  },
+  {
    "id": "2026-11-15.195",
    "date": "2026-11-18",
    "title": "More on the Status page: saved logs and a test notification",
