@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.224",
+   "date": "2026-11-18",
+   "title": "Buttons tidied across the app",
+   "text": "Delete is now one red outline everywhere and the small delete crosses are bigger. Pin a place and Report wrong times are full-width buttons. The journey sheet has a pager row and icon tiles (Problem, Save, Alert, Copy, Plan, Close). The plan summary only names your start stop when it is used. Map data dividers are softer in dark mode and its loading text is tidier."
+  },
+  {
    "id": "2026-11-15.223",
    "date": "2026-11-18",
    "title": "Map buttons now match the app",

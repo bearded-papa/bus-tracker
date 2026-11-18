@@ -261,7 +261,7 @@ function optTools(){
   body.append(top);if(startRow){body.append(startRow);if(startRow._box)body.append(startRow._box)}
   body.append(ob,panel);
   const sr=document.createElement('button');sr.type='button';sr.className='jsetrow';sr.setAttribute('aria-expanded',String(!!jny.setOpen));
-  const srT=document.createElement('span');srT.className='jsetsum';srT.textContent=[jny.direct?'Direct only':'With changes',{chg:'Fewer changes',walk:'Least walk'}[jny.sort]||'Earliest',jny.useStop||'Nearest stop'].join(' · ');
+  const srT=document.createElement('span');srT.className='jsetsum';srT.textContent=[jny.direct?'Direct only':'With changes',{chg:'Fewer changes',walk:'Least walk'}[jny.sort]||'Earliest',startInUse()?jny.useStop:'Nearest stop'].join(' · ');
   const srB=document.createElement('span');srB.className='jsetbtn';
   const srL=()=>{srB.textContent='⚙ '+(jny.setOpen?'Hide':'Change')+(ch.length?' ('+ch.length+')':'')+(jny.setOpen?' ▴':' ▾')};srL();
   sr.onclick=()=>{jny.setOpen=!jny.setOpen;body.hidden=!jny.setOpen;sr.setAttribute('aria-expanded',String(!!jny.setOpen));srL()};
@@ -273,6 +273,9 @@ function tomorrowBtn(res){
   if(jny.day)return;
   pbtn(res,'🌅 Show tomorrow morning (from 06:00)',()=>{jny.day=1;jny.arrive=false;jny.when=6*3600;if(jPaint)jPaint();jRun()},'jtool');
 }
+// Is your remembered Start from stop really used for this plan? planOptions only uses it when the start is a place and the stop is within 1500 m of it;
+// otherwise the plan boards at the nearest stops, so the settings row must not name it (it said Fartown Bar for a Home to Work plan).
+function startInUse(){const fo=jny.fromOpts;if(!jny.useStop||!fo||fo.lat==null||!TT)return false;let ok=false;TT.stops.forEach((st,i)=>{if(!ok&&stopName(i)===jny.useStop&&distM(fo.lat,fo.lon,st[1],st[2])<=1500)ok=true});return ok}
 function planOptions(T,later,arr,nowS,ov){
   const fo=ov?ov.from:jny.fromOpts,to=ov?ov.to:jny.toOpts;
   const lim=jny.maxWalk?jny.maxWalk*WALKSPD*60:1e9;

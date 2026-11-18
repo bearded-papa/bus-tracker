@@ -157,7 +157,7 @@ async function loadData(){
 }
 function drawDataPage(){
   const d=document.getElementById('pdata');if(!d||pageOpen!=='data')return;
-  if(!dataState){d.textContent='Loading…';loadData();return}
+  if(!dataState){d.textContent='';const ln=document.createElement('p');ln.className='pdesc';ln.textContent='Loading map data…';d.append(ln);loadData();return}
   const st=dataState,job=st.job||{},busy=!!job.running,managed=st.areas.some(a=>a.installed);
   if(dataWasRunning&&!busy&&job.phase==='done'){dataNote='Map data ready. Reloading…';setTimeout(()=>location.reload(),1200)}
   dataWasRunning=busy;

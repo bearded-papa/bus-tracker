@@ -308,3 +308,34 @@ html.dark #alerts button.jinfo{background:none;color:#9aa0a6}
 html.dark #ctl button{background:#263756;color:#a8c7fa;box-shadow:0 2px 10px #0008}
 html.dark #ctl button:hover{background:#2f4468}
 html.dark #ctl #pins:not(.off){background:#1a73e8;color:#fff}
+
+/* Button consistency (18 Nov, Paul's option C): Delete is one red outline everywhere, list-row buttons are 44 px, Pin and Report are full-width squares, and the journey sheet actions are a pager row plus icon tiles. */
+#alerts button.jdel{background:transparent;color:#d93025;border:1.5px solid #d93025}
+html.dark #alerts button.jdel{background:transparent;color:#f28b82;border-color:#f28b82}
+#pnotes .jtool[aria-label="Delete note"]{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:#d93025;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none}
+html.dark #pnotes .jtool[aria-label="Delete note"]{background:transparent;color:#f28b82}
+#pbody .pi{min-width:44px;min-height:44px}
+#pbody .pi.x{color:#d93025}html.dark #pbody .pi.x{color:#f28b82}
+#pstops>.jtool{display:flex;width:100%;min-height:44px;border-radius:12px;align-items:center;justify-content:center;font-size:14px;font-weight:600;padding:0 14px}
+#sheet button.rep{display:flex;width:100%;min-height:44px;margin:8px 0 0;border:0;border-radius:12px;background:#e8f0fe;color:#1a56b8;font:600 14px/1.2 system-ui,sans-serif;align-items:center;justify-content:center;cursor:pointer}
+html.dark #sheet button.rep{background:#263756;color:#a8c7fa}
+#sheet .bell{min-width:44px;min-height:44px;border:0;border-radius:12px;background:#e8f0fe;display:inline-flex;align-items:center;justify-content:center;font-size:18px;padding:0}
+html.dark #sheet .bell{background:#263756}
+#pjourney .jsavrow>button,#pjourney .jsavrow>.rep{background:#e8f0fe;color:#1a56b8;border:0}
+html.dark #pjourney .jsavrow>button,html.dark #pjourney .jsavrow>.rep{background:#263756;color:#a8c7fa}
+#jsheet .jsh{display:flex;flex-wrap:wrap;align-items:center;gap:0}
+#jsheet .jst{flex:1 0 100%}
+#jsheet .jpg{display:flex;gap:8px;align-items:center;flex:1 0 100%;margin:8px 0 0}
+#jsheet .jpg button{flex:none;min-width:44px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#e8f0fe;color:#1a56b8;font:600 14px/1 system-ui,sans-serif;cursor:pointer}
+#jsheet .jpg small{flex:1;text-align:center;font-size:14px}
+#jsheet .jtl{display:flex;gap:8px;flex:1 0 100%;margin:8px 0 0}
+#jsheet .tile{flex:1 1 0;min-width:0;min-height:56px;padding:0 2px;border:0;border-radius:12px;background:#e8f0fe;color:#1a56b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 12px/1.1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#jsheet .tile .tic{font-size:18px;line-height:1}
+#jsheet .tile.key{background:#1a73e8;color:#fff}
+html.dark #jsheet .jpg button,html.dark #jsheet .tile{background:#263756;color:#a8c7fa}
+html.dark #jsheet .tile.key{background:#1a73e8;color:#fff}
+html.dark #pdata .drow{border-bottom-color:#3a4152}
+html.dark #alerts .arow::before{background:#263756}
+html.dark #alerts .arow.crow::before{background:#1f3a2a}
+#sheet button.follow.grey2{min-height:44px;border:0;border-radius:12px;background:#e8f0fe;color:#1a56b8;font-weight:600;font-size:14px}
+html.dark #sheet button.follow.grey2{background:#263756;color:#a8c7fa}

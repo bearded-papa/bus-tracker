@@ -34,7 +34,7 @@ export function initAlerts(dep){
       const r=document.createElement('div');r.className='arow';
       const t=document.createElement('span');
       t.textContent=it.label+' · '+(it.future?'waiting for tomorrow':it.eta==null?'checking…':it.sched?`alert at ${hhmm(it.sched.at)}, latest set-off ${hhmm(it.sched.late)}, bus due ${hhmm(it.sched.due)}`+(it.ok?' (live)':' (scheduled)'):(it.leave!=null?(it.leave<1?'time to leave now':'tell you in '+it.leave+' min')+' · bus ':'')+(it.eta<45?'due':Math.max(0,Math.round(it.eta/60))+' min')+(it.ok?' (live)':' (scheduled)'));
-      const x=document.createElement('button');x.textContent='Cancel';x.onclick=it.cancel;
+      const x=document.createElement('button');x.className='jdel';x.textContent='Cancel';x.onclick=it.cancel;
       r.append(t,x);a.append(r);
     }
     if(API)drawCommutes(a);
@@ -83,7 +83,7 @@ export function initAlerts(dep){
       if(st){const l3=document.createElement('div');l3.className='crow3';l3.textContent=st;t.append(l3)}
       const tg=document.createElement('button');tg.textContent=c.on===false?'Resume':'Pause';
       tg.onclick=async()=>{try{const res=await api('POST','/commutes/'+c.id+'/toggle');srv.commutes=res.commutes}catch(e){say(e.message)}drawAlerts()};
-      const x=document.createElement('button');x.textContent='Delete';
+      const x=document.createElement('button');x.className='jdel';x.textContent='Delete';
       x.onclick=async()=>{try{const res=await api('DELETE','/commutes/'+c.id);srv.commutes=res.commutes}catch(e){say(e.message)}drawAlerts()};
       const bb=document.createElement('div');bb.className='cbtns';bb.append(tg,x);
       r.append(t,bb);a.append(r);
