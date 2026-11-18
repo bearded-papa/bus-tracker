@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.199",
+   "date": "2026-11-18",
+   "title": "Location keeps itself up to date",
+   "text": "Once location is allowed, the blue dot and Here (the weather and nearby stops) now follow you automatically while the app is open, instead of using one old fix. It pauses when the app is in the background to save battery, and does nothing if you set a place yourself. Untested on a real phone."
+  },
+  {
    "id": "2026-11-15.198",
    "date": "2026-11-18",
    "title": "Weather",
