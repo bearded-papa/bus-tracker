@@ -25,7 +25,7 @@ map.on('click',e=>{if(Date.now()-lastMarkerTap<150)return;const b=busAt(e.latlng
 L.control.scale({position:'bottomright',maxWidth:90,metric:true,imperial:true}).addTo(map);
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
 {const mq=matchMedia('(max-width:420px)'),ph=()=>{lineBox.placeholder=mq.matches?'Route or place':'Route or place, e.g. 25'};ph();if(mq.addEventListener)mq.addEventListener('change',ph)}
-if(hp.get('route'))lineBox.value=hp.get('route');
+if(hp.get('route')&&!hp.get('repeat'))lineBox.value=hp.get('route'); // a repeat-journey link opens the whole journey, so it must not filter the map to its first bus
 // A link from an alert can carry follow=<vehicle>: start following that bus as soon as it appears.
 let wantFollow=hp.get('follow')||null,followTries=0,wantSheet=false;
 function tryFollow(){
@@ -461,7 +461,7 @@ function startFollow(m){
 window.addEventListener('hashchange',()=>{
   const p=new URLSearchParams(location.hash.slice(1)),v=(p.get('map')||'').split('/').map(Number);
   if(v.length===3&&okView({z:v[0],lat:v[1],lon:v[2]}))map.setView([v[1],v[2]],v[0],{animate:false});
-  if(p.has('route')){lineBox.value=p.get('route')||'';try{drawChips()}catch(e){}}
+  if(p.has('route')&&!p.get('repeat')){lineBox.value=p.get('route')||'';try{drawChips()}catch(e){}}
   stopFollow();wantFollow=p.get('follow')||null;followTries=0;load(true);
   if(p.get('repeat'))openRepeatJourney(p.get('repeat'),p.get('route'));
 });
