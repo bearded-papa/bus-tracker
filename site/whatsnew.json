@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.234",
+   "date": "2026-11-18",
+   "title": "Gotify and ntfy details in Settings",
+   "text": "Settings now has Connection details under the Gotify and ntfy switches: type the server address and token (and the ntfy topic) there instead of using stack variables. They are kept privately on the Pi and never shown again. Each route has a Send test button, and Use stack values goes back to the variables. Needs the API redeploy."
+  },
+  {
    "id": "2026-11-15.233",
    "date": "2026-11-18",
    "title": "Status test buttons show their result",

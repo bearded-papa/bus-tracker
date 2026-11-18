@@ -35,6 +35,51 @@ GTOK = os.environ.get("GOTIFY_TOKEN", "")
 NURL = os.environ.get("NTFY_URL", "").rstrip("/")
 NTOPIC = os.environ.get("NTFY_TOPIC", "")
 NTOK = os.environ.get("NTFY_TOKEN", "")
+# Details typed into the Settings page are kept here (readable only by the API) and win over the stack variables above, which stay as the fallback.
+SECRETS_FILE = os.path.join(DATA, "secrets.json")
+CONN_KEYS = ("gotify_url", "gotify_token", "ntfy_url", "ntfy_topic", "ntfy_token")
+
+
+def _load_secrets():
+    try:
+        with open(SECRETS_FILE) as f: d = json.load(f)
+        return {k: str(d[k]) for k in CONN_KEYS if isinstance(d, dict) and d.get(k)}
+    except (OSError, ValueError): return {}
+
+
+SECRETS = _load_secrets()
+
+
+def _save_secrets():
+    os.makedirs(DATA, exist_ok=True)
+    tmp = SECRETS_FILE + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f: json.dump(SECRETS, f)
+    os.replace(tmp, SECRETS_FILE)
+
+
+def conn(name):
+    """The value in use: typed into the Settings page, else the stack variable."""
+    return SECRETS.get(name) or {"gotify_url": GURL, "gotify_token": GTOK, "ntfy_url": NURL, "ntfy_topic": NTOPIC, "ntfy_token": NTOK}[name]
+
+
+def conn_src(name): return "page" if SECRETS.get(name) else "stack" if conn(name) else "none"
+def gurl(): return conn("gotify_url").rstrip("/")
+def gtok(): return conn("gotify_token")
+def nurl(): return conn("ntfy_url").rstrip("/")
+def ntopic(): return conn("ntfy_topic")
+def ntok(): return conn("ntfy_token")
+
+
+def clean_conn(key, v):
+    """A value typed into the Settings page, checked; '' means go back to the stack variable. Raises ValueError with what is wrong."""
+    v = str(v).strip()
+    if not v: return ""
+    if len(v) > 200: raise ValueError("too long")
+    if key.endswith("_url") and not re.fullmatch(r"https?://[^\s/]+[^\s]*", v): raise ValueError("must start with http:// or https://")
+    if key == "ntfy_topic" and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", v): raise ValueError("letters, numbers, - and _ only")
+    if key.endswith("_token") and not re.fullmatch(r"[\x21-\x7e]+", v): raise ValueError("no spaces or special characters")
+    return v
 PUBLIC = os.environ.get("PUBLIC_URL", "").rstrip("/")
 LEAD = int(os.environ.get("ALERT_LEAD_SECONDS", "180"))
 EVERY = int(os.environ.get("POLL_SECONDS", "10"))
@@ -221,7 +266,7 @@ def status_info():
                "commutes": [{"name": str(r.get("name", ""))[:30], "last": r.get("last", ""), "note": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[1], "note_t": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[0]} for r in STATE.get("commutes") or []],
                "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:], "notify_log": NOTIFY_LOG[-20:], "alert_log": ALERT_LOG[-30:], "tt_log": TT_LOG[-8:],
                "weather": dict(weather.STATS), "counts": counts, "shape_files": nshp,
-               "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(GURL and GTOK), "ntfy": bool(NURL and NTOPIC), "public_url": bool(PUBLIC)}}
+               "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), "public_url": bool(PUBLIC)}}
     return out
 
 
@@ -510,19 +555,22 @@ def chan_on(name):
 
 
 def settings_view():
-    sd = (STATE.get("settings") or {}).get("send") or {}
-    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy")}, "set_up": {"gotify": bool(GURL and GTOK), "ntfy": bool(NURL and NTOPIC)}}
+    """What the Settings page shows. Tokens and the ntfy topic are never sent back, only whether they are set and where from (page or stack)."""
+    c = lambda k: conn_src(k)
+    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy")}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic())},
+            "conn": {"gotify": {"url": gurl(), "url_src": c("gotify_url"), "token_set": bool(gtok()), "token_src": c("gotify_token")},
+                     "ntfy": {"url": nurl(), "url_src": c("ntfy_url"), "topic_set": bool(ntopic()), "topic_src": c("ntfy_topic"), "token_set": bool(ntok()), "token_src": c("ntfy_token")}}}
 
 
-def ntfy_send(title, message, link, nprio):
-    """Test copy of every alert to a self-hosted ntfy server. Never affects the Gotify result."""
-    if not (NURL and NTOPIC) or not chan_on("ntfy"): return None
-    body = {"topic": NTOPIC, "title": title, "message": message, "priority": nprio}
+def ntfy_send(title, message, link, nprio, force=False):
+    """Copy of every alert to a self-hosted ntfy server. Never affects the Gotify result. force: the Settings page test, which ignores the on/off switch."""
+    if not (nurl() and ntopic()) or not (force or chan_on("ntfy")): return None
+    body = {"topic": ntopic(), "title": title, "message": message, "priority": nprio}
     if link: body["click"] = link
     hdr = {"Content-Type": "application/json"}
-    if NTOK: hdr["Authorization"] = "Bearer " + NTOK
+    if ntok(): hdr["Authorization"] = "Bearer " + ntok()
     try:
-        req = urllib.request.Request(NURL, method="POST", data=json.dumps(body).encode(), headers=hdr)
+        req = urllib.request.Request(nurl(), method="POST", data=json.dumps(body).encode(), headers=hdr)
         with urllib.request.urlopen(req, timeout=10) as r: log("ntfy test sent:", r.status); return _sent("ntfy", 200 <= r.status < 300, title, f"HTTP {r.status}")
     except Exception as e:
         log("ntfy test failed:", e); return _sent("ntfy", False, title, e)
@@ -533,20 +581,38 @@ def notify(title, message, link=None, priority=8, nprio=4):
     outbox_add(title, message, link)
     nok = ntfy_send(title, message, link, nprio)   # True sent, False failed, None not used (not set up or switched off)
     if not chan_on("gotify"): return nok is not False   # Gotify switched off on the Settings page: ntfy's result decides (nothing else to retry)
-    if not (GURL and GTOK):
+    if not (gurl() and gtok()):
         log("Gotify not configured; browser notification queued:", message); return True
+    return gotify_send(title, message, link, priority)
+
+
+def gotify_send(title, message, link, priority):
     body = {"title": title, "message": message, "priority": priority}
     if link:
         body["message"] = f"{message}\n\n[Open the map]({link})"
         body["extras"] = {"client::display": {"contentType": "text/markdown"},
                           "client::notification": {"click": {"url": link}}}
-    req = urllib.request.Request(GURL + "/message", method="POST",
+    req = urllib.request.Request(gurl() + "/message", method="POST",
                                  data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json", "X-Gotify-Key": GTOK})
+                                 headers={"Content-Type": "application/json", "X-Gotify-Key": gtok()})
     try:
         with urllib.request.urlopen(req, timeout=15) as r: return _sent("gotify", 200 <= r.status < 300, title, f"HTTP {r.status}")
     except Exception as e:
         log("Gotify failed:", e); return _sent("gotify", False, title, e)
+
+
+def notify_one(channel):
+    """Settings page: send one test message by one route only (ignores its on/off switch) and say what it answered."""
+    t0 = int(time.time()); title = "Bus tracker test"; msg = "Test message from the Settings page. If you can read this, this route works."
+    if channel == "gotify":
+        if not (gurl() and gtok()): return {"ok": False, "detail": "not set up: it needs a URL and a token"}
+        gotify_send(title, msg, None, 8)
+    elif channel == "ntfy":
+        if not (nurl() and ntopic()): return {"ok": False, "detail": "not set up: it needs a URL and a topic"}
+        ntfy_send(title, msg, None, 4, force=True)
+    else: return {"ok": False, "detail": "unknown route"}
+    got = [x for x in NOTIFY_LOG[-6:] if x[0] >= t0 and x[1] == channel and x[3] == title]
+    return {"ok": bool(got and got[-1][2]), "detail": got[-1][4] if got else "nothing was sent"}
 
 
 def notify_test():
@@ -856,7 +922,7 @@ class H(BaseHTTPRequestHandler):
 
     def view(self):
         with LOCK:
-            return {"favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(GURL and GTOK)}
+            return {"favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(gurl() and gtok())}
 
     def do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
@@ -989,9 +1055,26 @@ class H(BaseHTTPRequestHandler):
                             return self.send(200, self.view())
                     al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al); save_state(STATE)
                 return self.send(200, self.view())
-            if self.path == "/api/notify/test": return self.send(200, {"results": notify_test()})
+            if self.path == "/api/notify/test":
+                ch = self.body().get("channel")
+                return self.send(200, notify_one(ch) if ch else {"results": notify_test()})
             if self.path == "/api/settings":   # {"send": {"gotify": bool, "ntfy": bool}}: only the keys sent are changed, so later settings can be added here
-                body = self.body(); send = body.get("send")
+                body = self.body(); send = body.get("send"); cn = body.get("conn")
+                if cn is not None:   # {"conn": {"gotify": {"url", "token"}, "ntfy": {"url", "topic", "token"}}}: only the fields sent change; "" goes back to the stack variable
+                    if not isinstance(cn, dict): return self.send(400, {"error": "conn must be an object"})
+                    new = {}
+                    for ch, fields in cn.items():
+                        if ch not in ("gotify", "ntfy") or not isinstance(fields, dict): return self.send(400, {"error": "unknown route " + str(ch)[:20]})
+                        for f, v in fields.items():
+                            key = ch + "_" + str(f)
+                            if key not in CONN_KEYS: return self.send(400, {"error": "unknown field " + str(f)[:20]})
+                            try: new[key] = clean_conn(key, v)
+                            except ValueError as e: return self.send(400, {"error": f"{ch} {f}: {e}"})
+                    with LOCK:
+                        for k, v in new.items():
+                            if v: SECRETS[k] = v
+                            else: SECRETS.pop(k, None)
+                        _save_secrets()
                 if send is not None:
                     if not isinstance(send, dict) or any(k not in ("gotify", "ntfy") or not isinstance(v, bool) for k, v in send.items()): return self.send(400, {"error": "send must be {gotify: true/false, ntfy: true/false}"})
                     with LOCK:
@@ -1111,5 +1194,5 @@ if __name__ == "__main__":
     threading.Thread(target=watcher, daemon=True).start()
     threading.Thread(target=areas.nightly_loop, daemon=True).start()
     threading.Thread(target=disruptions.loop, daemon=True).start()
-    log(f"bus-tracker API on :{port}; Gotify {'on' if GURL and GTOK else 'NOT configured'}; ntfy test {'on' if NURL and NTOPIC else 'off'}; BODS key {'set' if KEY else 'MISSING'}")
+    log(f"bus-tracker API on :{port}; Gotify {'on' if gurl() and gtok() else 'NOT configured'}; ntfy {'on' if nurl() and ntopic() else 'off'}; BODS key {'set' if KEY else 'MISSING'}")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

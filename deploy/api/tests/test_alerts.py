@@ -229,6 +229,7 @@ class Switches(Base):
     def tearDown(self):
         m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.urllib.request.urlopen, m.notify, st = self.keep
         m.STATE["settings"] = st or {}
+        m.NOTIFY_LOG.clear(); m.jlog_save("notify", m.NOTIFY_LOG)   # the log file is shared with the fresh-import tests, which look for sends made this second
 
     def test_both_on_by_default(self):
         self.assertTrue(m.notify("t", "x")); self.assertEqual(sorted(self.urls), ["http://g/message", "http://n"])
@@ -255,6 +256,61 @@ class Switches(Base):
         m.STATE["settings"] = {"send": {"ntfy": False}}
         res = {x["channel"]: x for x in m.notify_test()}
         self.assertEqual(res["ntfy"]["detail"], "switched off in Settings"); self.assertTrue(res["Gotify"]["ok"])
+
+
+class ConnDetails(Base):
+    """Gotify and ntfy details typed into the Settings page: kept in a private file, win over the stack variables, never sent back."""
+    def setUp(self):
+        super().setUp()
+        import tempfile
+        self.keep = (m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.NTOK, m.SECRETS_FILE, dict(m.SECRETS), m.urllib.request.urlopen, m.DATA)
+        self.tmp = tempfile.mkdtemp(); m.DATA = self.tmp; m.SECRETS_FILE = self.tmp + "/secrets.json"; m.SECRETS.clear()
+        m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.NTOK = "http://stack-g", "stackt", "", "", ""
+
+    def tearDown(self):
+        m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.NTOK, m.SECRETS_FILE, sec, m.urllib.request.urlopen, m.DATA = self.keep
+        m.SECRETS.clear(); m.SECRETS.update(sec)
+        m.NOTIFY_LOG.clear(); m.jlog_save("notify", m.NOTIFY_LOG)
+
+    def test_stack_variables_are_used_until_the_page_has_a_value(self):
+        self.assertEqual((m.gurl(), m.gtok(), m.conn_src("gotify_url")), ("http://stack-g", "stackt", "stack"))
+        m.SECRETS["gotify_url"] = "https://page-g/"; m.SECRETS["gotify_token"] = "paget"
+        self.assertEqual((m.gurl(), m.gtok(), m.conn_src("gotify_url")), ("https://page-g", "paget", "page"))
+
+    def test_view_never_contains_a_token_or_the_topic(self):
+        m.SECRETS.update({"gotify_token": "SECRET-TOKEN", "ntfy_url": "https://n", "ntfy_topic": "SECRET-TOPIC", "ntfy_token": "SECRET-NTOK"})
+        v = json.dumps(m.settings_view())
+        for secret in ("SECRET-TOKEN", "SECRET-TOPIC", "SECRET-NTOK", "stackt"): self.assertNotIn(secret, v)
+        self.assertTrue(m.settings_view()["conn"]["ntfy"]["topic_set"]); self.assertEqual(m.settings_view()["conn"]["ntfy"]["url"], "https://n")
+
+    def test_validation(self):
+        self.assertEqual(m.clean_conn("gotify_url", " https://g.example.com/x "), "https://g.example.com/x")
+        self.assertEqual(m.clean_conn("ntfy_topic", ""), "")
+        for key, bad in (("gotify_url", "ftp://x"), ("gotify_url", "javascript:alert(1)"), ("ntfy_topic", "has space"), ("ntfy_topic", "a/b"), ("gotify_token", "two words"), ("gotify_token", "x" * 201)):
+            with self.assertRaises(ValueError): m.clean_conn(key, bad)
+
+    def test_saved_file_is_private_and_survives_a_restart(self):
+        m.SECRETS["ntfy_topic"] = "abc"; m._save_secrets()
+        self.assertEqual(os.stat(m.SECRETS_FILE).st_mode & 0o777, 0o600)
+        m.SECRETS.clear(); m.SECRETS.update(m._load_secrets()); self.assertEqual(m.ntopic(), "abc")
+
+    def test_send_test_uses_one_route_only_and_ignores_the_switch(self):
+        calls = []
+        class R:
+            status = 200
+            def __enter__(s): return s
+            def __exit__(s, *a): pass
+        m.urllib.request.urlopen = lambda req, timeout=0: calls.append(req.full_url) or R()
+        m.STATE["settings"] = {"send": {"ntfy": False}}
+        m.SECRETS.update({"ntfy_url": "http://n", "ntfy_topic": "t"})
+        try:
+            r = m.notify_one("ntfy")
+            self.assertTrue(r["ok"]); self.assertEqual(calls, ["http://n"])      # sent although switched off, and Gotify was not touched
+            self.assertFalse(m.notify_one("nope")["ok"])
+        finally: m.STATE["settings"] = {}
+
+    def test_not_set_up_says_what_is_missing(self):
+        m.GURL = ""; self.assertIn("needs a URL and a token", m.notify_one("gotify")["detail"])
 
 
 class Watcher(Base):

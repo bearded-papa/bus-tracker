@@ -39,7 +39,7 @@ setInterval(()=>{if(!near.hidden)nearTick()},C.REFRESH_SECONDS*1000);
 const srv={alerts:[],commutes:[],notify:false};
 async function api(method,path,body){
   let r;try{r=await fetch('api'+path,{method,cache:'no-store',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined})}catch(e){logErr('api',method+' '+path+' unreachable');throw e}
-  if(!r.ok){logErr('api',method+' '+path+' '+r.status);throw new Error('api '+r.status)}
+  if(!r.ok){logErr('api',method+' '+path+' '+r.status);const e=new Error('api '+r.status);try{const j=await r.json();if(j&&j.error)e.detail=String(j.error)}catch(_){}throw e}   // e.detail: the reason the Pi gave, for pages that can show it
   return r.json();
 }
 const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start+'|'+(a.date||'')+(a.lead?'|leave':'')+(a.off?'|off':'');
