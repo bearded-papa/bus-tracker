@@ -72,38 +72,7 @@ async function shareText(txt,title){
   try{if(navigator.share){await navigator.share({title,text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(txt);toastMsg('Copied.')}catch(e){toastMsg('Could not copy.')}
 }
-function drawNotesPage(){
-  const d=document.getElementById('pnotes');d.innerHTML='';
-  hero(d,'📝','Beta notes',API?'Reports and notes are kept on the Pi, so the phone and laptop share one list.':'Reports and notes are kept on this device (the Pi could not be reached).','t-purple');
-  {const sm=outcomeSummary();if(sm){const p=document.createElement('div');p.className='ntsum';p.textContent=sm;d.append(p)}}
-  const ta=document.createElement('textarea');ta.className='jin';ta.id='notetext';ta.value=noteDraft;ta.oninput=()=>{noteDraft=ta.value};ta.placeholder='Add a note: layout, odd behaviour, an idea…';d.append(ta);
-  const bar=document.createElement('div');bar.className='ntbar';d.append(bar);
-  const btn=(t,fn)=>{const b=document.createElement('button');b.className='jtool';b.textContent=t;b.onclick=fn;bar.append(b);return b};
-  btn('＋ Add note',()=>{const v=ta.value.trim();if(!v){ta.focus();return}
-    notesAdd('note',['NOTE',v,'Screen: '+(pageOpen||'map')+(window.innerWidth<820?' (phone)':' (wide)')+(document.documentElement.classList.contains('dark')?', dark':''),'Version: '+appVer(),'Timetable: '+((typeof TT!=='undefined'&&TT&&TT.date)||'none')].join('\n'));
-    noteDraft='';toastMsg('Note saved');drawNotesPage()});
-  if(NOTES.length){
-    btn('Copy all',async()=>{try{await navigator.clipboard.writeText(notesAll());toastMsg('Copied '+NOTES.length+' notes')}catch(e){toastMsg('Could not copy')}});
-    btn('Share all',notesShare);
-    const cl=btn('Clear all',()=>{if(!cl._arm){cl._arm=1;cl.textContent='Tap again to clear';setTimeout(()=>{cl._arm=0;cl.textContent='Clear all'},4000);return}
-      const done=()=>{NOTES=[];notesSave();drawNotesPage()};if(API)api('DELETE','/notes').then(done).catch(()=>toastMsg('Could not reach the Pi'));else done()});
-  }
-  [...bar.children].forEach(b=>{const t=b.textContent;if(t.charAt(0)==='＋')b.classList.add('jmain');else if(t==='Clear all')b.classList.add('jdel')});
-  for(const n of NOTES.slice().reverse()){
-    const c=document.createElement('div');c.className='wncard';
-    const r=document.createElement('div');r.className='ntrow';
-    const m=document.createElement('small');m.textContent=noteNo(n)+' · '+(n.kind==='report'?'⚑ Report · ':'📝 Note · ')+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-    if(!n.ok){const u=document.createElement('span');u.className='ntbadge';u.textContent=' · not on the Pi yet';m.append(u)}
-    const x=document.createElement('button');x.className='jtool';x.textContent='✕';x.setAttribute('aria-label','Delete note');
-    x.onclick=()=>{const done=()=>{NOTES=NOTES.filter(y=>y.id!==n.id);notesSave();drawNotesPage()};if(API&&n.ok)api('DELETE','/notes/'+n.id).then(done).catch(()=>toastMsg('Could not reach the Pi'));else done()};
-    r.append(m,x);const t=document.createElement('div');t.className='ntx';t.textContent=n.text;c.append(r,t);
-    if(n.imgs&&n.imgs.length){const g=document.createElement('div');g.className='ntimgs';for(const nm of n.imgs){const im=document.createElement('img');im.src='api/notes/img/'+nm;im.loading='lazy';im.alt='Photo on note';im.onclick=()=>window.open(im.src,'_blank');g.append(im)}c.append(g)}
-    if(API&&(n.imgs||[]).length<4){const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)notesPhoto(n,f)};
-      const pb=document.createElement('button');pb.className='jtool';pb.textContent='📷 Add photo';pb.onclick=e=>{e.stopPropagation();fi.click()};const pr=document.createElement('div');pr.className='ntbar';pr.append(pb,fi);c.append(pr)}
-    d.append(c);
-  }
-  if(!NOTES.length)pempty(d,'📝','No notes yet','Tap ⚑ Report wrong time on a journey or stop board, or add a note above.');
-}
+
 // Reports: the details are filled in for you; you can add a note about what looked wrong before saving.
 const ctxLines=()=>['Device: '+(window.innerWidth<820?'phone':'wide screen')+(document.documentElement.classList.contains('dark')?', dark':', light'),'Screen: '+(pageOpen||'map'),'Pi API: '+(API?'yes':'no'),'Walking pace: '+WALKSPD+' m/s','Online: '+(navigator.onLine?'yes':'no'),...errLines()];
 function saveReport(lines,note,extra){

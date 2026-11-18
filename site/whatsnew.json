@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.218",
+   "date": "2026-11-18",
+   "title": "Behind the scenes: Beta notes page in its own file",
+   "text": "The Beta notes page code now lives in its own file (betanotes.js). It should look and work exactly the same."
+  },
+  {
    "id": "2026-11-15.217",
    "date": "2026-11-18",
    "title": "Behind the scenes: Status page in its own file",
