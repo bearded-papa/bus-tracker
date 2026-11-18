@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.192",
+   "date": "2026-11-18",
+   "title": "Daily alerts find buses to any stop of the destination",
+   "text": "A daily alert used to look only for buses that stop at the one saved destination stop, so it found nothing when the bus stopped at another stop of the same place (for example the other side of the road). It now accepts any stop of that name within 400 m. The Test daily alerts now result also names the stop the bus arrives at (needs the API redeployed)."
+  },
+  {
    "id": "2026-11-15.191",
    "date": "2026-11-18",
    "title": "Daily alert log on the Status page",
