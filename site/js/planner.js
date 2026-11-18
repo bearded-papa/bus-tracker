@@ -206,7 +206,9 @@ async function drawJourney(){
 // Journeys with one change: ride a bus from the start to a stop X, change there (or walk up to 400 m to another stop Y),
 // then ride on to the destination. Walking is counted at about 75 m a minute (a brisk pace that still allows a little for crossing roads), plus 2 minutes to spare.
 // Planning walks are straight-line distances at 1.25 m/s (75 m a minute). Street routes, where available, are shown on the journey sheet only.
-const WALKMAX=400,WALKBASE=1.25,LEAVE_BUFFER=300;
+const WALKMAX=400,WALKBASE=1.25,LEAVE_BUFFER=300;   // LEAVE_BUFFER is the old fixed 5 min: only used to read rules saved before the time to get ready became a setting
+const readySecs=()=>((typeof srv!=='undefined'&&srv.cfg&&srv.cfg.ready)||LEAVE_BUFFER);   // time to get ready (Settings > Alerts)
+const ruleWalk=c=>c.walk!=null?c.walk:Math.max(0,(c.lead||0)-LEAVE_BUFFER);   // walk seconds of a set-off rule
 // Walking pace (m/s): 1.25 (75 m a minute) is the recommended default; the Options menu can change it and the choice is remembered on this device.
 let WALKSPD=(()=>{try{const v=+localStorage.getItem('bt-pace');return [1,1.25,1.5].includes(v)?v:WALKBASE}catch(e){return WALKBASE}})();
 function oneChange(cand,F=jny.from,B=jny.to,cx={}){
@@ -529,12 +531,12 @@ function showJourney(legs,walk,ends,nav,quiet){
           const ex=srv.alerts.find(x=>akey(x)===lk),nm=(jny.day?'tomorrow ':'')+`${l1.tr[0]} at ${stopName(si1)}`;
           if(ex){const res=await api('DELETE','/alerts/'+ex.id);srv.alerts=res.alerts;toastMsg('Leave alert removed: '+nm)}
           else{
-            const wmin=J.f?(J.f.mins||J.f.plan):0,lead=wmin*60+LEAVE_BUFFER,left=l1.tr[6][l1.a]+(jny.day?86400:0)-ukSecs(new Date());
+            const wmin=J.f?(J.f.mins||J.f.plan):0,lead=wmin*60+readySecs(),left=l1.tr[6][l1.a]+(jny.day?86400:0)-ukSecs(new Date());
             if(left<=lead)toastMsg(`Too late for a leave alert: the bus is ${Math.max(0,Math.round(left/60))} min away and you need to allow ${Math.round(lead/60)}.`);
             else{
               const res=await api('POST','/alerts',{stop:TT.stops[si1][0],route:l1.tr[0],origin:l1.tr[3],start:l1.tr[4],label:`${jny.day?'Tomorrow: ':''}${l1.tr[0]} at ${stopName(si1)}${wmin?` (walk ${wmin} min)`:''}`,date:adate,lead});
               srv.alerts=res.alerts;srv.notify=res.notify;drawAlerts();
-              toastMsg(`Leave alert set: ${nm} (see Alerts). I'll tell you ${Math.round(lead/60)} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60} min to set off).`);
+              toastMsg(`Leave alert set: ${nm} (see Alerts). I'll tell you ${Math.round(lead/60)} min before the bus (${wmin} min walk + ${readySecs()/60} min to set off).`);
             }
           }
         }catch(e){toastMsg('Could not set the leave alert: '+(e&&e.message||'error'))}

@@ -158,6 +158,23 @@ class DailyChecks(Base):
         self.run_check(rule(lead=7 * 60), hms(6, 20))
         self.assertEqual(len(m.STATE["alerts"]), 1); self.assertFalse(self.sent); m.STATE["settings"] = {}
 
+    def test_time_to_get_ready_comes_from_settings(self):
+        m.STATE["settings"] = {"alerts": {"ready": 600}}   # 10 min to get ready, walk 2 min stored on the rule
+        self.run_check(rule(lead=7 * 60, walk=120), hms(6, 20))
+        al = m.STATE["alerts"][0]; self.assertEqual((al["lead"], al["walk"]), (12 * 60, 120))
+        self.assertIn("You'll be told by 07:05.", self.sent[0][1]); m.STATE["settings"] = {}
+
+    def test_older_rule_without_a_stored_walk_still_works(self):
+        self.assertEqual((m.rule_walk({"lead": 420}), m.rule_lead({"lead": 420})), (120, 420))   # default 5 min
+        m.STATE["settings"] = {"alerts": {"ready": 900}}
+        self.assertEqual((m.rule_walk({"lead": 420}), m.rule_lead({"lead": 420})), (120, 1020)); m.STATE["settings"] = {}
+        self.assertEqual(m.rule_lead({}), 0)
+
+    def test_ready_setting_choices_and_reset(self):
+        self.assertEqual(m.alert_cfg()["ready"], 300)
+        m.STATE["settings"] = {"alerts": {"ready": 777}}; self.assertEqual(m.alert_cfg()["ready"], 300)   # not one of the choices
+        m.STATE["settings"] = {"alerts": {"ready": 600}}; self.assertEqual(m.alert_cfg()["ready"], 600); m.STATE["settings"] = {}
+
     def test_makes_the_alert_inside_the_window(self):
         self.run_check(rule(lead=7 * 60), hms(6, 20))
         self.assertEqual(len(m.STATE["alerts"]), 1)
@@ -416,7 +433,7 @@ class Watcher(Base):
 
     def test_cfg_ignores_bad_values_and_view_shows_defaults(self):
         m.STATE["settings"] = {"alerts": {"lead": 7, "early": 99, "prio": {"leave": "shout"}, "getoff": "yes"}}
-        self.assertEqual(m.alert_cfg(), {"lead": 180, "early": 180, "prio": {"leave": "loud", "coming": "normal", "off": "normal"}, "getoff": True})
+        self.assertEqual(m.alert_cfg(), {"lead": 180, "early": 180, "ready": 300, "prio": {"leave": "loud", "coming": "normal", "off": "normal"}, "getoff": True})
         self.assertEqual(m.settings_view()["alerts_default"]["early"], 180); m.STATE["settings"] = {}
 
     def test_quiet_hours_never_hold_a_bus_alert(self):

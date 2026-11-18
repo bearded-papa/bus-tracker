@@ -584,9 +584,9 @@ def both_ready():
     return chan_on("gotify") and chan_on("ntfy") and bool(gurl() and gtok()) and bool(nurl() and ntopic())
 
 
-ALERT_DEFAULTS = {"lead": 180, "early": 180, "prio": {"leave": "loud", "coming": "normal", "off": "normal"}, "getoff": True}
+ALERT_DEFAULTS = {"lead": 180, "early": 180, "ready": 300, "prio": {"leave": "loud", "coming": "normal", "off": "normal"}, "getoff": True}
 PRIO_LEVELS = {"quiet": (4, 3), "normal": (8, 4), "loud": (10, 4)}   # (Gotify priority, ntfy priority). ntfy 5 would keep ringing until dismissed, so Loud only differs on Gotify
-LEAD_CHOICES, EARLY_CHOICES = (60, 120, 180, 300, 600), (0, 180, 300)
+LEAD_CHOICES, EARLY_CHOICES, READY_CHOICES = (60, 120, 180, 300, 600), (0, 180, 300), (120, 300, 600, 900)
 
 
 def alert_cfg():
@@ -595,8 +595,20 @@ def alert_cfg():
     pr = a.get("prio") or {}
     return {"lead": a["lead"] if a.get("lead") in LEAD_CHOICES else (LEAD if LEAD else ALERT_DEFAULTS["lead"]),
             "early": a["early"] if a.get("early") in EARLY_CHOICES else ALERT_DEFAULTS["early"],
+            "ready": a["ready"] if a.get("ready") in READY_CHOICES else ALERT_DEFAULTS["ready"],
             "prio": {k: (pr[k] if pr.get(k) in PRIO_LEVELS else v) for k, v in ALERT_DEFAULTS["prio"].items()},
             "getoff": a["getoff"] if isinstance(a.get("getoff"), bool) else ALERT_DEFAULTS["getoff"]}
+
+
+def rule_walk(r):
+    """Walk seconds of a set-off rule. Newer rules store it; older ones stored only lead = walk + 5 min."""
+    if r.get("walk") is not None: return max(0, int(r["walk"]))
+    return max(0, int(r.get("lead") or 0) - 300)
+
+
+def rule_lead(r):
+    """How long before the bus a set-off rule tells you: the walk plus the Settings time to get ready (0 for a rule with no set-off alert)."""
+    return rule_walk(r) + alert_cfg()["ready"] if r.get("lead") else 0
 
 
 def prio_of(kind):
@@ -846,7 +858,7 @@ def _commute_window(r):
     mode = r.get("mode", "depart")
     lo, hi = (r["time"], r["time"] + 45 * 60) if mode == "depart" else (r["time"] - 90 * 60, r["time"])
     # A set-off alert has lead = walk to the stop + 5 min; for a leave-at rule only buses you can reach after that walk count (the 5 min is only the warning).
-    walk = max(0, int(r.get("lead") or 0) - 300) if mode == "depart" and r.get("lead") else 0
+    walk = rule_walk(r) if mode == "depart" and r.get("lead") else 0
     if mode == "depart" and walk: lo = r["time"] - 900   # start looking 15 min before the leave time
     return mode, lo, hi, walk
 
@@ -945,8 +957,8 @@ def check_commutes():
         al = {"stop": d["stops"][bi][0], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
         if r.get("jid"): al["jid"] = r["jid"]  # made from a saved repeat: the notification opens that planned journey
-        if r.get("lead"): al["lead"] = int(r["lead"])  # a leave alert: message this long before the bus, not 3 minutes
-        if mode == "arrive" and r.get("lead"): al["walk"] = max(0, int(r["lead"]) - 300)   # arrive-by: no leave time, but the message still gives the latest set-off
+        if r.get("lead"): al["lead"] = rule_lead(r)  # a leave alert: message this long before the bus, not 3 minutes
+        if mode == "arrive" and r.get("lead"): al["walk"] = rule_walk(r)   # arrive-by: no leave time, but the message still gives the latest set-off
         if mode == "depart" and walk: al["leave"] = int(r["time"]); al["walk"] = int(walk)  # never later than the leave time; message gives the latest set-off
         with LOCK:
             if len(STATE["alerts"]) < 20 and not any(all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")) for x in STATE["alerts"]):
@@ -956,7 +968,7 @@ def check_commutes():
             save_state(STATE)
         link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(str(t[0]))}" if PUBLIC else None
         if r.get("lead") and (walk or mode == "arrive"):
-            at = min(ts - int(r["lead"]), r["time"]) if mode == "depart" else ts - int(r["lead"])
+            at = min(ts - rule_lead(r), r["time"]) if mode == "depart" else ts - rule_lead(r)
             tell = f"You'll be told by {_hm(at)}." if at > now else "Telling you now."
             paused() or quiet_now() or notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {tell}", link, 4, 2)
         else:
@@ -1016,7 +1028,7 @@ class H(BaseHTTPRequestHandler):
 
     def view(self):
         with LOCK:
-            return {"favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(gurl() and gtok()), "cfg": {"early": alert_cfg()["early"], "getoff": alert_cfg()["getoff"], "paused": paused()}}
+            return {"favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(gurl() and gtok()), "cfg": {"early": alert_cfg()["early"], "ready": alert_cfg()["ready"], "getoff": alert_cfg()["getoff"], "paused": paused()}}
 
     def do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
@@ -1183,6 +1195,7 @@ class H(BaseHTTPRequestHandler):
                     if not isinstance(ac, dict) or any(k not in ALERT_DEFAULTS for k in ac): return self.send(400, {"error": "unknown alerts setting"})
                     if "lead" in ac and ac["lead"] not in LEAD_CHOICES: return self.send(400, {"error": "lead must be one of " + str(LEAD_CHOICES)})
                     if "early" in ac and ac["early"] not in EARLY_CHOICES: return self.send(400, {"error": "early must be one of " + str(EARLY_CHOICES)})
+                    if "ready" in ac and ac["ready"] not in READY_CHOICES: return self.send(400, {"error": "ready must be one of " + str(READY_CHOICES)})
                     if "getoff" in ac and not isinstance(ac["getoff"], bool): return self.send(400, {"error": "getoff must be true or false"})
                     if "prio" in ac and (not isinstance(ac["prio"], dict) or any(k not in ALERT_DEFAULTS["prio"] or v not in PRIO_LEVELS for k, v in ac["prio"].items())): return self.send(400, {"error": "prio must use quiet, normal or loud for leave, coming and off"})
                     with LOCK:
@@ -1192,7 +1205,7 @@ class H(BaseHTTPRequestHandler):
                             else: cur[k] = v
                         save_state(STATE)
                 if ar is not None:   # {"alerts_reset": "timing" | "priorities" | "defaults" | "all"}: back to the defaults
-                    groups = {"timing": ("lead", "early"), "priorities": ("prio",), "defaults": ("getoff",), "quiet": (), "all": ("lead", "early", "prio", "getoff")}
+                    groups = {"timing": ("lead", "early", "ready"), "priorities": ("prio",), "defaults": ("getoff",), "quiet": (), "all": ("lead", "early", "ready", "prio", "getoff")}
                     if ar not in groups: return self.send(400, {"error": "unknown section"})
                     with LOCK:
                         cur = STATE.setdefault("settings", {}).setdefault("alerts", {})
@@ -1240,10 +1253,11 @@ class H(BaseHTTPRequestHandler):
                 jid = str(b.get("jid") or "")
                 if jid and not re.fullmatch(r"[A-Za-z0-9]{1,20}", jid): raise ValueError
                 lead = max(60, min(3600, int(b["lead"]))) if b.get("lead") else 0
+                walk = max(0, min(3600, int(b["walk"]))) if lead and b.get("walk") is not None else None   # the walk alone: the time to get ready comes from Settings
                 follow = bool(b.get("follow")) and mode == "depart" and bool(route.strip())
                 with LOCK:
                     if len(STATE["commutes"]) >= 10: return self.send(400, {"error": "too many commutes"})
-                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"weeks": weeks, "anchor": anchor.isoformat()} if weeks else {}), **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"follow": True} if follow else {})}); save_state(STATE)
+                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"weeks": weeks, "anchor": anchor.isoformat()} if weeks else {}), **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"walk": walk} if walk is not None else {}), **({"follow": True} if follow else {})}); save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
                 cid = self.path.split("/")[3]
