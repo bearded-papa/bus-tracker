@@ -195,7 +195,7 @@ export function initSettings(dep){
           settings:{send:se.send,mode:se.mode,alerts:se.alerts,quiet:se.quiet,logs:Object.fromEntries((se.logs||[]).map(l=>[l.name,l.keep]))}};
         const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));
         const a=document.createElement('a');a.href=url;a.download='bus-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
-        show('Backup made: '+out.commutes.length+' daily alert'+(out.commutes.length===1?'':'s')+', '+((out.journeys.items||[]).length)+' saved journey'+((out.journeys.items||[]).length===1?'':'s')+', '+out.favs.length+' favourite'+(out.favs.length===1?'':'s')+'.',true);
+        show('Backup made: '+out.commutes.length+' daily alert'+(out.commutes.length===1?'':'s')+', '+((out.journeys.items||[]).length)+' saved journey'+((out.journeys.items||[]).length===1?'':'s')+', '+out.favs.length+' favourite'+(out.favs.length===1?'':'s')+', '+((out.journeys.myplaces||[]).length)+' place'+((out.journeys.myplaces||[]).length===1?'':'s')+', '+((out.places&&out.places.stops||[]).length)+' saved stop'+((out.places&&out.places.stops||[]).length===1?'':'s')+' and your settings.',true);
       }catch(e){show('Could not make the backup: '+String(e&&(e.detail||e.message)||e),false)}
       dl.disabled=false;
     };

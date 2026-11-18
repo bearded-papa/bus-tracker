@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.246",
+   "date": "2026-11-18",
+   "title": "Backup message lists everything saved",
+   "text": "After Download backup the green message now also counts your places and saved stops and says your settings are included."
+  },
+  {
    "id": "2026-11-15.245",
    "date": "2026-11-18",
    "title": "Alert setup shows your get-ready time",
