@@ -6,7 +6,7 @@
    "id": "2026-11-15.244",
    "date": "2026-11-18",
    "title": "Get ready time updates at once",
-   "text": "After you change Time to get ready in Settings, the alert wording (walk + get ready minutes) now follows it straight away instead of waiting for a reload."
+   "text": "After you change Time to get ready in Settings, the alert wording (walk + get ready minutes) now follows it straight away instead of waiting for a reload. Daily alerts use a new time from their next check; one-off Leave alerts and alerts already made for today keep their old time, so remove and set them again."
   },
   {
    "id": "2026-11-15.243",

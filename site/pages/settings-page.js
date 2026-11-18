@@ -45,7 +45,7 @@ export function initSettings(dep){
   const LV=[['quiet','Quiet'],['normal','Normal'],['loud','Loud']],LVT={quiet:'Gotify 4 · ntfy 3',normal:'Gotify 8 · ntfy 4',loud:'Gotify 10 · ntfy 4'};
   const ALSET=[
     {sec:'timing',k:'lead',label:'Tell me before the bus',sub:'Bus coming alerts fire this long before it arrives.',opts:[[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min'],[600,'10 min']],get:a=>a.lead,set:v=>({lead:v})},
-    {sec:'timing',k:'ready',label:'Time to get ready',sub:'Set-off alerts allow this long on top of your walk to the stop. Applies to every daily alert.',opts:[[120,'2 min'],[300,'5 min'],[600,'10 min'],[900,'15 min']],get:a=>a.ready,set:v=>({ready:v})},
+    {sec:'timing',k:'ready',label:'Time to get ready',sub:'Set-off alerts allow this long on top of your walk to the stop. Daily alerts use it from their next check. A one-off Leave alert, or an alert already set for today, keeps the time it was made with: remove it and set it again to use a new time.',opts:[[120,'2 min'],[300,'5 min'],[600,'10 min'],[900,'15 min']],get:a=>a.ready,set:v=>({ready:v})},
     {sec:'timing',k:'early',label:'Count an early bus as early by up to',sub:'A bus parked early at the station waits for its time, so more than this is ignored.',opts:[[0,'0'],[180,'3 min'],[300,'5 min']],get:a=>a.early,set:v=>({early:v})},
     {sec:'priorities',k:'leave',label:'Set-off and leave alerts',sub:v=>LVT[v],opts:LV,get:a=>a.prio.leave,set:v=>({prio:{leave:v}})},
     {sec:'priorities',k:'coming',label:'Bus coming and Time to leave',sub:v=>LVT[v],opts:LV,get:a=>a.prio.coming,set:v=>({prio:{coming:v}})},
