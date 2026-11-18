@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.197",
+   "date": "2026-11-18",
+   "title": "Automated tests for the alert logic",
+   "text": "Nothing changes in the app. A set of 21 tests now checks the daily alert search, the alert watcher, the messages and the saved logs against a made-up timetable, so a change can be checked in seconds before it is merged."
+  },
+  {
    "id": "2026-11-15.196",
    "date": "2026-11-18",
    "title": "Status page order fixed",

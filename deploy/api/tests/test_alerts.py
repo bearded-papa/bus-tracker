@@ -1,0 +1,261 @@
+"""Tests for the alert logic in server.py: daily alert search, alert watcher, notifications and saved logs.
+
+Run from the repo folder (no installs, no network):
+    python3 -m unittest discover -s deploy/api/tests -v
+
+Everything runs against a made-up timetable and a fake Gotify/ntfy server on 127.0.0.1.
+Passing here does not prove anything about the real timetable, the Pi or the phone.
+"""
+import datetime
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+# ---- fake Gotify + ntfy: /message always 200, anything else 403 (so ntfy "fails") ----
+HITS = []
+
+
+class Fake(BaseHTTPRequestHandler):
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", 0)); body = self.rfile.read(n)
+        HITS.append((self.path, self.headers.get("Authorization"), json.loads(body or b"{}")))
+        self.send_response(200 if self.path.startswith("/message") else 403); self.end_headers(); self.wfile.write(b"{}")
+
+    def log_message(self, *a): pass
+
+
+SRV = HTTPServer(("127.0.0.1", 0), Fake)
+threading.Thread(target=SRV.serve_forever, daemon=True).start()
+PORT = SRV.server_address[1]
+TMP = tempfile.mkdtemp()
+os.environ.update(BODS_API_KEY="x", DATA_DIR=os.path.join(TMP, "data"), TIMETABLE=os.path.join(TMP, "timetable.json"),
+                  GOTIFY_URL=f"http://127.0.0.1:{PORT}", GOTIFY_TOKEN="gt",
+                  NTFY_URL=f"http://127.0.0.1:{PORT}/ntfy", NTFY_TOPIC="bus-tracker", NTFY_TOKEN="tk_test")
+import server as m  # noqa: E402  (needs the environment above)
+
+LON = m.LON
+TODAY = "2026-11-18"
+
+
+def hms(h, mi=0, s=0): return h * 3600 + mi * 60 + s
+
+
+class Clock:
+    """Replaces server.datetime so 'now' is a time of day on TODAY (London)."""
+    def __init__(self): self.t = hms(12)
+    def install(self):
+        clock = self
+
+        class DT(datetime.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                b = datetime.datetime(2026, 11, 18, clock.t // 3600, clock.t % 3600 // 60, clock.t % 60, tzinfo=LON)
+                return b.astimezone(tz) if tz else b
+        m.datetime = type("dt", (), {"datetime": DT, "date": datetime.date, "timezone": datetime.timezone,
+                                     "timedelta": datetime.timedelta, "fromisoformat": datetime.datetime.fromisoformat})
+
+
+CLOCK = Clock(); CLOCK.install()
+
+
+def stop(i, name, lat=53.6, lon=-1.8): return [i, lat, lon, name]
+
+
+def trip(route, start, stops, times, origin="S1"): return [route, "X", 0, origin, start, stops, times]
+
+
+def load(stops, trips):
+    d = {"date": TODAY, "stops": stops, "trips": trips}
+    m.timetable = lambda: d
+    m.TT.stops = {s[0]: i for i, s in enumerate(stops)}
+    m.TT.trips = {(str(t[0]).lower(), t[3], t[4]): i for i, t in enumerate(trips)}
+    return d
+
+
+def rule(**k):
+    r = {"id": "r1", "name": "Rule", "on": True, "days": list(range(7)), "mode": "arrive", "time": hms(7, 45), "stop": "A", "to": "B", "route": ""}
+    r.update(k); return r
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        HITS.clear(); CLOCK.t = hms(12)
+        m.STATE["commutes"] = []; m.STATE["alerts"] = []
+        m._last_try.clear(); m._cn_last.clear(); m._al_seen.clear(); m.COMMUTE_NOTE.clear()
+        for lst in (m.COMMUTE_LOG, m.NOTIFY_LOG, m.ALERT_LOG): lst.clear()
+        m.save_state = lambda s: None
+        m.fetch_buses = lambda a, b: []
+        self.sent = []
+        m.notify = lambda title, message, link=None, priority=8, nprio=4: self.sent.append((title, message, priority, nprio)) or True
+
+
+class SamePlace(Base):
+    def test_same_name_nearby_counts_far_does_not(self):
+        d = load([stop("A", "George Street"), stop("A2", "George Street", 53.6003, -1.8004), stop("F", "George Street", 54.5, -1.8), stop("O", "Other")], [])
+        self.assertEqual(m._same_place(d, 0), {0, 1})
+
+
+class DailySearch(Base):
+    def setUp(self):
+        super().setUp()
+        # George Street has a stop on each side (A, A2); Woodhouse Hill too (B, B2). The 328 uses the "other" ones.
+        self.d = load([stop("A", "George Street"), stop("A2", "George Street", 53.6003, -1.8004),
+                       stop("B", "Woodhouse Hill", 53.7, -1.7), stop("B2", "Woodhouse Hill", 53.7002, -1.7003), stop("T", "Town", 53.9, -1.5)],
+                      [trip("328", 0, [1, 3], [hms(6, 59), hms(7, 19)]), trip("328", 1, [1, 3], [hms(7, 17), hms(7, 37)]),
+                       trip("328", 2, [1, 3], [hms(7, 50), hms(8, 10)]), trip("363", 3, [0, 4], [hms(6, 30), hms(6, 50)])])
+
+    def test_arrive_by_picks_latest_bus_that_still_arrives_in_time_at_any_stop_of_the_place(self):
+        best, why, si, tsi = m._commute_find(rule(), self.d, hms(6, 15))
+        self.assertEqual((best[0], best[2]), (hms(7, 17), hms(7, 37)))    # not the 07:50, which arrives after 07:45
+        self.assertEqual((self.d["stops"][best[4]][0], self.d["stops"][best[3]][0]), ("A2", "B2"))   # the stops it really uses
+
+    def test_nothing_in_time_says_what_was_seen(self):
+        best, why, *_ = m._commute_find(rule(time=hms(6, 40)), self.d, hms(5, 10))
+        self.assertIsNone(best)
+        self.assertIn("no direct bus found from George Street to Woodhouse Hill", why)
+        self.assertIn("4 trips call at George Street", why); self.assertIn("3 of them go on to Woodhouse Hill", why)
+
+    def test_unknown_stop_is_named(self):
+        best, why, *_ = m._commute_find(rule(stop="ZZ"), self.d, hms(6, 15))
+        self.assertIsNone(best); self.assertIn("not in the Pi's timetable", why); self.assertIn("ZZ", why)
+
+    def test_leave_at_never_picks_a_bus_hours_later(self):
+        d = load([stop("F", "Fartown Bar"), stop("G", "George Street", 53.7, -1.7), stop("T", "Town", 53.9, -1.5)],
+                 [trip("328", 0, [0, 1], [hms(23, 8), hms(23, 29)]), trip("363", 1, [0, 2], [hms(20, 13), hms(20, 22)])])
+        base = dict(mode="depart", time=hms(20), stop="F", to="G", lead=17 * 60)
+        best, why, *_ = m._commute_find(rule(**base), d, hms(19, 45))
+        self.assertIsNone(best)                                            # only the 23:08 goes to George Street: too late to count
+        best, why, *_ = m._commute_find(rule(route="363", follow=True, **base), d, hms(19, 45))
+        self.assertEqual(best[0], hms(20, 13))                              # following the first bus of the journey (a change follows)
+
+    def test_leave_at_only_buses_you_can_reach(self):
+        d = load([stop("A", "Stop"), stop("B", "Dest", 53.7, -1.7)],
+                 [trip("1", 0, [0, 1], [hms(20, 5), hms(20, 30)]), trip("1", 1, [0, 1], [hms(20, 13), hms(20, 40)])])
+        best, *_ = m._commute_find(rule(mode="depart", time=hms(20), lead=17 * 60), d, hms(19, 45))
+        self.assertEqual(best[0], hms(20, 13))                              # 12 min walk from 20:00: the 20:05 cannot be reached
+
+
+class DailyChecks(Base):
+    def setUp(self):
+        super().setUp()
+        self.d = load([stop("A", "George Street"), stop("B", "Woodhouse Hill", 53.7, -1.7)], [trip("328", 0, [0, 1], [hms(7, 17), hms(7, 37)])])
+
+    def run_check(self, r, t):
+        m.STATE["commutes"] = [r]; CLOCK.t = t; m.check_commutes()
+
+    def note(self): return m.COMMUTE_NOTE["r1"][1]
+
+    def test_makes_the_alert_inside_the_window(self):
+        self.run_check(rule(lead=7 * 60), hms(6, 20))
+        self.assertEqual(len(m.STATE["alerts"]), 1)
+        self.assertEqual(m.STATE["alerts"][0]["stop"], "A"); self.assertEqual(m.STATE["alerts"][0]["walk"], 120)
+        self.assertIn("watching the 07:17 328 at George Street. You'll be told by 07:10.", self.sent[0][1])
+        self.assertEqual((self.sent[0][2], self.sent[0][3]), (4, 2))        # quiet "watching" message: Gotify 4, ntfy low (2)
+
+    def test_waits_outside_the_window(self):
+        self.run_check(rule(), hms(5, 0)); self.assertIn("waiting: looks for a bus 06:15 to 07:45", self.note()); self.assertFalse(m.STATE["alerts"])
+        m._last_try.clear(); self.run_check(rule(), hms(9, 0)); self.assertFalse(m.STATE["alerts"])
+
+    def test_skips_a_day_it_does_not_run_paused_and_already_made(self):
+        self.run_check(rule(days=[0, 1]), hms(6, 20)); self.assertEqual(self.note(), "not a day this one runs")     # 18 Nov 2026 is a Wednesday
+        self.run_check(rule(on=False), hms(6, 20)); self.assertEqual(self.note(), "paused")
+        self.run_check(rule(last=TODAY), hms(6, 20)); self.assertEqual(self.note(), "alert already made today")
+        self.assertFalse(m.STATE["alerts"])
+
+    def test_old_timetable_is_skipped(self):
+        self.d["date"] = "2026-11-17"; self.run_check(rule(), hms(6, 20)); self.assertIn("not today", self.note()); self.assertFalse(m.STATE["alerts"])
+
+    def test_log_records_a_result_once_not_every_check(self):
+        for t in (hms(5, 0), hms(5, 1), hms(5, 2)): m._last_try.clear(); self.run_check(rule(), t)
+        self.assertEqual(len(m.COMMUTE_LOG), 1)
+
+    def test_test_button_sends_nothing_and_saves_nothing(self):
+        m.STATE["commutes"] = [rule(), rule(id="r2", name="Bad", stop="ZZ")]
+        out = m.test_commutes()
+        self.assertIn("would make an alert for the 07:17 328 at George Street", out[0]["text"]); self.assertIn("not in the Pi's timetable", out[1]["text"])
+        self.assertFalse(self.sent); self.assertFalse(m.STATE["alerts"])
+
+
+class Watcher(Base):
+    def setUp(self):
+        super().setUp()
+        self.d = load([stop("F", "Fartown Bar")], [trip("363", 0, [0], [hms(20, 13)])])
+
+    def alert(self, **k):
+        a = {"id": "a1", "stop": "F", "route": "363", "origin": "S1", "start": 0, "date": TODAY, "label": "Work → Home: 363 to X at Fartown Bar",
+             "lead": 17 * 60, "leave": hms(20), "walk": 12 * 60}
+        a.update(k); return a
+
+    def watch(self, t, **k):
+        m.STATE["alerts"] = [self.alert(**k)]; CLOCK.t = t; m.check_alerts()
+
+    def test_waits_until_lead_time_before_the_bus(self):
+        self.watch(hms(19, 50)); self.assertFalse(self.sent)
+        self.assertIn("watching the 20:13 363: scheduled", m.ALERT_LOG[0][2]); self.assertIn("will send by 19:56", m.ALERT_LOG[0][2])
+
+    def test_sends_with_latest_set_off_and_top_priority(self):
+        self.watch(hms(19, 56, 30))
+        title, msg, gp, np_ = self.sent[0]
+        self.assertEqual(title, "Get ready to leave"); self.assertEqual((gp, np_), (10, 5))
+        self.assertIn("Leave by 20:00 at the latest to reach Fartown Bar for the 363 due 20:13. 12 min walk. (scheduled)", msg)
+        self.assertFalse(m.STATE["alerts"])                                  # done: removed once sent
+
+    def test_never_later_than_the_leave_time(self):
+        d = load([stop("F", "Fartown Bar")], [trip("363", 0, [0], [hms(20, 40)])])    # bus far later than leave time + lead
+        self.watch(hms(19, 59)); self.assertFalse(self.sent)
+        self.watch(hms(20, 0, 5)); self.assertEqual(self.sent[0][0], "Get ready to leave")
+
+    def test_plain_bus_coming_alert(self):
+        self.watch(hms(20, 11), lead=None, leave=None, walk=None, label="363 at Fartown Bar")
+        self.assertEqual((self.sent[0][0], self.sent[0][3]), ("Bus coming", 4))
+
+    def test_drops_an_alert_whose_trip_is_gone_and_says_why(self):
+        self.watch(hms(19, 50), start=9); self.assertFalse(m.STATE["alerts"]); self.assertIn("dropped", m.ALERT_LOG[-1][2])
+
+
+class NotifyReal(unittest.TestCase):
+    """notify() is replaced in the other tests, so take the real one from a fresh import."""
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("server_real", os.path.join(os.path.dirname(HERE), "server.py"))
+        cls.real = importlib.util.module_from_spec(spec); spec.loader.exec_module(cls.real)
+
+    def test_results_logged_per_route_and_ntfy_failure_is_visible(self):
+        HITS.clear(); r = self.real
+        out = r.notify_test()
+        by = {x["channel"]: x for x in out}
+        self.assertTrue(by["Gotify"]["ok"]); self.assertFalse(by["ntfy"]["ok"]); self.assertIn("403", by["ntfy"]["detail"])
+        ntfy = [h for h in HITS if h[0].startswith("/ntfy")][0]
+        self.assertEqual(ntfy[1], "Bearer tk_test"); self.assertEqual((ntfy[2]["topic"], ntfy[2]["priority"]), ("bus-tracker", 4))
+
+    def test_ntfy_priority_by_kind(self):
+        HITS.clear(); self.real.notify("Get ready to leave", "x", None, 10, 5)
+        self.assertEqual([h[2]["priority"] for h in HITS if h[0].startswith("/ntfy")], [5])
+
+
+class SavedLogs(unittest.TestCase):
+    def test_round_trip_and_cap(self):
+        m.jlog_save("t", [[1, "a", "b"]] * 5); self.assertEqual(m.jlog_load("t", 3), [[1, "a", "b"]] * 3)
+        self.assertEqual(m.jlog_load("missing", 3), [])
+
+    def test_timetable_load_logged_once_per_file(self):
+        # timetable() is replaced by load() in the other tests, so use a fresh copy of the module
+        import importlib.util
+        with open(m.TT_PATH, "w") as f: json.dump({"date": TODAY, "stops": [stop("A", "x")], "trips": []}, f)
+        spec = importlib.util.spec_from_file_location("server_tt", os.path.join(os.path.dirname(HERE), "server.py"))
+        t = importlib.util.module_from_spec(spec); spec.loader.exec_module(t)
+        t.TT_LOG.clear(); t.TT.mtime = 0
+        t.timetable(); t.timetable()
+        self.assertEqual(len(t.TT_LOG), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
