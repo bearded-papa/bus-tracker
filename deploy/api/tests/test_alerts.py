@@ -253,6 +253,18 @@ class Watcher(Base):
         self.watch(hms(19, 56, 30))        # WEATHER_URL points at a dead port in these tests
         self.assertEqual(self.sent[0][0], "Get ready to leave"); self.assertNotIn("Take a coat", self.sent[0][1])
 
+    def test_bus_waiting_at_the_station_23_min_early_is_not_due(self):
+        orig = (m.fetch_buses, m.match_bus, m.estimate, m.locate)
+        m.fetch_buses = lambda a, b: [{}]; m.match_bus = lambda *a: {"lat": 53.6, "lon": -1.8}
+        m.estimate = lambda *a: -23 * 60; m.locate = lambda *a: None
+        try:
+            self.watch(hms(19, 50), lead=None, leave=None, walk=None)          # bus 20:13 reported 23 min early: counted as 3 min early (20:10), not due 19:50
+            self.assertFalse(self.sent); self.assertIn("live", m.ALERT_LOG[0][2])
+            self.watch(hms(20, 7), lead=None, leave=None, walk=None)           # 20:10 less the 5 min lead = 20:05: now it is time
+            self.assertEqual(self.sent[0][0], "Bus coming")
+        finally:
+            m.fetch_buses, m.match_bus, m.estimate, m.locate = orig
+
     def test_plain_bus_coming_alert(self):
         self.watch(hms(20, 11), lead=None, leave=None, walk=None, label="363 at Fartown Bar")
         self.assertEqual((self.sent[0][0], self.sent[0][3]), ("Bus coming", 4))

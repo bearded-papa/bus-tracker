@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.231",
+   "date": "2026-11-18",
+   "title": "No more early alerts for a bus waiting at the station",
+   "text": "A bus sitting at the bus station and reporting 23 minutes early made its alert fire as if it was due. Alerts now count a live bus as at most 3 minutes early, since a bus that early is waiting for its time. The stop list's bracketed time follows the same limit. Needs the API redeploy."
+  },
+  {
    "id": "2026-11-15.230",
    "date": "2026-11-18",
    "title": "Search bar follows your change",
