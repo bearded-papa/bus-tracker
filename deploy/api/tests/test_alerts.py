@@ -209,6 +209,54 @@ class WeekPatterns(unittest.TestCase):
         self.assertTrue(self.runs(r, 2026, 11, 18)); self.assertFalse(self.runs(r, 2026, 11, 21))
 
 
+REAL_NOTIFY = m.notify   # Base.setUp swaps m.notify for a recorder; the switch tests need the real one
+
+
+class Switches(Base):
+    """Settings page: Gotify and ntfy can each be switched off."""
+    class R:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+
+    def setUp(self):
+        super().setUp()
+        self.urls = []; self.keep = (m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.urllib.request.urlopen, m.notify, m.STATE.get("settings"))
+        m.GURL, m.GTOK, m.NURL, m.NTOPIC = "http://g", "t", "http://n", "topic"
+        m.urllib.request.urlopen = lambda req, timeout=0: self.urls.append(req.full_url) or self.R()
+        m.notify = REAL_NOTIFY; m.STATE["settings"] = {}
+
+    def tearDown(self):
+        m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.urllib.request.urlopen, m.notify, st = self.keep
+        m.STATE["settings"] = st or {}
+
+    def test_both_on_by_default(self):
+        self.assertTrue(m.notify("t", "x")); self.assertEqual(sorted(self.urls), ["http://g/message", "http://n"])
+
+    def test_gotify_off_sends_only_ntfy_and_still_counts_as_sent(self):
+        m.STATE["settings"] = {"send": {"gotify": False}}
+        self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, ["http://n"])
+
+    def test_ntfy_off_sends_only_gotify(self):
+        m.STATE["settings"] = {"send": {"ntfy": False}}
+        self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, ["http://g/message"])
+
+    def test_both_off_sends_nothing_but_does_not_fail_the_alert(self):
+        m.STATE["settings"] = {"send": {"gotify": False, "ntfy": False}}
+        self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, [])
+
+    def test_gotify_off_and_ntfy_failing_is_a_failure_to_retry(self):
+        m.STATE["settings"] = {"send": {"gotify": False}}
+        def boom(req, timeout=0): raise OSError("down")
+        m.urllib.request.urlopen = boom
+        self.assertFalse(m.notify("t", "x"))
+
+    def test_the_test_message_says_which_is_switched_off(self):
+        m.STATE["settings"] = {"send": {"ntfy": False}}
+        res = {x["channel"]: x for x in m.notify_test()}
+        self.assertEqual(res["ntfy"]["detail"], "switched off in Settings"); self.assertTrue(res["Gotify"]["ok"])
+
+
 class Watcher(Base):
     def setUp(self):
         super().setUp()
