@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.222",
+   "date": "2026-11-18",
+   "title": "Behind the scenes: icons and manual pictures in an assets folder",
+   "text": "The app icons and the manual's pictures now live in an assets folder. Nothing should look different; if the home-screen icon goes blank, tell me."
+  },
+  {
    "id": "2026-11-15.221",
    "date": "2026-11-18",
    "title": "Behind the scenes: page files tidied into a folder",

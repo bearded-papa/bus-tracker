@@ -2,7 +2,7 @@
 function bnOn(){try{return localStorage.getItem('bt-bn')==='1'&&'Notification' in window&&Notification.permission==='granted'}catch(e){return false}}
 async function bnShow(it){
   try{
-    const opts={body:it.message,tag:'bt-'+it.id,icon:'icon-192.png',data:{url:it.link||location.href},vibrate:[300,150,300]};
+    const opts={body:it.message,tag:'bt-'+it.id,icon:'assets/icon-192.png',data:{url:it.link||location.href},vibrate:[300,150,300]};
     const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
     if(reg&&reg.showNotification)await reg.showNotification(it.title||'Bus tracker',opts);
     else{const n=new Notification(it.title||'Bus tracker',opts);n.onclick=()=>{window.focus();if(it.link)location.href=it.link}}
