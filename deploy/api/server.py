@@ -635,7 +635,15 @@ def check_commutes():
             else:
                 if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr)
         if best is None:
-            _cn(r["id"], f"checked at {_hm(now)}: no {'bus on line ' + r['route'] + ' ' if follow else 'direct bus '}found from {d['stops'][si][3]}" + (f" to {d['stops'][tsi][3]}" if tsi is not None else "") + " in the window"); continue
+            # Say what was seen, so "nothing found" can be told apart: stop not served, no trip on to the destination, or nothing in time.
+            n_stop = n_both = 0
+            for t in d["trips"]:
+                if want and str(t[0]).lower() not in want: continue
+                if si not in t[5]: continue
+                n_stop += 1; j = t[5].index(si)
+                if tsi is None or (tsi in t[5] and t[5].index(tsi) > j): n_both += 1
+            seen = f" Today {n_stop} trips call at {d['stops'][si][3]}" + (f", {n_both} of them go on to {d['stops'][tsi][3]}" if tsi is not None else "") + "."
+            _cn(r["id"], f"checked at {_hm(now)}: no {'bus on line ' + r['route'] + ' ' if follow else 'direct bus '}found from {d['stops'][si][3]}" + (f" to {d['stops'][tsi][3]}" if tsi is not None else "") + " in the window." + seen); continue
         ts, t, arr = best; st = d["stops"][si]; _cn(r["id"], f"made an alert for the {_hm(ts)} {t[0]} at {st[3]}")
         al = {"stop": r["stop"], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
