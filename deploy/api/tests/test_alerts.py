@@ -226,10 +226,10 @@ class Watcher(Base):
         self.watch(hms(19, 50)); self.assertFalse(self.sent)
         self.assertIn("watching the 20:13 363: scheduled", m.ALERT_LOG[0][2]); self.assertIn("will send by 19:56", m.ALERT_LOG[0][2])
 
-    def test_sends_with_latest_set_off_and_top_priority(self):
+    def test_sends_with_latest_set_off_and_gotify_top_priority(self):
         self.watch(hms(19, 56, 30))
         title, msg, gp, np_ = self.sent[0]
-        self.assertEqual(title, "Get ready to leave"); self.assertEqual((gp, np_), (10, 5))
+        self.assertEqual(title, "Get ready to leave"); self.assertEqual((gp, np_), (10, 4))   # ntfy 4: plays once (5 rings until dismissed)
         self.assertIn("Leave by 20:00 at the latest to reach Fartown Bar for the 363 due 20:13. 12 min walk. (scheduled)", msg)
         self.assertFalse(m.STATE["alerts"])                                  # done: removed once sent
 
