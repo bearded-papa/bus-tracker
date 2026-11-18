@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.229",
+   "date": "2026-11-18",
+   "title": "Daily alert link shows the whole journey",
+   "text": "Tapping a daily alert for a journey with a change no longer puts the first bus number in the search bar, so the second bus is no longer hidden."
+  },
+  {
    "id": "2026-11-15.228",
    "date": "2026-11-18",
    "title": "Daily alerts for shift patterns",
