@@ -16,7 +16,10 @@ export function initSettings(dep){
   function drawHub(d){
     hero(d,'⚙️','Settings','Most choices are kept on the Pi, so every device uses them. Anything marked This device belongs to this phone or browser only.','t-purple');
     tile(d,'🔔','t-green','Notifications','Gotify, ntfy, how to send and browser notifications',()=>goto('notifications'));
-    tile(d,'⏱','t-amber','Alerts','Pause all, timing, priorities and defaults',()=>goto('alerts'));
+    tile(d,'⏱','t-amber','Alerts','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'));
+    tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'));
+    tile(d,'💾','t-rose','Data and backup','Back up and restore, and where to see data health',()=>goto('data'));
+    tile(d,'🗒','t-blue','Logs','Clear them and choose how many entries to keep',()=>goto('logs'));
     const h=document.createElement('div');h.className='sth';h.textContent='Elsewhere in the app';d.append(h);
     const c=document.createElement('div');c.className='wncard';d.append(c);
     for(const [t,p] of [['Map data','data'],['Status','status'],['What\'s new','whatsnew'],['Beta notes','notes']]){
@@ -29,6 +32,9 @@ export function initSettings(dep){
     const d=document.getElementById('psettings');d.innerHTML='';
     if(sub==='notifications')return drawNotifications(d);
     if(sub==='alerts')return drawAlertsSettings(d);
+    if(sub==='device')return drawDeviceSettings(d);
+    if(sub==='data')return drawDataSettings(d);
+    if(sub==='logs')return drawLogsSettings(d);
     drawHub(d);
   }
 
@@ -112,6 +118,136 @@ export function initSettings(dep){
       bar.append(no,yes);dl.append(t,p,ul,bar);dim.append(dl);dim.onclick=e=>{if(e.target===dim)dim.remove()};document.body.append(dim);
     };
     d.append(all,cnt);
+  }
+
+  // Shared pieces for the pages below: a row of choice buttons, a switch, and the Default / CHANGED markers.
+  function note(d,t){const n=document.createElement('div');n.className='jnote';n.textContent=t;d.append(n)}
+  function segRow(card,label,sub,opts,cur,dflt,pick){
+    const blk=document.createElement('div');blk.className='setblk';const b=document.createElement('b');b.textContent=label;
+    if(String(cur)!==String(dflt)){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';b.append(c)}
+    blk.append(b);if(sub){const sm=document.createElement('small');sm.style.display='block';sm.textContent=sub;blk.append(sm)}
+    const seg=document.createElement('div');seg.className='setseg';
+    for(const [v,t] of opts){const bt=document.createElement('button');bt.type='button';bt.textContent=t;bt.className=(String(v)===String(cur)?'on':'')+(String(v)===String(dflt)?' def':'');bt.onclick=()=>{bt.disabled=true;pick(v,t)};seg.append(bt)}
+    const df=document.createElement('small');df.className='setnote';df.textContent='Default: '+(opts.find(o=>String(o[0])===String(dflt))||[0,dflt])[1];
+    blk.append(seg,df);card.append(blk);
+  }
+  function linkBtn(d,text,fn,cls){const b=document.createElement('button');b.type='button';b.className=cls||'setrs';b.textContent=text;b.onclick=fn;return b}
+  function confirmBox(title,text,items,yesText,onYes){
+    const dim=document.createElement('div');dim.className='setdim';const dl=document.createElement('div');dl.className='setdlg';dl.setAttribute('role','dialog');
+    const t=document.createElement('b');t.textContent=title;const p=document.createElement('p');p.textContent=text;dl.append(t,p);
+    if(items&&items.length){const ul=document.createElement('ul');for(const x of items){const li=document.createElement('li');li.textContent=x;ul.append(li)}dl.append(ul)}
+    const bar=document.createElement('div');bar.className='setbar';const no=document.createElement('button');no.type='button';no.textContent='Cancel';no.onclick=()=>dim.remove();
+    const yes=document.createElement('button');yes.type='button';yes.className='jmain';yes.textContent=yesText;yes.onclick=async()=>{dim.remove();await onYes()};
+    bar.append(no,yes);dl.append(bar);dim.append(dl);dim.onclick=e=>{if(e.target===dim)dim.remove()};document.body.append(dim);
+  }
+  const lsGetS=(k,dflt)=>{try{return localStorage.getItem(k)||dflt}catch(e){return dflt}};
+  const lsSetS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+  // Settings > This device: belongs to this phone or browser only (kept in the browser, not on the Pi).
+  function drawDeviceSettings(d){
+    back(d);hero(d,'📱','This device','Only this phone or browser. Other devices keep their own.','t-purple');
+    const V=dep.dev,redraw=()=>drawSettingsPage();
+    const card=document.createElement('div');card.className='wncard';d.append(card);
+    segRow(card,'Open the site on','Where the app starts. A link from an alert still opens its own view.',[['map','Map'],['plan','Planner'],['saved','Saved']],lsGetS('bt-start','map'),'map',(v,t)=>{lsSetS('bt-start',v);toastMsg('Opens on '+t);redraw()});
+    segRow(card,'Walking pace','Used for every walk time in plans.',[[1,'Slower'],[1.25,'Normal'],[1.5,'Faster']],V.pace(),V.paceBase,(v,t)=>{V.setPace(v);toastMsg('Walking pace: '+t.toLowerCase());redraw()});
+    segRow(card,'Theme','Auto follows the phone.',[['auto','Auto'],['dark','Dark'],['light','Light']],V.theme(),'auto',(v,t)=>{V.setTheme(v);toastMsg('Theme: '+t);redraw()});
+    const styleChosen=!!lsGetS('bt-style','');
+    segRow(card,'Map style','Follows the theme (street map in light, dark grey in dark) until you pick one.',V.styleList(),V.style(),styleChosen?'street':V.style(),(v,t)=>{V.setStyle(v);toastMsg('Map style: '+t);redraw()});
+    const keep=lsGetS('bt-awake','1')!=='0';
+    const blk=document.createElement('div');blk.className='setblk';const row=document.createElement('div');row.className='setrow';row.style.border='0';row.style.padding='0';
+    const tx=document.createElement('div');const b=document.createElement('b');b.textContent='Keep the screen on while following a bus';if(!keep){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';b.append(c)}
+    const sm=document.createElement('small');sm.textContent='Stops the screen locking while you follow a bus or watch a stop. Uses more battery.';tx.append(b,sm);
+    const sw=document.createElement('button');sw.type='button';sw.className='swt'+(keep?' on':'');sw.setAttribute('role','switch');sw.setAttribute('aria-label','Keep the screen on');sw.setAttribute('aria-checked',String(keep));
+    sw.onclick=()=>{lsSetS('bt-awake',keep?'0':'1');toastMsg('Keep screen on: '+(keep?'off':'on'));redraw()};row.append(tx,sw);blk.append(row);
+    const df=document.createElement('small');df.className='setnote';df.textContent='Default: on';blk.append(df);card.append(blk);
+    const lb=document.createElement('div');lb.className='setblk';const lt=document.createElement('b');lt.textContent='My location';lb.append(lt);
+    const m=V.loc();const ls=document.createElement('small');ls.style.display='block';ls.textContent=m?'Using a place you chose: '+m.name:'Using this device\'s location.';lb.append(ls);
+    const bar=document.createElement('div');bar.className='setbar';
+    if(m){const ub=document.createElement('button');ub.type='button';ub.textContent='Use this device';ub.onclick=()=>V.useDevice();bar.append(ub)}
+    const ch=document.createElement('button');ch.type='button';ch.textContent=m?'Choose another place':'Choose a place';ch.onclick=()=>dep.openPage('where');bar.append(ch);lb.append(bar);card.append(lb);
+    const dirty=lsGetS('bt-start','map')!=='map'||V.pace()!==V.paceBase||V.theme()!=='auto'||styleChosen||!keep;
+    const wrap=document.createElement('div');wrap.style.textAlign='center';
+    const rs=linkBtn(d,'Reset this page',()=>{lsSetS('bt-start','map');V.setPace(V.paceBase);V.setTheme('auto');V.resetStyle();lsSetS('bt-awake','1');toastMsg('This page reset to the defaults');redraw()});rs.disabled=!dirty;wrap.append(rs);d.append(wrap);
+  }
+
+  // Settings > Data and backup: a file with the saved things, never any keys or passwords.
+  const BK='bus-tracker-backup';
+  async function drawDataSettings(d){
+    back(d);hero(d,'💾','Data and backup','Keep your saved things safe.','t-rose');
+    if(!dep.API()){note(d,'The Pi cannot be reached right now.');return}
+    const card=document.createElement('div');card.className='wncard';d.append(card);
+    const b=document.createElement('b');b.textContent='Backup file';const sm=document.createElement('small');sm.className='setnote';sm.style.display='block';
+    sm.textContent='Saved journeys, favourites, your places, daily alerts and the settings that live on the Pi. Gotify and ntfy details, tokens and the topic are never included.';
+    const bar=document.createElement('div');bar.className='setbar';const dl=document.createElement('button');dl.type='button';dl.className='jmain';dl.textContent='Download backup';
+    const rsb=document.createElement('button');rsb.type='button';rsb.textContent='Restore from file…';
+    const fi=document.createElement('input');fi.type='file';fi.accept='application/json,.json';fi.hidden=true;
+    const res=document.createElement('div');res.className='setres';res.hidden=true;const show=(t,ok)=>{res.hidden=false;res.textContent=t;res.className='setres '+(ok?'stok':'stbad')};
+    dl.onclick=async()=>{
+      dl.disabled=true;
+      try{
+        const [st,se]=await Promise.all([api('GET','/state'),api('GET','/settings')]);
+        const out={app:BK,v:1,at:new Date().toISOString(),favs:st.favs||[],places:st.places||{},journeys:st.journeys||{},commutes:st.commutes||[],
+          settings:{send:se.send,mode:se.mode,alerts:se.alerts,quiet:se.quiet,logs:Object.fromEntries((se.logs||[]).map(l=>[l.name,l.keep]))}};
+        const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));
+        const a=document.createElement('a');a.href=url;a.download='bus-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+        show('Backup made: '+out.commutes.length+' daily alert'+(out.commutes.length===1?'':'s')+', '+((out.journeys.items||[]).length)+' saved journey'+((out.journeys.items||[]).length===1?'':'s')+', '+out.favs.length+' favourite'+(out.favs.length===1?'':'s')+'.',true);
+      }catch(e){show('Could not make the backup: '+String(e&&(e.detail||e.message)||e),false)}
+      dl.disabled=false;
+    };
+    rsb.onclick=()=>fi.click();
+    fi.onchange=async()=>{
+      const f=fi.files[0];fi.value='';if(!f)return;
+      let j;try{j=JSON.parse(await f.text())}catch(e){show('That file is not a backup: it could not be read.',false);return}
+      if(!j||j.app!==BK||j.v!==1||!Array.isArray(j.commutes)||!Array.isArray(j.favs)){show('That file is not a Bus tracker backup (or is from a newer version).',false);return}
+      const nj=((j.journeys||{}).items||[]).length;
+      confirmBox('Restore this backup?','Made '+String(j.at||'').slice(0,16).replace('T',' ')+'. It replaces what is on the Pi now: '+j.commutes.length+' daily alert'+(j.commutes.length===1?'':'s')+', '+nj+' saved journey'+(nj===1?'':'s')+', '+j.favs.length+' favourite'+(j.favs.length===1?'':'s')+', your places and the alert settings. Alerts already set for today are kept. Gotify and ntfy details are not touched.',[],'Restore',async()=>{
+        show('Restoring…',true);
+        try{
+          await api('PUT','/favs',j.favs);await api('PUT','/places',j.places||{});await api('PUT','/journeys',j.journeys||{});
+          const cur=await api('GET','/state');for(const c of (cur.commutes||[]))await api('DELETE','/commutes/'+encodeURIComponent(c.id));
+          let made=0;const hm=t=>String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0');
+          for(const c of j.commutes){
+            const body={name:c.name,stop:c.stop,to:c.to||'',mode:c.mode||'depart',route:c.route||'',days:c.days,time:hm(c.time)};
+            if(c.weeks){body.weeks=c.weeks;body.anchor=c.anchor}if(c.jid)body.jid=c.jid;if(c.lead)body.lead=c.lead;if(c.follow)body.follow=true;
+            const r=await api('POST','/commutes',body);made++;
+            if(c.on===false){const all=r.commutes||[];const nw=all[all.length-1];if(nw)await api('POST','/commutes/'+encodeURIComponent(nw.id)+'/toggle',{})}
+          }
+          const S=j.settings||{};const post={};
+          if(S.send)post.send=S.send;if(S.mode)post.mode=S.mode;if(S.alerts)post.alerts=S.alerts;if(S.quiet)post.quiet=S.quiet;if(S.logs)post.logs={keep:S.logs};
+          if(Object.keys(post).length)await api('POST','/settings',post);
+          show('Restored: '+made+' daily alert'+(made===1?'':'s')+', '+nj+' saved journey'+(nj===1?'':'s')+' and the settings. Reload the page to see everything.',true);toastMsg('Backup restored');
+        }catch(e){show('Restore stopped part-way: '+String(e&&(e.detail||e.message)||e)+'. Nothing has been deleted from your backup file, so you can try again.',false)}
+      });
+    };
+    bar.append(dl,rsb);card.append(b,sm,bar,fi,res);
+    const h=document.createElement('div');h.className='sth';h.textContent='Data health';d.append(h);
+    const c2=document.createElement('div');c2.className='wncard';d.append(c2);
+    const s2=document.createElement('small');s2.className='setnote';s2.style.display='block';s2.textContent='How old the timetable is, whether the Pi and the walking router answer, and when each daily alert last ran are on the Status page.';
+    const sb=document.createElement('div');sb.className='setbar';const st=document.createElement('button');st.type='button';st.textContent='Open Status';st.onclick=()=>dep.openPage('status');sb.append(st);c2.append(s2,sb);
+  }
+
+  // Settings > Logs: what the Pi remembers, how much, and clearing it.
+  async function drawLogsSettings(d){
+    back(d);hero(d,'🗒','Logs','What the Pi did. Clear one, or choose how many entries to keep.','t-blue');
+    if(!dep.API()){note(d,'Settings are kept on the Pi, which this page cannot reach right now.');return}
+    let s;try{s=await api('GET','/settings')}catch(e){note(d,'Could not ask the Pi: '+String(e&&e.message||e));return}
+    if(!s.logs){note(d,'The Pi is too old for this page: redeploy bus-tracker-api.');return}
+    const post=async(body,msg)=>{try{s=await api('POST','/settings',{logs:body});toastMsg(msg)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
+    const card=document.createElement('div');card.className='wncard';d.append(card);
+    for(const l of s.logs){
+      const blk=document.createElement('div');blk.className='setblk';const row=document.createElement('div');row.className='setrow';row.style.border='0';row.style.padding='0';
+      const tx=document.createElement('div');const b=document.createElement('b');b.textContent=l.label;if(l.keep!==l.default){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';b.append(c)}
+      const sm=document.createElement('small');sm.textContent=l.count+' entr'+(l.count===1?'y':'ies')+' now';tx.append(b,sm);
+      const cl=document.createElement('button');cl.type='button';cl.className='setclr';cl.textContent='Clear';cl.disabled=!l.count;cl.onclick=()=>confirmBox('Clear '+l.label+'?','This removes its '+l.count+' entr'+(l.count===1?'y':'ies')+' from the Pi. It cannot be undone.',[],'Clear',()=>post({clear:l.name},l.label+' cleared'));
+      row.append(tx,cl);blk.append(row);
+      const kl=document.createElement('small');kl.style.display='block';kl.style.marginTop='8px';kl.textContent='Keep the latest';blk.append(kl);
+      const seg=document.createElement('div');seg.className='setseg';
+      for(const n of l.opts){const bt=document.createElement('button');bt.type='button';bt.textContent=String(n);bt.className=(n===l.keep?'on':'')+(n===l.default?' def':'');bt.onclick=()=>{bt.disabled=true;post({keep:{[l.name]:n}},l.label+': keep '+n)};seg.append(bt)}
+      const df=document.createElement('small');df.className='setnote';df.textContent='Default: '+l.default;blk.append(seg,df);card.append(blk);
+    }
+    const dirty=s.logs.some(l=>l.keep!==l.default);
+    const wrap=document.createElement('div');wrap.style.textAlign='center';const rs=linkBtn(d,'Reset this page',()=>post({reset:true},'Logs reset to the defaults'));rs.disabled=!dirty;wrap.append(rs);d.append(wrap);
+    const n=document.createElement('small');n.className='setnote';n.textContent='Recent problems on the Status page is separate: it has its own Clear problems button.';d.append(n);
   }
   async function drawNotifications(d){
     const API=dep.API();

@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.239",
+   "date": "2026-11-18",
+   "title": "Settings: This device, Data and backup, Logs",
+   "text": "Three new Settings pages. This device: which page the app opens on, walking pace, theme, map style, keep the screen on while following, and your location. Data and backup: download a backup file of your saved journeys, favourites, places, daily alerts and Pi settings (never any keys), and restore from it. Logs: clear each log and choose how many entries it keeps. Needs a bus-tracker-api redeploy."
+  },
+  {
    "id": "2026-11-15.238",
    "date": "2026-11-18",
    "title": "Quiet hours for automatic notices",
