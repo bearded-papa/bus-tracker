@@ -566,6 +566,26 @@ async function planAlert(i,leave,wmin){
     toastMsg(leave?`Leave alert set: ${nm} (see Alerts). I'll tell you ${Math.round(lead/60)} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60} min to set off).`:`Alert set: ${nm}, about 3 min before the bus (see Alerts)`);
   }catch(e){toastMsg('Could not set the alert: '+(e&&e.message||'error'))}
 }
+// Get off alerts for a plan: one per bus, at the stop where you leave it. offList must run inside W() (like alertInfo) so stop codes and names come from the right day's timetable.
+const offList=(legs,date)=>legs.map(lg=>{const si=lg.tr[5][lg.b],code=TT.stops[si][0];return{code,name:stopName(si),tr:lg.tr,at:lg.tr[6][lg.b],key:[code,lg.tr[0],lg.tr[3],lg.tr[4],date].join('|')+'|off'}});
+const offOn=offs=>!!API&&offs.some(o=>srv.alerts.some(x=>akey(x)===o.key));
+async function toggleOff(offs,date,day){
+  try{
+    const have=offs.filter(o=>srv.alerts.some(x=>akey(x)===o.key));
+    if(have.length){
+      for(const o of have){const ex=srv.alerts.find(x=>akey(x)===o.key);if(ex){const res=await api('DELETE','/alerts/'+ex.id);srv.alerts=res.alerts}}
+      drawAlerts();toastMsg(have.length>1?'Get off alerts removed':'Get off alert removed: '+have[0].name);return;
+    }
+    const now=ukSecs(new Date()),made=[],late=[];
+    for(const o of offs){
+      if(o.at+(day?86400:0)-now<60){late.push(o);continue}
+      const res=await api('POST','/alerts',{stop:o.code,route:o.tr[0],origin:o.tr[3],start:o.tr[4],label:`${day?'Tomorrow: ':''}Get off at ${o.name} (${o.tr[0]})`,date,off:true});
+      srv.alerts=res.alerts;srv.notify=res.notify;made.push(o);
+    }
+    drawAlerts();
+    toastMsg(made.length?`Get off alert${made.length>1?'s':''} set: ${made.map(o=>o.name).join(', ')}. I'll tell you about 3 min before ${made.length>1?'each stop':'it'} (see Alerts).${late.length?' Too late for '+late.map(o=>o.name).join(', ')+'.':''}`:'Too late: that bus has already reached your stop.');
+  }catch(e){toastMsg('Could not set the get off alert: '+(e&&e.message||'error'))}
+}
 // Set or remove the alert for one trip at one stop (same as the 🔔 on a stop board).
 async function toggleAlert(si,ti,tr,date){
   const dt=date||TT.date,st=TT.stops[si],label=(dt>ukToday()?'Tomorrow: ':'')+`${tr[0]} to ${tr[1]||'?'} at ${st[3]}`;
