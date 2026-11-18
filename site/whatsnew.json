@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.208",
+   "date": "2026-11-18",
+   "title": "Planner: much less clutter",
+   "text": "The planner settings are folded into one row showing your choices (for example With changes, Least walk, Nearest stop). Tap Change to open them. Clear plan is now a ✕ on the route bar. Earlier and Later stay under the row. Untested on a real phone."
+  },
+  {
    "id": "2026-11-15.207",
    "date": "2026-11-18",
    "title": "Planner buttons centred",
