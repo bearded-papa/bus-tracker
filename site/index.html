@@ -678,6 +678,8 @@ async function load(user){
     }
     const d=await fetchBuses(box,mine.signal);
     lastBox=box;
+    // First draw: wait for the timetable (up to 6 s) so the forecast is ready and buses do not slide to catch up right after they appear.
+    if(!TT&&!markers.size&&d.length){try{await Promise.race([loadTT(),new Promise(r=>setTimeout(r,6000))])}catch(e){}if(mine.signal.aborted)return}
     const f=new Set(routeText()),seen=new Set(),ops=new Set(),all=[];let newest=0;
     for(const v of d){
       // A position recorded long ago means the bus is probably not running now: don't show it.
