@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.215",
+   "date": "2026-11-18",
+   "title": "Behind the scenes: styles moved to their own file",
+   "text": "The page's styles now live in style.css instead of inside index.html. Nothing should look or work differently. This is the first step of splitting the big page file."
+  },
+  {
    "id": "2026-11-15.214",
    "date": "2026-11-18",
    "title": "Buses no longer slide when the map first opens",
