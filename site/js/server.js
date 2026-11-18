@@ -43,6 +43,15 @@ async function api(method,path,body){
   return r.json();
 }
 const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start+'|'+(a.date||'')+(a.lead?'|leave':'')+(a.off?'|off':'');
+// Daily rules: a rule may carry a week pattern (`weeks`: one list of weekdays per week, Mon=0, counted from the Monday in `anchor`; `days` is then all of them together).
+function ruleRuns(c,ymd){
+  const d=new Date(ymd+'T12:00:00Z'),wd=(d.getUTCDay()+6)%7;
+  if(c.weeks&&c.weeks.length&&c.anchor){const n=c.weeks.length,i=Math.floor((Math.round((d-new Date(c.anchor+'T12:00:00Z'))/864e5)-wd)/7);return c.weeks[((i%n)+n)%n].includes(wd)}
+  return c.days.includes(wd);
+}
+const ukMonday=()=>{const d=new Date(ukToday()+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)};
+const weeksText=c=>{const w=c.weeks,t=x=>x.length?x.map(d=>DAYN[d]).join(' '):'off',same=w.slice(1).every(x=>!x.length);
+  return same?`Every ${w.length} weeks: ${t(w[0])}`:`${w.length}-week pattern: ${w.map(t).join(' / ')}`};
 const tripKey=(si,tr,d)=>TT.stops[si][0]+'|'+tr[0]+'|'+tr[3]+'|'+tr[4]+'|'+(d||TT.date);
 const isWatched=(si,ti,tr,d)=>API?srv.alerts.some(a=>akey(a)===tripKey(si,tr,d)):watches.has(si+'|'+ti);
 function applySrv(s,first){

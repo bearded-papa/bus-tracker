@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.228",
+   "date": "2026-11-18",
+   "title": "Daily alerts for shift patterns",
+   "text": "When you set daily alerts from a repeat, a new Repeats choice under the days lets them follow a pattern: every 2, 3 or 4 weeks, or different days each week (up to 4 weeks). Week 1 is this week, so set it to the days you are working this week. Needs the API redeploy."
+  },
+  {
    "id": "2026-11-15.225",
    "date": "2026-11-18",
    "title": "Get off alert",

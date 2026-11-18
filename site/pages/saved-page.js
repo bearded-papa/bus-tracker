@@ -45,7 +45,7 @@ export function initSaved(dep){
           if(ex){
             const chip=document.createElement('div');chip.className='jalchip';
             const cb=document.createElement('b');cb.textContent=`🔔 Daily alert ${ex.on===false?'paused':'on'}`;
-            const cs=document.createElement('small');cs.textContent=`${ex.days.length===7?'Every day':ex.days.map(d=>DAYN[d]).join(' ')} · ${ex.lead?`🚶 Set-off alert${ex.mode==='arrive'?': tells you when to leave to reach':', sent by '+hhmm(ex.time)+' at the latest. Gives the latest time to set off to reach'} ${(()=>{const q=TT&&TT.stops.find(x=>x[0]===ex.stop);return q?q[3]:'the stop'})()} ${ex.mode==='arrive'?' in time for the bus':' for the bus'} (${Math.max(0,Math.round(ex.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:'🔔 Time alert: tells you 3 min before the bus arrives'}`;
+            const cs=document.createElement('small');cs.textContent=`${ex.weeks?weeksText(ex):ex.days.length===7?'Every day':ex.days.map(d=>DAYN[d]).join(' ')} · ${ex.lead?`🚶 Set-off alert${ex.mode==='arrive'?': tells you when to leave to reach':', sent by '+hhmm(ex.time)+' at the latest. Gives the latest time to set off to reach'} ${(()=>{const q=TT&&TT.stops.find(x=>x[0]===ex.stop);return q?q[3]:'the stop'})()} ${ex.mode==='arrive'?' in time for the bus':' for the bus'} (${Math.max(0,Math.round(ex.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:'🔔 Time alert: tells you 3 min before the bus arrives'}`;
             chip.append(cb,cs);
             if(!ex.jid){const ol=document.createElement('small');ol.textContent='Older alert (made before repeats could be linked). Its notification will not open this journey. Turn it off, then set alerts here again.';chip.append(ol)}
             {const [ib,ibox]=mkInfo(ex.jid?'A daily alert checks the first bus for this repeat each day it is switched on and sends a notification. Pause or delete it from the Alerts page.':'This alert was made before alerts could be linked to a repeat, so the app matches it to this repeat by place. Turn it off and set alerts again here to link it properly.');cb.append(ib);chip.append(ibox)}
@@ -62,22 +62,47 @@ export function initSaved(dep){
             open.onclick=()=>{
               if(!pn.hidden){pn.hidden=true;return}
               pn.hidden=false;pn.innerHTML='';
-              const days=new Set([0,1,2,3,4]),dr=document.createElement('div');dr.className='jsavrow';
-              DAYN.forEach((dn,i)=>{const b2=document.createElement('button');b2.textContent=dn;b2.classList.toggle('sel',days.has(i));b2.onclick=()=>{if(days.has(i))days.delete(i);else days.add(i);b2.classList.toggle('sel',days.has(i))};dr.append(b2)});
+              // Days: one set per week of the pattern. mode 'every' = every week (the usual), 'n' = the same days every 2nd, 3rd or 4th week, 'rota' = different days each week (2 to 4 weeks). Week 1 is this week.
+              const wk=[new Set([0,1,2,3,4])];let mode='every',nw=2;
+              const dr=document.createElement('div');dr.style.cssText='display:flex;flex-direction:column;gap:6px';
+              const sum=document.createElement('small'),hint=document.createElement('small');hint.textContent='Week 1 is this week: set it to the days you are working this week.';
+              const nm=s=>s.size?[...s].sort().map(d=>DAYN[d]).join(' '):'off';
+              const upSum=()=>{sum.hidden=hint.hidden=mode==='every';sum.textContent=mode==='n'?`Week 1 (this week): ${nm(wk[0])}. ${nw===2?'No alerts in week 2.':`No alerts in weeks 2 to ${nw}.`}`:wk.map((s,k)=>`Week ${k+1}${k?'':' (this week)'}: ${nm(s)}`).join(' · ')};
+              const chipRow=set=>{const r=document.createElement('div');r.className='jsavrow';DAYN.forEach((dn,i)=>{const b2=document.createElement('button');b2.textContent=dn;b2.classList.toggle('sel',set.has(i));b2.onclick=()=>{if(set.has(i))set.delete(i);else set.add(i);b2.classList.toggle('sel',set.has(i));upSum()};r.append(b2)});return r};
+              const drawDays=()=>{
+                dr.innerHTML='';
+                if(mode==='rota'){
+                  wk.forEach((s,k)=>{const l=document.createElement('small');l.textContent=k?'Week '+(k+1):'Week 1 (this week)';dr.append(l,chipRow(s))});
+                  const ar2=document.createElement('div');ar2.className='jsavrow';
+                  if(wk.length<4){const add=document.createElement('button');add.textContent='＋ Add another week';add.onclick=()=>{wk.push(new Set());drawDays()};ar2.append(add)}
+                  if(wk.length>2){const rm=document.createElement('button');rm.textContent='− Last week';rm.onclick=()=>{wk.pop();drawDays()};ar2.append(rm)}
+                  dr.append(ar2);
+                }else{
+                  if(mode==='n'){const l=document.createElement('small');l.textContent='Week 1 (this week)';dr.append(l)}
+                  dr.append(chipRow(wk[0]));
+                }
+                upSum();
+              };
+              const rrow=document.createElement('label');rrow.className='jrepsel';const rl=document.createElement('span');rl.textContent='Repeats';
+              const rs=document.createElement('select');[['every','Every week'],['n2','Every 2 weeks'],['n3','Every 3 weeks'],['n4','Every 4 weeks'],['rota','Different days each week…']].forEach(([v,t])=>{const o2=document.createElement('option');o2.value=v;o2.textContent=t;rs.append(o2)});
+              rs.onchange=()=>{const v=rs.value;if(v==='every')mode='every';else if(v==='rota'){mode='rota';while(wk.length<2)wk.push(new Set())}else{mode='n';nw=+v.slice(1)}drawDays()};
+              rrow.append(rl,rs);drawDays();
               let leave=true;const kr=document.createElement('div');kr.className='jsavrow';
               const k1=document.createElement('button'),k2=document.createElement('button');k1.textContent='🔔 3 min before the bus';k2.textContent='🚶 Leave alert (walk + 5 min)';
               const upk=()=>{k1.classList.toggle('sel',!leave);k2.classList.toggle('sel',leave)};k1.onclick=()=>{leave=false;upk()};k2.onclick=()=>{leave=true;upk()};upk();kr.append(k1,k2);
               const tm=document.createElement('input');tm.type='time';tm.value=hhmm(sv.when!=null?sv.when:7.5*3600).slice(0,5);
               const sb2=document.createElement('button');sb2.textContent='Save alerts';sb2.className='jtool';
               sb2.onclick=async()=>{
-                if(!days.size){toastMsg('Pick at least one day.');return}
-                sb2.disabled=true;const ok=await saveJourneyAlerts(sv,{days:[...days].sort(),leave,time:tm.value});sb2.disabled=false;if(ok)again();
+                const all=mode==='rota'?wk:[wk[0]];
+                if(!all.some(s=>s.size)){toastMsg('Pick at least one day.');return}
+                const weeks=mode==='every'?null:mode==='n'?[[...wk[0]].sort(),...Array.from({length:nw-1},()=>[])]:wk.map(s=>[...s].sort());
+                sb2.disabled=true;const ok=await saveJourneyAlerts(sv,{days:[...new Set(all.flatMap(s=>[...s]))].sort(),weeks,anchor:ukMonday(),leave,time:tm.value});sb2.disabled=false;if(ok)again();
               };
               const nt=document.createElement('small');nt.textContent='Works for direct buses between the stops nearest your start and end. If every way needs a change, a leave-at repeat follows the first bus of the planned journey.';
               const h1=document.createElement('b');h1.textContent='1. Which days';const h2=document.createElement('b');h2.textContent='2. What to tell you';const h3=document.createElement('b');h3.textContent='3. '+(sv.arrive?'Arrive by':'Leave at');
               const ex2=document.createElement('small');const upx=()=>{ex2.textContent=leave?'Leave alert: tells you when to set off (the walk to the first stop plus 5 minutes).':'3 min before: tells you about 3 minutes before the first bus reaches the stop.'};upx();k1.addEventListener('click',upx);k2.addEventListener('click',upx);
               const [ib,ibox]=mkInfo('The time is when you usually set off (or must arrive). The alert is made from about then and picks the first suitable bus each day.');h3.append(ib);
-              pn.append(h1,dr,h2,kr,ex2,h3,ibox,tm,sb2,nt);
+              pn.append(h1,dr,rrow,sum,hint,h2,kr,ex2,h3,ibox,tm,sb2,nt);
             };
           }
           c.append(ar);
