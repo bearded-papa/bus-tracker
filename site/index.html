@@ -24,6 +24,9 @@
 <script type="module">
 // Weather lives in its own file (the first piece of the later split). If it fails to load, the rest of the page works without it.
 import {initWeather} from './weather.js';
+import {initSaved} from './saved-page.js';
+// The Saved page lives in saved-page.js (step 3 of the split); saved data and the journey functions stay in js/saved.js.
+window.drawSavedPage=initSaved({dayWord:(...a)=>dayWord(...a),distM:(...a)=>distM(...a),hhmm:(...a)=>hhmm(...a),mkInfo:(...a)=>mkInfo(...a),openPage:(...a)=>openPage(...a),openSavedRoute:(...a)=>openSavedRoute(...a),pbtn:(...a)=>pbtn(...a),pempty:(...a)=>pempty(...a),pruneSaved:(...a)=>pruneSaved(...a),routeStatus:(...a)=>routeStatus(...a),saveJ:(...a)=>saveJ(...a),tabsBar:(...a)=>tabsBar(...a),ukToday:(...a)=>ukToday(...a),ukTomorrow:(...a)=>ukTomorrow(...a),API:()=>API,DAYN:()=>DAYN,LEAVE_BUFFER:()=>LEAVE_BUFFER,SAVED_TABS:()=>SAVED_TABS,TT:()=>TT,pageOpen:()=>pageOpen,savedJ:()=>savedJ,srv:()=>srv,setSavedJ:v=>{savedJ=v}});
 import {initAlerts} from './alerts-page.js';
 // The Alerts page lives in alerts-page.js (step 3 of the split); alert timers and polling stay in js/alerts.js.
 window.drawAlerts=initAlerts({alertCount:(...a)=>alertCount(...a),api:(...a)=>api(...a),bnEnable:(...a)=>bnEnable(...a),bnOn:(...a)=>bnOn(...a),bnPoll:(...a)=>bnPoll(...a),drawChips:drawChips,drawDisPage:(...a)=>drawDisPage(...a),hhmm:(...a)=>hhmm(...a),mkInfo:(...a)=>mkInfo(...a),openPage:(...a)=>openPage(...a),pbtn:(...a)=>pbtn(...a),pdesc:(...a)=>pdesc(...a),pempty:(...a)=>pempty(...a),say:(...a)=>say(...a),ukSecs:(...a)=>ukSecs(...a),ukToday:(...a)=>ukToday(...a),updateWake:(...a)=>updateWake(...a),API:()=>API,srv:()=>srv,TT:()=>TT,status:()=>status,watches:()=>watches,DAYN:()=>DAYN,LEAVE_BUFFER:()=>LEAVE_BUFFER,scrollDis:()=>scrollDis,setScrollDis:v=>{scrollDis=v}});
