@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.209",
+   "date": "2026-11-18",
+   "title": "Planner: one consistent style",
+   "text": "The whole Plan page now follows one style. Round pills are for choosing one of several (steps, Today or Tomorrow, the sort and walking choices). Rounded squares, all the same height and text size, are for actions and text boxes (Find buses, Nearest to me, Earlier and Later, Save, Alert). Walking pace choices are now Slower, Normal and Faster. Untested on a real phone."
+  },
+  {
    "id": "2026-11-15.208",
    "date": "2026-11-18",
    "title": "Planner: much less clutter",
