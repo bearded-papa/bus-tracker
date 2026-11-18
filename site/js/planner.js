@@ -452,9 +452,11 @@ function showJourney(legs,walk,ends,nav,quiet){
     jsheet.innerHTML='';
     const top=document.createElement('div');top.className='jsh';
     const ttl=document.createElement('span');ttl.className='jst';ttlEl=ttl;
-    ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${legs.length>1?'1 change':'direct'}`;top.append(ttl);
-    const b=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;top.append(x);return x};
-    if(nav&&nav.n>1){b('◀',()=>nav.go(-1));const c=document.createElement('small');c.textContent=`${nav.i+1} of ${nav.n}`;top.append(c);b('▶',()=>nav.go(1))}
+    ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${legs.length>1?'1 change':'direct'}`;const pg=document.createElement('div'),tl=document.createElement('div');pg.className='jpg';tl.className='jtl';top.append(ttl,pg,tl);   // pg: the 1 of N pager row; tl: the action tiles
+    const b=(t,fn,into)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;(into||pg).append(x);return x};
+    const tileSet=(x,icon,label)=>{x.className='tile';x.textContent='';const i=document.createElement('span'),l=document.createElement('span');i.className='tic';i.textContent=icon;l.textContent=label;x.append(i,l)};
+    const tile=(icon,label,fn)=>{const x=b('',fn,tl);tileSet(x,icon,label);return x};
+    if(nav&&nav.n>1){b('◀',()=>nav.go(-1));const c=document.createElement('small');c.textContent=`${nav.i+1} of ${nav.n}`;pg.append(c);b('▶',()=>nav.go(1))}
     if(nav)b('All',()=>nav.all());
     const journeyCtx=()=>{
       const pf=v=>v?v.map(x=>(+x).toFixed(5)).join(','):'-',L=['Journey: '+info.title,'Shown: '+ttl.textContent,'Asked: '+(jny.day?'tomorrow ':'')+(jny.when!=null?(jny.arrive?'arrive by ':'leave after ')+hhmm(jny.when):'now'),'Plan date: '+info.date];
@@ -468,9 +470,10 @@ function showJourney(legs,walk,ends,nav,quiet){
       const k=info.title+'|'+Math.round(info.leave/60)+'|'+info.date,keep=LASTJ&&LASTJ.k===k?LASTJ.done:0;
       LASTJ={k,title:info.title,when:hhmm(info.leave)+' → '+hhmm(info.arrive),expires:info.expires,ctx:journeyCtx().slice(0,60),done:keep};lastjStore();
     };
-    b('⚑ Problem',()=>reportDialog(journeyCtx(),{title:'Report a problem with this journey'}));
-    const svb2=b(tripSaved(info)?'★ One-off saved':'☆ Save one-off',()=>{
-      const on=toggleTrip(info);svb2.textContent=on?'★ One-off saved':'☆ Save one-off';toastMsg(on?'Saved in One-off trips. It is removed after it arrives.':'One-off trip removed');
+    tile('⚑','Problem',()=>reportDialog(journeyCtx(),{title:'Report a problem with this journey'}));
+    const svSet=on=>{tileSet(svb2,on?'★':'☆',on?'Saved':'Save');svb2.classList.toggle('key',!on)};   // Save is the one solid blue tile until the trip is saved
+    const svb2=tile('☆','Save',()=>{
+      const on=toggleTrip(info);svSet(on);toastMsg(on?'Saved in One-off trips. It is removed after it arrives.':'One-off trip removed');
     });
     const adate=jny.day?ukTomorrow():TT.date;
     const alertPanel=document.createElement('div');alertPanel.className='jpanel';alertPanel.hidden=true;
@@ -479,8 +482,9 @@ function showJourney(legs,walk,ends,nav,quiet){
       const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a],lk=tripKey(si0,l0.tr,adate)+'|leave';
       return {rem:isWatched(si0,ti0,l0.tr,adate),lv:API&&srv.alerts.some(x=>akey(x)===lk)};
     };
-    const alb=b('🔔 Alert ▾',()=>{alertPanel.hidden=!alertPanel.hidden});
-    const alSync=()=>{const s=alertState();alb.textContent=(s.rem||s.lv?'🔔 Alert on':'🔔 Alert')+(alertPanel.hidden?' ▾':' ▴');
+    svSet(tripSaved(info));
+    const alb=tile('🔔','Alert',()=>{alertPanel.hidden=!alertPanel.hidden});
+    const alSync=()=>{const s=alertState();tileSet(alb,'🔔',s.rem||s.lv?'Alert on':'Alert');alb.setAttribute('aria-expanded',alertPanel.hidden?'false':'true');
       if(remindBtn)remindBtn.textContent=s.rem?'🔔 Remind: on (tap to remove)':'🔔 Remind me 3 min before the bus';
       if(leaveBtn)leaveBtn.textContent=s.lv?'🚶 Leave alert: on (tap to remove)':'🚶 Leave alert: tell me when to set off'};
     alb.addEventListener('click',alSync);
@@ -517,10 +521,10 @@ function showJourney(legs,walk,ends,nav,quiet){
     }
     if(!remindBtn&&!leaveBtn)alb.remove();
     alSync();
-    b('Copy',async()=>{const txt=ttl.textContent+'\n'+lines.join('\n')+'\nScheduled times, check before you travel.';
+    tile('📋','Copy',async()=>{const txt=ttl.textContent+'\n'+lines.join('\n')+'\nScheduled times, check before you travel.';
       try{await navigator.clipboard.writeText(txt);say('Journey copied')}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){say('Could not copy')}}});
-    b('◂ Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
-    b('✕',()=>clearJRoute());
+    tile('◂','Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
+    tile('✕','Close',()=>clearJRoute());
     {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
     g.addTo(map);jLayer=g;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;
     map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[40,70],paddingBottomRight:[40,Math.round(innerHeight*.45)+10],maxZoom:16});
