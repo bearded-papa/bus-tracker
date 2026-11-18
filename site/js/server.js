@@ -36,7 +36,7 @@ async function nearTick(){
 }
 setInterval(()=>{if(!near.hidden)nearTick()},C.REFRESH_SECONDS*1000);
 // ---- Optional server (deploy/api): saved routes and alerts shared between devices, alerts pushed through Gotify ----
-const srv={alerts:[],commutes:[],notify:false};
+const srv={alerts:[],commutes:[],notify:false,cfg:{}};
 async function api(method,path,body){
   let r;try{r=await fetch('api'+path,{method,cache:'no-store',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined})}catch(e){logErr('api',method+' '+path+' unreachable');throw e}
   if(!r.ok){logErr('api',method+' '+path+' '+r.status);const e=new Error('api '+r.status);try{const j=await r.json();if(j&&j.error)e.detail=String(j.error)}catch(_){}throw e}   // e.detail: the reason the Pi gave, for pages that can show it
@@ -55,7 +55,7 @@ const weeksText=c=>{const w=c.weeks,t=x=>x.length?x.map(d=>DAYN[d]).join(' '):'o
 const tripKey=(si,tr,d)=>TT.stops[si][0]+'|'+tr[0]+'|'+tr[3]+'|'+tr[4]+'|'+(d||TT.date);
 const isWatched=(si,ti,tr,d)=>API?srv.alerts.some(a=>akey(a)===tripKey(si,tr,d)):watches.has(si+'|'+ti);
 function applySrv(s,first){
-  srv.alerts=s.alerts||[];srv.commutes=s.commutes||[];srv.notify=!!s.notify;
+  srv.alerts=s.alerts||[];srv.commutes=s.commutes||[];srv.notify=!!s.notify;srv.cfg=s.cfg||{};
   adoptJ(s.journeys,first);
   if(first){
     if((s.favs||[]).length){favs=s.favs;try{localStorage.setItem('bt-fav',JSON.stringify(favs))}catch(e){}}

@@ -541,7 +541,7 @@ function showJourney(legs,walk,ends,nav,quiet){
         lb.disabled=false;alSync();
       });
     }
-    if(API){
+    if(API&&srv.cfg.getoff!==false){   // Settings > Alerts can hide the Get off alert
       offBtn=pb2('',async()=>{offBtn.disabled=true;await toggleOff(offs,adate,jny.day);offBtn.disabled=false;alSync()});
     }
     if(!remindBtn&&!leaveBtn&&!offBtn)alb.remove();

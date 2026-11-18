@@ -6,7 +6,7 @@ Run from the repo folder (no installs, no network):
 Everything runs against a made-up timetable and a fake Gotify/ntfy server on 127.0.0.1.
 Passing here does not prove anything about the real timetable, the Pi or the phone.
 """
-import datetime
+import time, datetime
 import json
 import os
 import sys
@@ -368,6 +368,33 @@ class Watcher(Base):
         d = load([stop("F", "Fartown Bar")], [trip("363", 0, [0], [hms(20, 40)])])    # bus far later than leave time + lead
         self.watch(hms(19, 59)); self.assertFalse(self.sent)
         self.watch(hms(20, 0, 5)); self.assertEqual(self.sent[0][0], "Get ready to leave")
+
+    def test_alert_settings_change_lead_and_priority_and_defaults_are_unchanged(self):
+        m.STATE["settings"] = {}
+        self.watch(hms(20, 11), lead=0, leave=None, walk=None); self.assertEqual(self.sent[0][2:], (8, 4))   # default: bus coming is Gotify 8, ntfy 4
+        self.sent.clear(); m.STATE["settings"] = {"alerts": {"lead": 600, "prio": {"coming": "loud"}}}
+        self.watch(hms(20, 4), lead=0, leave=None, walk=None); self.assertEqual(self.sent[0][2:], (10, 4))   # 9 min away is inside the 10 min lead
+        m.STATE["settings"] = {}
+
+    def test_quiet_priority(self):
+        m.STATE["settings"] = {"alerts": {"prio": {"leave": "quiet"}}}
+        self.watch(hms(19, 56, 30)); self.assertEqual(self.sent[0][2:], (4, 3)); m.STATE["settings"] = {}
+
+    def test_pause_holds_alerts_back_and_keeps_them(self):
+        m.STATE["settings"] = {"pause": -1}
+        self.watch(hms(19, 56, 30)); self.assertFalse(self.sent); self.assertTrue(m.STATE["alerts"])   # kept, nothing sent
+        m.STATE["settings"] = {}; self.watch(hms(19, 56, 40)); self.assertTrue(self.sent)
+
+    def test_pause_ends_by_itself_and_rejects_nothing_else(self):
+        m.STATE["settings"] = {"pause": int(time.time()) - 5}; self.assertFalse(m.paused())
+        m.STATE["settings"] = {"pause": int(time.time()) + 600}; self.assertTrue(m.paused()); m.STATE["settings"] = {}
+        self.assertEqual(m.pause_until("off"), 0); self.assertEqual(m.pause_until("forever"), -1)
+        self.assertGreater(m.pause_until("morning"), time.time()); self.assertGreater(m.pause_until("today"), time.time())
+
+    def test_cfg_ignores_bad_values_and_view_shows_defaults(self):
+        m.STATE["settings"] = {"alerts": {"lead": 7, "early": 99, "prio": {"leave": "shout"}, "getoff": "yes"}}
+        self.assertEqual(m.alert_cfg(), {"lead": 180, "early": 180, "prio": {"leave": "loud", "coming": "normal", "off": "normal"}, "getoff": True})
+        self.assertEqual(m.settings_view()["alerts_default"]["early"], 180); m.STATE["settings"] = {}
 
     def test_set_off_alert_gets_a_weather_line_when_rain_is_due(self):
         import weather

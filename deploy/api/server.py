@@ -565,10 +565,47 @@ def both_ready():
     return chan_on("gotify") and chan_on("ntfy") and bool(gurl() and gtok()) and bool(nurl() and ntopic())
 
 
+ALERT_DEFAULTS = {"lead": 180, "early": 180, "prio": {"leave": "loud", "coming": "normal", "off": "normal"}, "getoff": True}
+PRIO_LEVELS = {"quiet": (4, 3), "normal": (8, 4), "loud": (10, 4)}   # (Gotify priority, ntfy priority). ntfy 5 would keep ringing until dismissed, so Loud only differs on Gotify
+LEAD_CHOICES, EARLY_CHOICES = (60, 120, 180, 300, 600), (0, 180, 300)
+
+
+def alert_cfg():
+    """Alerts settings with the defaults filled in (an untouched Pi behaves as it always did)."""
+    a = (STATE.get("settings") or {}).get("alerts") or {}
+    pr = a.get("prio") or {}
+    return {"lead": a["lead"] if a.get("lead") in LEAD_CHOICES else (LEAD if LEAD else ALERT_DEFAULTS["lead"]),
+            "early": a["early"] if a.get("early") in EARLY_CHOICES else ALERT_DEFAULTS["early"],
+            "prio": {k: (pr[k] if pr.get(k) in PRIO_LEVELS else v) for k, v in ALERT_DEFAULTS["prio"].items()},
+            "getoff": a["getoff"] if isinstance(a.get("getoff"), bool) else ALERT_DEFAULTS["getoff"]}
+
+
+def prio_of(kind):
+    return PRIO_LEVELS[alert_cfg()["prio"][kind]]
+
+
+def paused():
+    """Pause all alerts (Settings, Alerts): True until the chosen time. -1 means until you resume."""
+    u = (STATE.get("settings") or {}).get("pause") or 0
+    return u == -1 or (isinstance(u, (int, float)) and u > time.time())
+
+
+def pause_until(mode):
+    now = datetime.datetime.now(LON)
+    if mode == "today": end = (now + datetime.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    elif mode == "morning":
+        end = now.replace(hour=6, minute=0, second=0, microsecond=0)
+        if end <= now: end += datetime.timedelta(days=1)
+    elif mode == "forever": return -1
+    else: return 0
+    return int(end.timestamp())
+
+
 def settings_view():
     """What the Settings page shows. Tokens and the ntfy topic are never sent back, only whether they are set and where from (page or stack)."""
     c = lambda k: conn_src(k)
     return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy")}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic())}, "mode": send_mode(), "mode_ready": both_ready(),
+            "alerts": alert_cfg(), "alerts_default": ALERT_DEFAULTS, "pause": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
             "conn": {"gotify": {"url": gurl(), "url_src": c("gotify_url"), "token_set": bool(gtok()), "token_src": c("gotify_token")},
                      "ntfy": {"url": nurl(), "url_src": c("ntfy_url"), "topic_set": bool(ntopic()), "topic_src": c("ntfy_topic"), "token_set": bool(ntok()), "token_src": c("ntfy_token")}}}
 
@@ -681,18 +718,18 @@ def check_alerts():
         if bus:
             e = estimate(d, trip, bus, j)
             if e == "passed": _alog(al, "dropped: the bus has already passed the stop"); drop.add(al["id"]); continue
-            if e is not None: eta, ok = ts + max(e, -EARLY_CAP) - now, True   # a bus parked early at the station will wait for its time, so it never counts as more than EARLY_CAP early
+            if e is not None: eta, ok = ts + max(e, -alert_cfg()["early"]) - now, True   # a bus parked early at the station will wait for its time, so it never counts as more than EARLY_CAP early
         al["eta"], al["ok"] = int(eta), ok
         away = None
         if bus:
             loc = locate(d, trip, bus)
             if loc and loc[0] <= 300: away = max(0, j - int(loc[1] + 0.02))
-        lead = int(al.get("lead") or LEAD)
+        lead = int(al.get("lead") or alert_cfg()["lead"])
         leave = al.get("leave")   # a set-off alert from a repeat: goes by the leave time at the latest
         if al["id"] not in _al_seen:
             _al_seen.add(al["id"]); fire = ts - lead if leave is None else min(ts - lead, int(leave))
             _alog(al, f"watching the {_hm(ts)} {trip[0]}: {'live' if ok else 'scheduled'}, about {max(0, round(eta / 60))} min away; will send by {_hm(fire)}" + (" (the leave time at the latest)" if leave is not None else ""))
-        if (eta <= lead or (leave is not None and now >= leave)) and eta > -600:
+        if (eta <= lead or (leave is not None and now >= leave)) and eta > -600 and not paused():
             mins = max(1, round(eta / 60))
             msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
             if al.get("off"):
@@ -716,7 +753,7 @@ def check_alerts():
                 st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}"
             else:
                 link = None
-            if notify("Get ready to leave" if al.get("walk") is not None else "Get off soon" if al.get("off") else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if al.get("walk") is not None else 8, 4):   # ntfy priority 4 (plays once). 5 would ring until dismissed, and the ntfy app keeps ringing after a tap on the notification
+            if notify("Get ready to leave" if al.get("walk") is not None else "Get off soon" if al.get("off") else "Time to leave" if al.get("lead") else "Bus coming", msg, link, *prio_of("leave" if al.get("walk") is not None else "off" if al.get("off") else "coming")):   # ntfy priority 4 (plays once). 5 would ring until dismissed, and the ntfy app keeps ringing after a tap on the notification
                 log("alert sent:", msg); _alog(al, f"sent ({'live' if ok else 'scheduled'}, bus due {_hm(now + eta)}): {msg}"); drop.add(al["id"])
             else:
                 al["fails"] = al.get("fails", 0) + 1
@@ -880,9 +917,9 @@ def check_commutes():
         if r.get("lead") and (walk or mode == "arrive"):
             at = min(ts - int(r["lead"]), r["time"]) if mode == "depart" else ts - int(r["lead"])
             tell = f"You'll be told by {_hm(at)}." if at > now else "Telling you now."
-            notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {tell}", link, 4, 2)
+            paused() or notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {tell}", link, 4, 2)
         else:
-            notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][ai][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link, 8, 2)
+            paused() or notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][ai][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link, 8, 2)
 
 
 STALE_AFTER = 36 * 3600   # the timetable is rebuilt nightly; older than this means the job is failing
@@ -938,7 +975,7 @@ class H(BaseHTTPRequestHandler):
 
     def view(self):
         with LOCK:
-            return {"favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(gurl() and gtok())}
+            return {"favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(gurl() and gtok()), "cfg": {"early": alert_cfg()["early"], "getoff": alert_cfg()["getoff"], "paused": paused()}}
 
     def do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
@@ -1076,6 +1113,29 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, notify_one(ch) if ch else {"results": notify_test()})
             if self.path == "/api/settings":   # {"send": {"gotify": bool, "ntfy": bool}}: only the keys sent are changed, so later settings can be added here
                 body = self.body(); send = body.get("send"); cn = body.get("conn"); md = body.get("mode")
+                pz, ac, ar = body.get("pause"), body.get("alerts"), body.get("alerts_reset")
+                if pz is not None:   # {"pause": "off" | "today" | "morning" | "forever"}
+                    if pz not in ("off", "today", "morning", "forever"): return self.send(400, {"error": "pause must be off, today, morning or forever"})
+                    with LOCK: STATE.setdefault("settings", {})["pause"] = pause_until(pz); save_state(STATE)
+                if ac is not None:   # {"alerts": {"lead": secs, "early": secs, "prio": {"leave"|"coming"|"off": "quiet"|"normal"|"loud"}, "getoff": bool}}: only the keys sent change
+                    if not isinstance(ac, dict) or any(k not in ALERT_DEFAULTS for k in ac): return self.send(400, {"error": "unknown alerts setting"})
+                    if "lead" in ac and ac["lead"] not in LEAD_CHOICES: return self.send(400, {"error": "lead must be one of " + str(LEAD_CHOICES)})
+                    if "early" in ac and ac["early"] not in EARLY_CHOICES: return self.send(400, {"error": "early must be one of " + str(EARLY_CHOICES)})
+                    if "getoff" in ac and not isinstance(ac["getoff"], bool): return self.send(400, {"error": "getoff must be true or false"})
+                    if "prio" in ac and (not isinstance(ac["prio"], dict) or any(k not in ALERT_DEFAULTS["prio"] or v not in PRIO_LEVELS for k, v in ac["prio"].items())): return self.send(400, {"error": "prio must use quiet, normal or loud for leave, coming and off"})
+                    with LOCK:
+                        cur = STATE.setdefault("settings", {}).setdefault("alerts", {})
+                        for k, v in ac.items():
+                            if k == "prio": cur.setdefault("prio", {}).update(v)
+                            else: cur[k] = v
+                        save_state(STATE)
+                if ar is not None:   # {"alerts_reset": "timing" | "priorities" | "defaults" | "all"}: back to the defaults
+                    groups = {"timing": ("lead", "early"), "priorities": ("prio",), "defaults": ("getoff",), "all": ("lead", "early", "prio", "getoff")}
+                    if ar not in groups: return self.send(400, {"error": "unknown section"})
+                    with LOCK:
+                        cur = STATE.setdefault("settings", {}).setdefault("alerts", {})
+                        for k in groups[ar]: cur.pop(k, None)
+                        save_state(STATE)
                 if md is not None:   # {"mode": "both" | "ntfy" | "gotify"}
                     if md not in ("both", "ntfy", "gotify"): return self.send(400, {"error": "mode must be both, ntfy or gotify"})
                     with LOCK: STATE.setdefault("settings", {})["mode"] = md; save_state(STATE)

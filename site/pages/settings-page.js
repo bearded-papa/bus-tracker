@@ -16,6 +16,7 @@ export function initSettings(dep){
   function drawHub(d){
     hero(d,'⚙️','Settings','Most choices are kept on the Pi, so every device uses them. Anything marked This device belongs to this phone or browser only.','t-purple');
     tile(d,'🔔','t-green','Notifications','Gotify, ntfy, how to send and browser notifications',()=>goto('notifications'));
+    tile(d,'⏱','t-amber','Alerts','Pause all, timing, priorities and defaults',()=>goto('alerts'));
     const h=document.createElement('div');h.className='sth';h.textContent='Elsewhere in the app';d.append(h);
     const c=document.createElement('div');c.className='wncard';d.append(c);
     for(const [t,p] of [['Map data','data'],['Status','status'],['What\'s new','whatsnew'],['Beta notes','notes']]){
@@ -27,7 +28,77 @@ export function initSettings(dep){
   async function drawSettingsPage(){
     const d=document.getElementById('psettings');d.innerHTML='';
     if(sub==='notifications')return drawNotifications(d);
+    if(sub==='alerts')return drawAlertsSettings(d);
     drawHub(d);
+  }
+
+  // Settings > Alerts: when alerts fire and how loudly. Every setting shows its default; Reset section and Reset all put them back.
+  const LV=[['quiet','Quiet'],['normal','Normal'],['loud','Loud']],LVT={quiet:'Gotify 4 · ntfy 3',normal:'Gotify 8 · ntfy 4',loud:'Gotify 10 · ntfy 4'};
+  const ALSET=[
+    {sec:'timing',k:'lead',label:'Tell me before the bus',sub:'Bus coming alerts fire this long before it arrives.',opts:[[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min'],[600,'10 min']],get:a=>a.lead,set:v=>({lead:v})},
+    {sec:'timing',k:'early',label:'Count an early bus as early by up to',sub:'A bus parked early at the station waits for its time, so more than this is ignored.',opts:[[0,'0'],[180,'3 min'],[300,'5 min']],get:a=>a.early,set:v=>({early:v})},
+    {sec:'priorities',k:'leave',label:'Set-off and leave alerts',sub:v=>LVT[v],opts:LV,get:a=>a.prio.leave,set:v=>({prio:{leave:v}})},
+    {sec:'priorities',k:'coming',label:'Bus coming and Time to leave',sub:v=>LVT[v],opts:LV,get:a=>a.prio.coming,set:v=>({prio:{coming:v}})},
+    {sec:'priorities',k:'off',label:'Get off alerts',sub:v=>LVT[v],opts:LV,get:a=>a.prio.off,set:v=>({prio:{off:v}})},
+    {sec:'defaults',k:'getoff',label:'Offer a Get off alert on plans',sub:'Shows it in the plan result Alert menu.',bool:true,get:a=>a.getoff,set:v=>({getoff:v})}
+  ];
+  const SECT={timing:'Timing',priorities:'Priorities',defaults:'Defaults for new alerts'};
+  async function drawAlertsSettings(d){
+    back(d);hero(d,'⏱','Alerts','When alerts fire and how loudly. Kept on the Pi, so every device uses them.','t-amber');
+    if(!dep.API()){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the Pi, which this page cannot reach right now.';d.append(n);return}
+    let s;try{s=await api('GET','/settings')}catch(e){const n=document.createElement('div');n.className='jnote';n.textContent='Could not ask the Pi: '+String(e&&e.message||e);d.append(n);return}
+    if(!s.alerts){const n=document.createElement('div');n.className='jnote';n.textContent='The Pi is too old for this page: redeploy bus-tracker-api.';d.append(n);return}
+    const A=s.alerts,D=s.alerts_default,fmt=(it,v)=>it.bool?(v?'on':'off'):(it.opts.find(o=>o[0]===v)||[0,String(v)])[1];
+    const post=async(body,msg)=>{try{s=await api('POST','/settings',body);toastMsg(msg)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
+    const changed=it=>JSON.stringify(it.get(A))!==JSON.stringify(it.get(D));
+    // Pause all alerts
+    const pc=document.createElement('div');pc.className='wncard';d.append(pc);
+    const pl=document.createElement('b');pl.textContent='Pause all alerts';
+    const ps=document.createElement('small');ps.className='setnote';ps.textContent='Nothing is sent until the time you choose. Your alerts are kept and send when it ends, if their bus has not gone.';
+    const pseg=document.createElement('div');pseg.className='setseg';
+    const on=s.pause&&s.pause.on;
+    for(const [v,t] of [['off','Off'],['today','Rest of today'],['morning','Until 06:00'],['forever','Until I resume']]){
+      const b=document.createElement('button');b.type='button';b.textContent=t;b.className=(v==='off'&&!on?'on':'')+(v==='off'?' def':'');
+      b.onclick=()=>{b.disabled=true;post({pause:v},v==='off'?'Alerts are on':'Alerts paused')};pseg.append(b);
+    }
+    pc.append(pl,ps,pseg);
+    if(on){const st=document.createElement('div');st.className='setres stbad';const u=s.pause.until;
+      st.textContent=u===-1?'Paused until you resume.':'Paused until '+new Date(u*1000).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})+'.';pc.append(st)}
+    const key=document.createElement('small');key.className='setnote';key.textContent='The dot marks the default. CHANGED shows what you have moved away from it.';d.append(key);
+    for(const sec of ['timing','priorities','defaults']){
+      const items=ALSET.filter(i=>i.sec===sec),dirty=items.some(changed);
+      const hd=document.createElement('div');hd.className='setsec';const h=document.createElement('div');h.className='sth';h.textContent=SECT[sec];hd.append(h);
+      const rs=document.createElement('button');rs.type='button';rs.className='setrs';rs.textContent='Reset section';rs.disabled=!dirty;rs.onclick=()=>post({alerts_reset:sec},SECT[sec]+' reset to the default');hd.append(rs);d.append(hd);
+      const card=document.createElement('div');card.className='wncard';d.append(card);
+      for(const it of items){
+        const blk=document.createElement('div');blk.className='setblk';
+        const row=document.createElement('div');row.className='setrow';row.style.border='0';row.style.padding='0';
+        const tx=document.createElement('div');const b=document.createElement('b');b.textContent=it.label;if(changed(it)){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';b.append(c)}
+        const sm=document.createElement('small');sm.textContent=typeof it.sub==='function'?it.sub(it.get(A)):it.sub;tx.append(b,sm);row.append(tx);
+        if(it.bool){
+          const sw=document.createElement('button');sw.type='button';sw.className='swt'+(it.get(A)?' on':'');sw.setAttribute('role','switch');sw.setAttribute('aria-label',it.label);sw.setAttribute('aria-checked',String(!!it.get(A)));
+          sw.onclick=()=>{sw.disabled=true;post({alerts:it.set(!it.get(A))},it.label+(!it.get(A)?': on':': off'))};row.append(sw);blk.append(row);
+        }else{
+          blk.append(row);const seg=document.createElement('div');seg.className='setseg';
+          for(const [v,t] of it.opts){const bt=document.createElement('button');bt.type='button';bt.textContent=t;bt.className=(v===it.get(A)?'on':'')+(v===it.get(D)?' def':'');bt.onclick=()=>{bt.disabled=true;post({alerts:it.set(v)},it.label+': '+t)};seg.append(bt)}
+          blk.append(seg);
+        }
+        const df=document.createElement('small');df.className='setnote';df.textContent='Default: '+fmt(it,it.get(D));blk.append(df);card.append(blk);
+      }
+    }
+    const diffs=ALSET.filter(changed);
+    const all=document.createElement('button');all.type='button';all.className='setall';all.textContent='Reset all alert settings to default';all.disabled=!diffs.length;
+    const cnt=document.createElement('small');cnt.className='setnote';cnt.style.textAlign='center';cnt.textContent=diffs.length?diffs.length+' setting'+(diffs.length===1?' differs':'s differ')+' from the default':'Everything is at the default';
+    all.onclick=()=>{
+      const dim=document.createElement('div');dim.className='setdim';const dl=document.createElement('div');dl.className='setdlg';dl.setAttribute('role','dialog');
+      const t=document.createElement('b');t.textContent='Reset alert settings?';
+      const p=document.createElement('p');p.textContent='These '+diffs.length+' go back to the default. Alerts already set are not changed.';
+      const ul=document.createElement('ul');for(const it of diffs){const li=document.createElement('li');li.textContent=it.label+': '+fmt(it,it.get(A))+' → '+fmt(it,it.get(D));ul.append(li)}
+      const bar=document.createElement('div');bar.className='setbar';const no=document.createElement('button');no.type='button';no.textContent='Cancel';no.onclick=()=>dim.remove();
+      const yes=document.createElement('button');yes.type='button';yes.className='jmain';yes.textContent='Reset';yes.onclick=async()=>{dim.remove();await post({alerts_reset:'all'},'Alert settings reset to the default')};
+      bar.append(no,yes);dl.append(t,p,ul,bar);dim.append(dl);dim.onclick=e=>{if(e.target===dim)dim.remove()};document.body.append(dim);
+    };
+    d.append(all,cnt);
   }
   async function drawNotifications(d){
     const API=dep.API();
