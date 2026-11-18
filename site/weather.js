@@ -5,6 +5,7 @@
 //   cx.api(method, path)      the page's API helper (returns parsed JSON, throws on failure)
 //   cx.places()               [{key:'home'|'work', label, lat, lon}] for the saved Home and Work (either may be missing)
 //   cx.here()                 {lat, lon, name} for where the person is, or null when unknown (name may be '')
+//   cx.search(q)              async: [{name, sub, lat, lon}] for a place name or postcode (the page's own place search)
 //   cx.open()                 opens the Weather page (used when the journey line is tapped)
 // The forecast itself comes from the Pi (GET /api/weather), which asks Open-Meteo and keeps it for 15 minutes.
 // Returns {draw(el), line({date, leave, lat, lon})}.
@@ -12,7 +13,7 @@
 const FALLBACK = { lat: 53.645, lon: -1.78, name: 'Huddersfield' };   // used only when there is no location and no Home or Work
 
 const CSS = `
-.wx-chips{display:flex;gap:6px;flex-wrap:wrap}
+.wx-chips{display:flex;gap:6px;flex-wrap:wrap}.wx-find{display:flex;gap:6px;margin:10px 0 0}.wx-find input{flex:1;min-width:0;font:inherit;font-size:15px;padding:8px 12px;border:1px solid #c8ccd2;border-radius:16px;background:#fff;color:#222}#pbody .wx-find button{border:1px solid #1a73e8;background:#1a73e8;color:#fff;border-radius:16px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}.wx-res{display:flex;flex-direction:column;gap:6px;margin-top:8px}#pbody .wx-res button{text-align:left;border:1px solid #c8ccd2;background:#fff;color:#222;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}#pbody .wx-res button small{display:block;opacity:.7;font-size:12px}html.dark .wx-find input{background:#252a36;border-color:#3a4150;color:#e6e8ee}html.dark #pbody .wx-res button{background:#252a36;border-color:#3a4150;color:#e6e8ee}
 #pbody .wx-chips button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:16px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
 #pbody .wx-chips button.on{background:#1a73e8;color:#fff}
 .wx-loc{font-size:13px;opacity:.8;margin:6px 2px 0}
@@ -51,7 +52,7 @@ const isWet = h => (h.mm || 0) >= 0.2 || (h.pp || 0) >= 60;   // the same rule a
 
 export function initWeather(cx) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
-  let place = 'here', seq = 0;
+  let place = 'here', seq = 0, picked = null, found = null;   // picked: a searched place {lat, lon, name}; found: the results list on show
   const cache = new Map();   // url -> [time, data]: stops a quick tap-through of the chips (or the journey arrows) calling the Pi again
 
   async function get(url) {
@@ -66,10 +67,10 @@ export function initWeather(cx) {
   function spots() {
     const pl = cx.places() || [], home = pl.find(p => p.key === 'home'), work = pl.find(p => p.key === 'work'), here = cx.here();
     const out = {};
-    if (home) out.home = { lat: home.lat, lon: home.lon, name: home.label || 'Home' };
-    if (work) out.work = { lat: work.lat, lon: work.lon, name: work.label || 'Work' };
+    if (picked) out.pick = { ...picked };
     out.here = here ? { lat: here.lat, lon: here.lon, name: here.name || 'Your location', real: true }
-      : out.home ? { ...out.home, fallback: 'Home' } : out.work ? { ...out.work, fallback: 'Work' } : { ...FALLBACK, fallback: 'Huddersfield' };
+      : home ? { lat: home.lat, lon: home.lon, name: home.label || 'Home', fallback: 'Home' }
+      : work ? { lat: work.lat, lon: work.lon, name: work.label || 'Work', fallback: 'Work' } : { ...FALLBACK, fallback: 'Huddersfield' };
     return out;
   }
 
@@ -78,12 +79,35 @@ export function initWeather(cx) {
     if (!sp[place]) place = 'here';
     root.innerHTML = '';
     const chips = el('div', 'wx-chips');
-    for (const [k, label] of [['here', '📍 Here'], ['home', 'Home'], ['work', 'Work']]) {
+    for (const [k, label] of [['here', '📍 Here'], ['pick', picked ? picked.name : '']]) {
       if (!sp[k]) continue;
       const b = el('button', place === k ? 'on' : '', label); b.type = 'button';
-      b.onclick = () => { place = k; draw(root); }; chips.append(b);
+      b.onclick = () => { place = k; found = null; draw(root); }; chips.append(b);
     }
     root.append(chips);
+    if (cx.search) {
+      const f = el('form', 'wx-find'), inp = el('input'); inp.type = 'search'; inp.placeholder = 'Search a town or postcode'; inp.setAttribute('aria-label', 'Search a place for the weather');
+      const go = el('button', '', 'Search'); go.type = 'submit'; f.append(inp, go); root.append(f);
+      const res = el('div', 'wx-res'); root.append(res);
+      const showRes = () => {
+        res.innerHTML = '';
+        if (!found) return;
+        if (!found.length) { res.append(el('div', 'wx-msg', 'No places found. Try a town name or a postcode.')); return; }
+        for (const r of found) {
+          const b = el('button', '', r.name); b.type = 'button'; if (r.sub) b.append(el('small', '', r.sub));
+          b.onclick = () => { picked = { lat: r.lat, lon: r.lon, name: r.name }; place = 'pick'; found = null; draw(root); };
+          res.append(b);
+        }
+      };
+      showRes();
+      f.onsubmit = async e => {
+        e.preventDefault();
+        const q = inp.value.trim(); if (q.length < 2) return;
+        res.innerHTML = ''; res.append(el('div', 'wx-msg', 'Searching…'));
+        try { found = await cx.search(q) || []; } catch (err) { res.innerHTML = ''; res.append(el('div', 'wx-msg', 'The place search is not available right now.')); return; }
+        showRes();
+      };
+    }
     const body = el('div'); root.append(body);
     body.append(el('div', 'wx-msg', 'Loading the forecast…'));
     const s = sp[place];
