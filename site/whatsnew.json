@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.205",
+   "date": "2026-11-18",
+   "title": "Journey planner: With changes or Direct only",
+   "text": "There is now a With changes | Direct only switch under the Options button, always visible. It starts on With changes. Direct only used to be a button hidden inside Options. Untested on a real phone."
+  },
+  {
    "id": "2026-11-15.204",
    "date": "2026-11-18",
    "title": "Weather: tidier search bar",
