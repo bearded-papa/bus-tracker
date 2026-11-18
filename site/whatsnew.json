@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.193",
+   "date": "2026-11-18",
+   "title": "Daily alerts can board at any stop of the start place",
+   "text": "A daily alert now also accepts another stop of the same name near the saved start stop, and tracks the bus at the stop it really calls at. The Test daily alerts now result lists which routes call at the start and the destination, so a missed alert can be explained (needs the API redeployed)."
+  },
+  {
    "id": "2026-11-15.192",
    "date": "2026-11-18",
    "title": "Daily alerts find buses to any stop of the destination",
