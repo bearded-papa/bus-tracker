@@ -219,9 +219,9 @@ def status_info():
                         "cached": len(WALK_CACHE), "providers": {k: dict(v) for k, v in WALK_STATS.items()}},
                "timetable_date": ttd, "today": datetime.datetime.now(LON).strftime("%Y-%m-%d"),
                "commutes": [{"name": str(r.get("name", ""))[:30], "last": r.get("last", ""), "note": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[1], "note_t": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[0]} for r in STATE.get("commutes") or []],
-               "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]},
+               "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:],
                "counts": counts, "shape_files": nshp,
-               "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(GURL and GTOK), "public_url": bool(PUBLIC)}}
+               "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(GURL and GTOK), "ntfy": bool(NURL and NTOPIC), "public_url": bool(PUBLIC)}}
     return out
 
 
@@ -576,7 +576,18 @@ COMMUTE_NOTE = {}   # rule id -> (time, why the last check did or did not make a
 COMMUTE_ERR = [0, ""]   # time and text of the last exception in check_commutes
 
 
-def _cn(rid, text): COMMUTE_NOTE[rid] = (int(time.time()), text)
+COMMUTE_LOG = []   # [time, rule name, what happened], newest last: every change of result, so a missed alert can be explained afterwards
+_cn_last = {}      # rule id -> the last result put in the log (check times removed, so a repeat of the same result is not logged again)
+_cn_name = {}      # rule id -> rule name
+
+
+def _cn(rid, text):
+    COMMUTE_NOTE[rid] = (int(time.time()), text)
+    key = re.sub(r"checked at \d\d:\d\d: ", "", text)
+    if _cn_last.get(rid) == key: return
+    _cn_last[rid] = key
+    COMMUTE_LOG.append([int(time.time()), _cn_name.get(rid, ""), text]); del COMMUTE_LOG[:-80]
+    log("daily alert", _cn_name.get(rid, rid) + ":", text)
 
 
 def _hm(secs): return f"{int(secs) // 3600 % 24:02d}:{int(secs) % 3600 // 60:02d}"
@@ -588,10 +599,11 @@ def check_commutes():
     if not rules or not d: return
     nowdt = datetime.datetime.now(LON); today = nowdt.strftime("%Y-%m-%d")
     if d.get("date") != today:               # the timetable must be for today
-        for r in rules: _cn(r["id"], f"skipped: the Pi's timetable is dated {d.get('date')}, not today")
+        for r in rules: _cn_name[r["id"]] = str(r.get("name", ""))[:30]; _cn(r["id"], f"skipped: the Pi's timetable is dated {d.get('date')}, not today")
         return
     now = nowdt.hour * 3600 + nowdt.minute * 60 + nowdt.second
     for r in rules:
+        _cn_name[r["id"]] = str(r.get("name", ""))[:30]
         if not r.get("on", True): _cn(r["id"], "paused"); continue
         if r.get("last") == today: _cn(r["id"], "alert already made today"); continue
         if nowdt.weekday() not in r["days"]: _cn(r["id"], "not a day this one runs"); continue
