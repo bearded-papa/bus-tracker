@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.230",
+   "date": "2026-11-18",
+   "title": "Search bar follows your change",
+   "text": "Opening a daily alert for a journey with a change now shows the first bus in the search bar, then switches to the next bus when you get to your change stop. It uses your location (within 100 m of the stop), or the timetable if there is no location. Typing in the search bar yourself stops it."
+  },
+  {
    "id": "2026-11-15.229",
    "date": "2026-11-18",
    "title": "Daily alert link shows the whole journey",

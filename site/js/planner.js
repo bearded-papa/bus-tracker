@@ -258,7 +258,26 @@ function oneChange(cand,F=jny.from,B=jny.to,cx={}){
 function legRow(tr,txt){const d=document.createElement('div');d.className='jleg';const a=document.createElement('span');a.className='rt';a.textContent=tr[0];a.style.background=tagCol(tr[0]);const t=document.createElement('span');t.textContent=txt;d.append(a,t);return d}
 // Draw a journey on the map: one coloured line per bus leg, a dashed grey line for any walk.
 var jLayer=null;const jbar=document.createElement('div');jbar.id='jbar';jbar.hidden=true;jbar.innerHTML='<span>Showing your journey</span><button>Plan</button><button>Clear</button>';document.body.append(jbar);jbar.children[1].onclick=()=>openPage('journey');
-function clearJRoute(){if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
+// A journey with a change opened from a daily alert: the search bar shows the first bus, then the next one once you are done with the first.
+// Done = your phone is within 100 m of its get-off stop; with no recent location fix, the scheduled arrival time passing instead.
+let legTimer=null;
+function stopLegWatch(){clearInterval(legTimer);legTimer=null}
+function followLegs(legs){
+  stopLegWatch();if(!legs||legs.length<2)return;
+  let k=0,shown=String(legs[0].tr[0]);setRoute(shown);
+  const tick=()=>{
+    if(lineBox.value!==shown||!jLayer){stopLegWatch();return}   // you changed the search or closed the journey: leave it alone
+    const lg=legs[k],s=TT.stops[lg.tr[5][lg.b]],now=ukSvc(new Date());
+    if(now<lg.tr[6][lg.a]-120)return;   // not boarded yet
+    const fix=lastMe&&Date.now()-liveT<60000;
+    const done=fix?L.latLng(s[1],s[2]).distanceTo(lastMe)<100:now>=lg.tr[6][lg.b];
+    if(!done)return;
+    k++;shown=String(legs[k].tr[0]);setRoute(shown);toastMsg('Now bus '+shown);
+    if(k>=legs.length-1)stopLegWatch();
+  };
+  legTimer=setInterval(tick,5000);
+}
+function clearJRoute(){stopLegWatch();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
 jbar.lastChild.onclick=clearJRoute;
 var LEGCOLS=['#1a73e8','#e8710a','#9334e6'];
 const jsheet=document.createElement('div');jsheet.id='jsheet';jsheet.hidden=true;document.body.append(jsheet);
