@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.227",
+   "date": "2026-11-18",
+   "title": "Set-off alerts play once on ntfy",
+   "text": "Set-off and leave alerts now reach ntfy at priority 4, so they play once instead of ringing until you open ntfy. Tapping the notification still opens your trip. Needs the API redeploy."
+  },
+  {
    "id": "2026-11-15.226",
    "date": "2026-11-18",
    "title": "Get off alert on plan results",

@@ -519,7 +519,7 @@ def ntfy_send(title, message, link, nprio):
 
 
 def notify(title, message, link=None, priority=8, nprio=4):
-    """priority is the Gotify priority; nprio is the ntfy priority (1-5): 5 set-off and leave alerts, 4 bus coming and tests, 3 timetable warning, 2 watching."""
+    """priority is the Gotify priority; nprio is the ntfy priority (1-5): 4 set-off, leave, get off and bus coming alerts and tests (5 would keep ringing until dismissed in the ntfy app, even after a tap opens the trip), 3 timetable warning, 2 watching."""
     outbox_add(title, message, link)
     ntfy_send(title, message, link, nprio)
     if not (GURL and GTOK):
@@ -620,7 +620,7 @@ def check_alerts():
                 st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}"
             else:
                 link = None
-            if notify("Get ready to leave" if al.get("walk") is not None else "Get off soon" if al.get("off") else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if al.get("walk") is not None else 8, 5 if al.get("lead") else 4):
+            if notify("Get ready to leave" if al.get("walk") is not None else "Get off soon" if al.get("off") else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if al.get("walk") is not None else 8, 4):   # ntfy priority 4 (plays once). 5 would ring until dismissed, and the ntfy app keeps ringing after a tap on the notification
                 log("alert sent:", msg); _alog(al, f"sent ({'live' if ok else 'scheduled'}, bus due {_hm(now + eta)}): {msg}"); drop.add(al["id"])
             else:
                 al["fails"] = al.get("fails", 0) + 1
