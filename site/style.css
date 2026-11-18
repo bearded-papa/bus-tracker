@@ -395,3 +395,10 @@ html.dark .setdlg{background:#2d3240;color:#e8eaed}html.dark .setdlg .setbar but
 #psettings .seti.t-teal{background:#c4ebe4}html.dark #psettings .seti.t-teal{background:#1f4a45}
 #psettings .setclr{flex:0 0 auto;min-height:40px;border-radius:12px;padding:0 14px;font-size:14px;font-weight:600;border:1.5px solid #d93025;background:transparent;color:#d93025;cursor:pointer}#psettings .setclr:disabled{opacity:.4;cursor:default}html.dark #psettings .setclr{border-color:#f28b82;color:#f28b82}
 #pbody .hero.t-rose{background:linear-gradient(135deg,#d6457a,#a32a55)}
+
+/* Settings: where a setting is kept */
+.bdg{display:inline-block;font-weight:700;font-size:11px;line-height:1.2;border-radius:999px;padding:3px 9px;margin-left:8px;vertical-align:middle;white-space:nowrap;text-align:center}
+.bdg.srv{background:#c9dcfa;color:#174ea6}.bdg.dev{background:#e1d3f6;color:#4a2d9a}
+html.dark .bdg.srv{background:#243a5c;color:#aecbfa}html.dark .bdg.dev{background:#3a2f55;color:#d7c5f7}
+#psettings .settile .sett b+.bdg{margin-left:8px}
+#psettings .setscope{display:flex;gap:10px;align-items:center;margin:8px 0 10px;font-size:13px;color:#5f6368}html.dark #psettings .setscope{color:#9aa0a6}#psettings .setscope .bdg{margin:0;flex:0 0 auto}

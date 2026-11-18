@@ -164,7 +164,7 @@ function drawDataPage(){
   dataWasRunning=busy;
   d.innerHTML='';
   const el=(tag,cls,txt,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;(parent||d).append(e);return e};
-  hero(d,'🗺','Map data','Timetables for the stop boards and live arrival times. Download the places you use.','t-teal');
+  hero(d,'🗺','Map data','Timetables for the stop boards and live arrival times. Download the places you use.','t-teal');{const sc=document.createElement('div');sc.className='setscope';sc.style.cssText='display:flex;gap:10px;align-items:center;margin:8px 0 10px;font-size:13px';const bg=document.createElement('span');bg.className='bdg srv';bg.style.margin='0';bg.textContent='All devices';const tx=document.createElement('span');tx.textContent='Kept on the server, so every device uses the same timetable.';sc.append(bg,tx);d.append(sc)}
   // Status card: update info first.
   const ukToday=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});
   let tone='grey',head='Nothing downloaded yet';
