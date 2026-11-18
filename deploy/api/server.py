@@ -603,12 +603,19 @@ def _commute_window(r):
     return mode, lo, hi, walk
 
 
+def _same_place(d, idx):
+    """Every stop with the same name within 400 m of stop idx (a place has stops on both sides of the road and in bays)."""
+    nm, la, lo = d["stops"][idx][3], d["stops"][idx][1], d["stops"][idx][2]
+    return {i for i, x in enumerate(d["stops"]) if x[3] == nm and dist_m(la, lo, x[1], x[2]) < 400} | {idx}
+
+
 def _commute_find(r, d, now):
     """Look for the bus of a daily alert as at `now`. Returns (best, why, stop index, destination index); best is (time at stop, trip, arrival) or None, and why says what was seen when there is none."""
     mode, lo, hi, walk = _commute_window(r); to = r.get("to") or ""
     want = {x.lower() for x in re.split(r"[ ,]+", r.get("route", "")) if x}
     follow = bool(r.get("follow")) and mode == "depart" and bool(want)  # journey needs a change: follow the first bus of this line, ignore where it ends
     si = TT.stops.get(r["stop"]); tsi = TT.stops.get(to) if to and not follow else None
+    tset = _same_place(d, tsi) if tsi is not None else None   # the planner may use another stop of the same place, so any of them counts
     if si is None or (to and not follow and tsi is None):
         return None, "a stop of this alert is not in the Pi's timetable (" + ("the start stop" if si is None else "the destination stop") + " " + str(r["stop"] if si is None else to) + ")", si, tsi
     best = None
@@ -616,15 +623,16 @@ def _commute_find(r, d, now):
         if want and str(t[0]).lower() not in want: continue
         if si not in t[5]: continue
         j = t[5].index(si); ts = t[6][j]
-        if tsi is not None:
-            if tsi not in t[5] or t[5].index(tsi) <= j: continue
-            arr = t[6][t[5].index(tsi)]
+        if tset is not None:
+            k = next((k for k in range(j + 1, len(t[5])) if t[5][k] in tset), None)
+            if k is None: continue
+            arr = t[6][k]; ai = t[5][k]
         else:
-            arr = None
+            arr = ai = None
         if mode == "depart":
-            if ts >= max(r["time"], now) + walk - 60 and (best is None or ts < best[0]): best = (ts, t, arr)
+            if ts >= max(r["time"], now) + walk - 60 and (best is None or ts < best[0]): best = (ts, t, arr, ai)
         else:
-            if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr)
+            if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr, ai)
     if best is not None: return best, "", si, tsi
     # Say what was seen, so "nothing found" can be told apart: stop not served, no trip on to the destination, or nothing in time.
     n_stop = n_both = 0
@@ -632,8 +640,8 @@ def _commute_find(r, d, now):
         if want and str(t[0]).lower() not in want: continue
         if si not in t[5]: continue
         n_stop += 1; j = t[5].index(si)
-        if tsi is None or (tsi in t[5] and t[5].index(tsi) > j): n_both += 1
-    seen = f" Today {n_stop} trips call at {d['stops'][si][3]}" + (f", {n_both} of them go on to {d['stops'][tsi][3]}" if tsi is not None else "") + "."
+        if tset is None or any(t[5][k] in tset for k in range(j + 1, len(t[5]))): n_both += 1
+    seen = f" Today {n_stop} trips call at {d['stops'][si][3]}" + (f", {n_both} of them go on to {d['stops'][tsi][3]} ({len(tset)} stops of that name nearby)" if tsi is not None else "") + "."
     return None, f"no {'bus on line ' + r['route'] + ' ' if follow else 'direct bus '}found from {d['stops'][si][3]}" + (f" to {d['stops'][tsi][3]}" if tsi is not None else "") + " in the window." + seen, si, tsi
 
 
@@ -650,8 +658,8 @@ def test_commutes():
             pre = "" if d.get("date") == today else f"The Pi's timetable is dated {d.get('date')}, not today. "
             if best is None: txt = pre + "at the start of its window: " + why
             else:
-                ts, t, arr = best
-                txt = pre + f"at the start of its window ({_hm(lo)}) it would make an alert for the {_hm(ts)} {t[0]} at {d['stops'][si][3]}" + (f", arriving {_hm(arr)} at {d['stops'][tsi][3]}" if arr is not None and tsi is not None else "") + "."
+                ts, t, arr, ai = best
+                txt = pre + f"at the start of its window ({_hm(lo)}) it would make an alert for the {_hm(ts)} {t[0]} at {d['stops'][si][3]}" + (f", arriving {_hm(arr)} at {d['stops'][ai][3]} (stop {d['stops'][ai][0]})" if arr is not None and ai is not None else "") + "."
             txt += f" ({'arrive by' if mode == 'arrive' else 'leave at'} {_hm(r['time'])}, {'on' if r.get('on', True) else 'PAUSED'}, stop {r['stop']}" + (f" to {r['to']}" if r.get("to") else "") + ")"
         except Exception as e: txt = "error: " + repr(e)[:200]
         out.append({"name": str(r.get("name", ""))[:30], "text": txt})
@@ -678,7 +686,7 @@ def check_commutes():
         _last_try[r["id"]] = time.time()
         best, why, si, tsi = _commute_find(r, d, now)
         if best is None: _cn(r["id"], why if why.startswith("a stop") else f"checked at {_hm(now)}: {why}"); continue
-        ts, t, arr = best; st = d["stops"][si]; _cn(r["id"], f"made an alert for the {_hm(ts)} {t[0]} at {st[3]}")
+        ts, t, arr, ai = best; st = d["stops"][si]; _cn(r["id"], f"made an alert for the {_hm(ts)} {t[0]} at {st[3]}")
         al = {"stop": r["stop"], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
         if r.get("jid"): al["jid"] = r["jid"]  # made from a saved repeat: the notification opens that planned journey
@@ -697,7 +705,7 @@ def check_commutes():
             tell = f"You'll be told by {_hm(at)}." if at > now else "Telling you now."
             notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {tell}", link, 4, 2)
         else:
-            notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][tsi][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link, 8, 2)
+            notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][ai][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link, 8, 2)
 
 
 STALE_AFTER = 36 * 3600   # the timetable is rebuilt nightly; older than this means the job is failing
