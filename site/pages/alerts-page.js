@@ -3,20 +3,12 @@
 // everything this file needs is passed in once (see initAlerts in index.html) and values that change are read when the page is drawn.
 export function initAlerts(dep){
   const {alertCount,api,bnEnable,bnOn,bnPoll,drawChips,drawDisPage,hhmm,mkInfo,openPage,pbtn,pdesc,pempty,say,ukSecs,ukToday,updateWake}=dep;
-  function bnRow(a){
+  function bnRow(a){   // the browser notification switch moved to Settings: this row only says where it is
     const API=dep.API();
     if(!API||!('Notification' in window))return;
     const r=document.createElement('div');r.className='arow';const t=document.createElement('span');
-    const blocked=Notification.permission==='denied';
-    t.textContent=blocked?'Notifications are blocked for this site':bnOn()?'Browser notifications are on for this device':'Get alerts as browser notifications';
-    r.append(t);
-    if(!blocked&&!bnOn()){const b=document.createElement('button');b.textContent='Turn on';b.onclick=bnEnable;r.append(b)}
-    if(bnOn()){
-      const x=document.createElement('button');x.textContent='Test';x.onclick=async()=>{try{await api('POST','/notify-test');setTimeout(bnPoll,1500)}catch(e){say(e.message)}};
-      const o=document.createElement('button');o.textContent='Turn off';o.onclick=()=>{try{localStorage.removeItem('bt-bn')}catch(e){}drawAlerts()};r.append(x,o);
-    }
-    a.append(r);
-    if(bnOn()){const n=document.createElement('div');n.className='jnote foot';n.textContent='These arrive while this page is open (a background tab is fine). With the app fully closed, only Gotify can reach your phone.';a.append(n)}
+    t.textContent=Notification.permission==='denied'?'Notifications are blocked for this site':bnOn()?'Browser notifications are on for this device':'Browser notifications are off for this device';
+    const b=document.createElement('button');b.textContent='Settings';b.onclick=()=>openPage('settings');r.append(t,b);a.append(r);
   }
   // The Alerts panel: everything that is set, with its latest time, a cancel button and a test.
   function drawAlerts(){

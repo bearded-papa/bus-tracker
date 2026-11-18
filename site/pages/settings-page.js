@@ -1,12 +1,12 @@
 // The Settings page (⚙️), reached from the More menu. The settings live on the Pi (GET and POST /api/settings), so every device sees the same ones.
 // Wired like status.js: everything it needs from the rest of the page is passed in once (see initSettings in index.html).
 export function initSettings(dep){
-  const {api,hero,toastMsg}=dep;
+  const {api,bnEnable,bnOn,bnPoll,hero,toastMsg}=dep;
   const open={};   // which route's details are open, kept when the page is redrawn after a save
   const SRC={page:'saved on the Pi from this page',stack:'from the stack variables',none:'not set'};
   async function drawSettingsPage(){
     const API=dep.API(),d=document.getElementById('psettings');d.innerHTML='';
-    hero(d,'⚙️','Settings','Choices that apply to every device. They are kept on the Pi.','t-purple');
+    hero(d,'⚙️','Settings','Most choices are kept on the Pi, so every device uses them. Anything under On this device belongs to this phone or browser only.','t-purple');
     if(!API){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the Pi, which this page cannot reach right now.';d.append(n);return}
     const wait=document.createElement('div');wait.className='jnote';wait.textContent='Asking the Pi…';d.append(wait);
     let s;try{s=await api('GET','/settings')}catch(e){wait.textContent='Could not ask the Pi: '+String(e&&e.message||e)+(String(e&&e.message||e).includes('404')?'. It is too old for this page: redeploy bus-tracker-api.':'');return}
@@ -14,7 +14,7 @@ export function initSettings(dep){
     const h=document.createElement('div');h.className='sth';h.textContent='Send alerts through';d.append(h);
     const card=document.createElement('div');card.className='wncard';d.append(card);
     const note=document.createElement('small');note.className='setnote';
-    const upNote=()=>{note.textContent=s.send.gotify||s.send.ntfy?'Switch one off to see what the other does on its own. The test button on the Status page follows these switches.':'Both are off, so alerts only appear in this page when it is open.'};
+    const upNote=()=>{note.textContent=s.send.gotify||s.send.ntfy?'Switch one off to see what the other does on its own. The test button on the Status page follows these switches.':'Both are off, so alerts only reach this device as browser notifications, while the page is open, if you turn those on below.'};
     const mk=(key,name,text,fields)=>{
       const on=!!s.set_up[key],c=s.conn[key],wrap=document.createElement('div');wrap.className='setgrp';
       const row=document.createElement('div');row.className='setrow';
@@ -71,6 +71,24 @@ export function initSettings(dep){
     mk('gotify','Gotify','Alerts go to your phone through the Gotify app.',[{k:'url',label:'Server address',ph:'https://gotify.example.com'},{k:'token',label:'App token',secret:true}]);
     mk('ntfy','ntfy','Alerts go to your phone through the ntfy app.',[{k:'url',label:'Server address',ph:'https://ntfy.example.com'},{k:'topic',label:'Topic',secret:true},{k:'token',label:'Access token (only if your server needs one)',secret:true}]);
     upNote();card.append(note);
+    // Browser notifications belong to this phone or browser, not to the Pi, so they get a card of their own.
+    if('Notification' in window){
+      const h2=document.createElement('div');h2.className='sth';h2.textContent='On this device';d.append(h2);
+      const c2=document.createElement('div');c2.className='wncard';d.append(c2);
+      const blocked=Notification.permission==='denied',on=bnOn();
+      const row=document.createElement('div');row.className='setrow';
+      const tx=document.createElement('div');const b=document.createElement('b');b.textContent='Browser notifications';const sm=document.createElement('small');
+      sm.textContent=blocked?'Blocked for this site. Allow notifications for it in the browser settings, then come back.':'Alerts show as notifications on this device, but only while the page is open (a background tab is fine). Other devices have their own switch.';
+      tx.append(b,sm);
+      const sw=document.createElement('button');sw.type='button';sw.className='swt'+(on?' on':'');sw.setAttribute('role','switch');sw.setAttribute('aria-label','Browser notifications');sw.setAttribute('aria-checked',String(on));sw.disabled=blocked;
+      sw.onclick=async()=>{sw.disabled=true;if(bnOn()){try{localStorage.removeItem('bt-bn')}catch(e){}}else await bnEnable();drawSettingsPage()};
+      row.append(tx,sw);c2.append(row);
+      if(on){
+        const bar=document.createElement('div');bar.className='setbar';const t=document.createElement('button');t.type='button';t.textContent='Send test';
+        t.onclick=async()=>{t.disabled=true;try{await api('POST','/notify-test');setTimeout(bnPoll,1500);toastMsg('Test sent: it should show here in a moment')}catch(e){toastMsg('Could not send the test: '+String(e&&(e.detail||e.message)||e))}t.disabled=false};
+        bar.append(t);c2.append(bar);
+      }
+    }
   }
   return drawSettingsPage;
 }
