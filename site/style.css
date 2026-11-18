@@ -353,3 +353,13 @@ html.dark #pbody .jalp .jrepsel select{background:#223656;color:#8ab4f8}
 #psettings .swt::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
 #psettings .swt.on{background:#1a73e8}#psettings .swt.on::after{left:24px}#psettings .swt:disabled{opacity:.45;cursor:default}
 html.dark #psettings .setrow small,html.dark #psettings .setnote{color:#9aa0a6}html.dark #psettings .swt{background:#5f6368}html.dark #psettings .swt.on{background:#8ab4f8}html.dark #psettings .swt.on::after{background:#202124}
+
+/* Settings page: connection details under each route */
+#psettings .setgrp{border-bottom:1px solid rgba(128,128,128,.25);padding-bottom:6px;margin-bottom:6px}#psettings .setgrp:last-of-type{border-bottom:0}#psettings .setgrp .setrow{border-bottom:0;padding-bottom:2px}
+#psettings .settg{background:none;border:0;padding:6px 0;font-size:13px;font-weight:600;color:#1a73e8;cursor:pointer}html.dark #psettings .settg{color:#8ab4f8}
+#psettings .setbox{margin:2px 0 6px}#psettings .setf{display:block;margin:8px 0}#psettings .setf span{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+#psettings .setf input{width:100%;box-sizing:border-box;min-height:44px;border:1.5px solid #dadce0;border-radius:12px;padding:0 12px;font-size:14px;background:#fff;color:#202124}
+html.dark #psettings .setf input{background:#2d3240;color:#e8eaed;border-color:#464d5d}#psettings .setf small{margin-top:3px}
+#psettings .setbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#psettings .setbar button{min-height:44px;border-radius:12px;padding:0 14px;font-size:14px;font-weight:600;border:1.5px solid #1a73e8;background:transparent;color:#1a73e8}
+#psettings .setbar button.jmain{background:#1a73e8;color:#fff}html.dark #psettings .setbar button{border-color:#8ab4f8;color:#8ab4f8}html.dark #psettings .setbar button.jmain{background:#8ab4f8;color:#202124}
+#psettings .setres{margin-top:8px;font-size:13px;font-weight:600}
