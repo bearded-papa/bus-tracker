@@ -37,7 +37,8 @@ PORT = SRV.server_address[1]
 TMP = tempfile.mkdtemp()
 os.environ.update(BODS_API_KEY="x", DATA_DIR=os.path.join(TMP, "data"), TIMETABLE=os.path.join(TMP, "timetable.json"),
                   GOTIFY_URL=f"http://127.0.0.1:{PORT}", GOTIFY_TOKEN="gt",
-                  NTFY_URL=f"http://127.0.0.1:{PORT}/ntfy", NTFY_TOPIC="bus-tracker", NTFY_TOKEN="tk_test")
+                  NTFY_URL=f"http://127.0.0.1:{PORT}/ntfy", NTFY_TOPIC="bus-tracker", NTFY_TOKEN="tk_test",
+                  WEATHER_URL="http://127.0.0.1:9/forecast")   # nothing listens there: weather fails fast and the alert goes out without it
 import server as m  # noqa: E402  (needs the environment above)
 
 LON = m.LON
@@ -211,6 +212,21 @@ class Watcher(Base):
         d = load([stop("F", "Fartown Bar")], [trip("363", 0, [0], [hms(20, 40)])])    # bus far later than leave time + lead
         self.watch(hms(19, 59)); self.assertFalse(self.sent)
         self.watch(hms(20, 0, 5)); self.assertEqual(self.sent[0][0], "Get ready to leave")
+
+    def test_set_off_alert_gets_a_weather_line_when_rain_is_due(self):
+        import weather
+        from wxdata import raw_forecast
+        orig = m.weather.forecast
+        m.weather.forecast = lambda lat, lon, now=None: (weather._shape(raw_forecast(wet=range(19, 22), cur_hour=19), lat, lon, 0), "")
+        try: self.watch(hms(19, 56, 30))
+        finally: m.weather.forecast = orig
+        msg = self.sent[0][1]
+        self.assertIn("Leave by 20:00 at the latest", msg)
+        self.assertIn("Rain around 20:00", msg); self.assertIn("Take a coat.", msg)
+
+    def test_weather_failure_never_stops_the_alert(self):
+        self.watch(hms(19, 56, 30))        # WEATHER_URL points at a dead port in these tests
+        self.assertEqual(self.sent[0][0], "Get ready to leave"); self.assertNotIn("Take a coat", self.sent[0][1])
 
     def test_plain_bus_coming_alert(self):
         self.watch(hms(20, 11), lead=None, leave=None, walk=None, label="363 at Fartown Bar")

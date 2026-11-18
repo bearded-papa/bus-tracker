@@ -270,7 +270,7 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + var(--nav) + 66px)}body.sheet
 <div id="map"></div>
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="pins" title="Show or hide saved places on the map" aria-label="Show or hide saved places"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></button><button id="lay" title="Map style" aria-label="Map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden></button><div id="legend" hidden></div>
-<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pnotes" hidden></div><div id="pwhere" hidden></div><div id="pstatus" hidden></div></div></div>
+<div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pnotes" hidden></div><div id="pwhere" hidden></div><div id="pstatus" hidden></div><div id="pweather" hidden></div></div></div>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -802,7 +802,7 @@ const favStops=()=>places.stops||(places.stops=[]);
 let API=false,pageOpen=null;
 let NOTES=[];try{NOTES=JSON.parse(localStorage.getItem('bnotes')||'[]')}catch(e){}
 const notesN=()=>NOTES.length,notesSave=()=>{try{localStorage.setItem('bnotes',JSON.stringify(NOTES))}catch(e){}};
-const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere'],status:['Status','pstatus']};
+const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere'],status:['Status','pstatus'],weather:['Weather','pweather']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 let menuSrc=false,pageFromMenu=false;
 const PAGEHELP={
@@ -816,6 +816,7 @@ const PAGEHELP={
   whatsnew:['What\'s new lists recent changes to the tracker, newest first.','tips'],
   notes:['Beta notes are reports and notes about things that look wrong. Each gets a BT number and is kept on the Pi, so your phone and laptop share one list.','notes'],
   status:['Status shows how the app and the Pi are doing: versions, timetable age, whether the walking router answered, and recent problems. Save it as a report to send me everything at once.','tips'],
+  weather:['Weather comes from the Pi, which asks a free forecast service and keeps the answer for 15 minutes. Pick Here, Home or Work. It is a forecast, so it can be wrong.','tips'],
   where:['My location lets you set where you are yourself when the device guesses wrongly, which is common on laptops.','map']
 };
 function setPageHelp(k){
@@ -837,7 +838,7 @@ function renderPage(){
   {const pb=document.getElementById('pback');if(pb)pb.textContent=pageFromMenu&&pageOpen?'← Menu':'← Map'}
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
-  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='status')drawStatusPage();
+  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='weather'&&window.WX){const wel=document.getElementById('pweather');window.WX.draw(wel);if(!TT)loadTT().then(()=>{if(pageOpen==='weather')window.WX.draw(wel)}).catch(()=>{})}else if(pageOpen==='status')drawStatusPage();
 }
 // Back and close return to the menu when the page was opened from it, otherwise to the map.
 function backPage(){const m=pageFromMenu;closePage();pageFromMenu=false;if(m){menuOpen=true;drawChips()}}
@@ -1045,10 +1046,11 @@ function drawChips(){
   item('⭐','Saved','Places, routes and repeats',()=>openPage(savedTab),(nStops+nPins+favs.length+nJ('route')+nJ('trip'))||'','t-amber');
   item('🔔','Alerts','Bus alerts and daily repeats',()=>openPage('alerts'),alertCount()||'','t-blue');
   if(API)item('🚧','Disruptions',nDis?nDis+' road disruption'+(nDis>1?'s':'')+' on your saved routes':'Diversions and road works',()=>openPage('disruptions'),(API?disNow().length:0)||'','t-amber');
+  if(API)item('🌦','Weather','Now, today by the hour and 5 days',()=>openPage('weather'),'','t-blue');
   // Map data and Theme use the same tiles (coloured icon box, title, short line) as the items above.
   if(API)item('<svg viewBox="0 0 24 24" width="22" height="22" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg>','Map data','Timetables and areas',()=>openPage('data'),'','t-teal');
   item({auto:'🌓',dark:'🌙',light:'☀️'}[themePref]||'🌓','Theme','Now: '+{auto:'auto',dark:'dark',light:'light'}[themePref],cycleTheme,'','t-purple');
-  item('📖','Manual','How everything works, with pictures',()=>{location.href='manual.html'},'','t-amber');
+  item('📖','Manual','How everything works, with pictures',()=>{location.href='manual.html'},'','t-amber',API&&places.home&&places.work?'wide':'');
   const cap=document.createElement('div');cap.className='mcap';
   cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+String(WN.latest).replace(/-/g,'\u2011'):'')+' · ';{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent='📝 Beta notes'+(notesN()?' ('+notesN()+')':'');l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('notes')}finally{menuSrc=false}drawChips()};cap.append(l)}cap.append(' · ');{const l2=document.createElement('a');l2.href='#';l2.className='mnote';l2.textContent='🎓 Take the tour';l2.onclick=e=>{e.preventDefault();menuOpen=false;drawChips();startTour()};cap.append(l2)}cap.append(' · ');{const l3=document.createElement('a');l3.href='#';l3.className='mnote';l3.textContent='🩺 Status';l3.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('status')}finally{menuSrc=false}drawChips()};cap.append(l3)}chips.append(cap);
   const ky=document.createElement('div');ky.className='mkeys';ky.textContent='Keys: / search · P plan · N near me · S saved · A alerts · M menu';chips.append(ky);
@@ -2486,7 +2488,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       try{await navigator.clipboard.writeText(txt);say('Journey copied')}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){say('Could not copy')}}});
     b('◂ Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
     b('✕',()=>clearJRoute());
-    jsheet.append(top,alertPanel,wk,sb);lastjSave();
+    {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
     g.addTo(map);jLayer=g;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;
     map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[40,70],paddingBottomRight:[40,Math.round(innerHeight*.45)+10],maxZoom:16});
   }catch(e){logErr('sheet',e&&e.message)}
@@ -3326,6 +3328,7 @@ async function drawStatusPage(){
         if(k==='openrouteservice'&&!(s.keys&&s.keys.ors))continue;
         row(k==='osrm'?'OSRM router':'ORS router',v.ok+' worked, '+v.fail+' failed'+(v.fail&&v.last_err?' (last: '+v.last_err+', '+when(v.last_err_t)+')':''),v.fail&&v.last_err_t>v.last_ok?'stbad':'');
       }
+      {const wx=s.weather;if(wx)row('Weather forecast',(wx.ok||wx.fail?wx.ok+' worked, '+wx.fail+' failed'+(wx.fail&&wx.last_error?' (last: '+wx.last_error+', '+when(wx.last_error_t)+')':''):'not used yet'),wx.fail&&wx.last_error_t>wx.last_ok?'stbad':'')}
       const c=s.counts||{};row('Saved on the Pi',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
       for(const q of (s.commutes||[]))row('Daily alert: '+q.name,(q.last?'last made '+q.last:'never made yet')+(q.note?' · '+(q.note_t?when(q.note_t)+' ':'')+q.note:' · not checked yet'));
       if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
@@ -3409,4 +3412,15 @@ function drawTour(){
 {let seen=false;try{seen=localStorage.getItem('bt-tour')==='1'}catch(e){seen=true}
  if(!seen&&!fromLink)setTimeout(()=>{if(!document.getElementById('tour')||document.getElementById('tour').hidden)startTour()},1500)}
 persistNow();load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);
+</script>
+<script type="module">
+// Weather lives in its own file (the first piece of the later split). If it fails to load, the rest of the page works without it.
+import {initWeather} from './weather.js';
+window.WX=initWeather({
+  api:(m,p)=>api(m,p),
+  places:()=>['home','work'].map(k=>{const p=homeWorkPt(k);return p?{key:k,label:(myPlaces.find(x=>x.role===k)||{}).label||(k==='home'?'Home':'Work'),lat:p.lat,lon:p.lon}:null}).filter(Boolean),
+  here:()=>{const g=manualLoc?{lat:manualLoc.lat,lon:manualLoc.lon,name:manualLoc.name}:lastMe?{lat:lastMe.lat,lon:lastMe.lng,name:''}:null;
+    if(g&&!g.name){try{if(TT){const n=nearestStopTo(g.lat,g.lon);if(n.i>=0)g.name='Near '+stopName(n.i)}}catch(e){}}return g},
+  open:()=>openPage('weather')
+});
 </script></body></html>
