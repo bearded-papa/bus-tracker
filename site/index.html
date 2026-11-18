@@ -24,6 +24,9 @@
 <script type="module">
 // Weather lives in its own file (the first piece of the later split). If it fails to load, the rest of the page works without it.
 import {initWeather} from './weather.js';
+import {initBetaNotes} from './betanotes.js';
+// The Beta notes page lives in betanotes.js (step 3 of the split); the note data and its functions stay in js/notes.js.
+window.drawNotesPage=initBetaNotes({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),noteNo:(...a)=>noteNo(...a),notesAdd:(...a)=>notesAdd(...a),notesAll:(...a)=>notesAll(...a),notesPhoto:(...a)=>notesPhoto(...a),notesSave:(...a)=>notesSave(...a),notesShare:(...a)=>notesShare(...a),outcomeSummary:()=>outcomeSummary(),pempty:(...a)=>pempty(...a),toastMsg:(...a)=>toastMsg(...a),API:()=>API,NOTES:()=>NOTES,TT:()=>TT,pageOpen:()=>pageOpen,draft:()=>noteDraft,setDraft:v=>{noteDraft=v},setNotes:v=>{NOTES=v}});
 import {initStatus} from './status.js';
 // The Status page lives in status.js (step 3 of the split). It is set up here, after the classic scripts, and reached by the name drawStatusPage.
 window.drawStatusPage=initStatus({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),reportDialog:(...a)=>reportDialog(...a),toastMsg:(...a)=>toastMsg(...a),ttStale:()=>ttStale(),API:()=>API,ERRL:()=>ERRL,WALKSPD:()=>WALKSPD,TT:()=>TT,clearErrors:()=>{ERRL=[];try{localStorage.removeItem('bt-errs')}catch(e){}}});
