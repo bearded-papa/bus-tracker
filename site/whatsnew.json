@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.245",
+   "date": "2026-11-18",
+   "title": "Alert setup shows your get-ready time",
+   "text": "The Leave alert button and help text on Saved repeats and the Alert menu said a fixed 5 minutes. They now show the Time to get ready you chose in Settings."
+  },
+  {
    "id": "2026-11-15.244",
    "date": "2026-11-18",
    "title": "Get ready time updates at once",

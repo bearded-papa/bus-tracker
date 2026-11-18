@@ -512,7 +512,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       if(leaveBtn)leaveBtn.textContent=s.lv?'🚶 Leave alert: on (tap to remove)':'🚶 Leave alert: tell me when to set off';
       if(offBtn)offBtn.textContent=s.off?'🚏 Get off alert: on (tap to remove)':legs.length>1?'🚏 Get off alerts: tell me before each stop':'🚏 Get off alert: tell me before my stop'};
     alb.addEventListener('click',alSync);
-    {const [ib,ibox]=mkInfo('Remind tells you about 3 minutes before the first bus reaches the stop. Leave alert tells you when to set off: the walk to the stop plus 5 minutes. Get off alert tells you about 3 minutes before your bus reaches the stop where you get off (one for each bus in the plan). All need the Pi and show on the Alerts page.','alerts');const hh=document.createElement('b');hh.textContent='What do these do?';hh.append(ib);alertPanel.append(hh,ibox)}
+    {const [ib,ibox]=mkInfo('Remind tells you about 3 minutes before the first bus reaches the stop. Leave alert tells you when to set off: the walk to the stop plus '+readySecs()/60+' minutes. Get off alert tells you about 3 minutes before your bus reaches the stop where you get off (one for each bus in the plan). All need the Pi and show on the Alerts page.','alerts');const hh=document.createElement('b');hh.textContent='What do these do?';hh.append(ib);alertPanel.append(hh,ibox)}
     const pb2=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;alertPanel.append(x);return x};
     if(!jny.day||API){
       const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a];

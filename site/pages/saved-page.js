@@ -88,7 +88,7 @@ export function initSaved(dep){
               rs.onchange=()=>{const v=rs.value;if(v==='every')mode='every';else if(v==='rota'){mode='rota';while(wk.length<2)wk.push(new Set())}else{mode='n';nw=+v.slice(1)}drawDays()};
               rrow.append(rl,rs);drawDays();
               let leave=true;const kr=document.createElement('div');kr.className='jsavrow';
-              const k1=document.createElement('button'),k2=document.createElement('button');k1.textContent='🔔 3 min before the bus';k2.textContent='🚶 Leave alert (walk + 5 min)';
+              const k1=document.createElement('button'),k2=document.createElement('button');k1.textContent='🔔 3 min before the bus';k2.textContent='🚶 Leave alert (walk + '+dep.ready()/60+' min)';
               const upk=()=>{k1.classList.toggle('sel',!leave);k2.classList.toggle('sel',leave)};k1.onclick=()=>{leave=false;upk()};k2.onclick=()=>{leave=true;upk()};upk();kr.append(k1,k2);
               const tm=document.createElement('input');tm.type='time';tm.value=hhmm(sv.when!=null?sv.when:7.5*3600).slice(0,5);
               const sb2=document.createElement('button');sb2.textContent='Save alerts';sb2.className='jtool';
@@ -100,7 +100,7 @@ export function initSaved(dep){
               };
               const nt=document.createElement('small');nt.textContent='Works for direct buses between the stops nearest your start and end. If every way needs a change, a leave-at repeat follows the first bus of the planned journey.';
               const h1=document.createElement('b');h1.textContent='1. Which days';const h2=document.createElement('b');h2.textContent='2. What to tell you';const h3=document.createElement('b');h3.textContent='3. '+(sv.arrive?'Arrive by':'Leave at');
-              const ex2=document.createElement('small');const upx=()=>{ex2.textContent=leave?'Leave alert: tells you when to set off (the walk to the first stop plus 5 minutes).':'3 min before: tells you about 3 minutes before the first bus reaches the stop.'};upx();k1.addEventListener('click',upx);k2.addEventListener('click',upx);
+              const ex2=document.createElement('small');const upx=()=>{ex2.textContent=leave?'Leave alert: tells you when to set off (the walk to the first stop plus '+dep.ready()/60+' minutes).':'3 min before: tells you about 3 minutes before the first bus reaches the stop.'};upx();k1.addEventListener('click',upx);k2.addEventListener('click',upx);
               const [ib,ibox]=mkInfo('The time is when you usually set off (or must arrive). The alert is made from about then and picks the first suitable bus each day.');h3.append(ib);
               pn.append(h1,dr,rrow,sum,hint,h2,kr,ex2,h3,ibox,tm,sb2,nt);
             };
