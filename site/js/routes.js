@@ -483,7 +483,7 @@ function drawRoute(){
       const r=document.createElement('div');r.className='sr'+(k<=cut?' passed':k===nxk?' next':'');
       const t=document.createElement('span');t.className='t';t.textContent=hhmm(tm[k]);
       // Bus running late or early: its expected time in brackets next to the timetable time.
-      if(k>cut&&delay!=null&&Math.abs(delay)>=90){const e=document.createElement('span');e.className='exp'+(delay<0?' early':'');e.textContent=' ('+hhmm(tm[k]+delay)+')';t.append(e)}
+      if(k>cut&&delay!=null&&Math.abs(delay)>=90){const e=document.createElement('span');e.className='exp'+(delay<0?' early':'');e.textContent=' ('+hhmm(tm[k]+Math.max(delay,-180))+')';t.append(e)}
       const nm=document.createElement('span');nm.className='n';nm.textContent=a[3]+scode(a);
       r.append(t,nm);
       if(k>cut){

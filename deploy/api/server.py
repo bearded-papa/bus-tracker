@@ -558,6 +558,9 @@ def _alog(al, text):
     ALERT_LOG.append([int(time.time()), str(al.get("label", ""))[:60], text]); del ALERT_LOG[:-80]; jlog_save("alerts", ALERT_LOG)
 
 
+EARLY_CAP = 180   # seconds: how early a live bus can count as running (a bus 23 min early is waiting at a layover, not about to arrive)
+
+
 def check_alerts():
     d = timetable()
     with LOCK:
@@ -585,7 +588,7 @@ def check_alerts():
         if bus:
             e = estimate(d, trip, bus, j)
             if e == "passed": _alog(al, "dropped: the bus has already passed the stop"); drop.add(al["id"]); continue
-            if e is not None: eta, ok = ts + e - now, True
+            if e is not None: eta, ok = ts + max(e, -EARLY_CAP) - now, True   # a bus parked early at the station will wait for its time, so it never counts as more than EARLY_CAP early
         al["eta"], al["ok"] = int(eta), ok
         away = None
         if bus:
