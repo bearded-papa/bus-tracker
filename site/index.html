@@ -3292,6 +3292,14 @@ async function drawStatusPage(){
   btn('Save as report',()=>reportDialog(L,{title:'Report with status',sub:'The status below is added for you. Say what looked wrong if you want to.'}));
   btn('Copy status',async()=>{try{await navigator.clipboard.writeText(L.join('\n'));toastMsg('Status copied')}catch(e){toastMsg('Could not copy')}});
   btn('Refresh',()=>drawStatusPage());
+  const tb=btn('Test daily alerts now',async()=>{
+    tb.disabled=true;tb.textContent='Testing…';const old=d.querySelector('.tstcard');if(old)old.remove();
+    const card=document.createElement('div');card.className='wncard tstcard';d.append(card);
+    const add=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const x=document.createElement('span');x.textContent=k;const y=document.createElement('b');y.textContent=v;if(cls)y.className=cls;r.append(x,y);card.append(r);L.push('Test '+k+': '+v)};
+    try{const res=await api('GET','/commutes/test');if(!(res.results||[]).length)add('Daily alerts','none set up on the Pi');for(const x of res.results||[])add(x.name,x.text,/error|not in the Pi|no direct|not today|PAUSED/.test(x.text)?'stbad':'stok')}
+    catch(e){add('Test','could not ask the Pi: '+String(e&&e.message||e),'stbad')}
+    tb.disabled=false;tb.textContent='Test daily alerts now';
+  });
   // Pi part
   pi.remove();sec('The Pi (API)');
   if(!API){row('Pi API','not reachable from this page','stbad')}
@@ -3313,7 +3321,8 @@ async function drawStatusPage(){
       const c=s.counts||{};row('Saved on the Pi',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
       for(const q of (s.commutes||[]))row('Daily alert: '+q.name,(q.last?'last made '+q.last:'never made yet')+(q.note?' · '+(q.note_t?when(q.note_t)+' ':'')+q.note:' · not checked yet'));
       if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
-      const k=s.keys||{};row('Set up',['BODS '+(k.bods?'yes':'NO'),'OS places '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'ORS fallback '+(k.ors?'yes':'no')].join(' · '));
+      const k=s.keys||{};row('Set up',['BODS '+(k.bods?'yes':'NO'),'OS places '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'ORS fallback '+(k.ors?'yes':'no')].join(' · '));
+      if((s.commute_log||[]).length){sec('Daily alert log');for(const x of s.commute_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
     }
   }
   sec('Recent problems');
