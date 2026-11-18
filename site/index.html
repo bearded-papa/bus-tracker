@@ -3168,7 +3168,7 @@ function showOptionsMap(items,ends,W){
 }
 setInterval(()=>{if(pageOpen==='journey'&&jny.when==null&&jny.from>=0&&jny.to>=0)jRun(true)},C.REFRESH_SECONDS*1000);
 // ---- Stops near me: nearest stops to your location with their next buses ----
-map.on('locationfound',e=>{lastMe=e.latlng;if(!near.hidden)nearTick()});
+map.on('locationfound',e=>{lastMe=e.latlng;startAutoWatch();if(!near.hidden)nearTick()});
 map.on('locationerror',()=>{if(!near.hidden&&!lastMe)near.innerHTML='<div class="bnone">Location unavailable. Allow location for this site and try again.</div>'});
 function toggleNear(){
   if(!near.hidden){near.hidden=true;return}
@@ -3269,7 +3269,17 @@ function setMyPlace(lat,lon,name,stay){
   lastMe=L.latLng(lat,lon);showMe(lastMe,0);locbar.hidden=true;closePage();
   if(!stay)map.setView([lat,lon],16,{animate:false});say('Location set to '+manualLoc.name);if(!near.hidden)nearTick();
 }
-function useDevicePlace(){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;closePage();locate()}
+// Keeps the blue dot and "Here" (weather, nearby stops) up to date by itself once location is allowed. Only runs while the app is on screen, to save battery.
+let autoWatch=null,autoLast=0;
+function startAutoWatch(){
+  if(autoWatch!==null||manualLoc||document.hidden||!navigator.geolocation)return;
+  autoWatch=navigator.geolocation.watchPosition(p=>{if(manualLoc)return;const t=Date.now();if(t-autoLast<4000)return;autoLast=t;lastMe=L.latLng(p.coords.latitude,p.coords.longitude);showMe(lastMe,p.coords.accuracy);if(!near.hidden)nearTick()},()=>{},{enableHighAccuracy:false,maximumAge:15000,timeout:30000});
+}
+function stopAutoWatch(){if(autoWatch!==null){try{navigator.geolocation.clearWatch(autoWatch)}catch(e){}autoWatch=null}}
+function maybeAutoWatch(){if(manualLoc||!navigator.geolocation)return;if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')startAutoWatch()}).catch(()=>{});}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAutoWatch();else maybeAutoWatch()});
+maybeAutoWatch();
+function useDevicePlace(){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;closePage();locate();maybeAutoWatch()}
 async function drawStatusPage(){
   const d=document.getElementById('pstatus');d.innerHTML='';
   hero(d,'🩺','Status','How the app and the Pi are doing. Save it as a report to send everything at once.','t-teal');
