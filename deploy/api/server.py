@@ -554,10 +554,21 @@ def chan_on(name):
     return bool(((STATE.get("settings") or {}).get("send") or {}).get(name, True))
 
 
+def send_mode():
+    """Settings page, How to send: "both" (every route at once, the default), or "ntfy" / "gotify" to try that one first and use the other only if it fails."""
+    m = (STATE.get("settings") or {}).get("mode")
+    return m if m in ("ntfy", "gotify") else "both"
+
+
+def both_ready():
+    """Both routes switched on and set up: the only time How to send matters."""
+    return chan_on("gotify") and chan_on("ntfy") and bool(gurl() and gtok()) and bool(nurl() and ntopic())
+
+
 def settings_view():
     """What the Settings page shows. Tokens and the ntfy topic are never sent back, only whether they are set and where from (page or stack)."""
     c = lambda k: conn_src(k)
-    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy")}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic())},
+    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy")}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic())}, "mode": send_mode(), "mode_ready": both_ready(),
             "conn": {"gotify": {"url": gurl(), "url_src": c("gotify_url"), "token_set": bool(gtok()), "token_src": c("gotify_token")},
                      "ntfy": {"url": nurl(), "url_src": c("ntfy_url"), "topic_set": bool(ntopic()), "topic_src": c("ntfy_topic"), "token_set": bool(ntok()), "token_src": c("ntfy_token")}}}
 
@@ -579,6 +590,11 @@ def ntfy_send(title, message, link, nprio, force=False):
 def notify(title, message, link=None, priority=8, nprio=4):
     """priority is the Gotify priority; nprio is the ntfy priority (1-5): 4 set-off, leave, get off and bus coming alerts and tests (5 would keep ringing until dismissed in the ntfy app, even after a tap opens the trip), 3 timetable warning, 2 watching."""
     outbox_add(title, message, link)
+    if send_mode() != "both" and both_ready():   # How to send: first choice only, the other route is the backup if the first one fails
+        first = [lambda: ntfy_send(title, message, link, nprio), lambda: gotify_send(title, message, link, priority)]
+        if send_mode() == "gotify": first.reverse()
+        if first[0](): return True
+        log("First route failed, trying the other"); return bool(first[1]())
     nok = ntfy_send(title, message, link, nprio)   # True sent, False failed, None not used (not set up or switched off)
     if not chan_on("gotify"): return nok is not False   # Gotify switched off on the Settings page: ntfy's result decides (nothing else to retry)
     if not (gurl() and gtok()):
@@ -1059,7 +1075,10 @@ class H(BaseHTTPRequestHandler):
                 ch = self.body().get("channel")
                 return self.send(200, notify_one(ch) if ch else {"results": notify_test()})
             if self.path == "/api/settings":   # {"send": {"gotify": bool, "ntfy": bool}}: only the keys sent are changed, so later settings can be added here
-                body = self.body(); send = body.get("send"); cn = body.get("conn")
+                body = self.body(); send = body.get("send"); cn = body.get("conn"); md = body.get("mode")
+                if md is not None:   # {"mode": "both" | "ntfy" | "gotify"}
+                    if md not in ("both", "ntfy", "gotify"): return self.send(400, {"error": "mode must be both, ntfy or gotify"})
+                    with LOCK: STATE.setdefault("settings", {})["mode"] = md; save_state(STATE)
                 if cn is not None:   # {"conn": {"gotify": {"url", "token"}, "ntfy": {"url", "topic", "token"}}}: only the fields sent change; "" goes back to the stack variable
                     if not isinstance(cn, dict): return self.send(400, {"error": "conn must be an object"})
                     new = {}

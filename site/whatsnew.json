@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.236",
+   "date": "2026-11-18",
+   "title": "Settings is now a hub, with a How to send choice",
+   "text": "More › Settings now opens a list of settings pages, starting with Notifications (Gotify, ntfy and browser notifications). New: How to send. When both Gotify and ntfy are on and set up you can pick Both at once (as before), ntfy first or Gotify first; the other one only sends if the first cannot be reached. Needs a bus-tracker-api redeploy."
+  },
+  {
    "id": "2026-11-15.235",
    "date": "2026-11-18",
    "title": "Browser notifications moved to Settings",
