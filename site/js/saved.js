@@ -172,7 +172,7 @@ async function openRepeatJourney(id,route){
     let i=pool.findIndex(x=>String(x.legs[0].tr[0])===String(route));if(i<0)i=0;
     const items=pool.slice(0,6);if(i>=items.length){items.push(pool[i]);i=items.length-1}
     const ends={f:fo?[fo.lat,fo.lon]:null,t:to?[to.lat,to.lon]:null},W=fn=>fn();
-    showJourney(items[i].legs,items[i].walk,ends,optNav(items,i,ends,W));followLegs(items[i].legs);
+    showJourney(items[i].legs,items[i].walk,ends,optNav(items,i,ends,W));
   }catch(e){toastMsg('Could not open that journey: '+(e&&e.message||'error'))}
 }
 function findLegs(sv){
