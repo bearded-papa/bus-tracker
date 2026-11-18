@@ -344,3 +344,12 @@ html.dark #sheet button.follow.grey2{background:#263756;color:#a8c7fa}
 #pbody .jalp .jrepsel{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}
 #pbody .jalp .jrepsel select{flex:0 0 62%;min-height:44px;border:0;border-radius:12px;padding:0 12px;font-size:14px;font-weight:600;background:#e8f0fe;color:#1a56b8;text-align:center;text-align-last:center}
 html.dark #pbody .jalp .jrepsel select{background:#223656;color:#8ab4f8}
+
+/* Settings page: a row with a label and a switch */
+#psettings .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.25)}
+#psettings .setrow b{font-size:15px}#psettings .setrow small{display:block;color:#5f6368;margin:2px 0 0;font-size:12px}
+#psettings .setnote{display:block;color:#5f6368;margin-top:8px;font-size:12px}
+#psettings .swt{flex:0 0 auto;width:52px;height:32px;border-radius:999px;border:0;padding:0;background:#bdc1c6;position:relative;cursor:pointer}
+#psettings .swt::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+#psettings .swt.on{background:#1a73e8}#psettings .swt.on::after{left:24px}#psettings .swt:disabled{opacity:.45;cursor:default}
+html.dark #psettings .setrow small,html.dark #psettings .setnote{color:#9aa0a6}html.dark #psettings .swt{background:#5f6368}html.dark #psettings .swt.on{background:#8ab4f8}html.dark #psettings .swt.on::after{background:#202124}

@@ -274,7 +274,7 @@ def load_state():
             s = json.load(f)
     except Exception:
         s = {}
-    s.setdefault("favs", []); s.setdefault("alerts", []); s.setdefault("places", {}); s.setdefault("commutes", []); s.setdefault("journeys", {"items": [], "myplaces": [], "recents": []}); s.setdefault("notes", [])
+    s.setdefault("favs", []); s.setdefault("alerts", []); s.setdefault("places", {}); s.setdefault("commutes", []); s.setdefault("journeys", {"items": [], "myplaces": [], "recents": []}); s.setdefault("notes", []); s.setdefault("settings", {})
     # Beta note numbers are permanent, never reused after a delete or Clear all. The first beta used BT-001... (counter "seq");
     # from 16 Nov new notes are numbered FT-001... (counter "fseq", prefix "pfx") so they never clash with the BT numbers on record.
     s["seq"] = max(int(s.get("seq", 0) or 0), max([n.get("num", 0) for n in s["notes"] if n.get("pfx") != "FT"] or [0]))
@@ -504,24 +504,35 @@ def _sent(chan, ok, title, detail):
     return ok
 
 
+def chan_on(name):
+    """Settings page: is this route for alerts switched on? Everything is on until you switch it off."""
+    return bool(((STATE.get("settings") or {}).get("send") or {}).get(name, True))
+
+
+def settings_view():
+    sd = (STATE.get("settings") or {}).get("send") or {}
+    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy")}, "set_up": {"gotify": bool(GURL and GTOK), "ntfy": bool(NURL and NTOPIC)}}
+
+
 def ntfy_send(title, message, link, nprio):
     """Test copy of every alert to a self-hosted ntfy server. Never affects the Gotify result."""
-    if not (NURL and NTOPIC): return
+    if not (NURL and NTOPIC) or not chan_on("ntfy"): return None
     body = {"topic": NTOPIC, "title": title, "message": message, "priority": nprio}
     if link: body["click"] = link
     hdr = {"Content-Type": "application/json"}
     if NTOK: hdr["Authorization"] = "Bearer " + NTOK
     try:
         req = urllib.request.Request(NURL, method="POST", data=json.dumps(body).encode(), headers=hdr)
-        with urllib.request.urlopen(req, timeout=10) as r: log("ntfy test sent:", r.status); _sent("ntfy", 200 <= r.status < 300, title, f"HTTP {r.status}")
+        with urllib.request.urlopen(req, timeout=10) as r: log("ntfy test sent:", r.status); return _sent("ntfy", 200 <= r.status < 300, title, f"HTTP {r.status}")
     except Exception as e:
-        log("ntfy test failed:", e); _sent("ntfy", False, title, e)
+        log("ntfy test failed:", e); return _sent("ntfy", False, title, e)
 
 
 def notify(title, message, link=None, priority=8, nprio=4):
     """priority is the Gotify priority; nprio is the ntfy priority (1-5): 4 set-off, leave, get off and bus coming alerts and tests (5 would keep ringing until dismissed in the ntfy app, even after a tap opens the trip), 3 timetable warning, 2 watching."""
     outbox_add(title, message, link)
-    ntfy_send(title, message, link, nprio)
+    nok = ntfy_send(title, message, link, nprio)   # True sent, False failed, None not used (not set up or switched off)
+    if not chan_on("gotify"): return nok is not False   # Gotify switched off on the Settings page: ntfy's result decides (nothing else to retry)
     if not (GURL and GTOK):
         log("Gotify not configured; browser notification queued:", message); return True
     body = {"title": title, "message": message, "priority": priority}
@@ -544,8 +555,8 @@ def notify_test():
     notify("Bus tracker test", "Test message from the Status page. If you can read this, this route works.", None, 8, 4)
     got = [x for x in NOTIFY_LOG[-6:] if x[0] >= t0 and x[3] == "Bus tracker test"]
     out = [{"channel": "Browser", "ok": True, "detail": "queued: shows in the page if it is open and allowed"}]
-    out.append({"channel": "Gotify", "ok": any(x[1] == "gotify" and x[2] for x in got), "detail": next((x[4] for x in got if x[1] == "gotify"), "not set up (no GOTIFY_URL or token)")} )
-    out.append({"channel": "ntfy", "ok": any(x[1] == "ntfy" and x[2] for x in got), "detail": next((x[4] for x in got if x[1] == "ntfy"), "not set up (no NTFY_URL or topic)")})
+    out.append({"channel": "Gotify", "ok": any(x[1] == "gotify" and x[2] for x in got) or not chan_on("gotify"), "detail": next((x[4] for x in got if x[1] == "gotify"), "switched off in Settings" if not chan_on("gotify") else "not set up (no GOTIFY_URL or token)")} )
+    out.append({"channel": "ntfy", "ok": any(x[1] == "ntfy" and x[2] for x in got) or not chan_on("ntfy"), "detail": next((x[4] for x in got if x[1] == "ntfy"), "switched off in Settings" if not chan_on("ntfy") else "not set up (no NTFY_URL or topic)")})
     return out
 
 
@@ -917,6 +928,7 @@ class H(BaseHTTPRequestHandler):
             with LOCK: return self.send(200, {"items": list(STATE["notes"])})
         if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
         if self.path.split("?")[0] == "/api/status": return self.send(200, status_info())
+        if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
         self.send(404, {"error": "not found"})
 
     def do_PUT(self):
@@ -978,6 +990,13 @@ class H(BaseHTTPRequestHandler):
                     al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al); save_state(STATE)
                 return self.send(200, self.view())
             if self.path == "/api/notify/test": return self.send(200, {"results": notify_test()})
+            if self.path == "/api/settings":   # {"send": {"gotify": bool, "ntfy": bool}}: only the keys sent are changed, so later settings can be added here
+                body = self.body(); send = body.get("send")
+                if send is not None:
+                    if not isinstance(send, dict) or any(k not in ("gotify", "ntfy") or not isinstance(v, bool) for k, v in send.items()): return self.send(400, {"error": "send must be {gotify: true/false, ntfy: true/false}"})
+                    with LOCK:
+                        cur = STATE.setdefault("settings", {}).setdefault("send", {}); cur.update(send); save_state(STATE)
+                return self.send(200, settings_view())
             if self.path == "/api/commutes":
                 b = self.body()
                 name = str(b.get("name", "")).strip()[:30] or "Commute"
