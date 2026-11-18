@@ -632,7 +632,7 @@ def _commute_find(r, d, now):
         else:
             arr = ai = None
         if mode == "depart":
-            if ts >= max(r["time"], now) + walk - 60 and (best is None or ts < best[0]): best = (ts, t, arr, ai, bi)
+            if max(r["time"], now) + walk - 60 <= ts <= r["time"] + walk + 45 * 60 and (best is None or ts < best[0]): best = (ts, t, arr, ai, bi)   # not a bus hours after the leave time
         else:
             if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr, ai, bi)
     if best is not None: return best, "", si, tsi

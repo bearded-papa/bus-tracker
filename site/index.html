@@ -2753,7 +2753,7 @@ function alertStart(sv,secs){
     if(!fo.length||!to.length)return null;
     const C=[];if(jny.useStop)TT.stops.forEach((st,i)=>{if(stopName(i)===jny.useStop){const d=distM(sv.from.lat,sv.from.lon,st[1],st[2]);if(d<=1500)C.push({i,d,o:i})}});
     C.sort((p,q)=>p.d-q.d);
-    const z=to[0].i,direct=a=>TT.trips.some(tr=>{const j=tr[5].indexOf(a);return j>=0&&tr[5].lastIndexOf(z)>j});
+    const z=to[0].i,direct=a=>TT.trips.some(tr=>{const j=tr[5].indexOf(a);if(j<0||tr[5].lastIndexOf(z)<=j)return false;return secs==null||(tr[6][j]>=secs+off-60&&tr[6][j]<=secs+off+3600)});   // for a leave-at time only a direct bus within an hour of it counts, not one late in the evening
     const nowS=ukSvc(new Date()),kToday=TT.date?dayDiff(ukToday(),TT.date):0,off=86400*(kToday>=0&&kToday<=1?kToday:0);
     const cand=[...C,fo[0]],dc=cand.find(c=>direct(c.i));
     if(dc)return{st:dc,line:''};
