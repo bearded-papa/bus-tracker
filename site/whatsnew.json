@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.217",
+   "date": "2026-11-18",
+   "title": "Behind the scenes: Status page in its own file",
+   "text": "The Status page code now lives in its own file (status.js). It should look and work exactly the same. This is the first module of step 3 of the split."
+  },
+  {
    "id": "2026-11-15.216",
    "date": "2026-11-18",
    "title": "Behind the scenes: the page's code split into files",

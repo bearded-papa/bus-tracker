@@ -24,6 +24,9 @@
 <script type="module">
 // Weather lives in its own file (the first piece of the later split). If it fails to load, the rest of the page works without it.
 import {initWeather} from './weather.js';
+import {initStatus} from './status.js';
+// The Status page lives in status.js (step 3 of the split). It is set up here, after the classic scripts, and reached by the name drawStatusPage.
+window.drawStatusPage=initStatus({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),reportDialog:(...a)=>reportDialog(...a),toastMsg:(...a)=>toastMsg(...a),ttStale:()=>ttStale(),API:()=>API,ERRL:()=>ERRL,WALKSPD:()=>WALKSPD,TT:()=>TT,clearErrors:()=>{ERRL=[];try{localStorage.removeItem('bt-errs')}catch(e){}}});
 window.WX=initWeather({
   api:(m,p)=>api(m,p),
   places:()=>['home','work'].map(k=>{const p=homeWorkPt(k);return p?{key:k,label:(myPlaces.find(x=>x.role===k)||{}).label||(k==='home'?'Home':'Work'),lat:p.lat,lon:p.lon}:null}).filter(Boolean),

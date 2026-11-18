@@ -1,0 +1,83 @@
+// The Status page (🩺): how the app and the Pi are doing. Moved out of js/server.js as the first ES module of the split (step 3), wired like weather.js:
+// everything it needs from the rest of the page is passed in once (see initStatus in index.html) and read when the page is drawn,
+// so this file touches no shared variable directly.
+export function initStatus(dep){
+  const {api,appVer,hero,reportDialog,toastMsg,ttStale}=dep;
+  async function drawStatusPage(){
+    const API=dep.API(),ERRL=dep.ERRL(),WALKSPD=dep.WALKSPD(),TT=dep.TT();   // read now: these change while the page is open
+  const d=document.getElementById('pstatus');d.innerHTML='';
+  hero(d,'🩺','Status','How the app and the Pi are doing. Save it as a report to send everything at once.','t-teal');
+  const L=['STATUS'],when=t=>t?new Date(t*1000).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'never';
+  const box=document.createElement('div');box.className='wncard';d.append(box);
+  const sec=t=>{const h=document.createElement('div');h.className='sth';h.textContent=t;box.append(h);L.push('',t.toUpperCase())};
+  const row=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;if(cls)b.className=cls;r.append(a,b);box.append(r);L.push(k+': '+v)};
+  const tt=typeof TT!=='undefined'&&TT;
+  sec('This device');
+  row('App version',appVer());
+  row('Timetable date',(tt&&tt.date)||'not loaded',ttStale()?'stbad':'');
+  if(tt&&tt.trips)row('Trips and stops',tt.trips.length+' trips, '+tt.stops.length+' stops');
+  row('Live buses in view',String(markers.size));
+  row('Screen',(window.innerWidth<820?'phone':'wide screen')+(document.documentElement.classList.contains('dark')?', dark':', light'));
+  row('Online',navigator.onLine?'yes':'no',navigator.onLine?'stok':'stbad');
+  row('Notifications',typeof Notification!=='undefined'?Notification.permission:'not supported');
+  row('Walking pace',WALKSPD+' m/s');
+  try{let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length}row('Stored on this device',Math.round(n/1024)+' KB')}catch(e){}
+  const pi=document.createElement('div');pi.className='jnote';pi.textContent='Asking the Pi…';box.append(pi);
+  const bar=document.createElement('div');bar.className='ntbar';d.append(bar);
+  const btn=(t,fn)=>{const b=document.createElement('button');b.className='jtool';b.textContent=t;b.onclick=fn;bar.append(b);return b};
+  btn('Save as report',()=>reportDialog(L,{title:'Report with status',sub:'The status below is added for you. Say what looked wrong if you want to.'}));
+  btn('Copy status',async()=>{try{await navigator.clipboard.writeText(L.join('\n'));toastMsg('Status copied')}catch(e){toastMsg('Could not copy')}});
+  btn('Refresh',()=>drawStatusPage());
+  const nb=btn('Send test notification',async()=>{
+    nb.disabled=true;nb.textContent='Sending…';const old=d.querySelector('.tstcard2');if(old)old.remove();
+    const card=document.createElement('div');card.className='wncard tstcard2';d.append(card);
+    const add=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const x=document.createElement('span');x.textContent=k;const y=document.createElement('b');y.textContent=v;if(cls)y.className=cls;r.append(x,y);card.append(r);L.push('Test notification '+k+': '+v)};
+    try{const res=await api('POST','/notify/test',{});for(const x of res.results||[])add(x.channel,(x.ok?'accepted: ':'FAILED: ')+x.detail,x.ok?'stok':'stbad');add('Check your phone','Gotify and ntfy accepting it only means the server took it. Look at the phone to see it arrive.')}
+    catch(e){add('Test','could not ask the Pi: '+String(e&&e.message||e),'stbad')}
+    nb.disabled=false;nb.textContent='Send test notification';
+  });
+  const tb=btn('Test daily alerts now',async()=>{
+    tb.disabled=true;tb.textContent='Testing…';const old=d.querySelector('.tstcard');if(old)old.remove();
+    const card=document.createElement('div');card.className='wncard tstcard';d.append(card);
+    const add=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const x=document.createElement('span');x.textContent=k;const y=document.createElement('b');y.textContent=v;if(cls)y.className=cls;r.append(x,y);card.append(r);L.push('Test '+k+': '+v)};
+    try{const res=await api('GET','/commutes/test');if(!(res.results||[]).length)add('Daily alerts','none set up on the Pi');for(const x of res.results||[])add(x.name,x.text,/error|not in the Pi|no direct|not today|PAUSED/.test(x.text)?'stbad':'stok')}
+    catch(e){add('Test','could not ask the Pi: '+String(e&&e.message||e),'stbad')}
+    tb.disabled=false;tb.textContent='Test daily alerts now';
+  });
+  tb.classList.add('jmain');
+  // Pi part
+  pi.remove();sec('The Pi (API)');
+  if(!API){row('Pi API','not reachable from this page','stbad')}
+  else{
+    const t0=Date.now();let s=null,err='';
+    try{s=await api('GET','/status')}catch(e){err=String(e&&e.message||e)}
+    if(!s){row('Pi API',err.includes('404')?'too old for this page: redeploy bus-tracker-api':'did not answer ('+err+')','stbad')}
+    else{
+      row('Pi API','answered in '+(Date.now()-t0)+' ms','stok');
+      row('Running for',s.uptime>86400?Math.floor(s.uptime/86400)+' days':s.uptime>3600?Math.floor(s.uptime/3600)+' hours':Math.floor(s.uptime/60)+' min');
+      row('Timetable built',when(s.timetable_built));row('Tomorrow built',when(s.tomorrow_built));
+      row('Pi timetable date',(s.timetable_date||'unknown')+(s.today&&s.timetable_date&&s.timetable_date!==s.today?' (not today: daily alerts are skipped)':''),s.today&&s.timetable_date&&s.timetable_date!==s.today?'stbad':'');
+      row('Road shape files',String(s.shape_files));
+      const w=s.walk||{};row('Walk routes today',(w.today||0)+' of '+w.cap_day,(w.today||0)>=w.cap_day*.8?'stbad':'');row('Saved walks',String(w.cached||0));
+      for(const [k,v] of Object.entries(w.providers||{})){
+        if(k==='openrouteservice'&&!(s.keys&&s.keys.ors))continue;
+        row(k==='osrm'?'OSRM router':'ORS router',v.ok+' worked, '+v.fail+' failed'+(v.fail&&v.last_err?' (last: '+v.last_err+', '+when(v.last_err_t)+')':''),v.fail&&v.last_err_t>v.last_ok?'stbad':'');
+      }
+      {const wx=s.weather;if(wx)row('Weather forecast',(wx.ok||wx.fail?wx.ok+' worked, '+wx.fail+' failed'+(wx.fail&&wx.last_error?' (last: '+wx.last_error+', '+when(wx.last_error_t)+')':''):'not used yet'),wx.fail&&wx.last_error_t>wx.last_ok?'stbad':'')}
+      const c=s.counts||{};row('Saved on the Pi',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
+      for(const q of (s.commutes||[]))row('Daily alert: '+q.name,(q.last?'last made '+q.last:'never made yet')+(q.note?' · '+(q.note_t?when(q.note_t)+' ':'')+q.note:' · not checked yet'));
+      if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
+      const k=s.keys||{};row('Set up',['BODS '+(k.bods?'yes':'NO'),'OS places '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'ORS fallback '+(k.ors?'yes':'no')].join(' · '));
+      if((s.commute_log||[]).length){sec('Daily alert log');for(const x of s.commute_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
+      if((s.alert_log||[]).length){sec('Alert log (what the watcher did)');for(const x of s.alert_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
+      if((s.notify_log||[]).length){sec('Messages sent (Gotify and ntfy)');for(const x of s.notify_log.slice().reverse())row(when(x[0])+' '+(x[1]==='ntfy'?'ntfy':'Gotify')+' · '+x[3],(x[2]?'accepted: ':'FAILED: ')+x[4],x[2]?'stok':'stbad')}
+      if((s.tt_log||[]).length){sec('Timetable loads');for(const x of s.tt_log.slice().reverse())row(when(x[0])+' · for '+(x[2]||'?'),x[3]+' stops, '+x[4]+' trips')}
+    }
+  }
+  sec('Recent problems');
+  if(!ERRL.length)row('None noticed','');
+  else ERRL.slice(-8).reverse().forEach(x=>row(new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+' '+x.k,x.m+(x.n>1?' (x'+x.n+')':'')));
+  if(ERRL.length)btn('Clear problems',()=>{dep.clearErrors();drawStatusPage()}).classList.add('jdel');
+  }
+  return drawStatusPage;
+}
