@@ -196,9 +196,10 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <table><tr><th>Kind</th><th>What you get</th></tr>
 <tr><td>🔔 Remind</td><td>A message about 3 minutes before the bus reaches the stop.</td></tr>
 <tr><td>🚶 Leave alert</td><td>"Time to leave": sent when you need to set off, which is your walk to the stop plus 5 minutes to get going. If it is already too late when you set it, you are told.</td></tr>
+<tr><td>🚏 Get off alert</td><td>"Get off soon": sent about 3 minutes before your bus reaches the stop where you get off. A plan with a change gets one for each bus (the change stop and the last stop). <span class="nyc">⚠ Not yet confirmed</span></td></tr>
 <tr><td>Daily alert</td><td>A standing rule from a saved repeat: on the days you choose, the Pi sets up a Remind or Leave alert for you each day. See below.</td></tr></table>
 <h3>Setting one alert</h3>
-<p>On a plan result, tap <b>🔔 Alert ▾</b> and choose Remind or Leave alert. On the journey sheet the same menu is the <b>🔔 Alert</b> button. They work for journeys planned for tomorrow too, and are kept over midnight.</p>
+<p>On a plan result, tap <b>🔔 Alert ▾</b> and choose Remind or Leave alert. On the journey sheet the same menu is the <b>🔔 Alert</b> button, and it also has the Get off alert (this one needs the Pi). They work for journeys planned for tomorrow too, and are kept over midnight.</p>
 <h3>Daily alerts from a repeat</h3>
 <figure><svg viewBox="0 0 520 110" role="img" aria-label="How a daily alert becomes a notification">
 <rect class="f" x="4" y="26" width="92" height="50" rx="8"/><text x="12" y="46">Saved repeat</text><text class="m" x="12" y="62">Set alerts…</text>
@@ -261,12 +262,12 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <p class="up"><a href="#top">↑ Back to top</a></p>
 </section>
 <section class="sec c-amber"><h2 id="tips"><span class="ic">💡</span>Tips and limits</h2>
-<div class="warn"><b>⚠ Not yet confirmed on real data</b> (tested only with made-up data so far): leave alerts and tomorrow alerts firing, daily alerts from repeats, the notification opening the planned journey, street walks, and planning after midnight on the Pi.</div>
+<div class="warn"><b>⚠ Not yet confirmed on real data</b> (tested only with made-up data so far): leave alerts, get off alerts and tomorrow alerts firing, daily alerts from repeats, the notification opening the planned journey, street walks, and planning after midnight on the Pi.</div>
 <ul><li><b>After an update</b>: hard-refresh the page to get the new version. The version number (the latest What's new id) is in the line under the More menu tiles.</li>
 <li><b>Timetables are not real life.</b> Plan results use scheduled times; only Now results use live positions. Check before you travel.</li>
 <li><b>One change at most.</b> The planner finds direct buses and journeys with one change.</li>
 <li><b>Bank holidays, school holidays and Sundays</b> have not been checked against real timetables.</li>
-<li><span class="nyc">⚠ Not yet confirmed</span>: leave alerts and tomorrow alerts firing, daily alerts from repeats, street walks, planning after midnight on the Pi, and the notification opening the planned journey.</li>
+<li><span class="nyc">⚠ Not yet confirmed</span>: leave alerts, get off alerts and tomorrow alerts firing, daily alerts from repeats, street walks, planning after midnight on the Pi, and the notification opening the planned journey.</li>
 <li>Found something wrong? Use <b>⚑</b> or Beta notes. Every report gets a BT number so it can be tracked.</li></ul>
 <p class="m" style="color:var(--mut);font-size:14px">The numbered diagrams are drawn from the app's layout, so they stay readable in dark mode. The phone pictures are real screenshots (light mode) taken on 16 November.</p>
 <p class="up"><a href="#top">↑ Back to top</a></p>
