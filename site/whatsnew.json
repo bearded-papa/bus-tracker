@@ -3,10 +3,23 @@
  "days": 14,
  "items": [
   {
+<<<<<<< HEAD
    "id": "2026-11-15.212",
    "date": "2026-11-18",
    "title": "Alerts page: (i) button round again",
    "text": "The (i) beside Daily alerts had turned into a tall oval after the button restyle. It is a small circle again."
+=======
+   "id": "2026-11-15.214",
+   "date": "2026-11-18",
+   "title": "Buses no longer slide when the map first opens",
+   "text": "When the map opens the buses now wait (up to 6 seconds) until the timetable has loaded before they are drawn, so they are not seen sliding to catch up. Untested on the real feed."
+  },
+  {
+   "id": "2026-11-15.213",
+   "date": "2026-11-18",
+   "title": "Alerts: tidier daily alert cards",
+   "text": "Each daily alert now shows three short lines: the days and time, the stops, and the alert type. The walk and get-ready detail is behind a small (i). Untested with real saved alerts on a phone."
+>>>>>>> origin/main
   },
   {
    "id": "2026-11-15.211",
