@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.235",
+   "date": "2026-11-18",
+   "title": "Browser notifications moved to Settings",
+   "text": "The Browser notifications switch and its Send test button are now under On this device on the Settings page. The Alerts page keeps a line saying whether they are on, with a Settings button."
+  },
+  {
    "id": "2026-11-15.234",
    "date": "2026-11-18",
    "title": "Gotify and ntfy details in Settings",
