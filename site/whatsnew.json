@@ -9,6 +9,12 @@
    "text": "Set-off and leave alerts now reach ntfy at priority 4, so they play once instead of ringing until you open ntfy. Tapping the notification still opens your trip. Needs the API redeploy."
   },
   {
+   "id": "2026-11-15.226",
+   "date": "2026-11-18",
+   "title": "Get off alert on plan results",
+   "text": "Each plan result's Alert menu now has the Get off alert too, not just the journey sheet. It tells you about 3 minutes before your bus reaches the stop where you get off, one for each bus if the journey has a change."
+  },
+  {
    "id": "2026-11-15.225",
    "date": "2026-11-18",
    "title": "Get off alert",
