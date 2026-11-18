@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.206",
+   "date": "2026-11-18",
+   "title": "Planner: tidier settings",
+   "text": "The planner settings are now one card: With changes | Direct only, a three-way sort, Start from, and a Walking and waiting row (its count shows what you changed). Earlier and Later come below it, and Clear plan is a separate red button. The repeated route heading and the help paragraph are gone (the help is behind the i). Untested on a real phone."
+  },
+  {
    "id": "2026-11-15.205",
    "date": "2026-11-18",
    "title": "Journey planner: With changes or Direct only",
