@@ -1628,8 +1628,15 @@ function drawCommutes(a){
     const st=c.on===false?'Paused':(c.days.includes(today)?(c.mode==='arrive'?`Starts looking for a bus at ${hhmm(c.time-5400)}`:c.lead?setOffNote(c):`Looks for a bus from ${hhmm(c.time)}. Tells you 3 min before it.`):'');
     const dd=c.days.length===7?'Every day':c.days.map(d=>DAYN[d]).join(' ');
     const l1=document.createElement('b');l1.textContent=c.name;
-    const l2=document.createElement('div');l2.className='crow2';l2.textContent=`${dd} · ${c.mode==='arrive'?'arrive by':c.lead?'ready to leave at':'leave at'} ${hhmm(c.time)}${c.lead?` · 🚶 set-off alert (leave to reach ${sn?sn[3]:'the stop'} in time, allows ${Math.max(0,Math.round(c.lead/60)-LEAVE_BUFFER/60)} min walk + ${LEAVE_BUFFER/60} min to get ready)`:' · 🔔 time alert (3 min before the bus arrives)'}${c.route?' · route '+c.route:''}${sn?' · '+sn[3]+(c.to&&tn?' → '+tn[3]:''):''}`;
-    t.append(l1,l2);
+    const sorted=c.days.slice().sort((x,y)=>x-y),run=sorted.length>=3&&sorted.every((d,k)=>k===0||d===sorted[k-1]+1);
+    const ddt=c.days.length===7?'Every day':run?DAYN[sorted[0]]+'–'+DAYN[sorted[sorted.length-1]]:dd;
+    const l2=document.createElement('div');l2.className='crow2';l2.textContent=`${ddt} · ${c.mode==='arrive'?'arrive by':c.lead?'ready to leave at':'leave at'} ${hhmm(c.time)}`;
+    const l2b=document.createElement('div');l2b.className='crow2';l2b.textContent=`${sn?sn[3]+(c.to&&tn?' → '+tn[3]:''):''}${c.route?(sn?' · ':'')+'route '+c.route:''}`;
+    const l2c=document.createElement('div');l2c.className='crow2';
+    let ibox2=null;
+    if(c.lead){const wk=Math.max(0,Math.round(c.lead/60)-LEAVE_BUFFER/60);l2c.textContent=`🚶 Set-off alert · ${wk} min walk + ${LEAVE_BUFFER/60}`;const [ib,bx]=mkInfo(`A set-off alert tells you when to leave to reach ${sn?sn[3]:'the stop'} in time. It allows ${wk} min to walk there plus ${LEAVE_BUFFER/60} min to get ready.`,'alerts');l2c.append(ib);ibox2=bx}
+    else l2c.textContent='🔔 Time alert · 3 min before the bus arrives';
+    t.append(l1,l2);if(l2b.textContent)t.append(l2b);t.append(l2c);if(ibox2)t.append(ibox2);
     if(st){const l3=document.createElement('div');l3.className='crow3';l3.textContent=st;t.append(l3)}
     const tg=document.createElement('button');tg.textContent=c.on===false?'Resume':'Pause';
     tg.onclick=async()=>{try{const res=await api('POST','/commutes/'+c.id+'/toggle');srv.commutes=res.commutes}catch(e){say(e.message)}drawAlerts()};

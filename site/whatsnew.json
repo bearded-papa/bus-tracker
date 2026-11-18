@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.213",
+   "date": "2026-11-18",
+   "title": "Alerts: tidier daily alert cards",
+   "text": "Each daily alert now shows three short lines: the days and time, the stops, and the alert type. The walk and get-ready detail is behind a small (i). Untested with real saved alerts on a phone."
+  },
+  {
    "id": "2026-11-15.211",
    "date": "2026-11-18",
    "title": "Same button style on Status, Map data, Beta notes, My location and Weather",
