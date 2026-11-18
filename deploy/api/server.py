@@ -219,7 +219,7 @@ def status_info():
                         "cached": len(WALK_CACHE), "providers": {k: dict(v) for k, v in WALK_STATS.items()}},
                "timetable_date": ttd, "today": datetime.datetime.now(LON).strftime("%Y-%m-%d"),
                "commutes": [{"name": str(r.get("name", ""))[:30], "last": r.get("last", ""), "note": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[1], "note_t": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[0]} for r in STATE.get("commutes") or []],
-               "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:],
+               "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:], "notify_log": NOTIFY_LOG[-20:], "alert_log": ALERT_LOG[-30:], "tt_log": TT_LOG[-8:],
                "counts": counts, "shape_files": nshp,
                "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(GURL and GTOK), "ntfy": bool(NURL and NTOPIC), "public_url": bool(PUBLIC)}}
     return out
@@ -292,6 +292,25 @@ def save_state(s):
 
 
 STATE = load_state()
+
+# Small logs kept in DATA/logs so they survive a redeploy; shown on the Status page. Never affect an alert if the disk write fails.
+LOG_DIR = os.path.join(DATA, "logs")
+
+
+def jlog_load(name, cap):
+    try:
+        with open(os.path.join(LOG_DIR, name + ".json")) as f: v = json.load(f)
+        return v[-cap:] if isinstance(v, list) else []
+    except (OSError, ValueError): return []
+
+
+def jlog_save(name, lst):
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        tmp = os.path.join(LOG_DIR, name + ".json.tmp")
+        with open(tmp, "w") as f: json.dump(lst, f)
+        os.replace(tmp, os.path.join(LOG_DIR, name + ".json"))
+    except OSError as e: print("log save failed:", name, e, flush=True)
 IMG_DIR = os.path.join(DATA, "notes-img")
 
 
@@ -356,6 +375,9 @@ class TT:
     mtime = 0; data = None; stops = {}; trips = {}
 
 
+TT_LOG = jlog_load("timetable", 30)   # [loaded at, file time, timetable date, stops, trips]
+
+
 def timetable():
     try:
         m = os.path.getmtime(TT_PATH)
@@ -370,6 +392,8 @@ def timetable():
             TT.trips[(str(t[0]).lower(), t[3], t[4])] = i
         TT.mtime = m
         log("timetable loaded:", len(d["stops"]), "stops", len(d["trips"]), "trips", d.get("date"))
+        if not TT_LOG or TT_LOG[-1][1] != int(m):   # a restart loads the same file again: not a new entry
+            TT_LOG.append([int(time.time()), int(m), d.get("date"), len(d["stops"]), len(d["trips"])]); del TT_LOG[:-30]; jlog_save("timetable", TT_LOG)
     return TT.data
 
 
@@ -472,6 +496,14 @@ def outbox_add(title, message, link):
         del OUTBOX[:-50]
 
 
+NOTIFY_LOG = jlog_load("notify", 60)   # [time, channel, ok, title, detail]: what each send to Gotify or ntfy returned
+
+
+def _sent(chan, ok, title, detail):
+    NOTIFY_LOG.append([int(time.time()), chan, bool(ok), str(title)[:40], str(detail)[:120]]); del NOTIFY_LOG[:-60]; jlog_save("notify", NOTIFY_LOG)
+    return ok
+
+
 def ntfy_send(title, message, link, nprio):
     """Test copy of every alert to a self-hosted ntfy server. Never affects the Gotify result."""
     if not (NURL and NTOPIC): return
@@ -481,9 +513,9 @@ def ntfy_send(title, message, link, nprio):
     if NTOK: hdr["Authorization"] = "Bearer " + NTOK
     try:
         req = urllib.request.Request(NURL, method="POST", data=json.dumps(body).encode(), headers=hdr)
-        with urllib.request.urlopen(req, timeout=10) as r: log("ntfy test sent:", r.status)
+        with urllib.request.urlopen(req, timeout=10) as r: log("ntfy test sent:", r.status); _sent("ntfy", 200 <= r.status < 300, title, f"HTTP {r.status}")
     except Exception as e:
-        log("ntfy test failed:", e)
+        log("ntfy test failed:", e); _sent("ntfy", False, title, e)
 
 
 def notify(title, message, link=None, priority=8, nprio=4):
@@ -501,12 +533,31 @@ def notify(title, message, link=None, priority=8, nprio=4):
                                  data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json", "X-Gotify-Key": GTOK})
     try:
-        with urllib.request.urlopen(req, timeout=15) as r: return 200 <= r.status < 300
+        with urllib.request.urlopen(req, timeout=15) as r: return _sent("gotify", 200 <= r.status < 300, title, f"HTTP {r.status}")
     except Exception as e:
-        log("Gotify failed:", e); return False
+        log("Gotify failed:", e); return _sent("gotify", False, title, e)
+
+
+def notify_test():
+    """Send one test message by every route (browser, Gotify, ntfy) and report what each said."""
+    n0 = len(NOTIFY_LOG); t0 = int(time.time())
+    notify("Bus tracker test", "Test message from the Status page. If you can read this, this route works.", None, 8, 4)
+    got = [x for x in NOTIFY_LOG[-6:] if x[0] >= t0 and x[3] == "Bus tracker test"]
+    out = [{"channel": "Browser", "ok": True, "detail": "queued: shows in the page if it is open and allowed"}]
+    out.append({"channel": "Gotify", "ok": any(x[1] == "gotify" and x[2] for x in got), "detail": next((x[4] for x in got if x[1] == "gotify"), "not set up (no GOTIFY_URL or token)")} )
+    out.append({"channel": "ntfy", "ok": any(x[1] == "ntfy" and x[2] for x in got), "detail": next((x[4] for x in got if x[1] == "ntfy"), "not set up (no NTFY_URL or topic)")})
+    return out
 
 
 # ---------- watcher ----------
+ALERT_LOG = jlog_load("alerts", 80)   # [time, alert, what the watcher did and why]
+_al_seen = set()                       # alert ids already logged as watched
+
+
+def _alog(al, text):
+    ALERT_LOG.append([int(time.time()), str(al.get("label", ""))[:60], text]); del ALERT_LOG[:-80]; jlog_save("alerts", ALERT_LOG)
+
+
 def check_alerts():
     d = timetable()
     with LOCK:
@@ -520,11 +571,11 @@ def check_alerts():
         if al.get("date", "") > today: continue  # set for a later day: kept until that day, then handled like any other alert
         if al.get("date") == today and d.get("date") != today: continue  # still yesterday's timetable (before the 03:30 refresh): keep it until today's is loaded
         if al.get("date") != today or si is None or ti is None:
-            drop.add(al["id"]); continue
+            _alog(al, "dropped: " + ("it is for another day" if al.get("date") != today else "its stop is not in today's timetable" if si is None else "its trip is not in today's timetable")); drop.add(al["id"]); continue
         trip = d["trips"][ti]; j = trip[5].index(si) if si in trip[5] else -1
-        if j < 0: drop.add(al["id"]); continue
+        if j < 0: _alog(al, "dropped: the trip does not call at the stop"); drop.add(al["id"]); continue
         ts = trip[6][j]
-        if now > ts + 3600: drop.add(al["id"]); continue
+        if now > ts + 3600: _alog(al, f"dropped: the {_hm(ts)} bus left more than an hour ago and no message was sent"); drop.add(al["id"]); continue
         if si not in cache:
             st = d["stops"][si]
             try: cache[si] = fetch_buses(st[1], st[2])
@@ -533,7 +584,7 @@ def check_alerts():
         eta, ok = ts - now, False
         if bus:
             e = estimate(d, trip, bus, j)
-            if e == "passed": drop.add(al["id"]); continue
+            if e == "passed": _alog(al, "dropped: the bus has already passed the stop"); drop.add(al["id"]); continue
             if e is not None: eta, ok = ts + e - now, True
         al["eta"], al["ok"] = int(eta), ok
         away = None
@@ -542,6 +593,9 @@ def check_alerts():
             if loc and loc[0] <= 300: away = max(0, j - int(loc[1] + 0.02))
         lead = int(al.get("lead") or LEAD)
         leave = al.get("leave")   # a set-off alert from a repeat: goes by the leave time at the latest
+        if al["id"] not in _al_seen:
+            _al_seen.add(al["id"]); fire = ts - lead if leave is None else min(ts - lead, int(leave))
+            _alog(al, f"watching the {_hm(ts)} {trip[0]}: {'live' if ok else 'scheduled'}, about {max(0, round(eta / 60))} min away; will send by {_hm(fire)}" + (" (the leave time at the latest)" if leave is not None else ""))
         if (eta <= lead or (leave is not None and now >= leave)) and eta > -600:
             mins = max(1, round(eta / 60))
             msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
@@ -559,10 +613,11 @@ def check_alerts():
             else:
                 link = None
             if notify("Get ready to leave" if al.get("walk") is not None else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if al.get("walk") is not None else 8, 5 if al.get("lead") else 4):
-                log("alert sent:", msg); drop.add(al["id"])
+                log("alert sent:", msg); _alog(al, f"sent ({'live' if ok else 'scheduled'}, bus due {_hm(now + eta)}): {msg}"); drop.add(al["id"])
             else:
                 al["fails"] = al.get("fails", 0) + 1
-                if al["fails"] >= 5: drop.add(al["id"])
+                _alog(al, f"Gotify did not accept it (try {al['fails']} of 5)")
+                if al["fails"] >= 5: _alog(al, "given up after 5 tries"); drop.add(al["id"])
         changed = True
     with LOCK:
         live = {a["id"]: a for a in alerts}
@@ -576,7 +631,7 @@ COMMUTE_NOTE = {}   # rule id -> (time, why the last check did or did not make a
 COMMUTE_ERR = [0, ""]   # time and text of the last exception in check_commutes
 
 
-COMMUTE_LOG = []   # [time, rule name, what happened], newest last: every change of result, so a missed alert can be explained afterwards
+COMMUTE_LOG = jlog_load("commute", 80)   # [time, rule name, what happened], newest last: every change of result, so a missed alert can be explained afterwards
 _cn_last = {}      # rule id -> the last result put in the log (check times removed, so a repeat of the same result is not logged again)
 _cn_name = {}      # rule id -> rule name
 
@@ -586,7 +641,7 @@ def _cn(rid, text):
     key = re.sub(r"checked at \d\d:\d\d: ", "", text)
     if _cn_last.get(rid) == key: return
     _cn_last[rid] = key
-    COMMUTE_LOG.append([int(time.time()), _cn_name.get(rid, ""), text]); del COMMUTE_LOG[:-80]
+    COMMUTE_LOG.append([int(time.time()), _cn_name.get(rid, ""), text]); del COMMUTE_LOG[:-80]; jlog_save("commute", COMMUTE_LOG)
     log("daily alert", _cn_name.get(rid, rid) + ":", text)
 
 
@@ -886,6 +941,7 @@ class H(BaseHTTPRequestHandler):
                             return self.send(200, self.view())
                     al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al); save_state(STATE)
                 return self.send(200, self.view())
+            if self.path == "/api/notify/test": return self.send(200, {"results": notify_test()})
             if self.path == "/api/commutes":
                 b = self.body()
                 name = str(b.get("name", "")).strip()[:30] or "Commute"

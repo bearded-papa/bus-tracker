@@ -3292,6 +3292,14 @@ async function drawStatusPage(){
   btn('Save as report',()=>reportDialog(L,{title:'Report with status',sub:'The status below is added for you. Say what looked wrong if you want to.'}));
   btn('Copy status',async()=>{try{await navigator.clipboard.writeText(L.join('\n'));toastMsg('Status copied')}catch(e){toastMsg('Could not copy')}});
   btn('Refresh',()=>drawStatusPage());
+  const nb=btn('Send test notification',async()=>{
+    nb.disabled=true;nb.textContent='Sending…';const old=d.querySelector('.tstcard2');if(old)old.remove();
+    const card=document.createElement('div');card.className='wncard tstcard2';d.append(card);
+    const add=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const x=document.createElement('span');x.textContent=k;const y=document.createElement('b');y.textContent=v;if(cls)y.className=cls;r.append(x,y);card.append(r);L.push('Test notification '+k+': '+v)};
+    try{const res=await api('POST','/notify/test',{});for(const x of res.results||[])add(x.channel,(x.ok?'accepted: ':'FAILED: ')+x.detail,x.ok?'stok':'stbad');add('Check your phone','Gotify and ntfy accepting it only means the server took it. Look at the phone to see it arrive.')}
+    catch(e){add('Test','could not ask the Pi: '+String(e&&e.message||e),'stbad')}
+    nb.disabled=false;nb.textContent='Send test notification';
+  });
   const tb=btn('Test daily alerts now',async()=>{
     tb.disabled=true;tb.textContent='Testing…';const old=d.querySelector('.tstcard');if(old)old.remove();
     const card=document.createElement('div');card.className='wncard tstcard';d.append(card);
@@ -3320,6 +3328,9 @@ async function drawStatusPage(){
       }
       const c=s.counts||{};row('Saved on the Pi',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
       for(const q of (s.commutes||[]))row('Daily alert: '+q.name,(q.last?'last made '+q.last:'never made yet')+(q.note?' · '+(q.note_t?when(q.note_t)+' ':'')+q.note:' · not checked yet'));
+      if((s.alert_log||[]).length){sec('Alert log (what the watcher did)');for(const x of s.alert_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
+      if((s.notify_log||[]).length){sec('Messages sent (Gotify and ntfy)');for(const x of s.notify_log.slice().reverse())row(when(x[0])+' '+(x[1]==='ntfy'?'ntfy':'Gotify')+' · '+x[3],(x[2]?'accepted: ':'FAILED: ')+x[4],x[2]?'stok':'stbad')}
+      if((s.tt_log||[]).length){sec('Timetable loads');for(const x of s.tt_log.slice().reverse())row(when(x[0])+' · for '+(x[2]||'?'),x[3]+' stops, '+x[4]+' trips')}
       if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
       const k=s.keys||{};row('Set up',['BODS '+(k.bods?'yes':'NO'),'OS places '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'ORS fallback '+(k.ors?'yes':'no')].join(' · '));
       if((s.commute_log||[]).length){sec('Daily alert log');for(const x of s.commute_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}

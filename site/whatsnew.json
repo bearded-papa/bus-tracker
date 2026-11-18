@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.195",
+   "date": "2026-11-18",
+   "title": "More on the Status page: saved logs and a test notification",
+   "text": "The Status page now has a Send test notification button that tries the browser, Gotify and ntfy and says what each answered, plus an Alert log of what the watcher did and why, a list of messages sent with whether Gotify or ntfy accepted them, and the last timetable loads. These logs and the daily alert log are now saved on the Pi, so they survive a redeploy (needs the API redeployed)."
+  },
+  {
    "id": "2026-11-15.194",
    "date": "2026-11-18",
    "title": "Leave-at alerts no longer treated as direct because of a late bus",
