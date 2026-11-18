@@ -21,6 +21,8 @@ html,body{height:100%;margin:0;font-family:system-ui,sans-serif}#map{position:ab
 #ctl button{width:44px;height:44px;border:2px solid rgba(255,255,255,.85);border-radius:8px;background:#222;color:#fff;font:600 26px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 6px #0007}
 #ctl button:active{background:#555}#ctl #pins:not(.off){background:#1a73e8}
 .medot i{display:block;width:16px;height:16px;margin:5px;border-radius:50%;background:#00c8e6;border:3px solid #fff;box-shadow:0 0 0 1.5px #0009,0 1px 5px #0008;animation:mepulse 2s ease-out infinite}@keyframes mepulse{0%{box-shadow:0 0 0 1.5px #0009,0 0 0 0 #00c8e6aa}70%{box-shadow:0 0 0 1.5px #0009,0 0 0 11px #00c8e600}100%{box-shadow:0 0 0 1.5px #0009,0 0 0 0 #00c8e600}}
+#locpill{position:fixed;top:98px;left:12px;z-index:900;font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.95);color:#333;box-shadow:0 1px 5px #0003;border:0;max-width:60%}#locpill.live{color:#0a6b3a}#locpill.fix{color:#8a5a00}#locpill.set{color:#1a5fa5}#locpill[hidden]{display:none}html.dark #locpill{background:rgba(37,42,54,.95);color:#e6e8ee}html.dark #locpill.live{color:#6fdca0}html.dark #locpill.fix{color:#f0c36a}html.dark #locpill.set{color:#8ab8f0}
+.medot.fix i{background:#8a949c;animation:none}.medot.set i{background:#f59e0b;animation:none;border-radius:4px}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -2px 14px #0006;max-height:44vh;display:flex;flex-direction:column}
 #sheet[hidden]{display:none}
 #sgrab{width:40px;height:4px;border-radius:2px;background:#ccc;margin:7px auto 0;flex:none;position:relative;cursor:pointer}#sgrab::after{content:'';position:absolute;left:-40px;right:-40px;top:-8px;bottom:-12px}
@@ -718,7 +720,7 @@ let followWatch=null;
 function startFollowWatch(){
   if(followWatch!==null||!navigator.geolocation)return;
   if(manualLoc){showMe(L.latLng(manualLoc.lat,manualLoc.lon),0);return}
-  const go=()=>{if(followWatch!==null||!followed)return;followWatch=navigator.geolocation.watchPosition(p=>showMe(L.latLng(p.coords.latitude,p.coords.longitude),p.coords.accuracy),()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})};
+  const go=()=>{if(followWatch!==null||!followed)return;followWatch=navigator.geolocation.watchPosition(p=>{liveT=Date.now();showMe(L.latLng(p.coords.latitude,p.coords.longitude),p.coords.accuracy)},()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})};
   if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')go()}).catch(()=>{});else go();
 }
 function stopFollowWatch(){if(followWatch!==null){try{navigator.geolocation.clearWatch(followWatch)}catch(e){}followWatch=null}}
@@ -3253,16 +3255,19 @@ async function copyViewLink(){
 }
 {const old=document.getElementById('share');if(old)old.remove()}
 // "My location": one-shot (no continuous tracking, saves battery). Needs HTTPS, which Pangolin provides.
-let meDot=null,meAcc=null;
+let meDot=null,meAcc=null,meLL=null,meA=0,liveT=0,meCls='';
+const meMode=()=>manualLoc?'set':(Date.now()-liveT<90000?'live':'fix');
 // A place you set yourself (for laptops, where the browser's guess can be miles out). Used instead of the device location until you switch back.
 var manualLoc=null;try{manualLoc=JSON.parse(localStorage.getItem('bt-loc')||'null')}catch(e){}
 const locbar=document.createElement('div');locbar.id='locbar';locbar.hidden=true;locbar.innerHTML='<span></span><button class="go">Set it yourself</button><button class="x" aria-label="Dismiss">✕</button>';document.body.append(locbar);
 locbar.querySelector('.go').onclick=()=>{locbar.hidden=true;openPage('where')};locbar.querySelector('.x').onclick=()=>{locbar.hidden=true};
+const locPill=document.createElement('button');locPill.id='locpill';locPill.hidden=true;document.body.append(locPill);locPill.onclick=()=>{if(meCls==='set')openPage('where');else locate()};
 function showMe(ll,acc){
+  meLL=ll;meA=acc;meCls=meMode();locPill.className=meCls;locPill.textContent=meCls==='live'?'Location live':meCls==='set'?'Your place: '+(manualLoc.name||'set'):'Not live · tap to update';locPill.hidden=false;
   if(meDot)map.removeLayer(meDot);if(meAcc)map.removeLayer(meAcc);meAcc=null;
   if(acc){const poor=acc>200;meAcc=L.circle(ll,{radius:Math.min(acc,1500),weight:1,color:'#00a5c0',dashArray:poor?'4 6':null,fillColor:'#00c8e6',fillOpacity:poor?.04:.12,opacity:poor?.5:1,interactive:false}).addTo(map)}
   // A marker (not a circle) so it sits above route lines, with a white ring, dark edge and a slow pulse so a blue route cannot hide it.
-  meDot=L.marker(ll,{icon:L.divIcon({className:'medot',html:'<i></i>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,keyboard:false,zIndexOffset:1000}).addTo(map);
+  meDot=L.marker(ll,{icon:L.divIcon({className:'medot '+meCls,html:'<i></i>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,keyboard:false,zIndexOffset:1000}).addTo(map);
 }
 function setMyPlace(lat,lon,name,stay){
   manualLoc={lat,lon,name:String(name||'My chosen place').slice(0,60)};try{localStorage.setItem('bt-loc',JSON.stringify(manualLoc))}catch(e){}
@@ -3273,8 +3278,9 @@ function setMyPlace(lat,lon,name,stay){
 let autoWatch=null,autoLast=0;
 function startAutoWatch(){
   if(autoWatch!==null||manualLoc||document.hidden||!navigator.geolocation)return;
-  autoWatch=navigator.geolocation.watchPosition(p=>{if(manualLoc)return;const t=Date.now();if(t-autoLast<4000)return;autoLast=t;lastMe=L.latLng(p.coords.latitude,p.coords.longitude);showMe(lastMe,p.coords.accuracy);if(!near.hidden)nearTick()},()=>{},{enableHighAccuracy:false,maximumAge:15000,timeout:30000});
+  autoWatch=navigator.geolocation.watchPosition(p=>{if(manualLoc)return;const t=Date.now();liveT=t;if(t-autoLast<4000)return;autoLast=t;lastMe=L.latLng(p.coords.latitude,p.coords.longitude);showMe(lastMe,p.coords.accuracy);if(!near.hidden)nearTick()},()=>{},{enableHighAccuracy:false,maximumAge:15000,timeout:30000});
 }
+setInterval(()=>{if(meLL&&meMode()!==meCls)showMe(meLL,meA)},15000);
 function stopAutoWatch(){if(autoWatch!==null){try{navigator.geolocation.clearWatch(autoWatch)}catch(e){}autoWatch=null}}
 function maybeAutoWatch(){if(manualLoc||!navigator.geolocation)return;if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')startAutoWatch()}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAutoWatch();else maybeAutoWatch()});
