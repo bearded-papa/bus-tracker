@@ -618,11 +618,13 @@ def _commute_find(r, d, now):
     tset = _same_place(d, tsi) if tsi is not None else None   # the planner may use another stop of the same place, so any of them counts
     if si is None or (to and not follow and tsi is None):
         return None, "a stop of this alert is not in the Pi's timetable (" + ("the start stop" if si is None else "the destination stop") + " " + str(r["stop"] if si is None else to) + ")", si, tsi
+    sset = _same_place(d, si)   # the planner may board at another stop of the same place, so any of them counts
     best = None
     for t in d["trips"]:
         if want and str(t[0]).lower() not in want: continue
-        if si not in t[5]: continue
-        j = t[5].index(si); ts = t[6][j]
+        j = next((k for k, x in enumerate(t[5]) if x in sset), None)
+        if j is None: continue
+        ts = t[6][j]; bi = t[5][j]
         if tset is not None:
             k = next((k for k in range(j + 1, len(t[5])) if t[5][k] in tset), None)
             if k is None: continue
@@ -630,18 +632,23 @@ def _commute_find(r, d, now):
         else:
             arr = ai = None
         if mode == "depart":
-            if ts >= max(r["time"], now) + walk - 60 and (best is None or ts < best[0]): best = (ts, t, arr, ai)
+            if ts >= max(r["time"], now) + walk - 60 and (best is None or ts < best[0]): best = (ts, t, arr, ai, bi)
         else:
-            if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr, ai)
+            if arr is not None and arr <= r["time"] and ts >= now - 60 and (best is None or arr > best[2]): best = (ts, t, arr, ai, bi)
     if best is not None: return best, "", si, tsi
     # Say what was seen, so "nothing found" can be told apart: stop not served, no trip on to the destination, or nothing in time.
-    n_stop = n_both = 0
+    n_stop = n_both = 0; at_start = {}; at_end = {}
     for t in d["trips"]:
         if want and str(t[0]).lower() not in want: continue
-        if si not in t[5]: continue
-        n_stop += 1; j = t[5].index(si)
+        j = next((k for k, x in enumerate(t[5]) if x in sset), None)
+        if tset is not None and any(x in tset for x in t[5]): at_end[str(t[0])] = at_end.get(str(t[0]), 0) + 1
+        if j is None: continue
+        n_stop += 1; at_start[str(t[0])] = at_start.get(str(t[0]), 0) + 1
         if tset is None or any(t[5][k] in tset for k in range(j + 1, len(t[5]))): n_both += 1
-    seen = f" Today {n_stop} trips call at {d['stops'][si][3]}" + (f", {n_both} of them go on to {d['stops'][tsi][3]} ({len(tset)} stops of that name nearby)" if tsi is not None else "") + "."
+    top = lambda c: ", ".join(f"{k} x{v}" for k, v in sorted(c.items(), key=lambda kv: -kv[1])[:6]) or "none"
+    seen = (f" Today {n_stop} trips call at {d['stops'][si][3]} ({len(sset)} stops of that name nearby)"
+            + (f", {n_both} of them go on to {d['stops'][tsi][3]} ({len(tset)} stops of that name nearby)" if tsi is not None else "") + "."
+            + f" Routes at the start: {top(at_start)}." + (f" Routes at the destination: {top(at_end)}." if tsi is not None else ""))
     return None, f"no {'bus on line ' + r['route'] + ' ' if follow else 'direct bus '}found from {d['stops'][si][3]}" + (f" to {d['stops'][tsi][3]}" if tsi is not None else "") + " in the window." + seen, si, tsi
 
 
@@ -658,8 +665,8 @@ def test_commutes():
             pre = "" if d.get("date") == today else f"The Pi's timetable is dated {d.get('date')}, not today. "
             if best is None: txt = pre + "at the start of its window: " + why
             else:
-                ts, t, arr, ai = best
-                txt = pre + f"at the start of its window ({_hm(lo)}) it would make an alert for the {_hm(ts)} {t[0]} at {d['stops'][si][3]}" + (f", arriving {_hm(arr)} at {d['stops'][ai][3]} (stop {d['stops'][ai][0]})" if arr is not None and ai is not None else "") + "."
+                ts, t, arr, ai, bi = best
+                txt = pre + f"at the start of its window ({_hm(lo)}) it would make an alert for the {_hm(ts)} {t[0]} at {d['stops'][bi][3]} (stop {d['stops'][bi][0]})" + (f", arriving {_hm(arr)} at {d['stops'][ai][3]} (stop {d['stops'][ai][0]})" if arr is not None and ai is not None else "") + "."
             txt += f" ({'arrive by' if mode == 'arrive' else 'leave at'} {_hm(r['time'])}, {'on' if r.get('on', True) else 'PAUSED'}, stop {r['stop']}" + (f" to {r['to']}" if r.get("to") else "") + ")"
         except Exception as e: txt = "error: " + repr(e)[:200]
         out.append({"name": str(r.get("name", ""))[:30], "text": txt})
@@ -686,8 +693,8 @@ def check_commutes():
         _last_try[r["id"]] = time.time()
         best, why, si, tsi = _commute_find(r, d, now)
         if best is None: _cn(r["id"], why if why.startswith("a stop") else f"checked at {_hm(now)}: {why}"); continue
-        ts, t, arr, ai = best; st = d["stops"][si]; _cn(r["id"], f"made an alert for the {_hm(ts)} {t[0]} at {st[3]}")
-        al = {"stop": r["stop"], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
+        ts, t, arr, ai, bi = best; st = d["stops"][bi]; _cn(r["id"], f"made an alert for the {_hm(ts)} {t[0]} at {st[3]}")
+        al = {"stop": d["stops"][bi][0], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
         if r.get("jid"): al["jid"] = r["jid"]  # made from a saved repeat: the notification opens that planned journey
         if r.get("lead"): al["lead"] = int(r["lead"])  # a leave alert: message this long before the bus, not 3 minutes
