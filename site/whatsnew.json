@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.201",
+   "date": "2026-11-18",
+   "title": "Manual: weather and location",
+   "text": "The manual now explains the Weather page, the weather lines on journeys and alerts, and what the blue, grey and amber location dot and its label mean."
+  },
+  {
    "id": "2026-11-15.200",
    "date": "2026-11-18",
    "title": "Location dot shows if it is live",
