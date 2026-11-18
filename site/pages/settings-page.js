@@ -1,28 +1,31 @@
-// The Settings page (⚙️), reached from the More menu. The settings live on the Pi (GET and POST /api/settings), so every device sees the same ones.
+// The Settings page (⚙️), reached from the More menu. The settings live on the server (GET and POST /api/settings), so every device sees the same ones.
 // Wired like status.js: everything it needs from the rest of the page is passed in once (see initSettings in index.html).
 export function initSettings(dep){
   const {api,bnEnable,bnOn,bnPoll,hero,toastMsg}=dep;
   const open={};   // which route's details are open, kept when the page is redrawn after a save
-  const SRC={page:'saved on the Pi from this page',stack:'from the stack variables',none:'not set'};
+  const SRC={page:'saved on the server from this page',stack:'from the server settings',none:'not set'};
   let sub='';   // which settings page is showing: '' is the hub
   const goto=(name)=>{sub=name;drawSettingsPage();const b=document.getElementById('pbody');if(b)b.scrollTop=0};
-  function tile(d,ic,tone,title,text,go){
+  function bdg(k){const e=document.createElement('span');e.className='bdg '+(k==='dev'?'dev':'srv');e.textContent=k==='dev'?'This device only':'All devices';return e}
+  function scope(d,k,txt){const r=document.createElement('div');r.className='setscope';r.append(bdg(k));const t=document.createElement('span');t.textContent=txt;r.append(t);d.append(r)}
+  function tile(d,ic,tone,title,text,go,kind){
     const b=document.createElement('button');b.type='button';b.className='settile';
     const i=document.createElement('span');i.className='seti '+tone;i.textContent=ic;
-    const t=document.createElement('span');t.className='sett';const bb=document.createElement('b');bb.textContent=title;const sm=document.createElement('small');sm.textContent=text;t.append(bb,sm);
+    const t=document.createElement('span');t.className='sett';const bb=document.createElement('b');bb.textContent=title;const sm=document.createElement('small');sm.textContent=text;t.append(bb);if(kind)t.append(bdg(kind));t.append(sm);
     const g=document.createElement('span');g.className='setgo';g.textContent='›';
     b.append(i,t,g);b.onclick=go;d.append(b);
   }
   function drawHub(d){
-    hero(d,'⚙️','Settings','Most choices are kept on the Pi, so every device uses them. Anything marked This device belongs to this phone or browser only.','t-purple');
-    tile(d,'🔔','t-green','Notifications','Gotify, ntfy, how to send and browser notifications',()=>goto('notifications'));
-    tile(d,'⏱','t-amber','Alerts','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'));
-    tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'));
-    tile(d,'💾','t-rose','Data and backup','Back up and restore, and where to see data health',()=>goto('data'));
-    tile(d,'🗒','t-blue','Logs','Clear them and choose how many entries to keep',()=>goto('logs'));
+    hero(d,'⚙️','Settings','Each setting is marked. All devices: kept on the server, so every device uses it. This device only: belongs to this phone or browser.','t-purple');
+    tile(d,'🔔','t-green','Notifications','Gotify, ntfy, how to send and browser notifications',()=>goto('notifications'),'srv');
+    tile(d,'⏱','t-amber','Alerts','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'),'srv');
+    tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'),'dev');
+    tile(d,'💾','t-rose','Data and backup','Back up and restore, and where to see data health',()=>goto('data'),'srv');
+    tile(d,'🧩','t-teal','Map data','Which timetable areas are downloaded, sizes and progress',()=>{if(dep.openPage)dep.openPage('data')},'srv');
+    tile(d,'🗒','t-blue','Logs','Clear them and choose how many entries to keep',()=>goto('logs'),'srv');
     const h=document.createElement('div');h.className='sth';h.textContent='Elsewhere in the app';d.append(h);
     const c=document.createElement('div');c.className='wncard';d.append(c);
-    for(const [t,p] of [['Map data','data'],['Status','status'],['What\'s new','whatsnew'],['Beta notes','notes']]){
+    for(const [t,p] of [['Status','status'],['What\'s new','whatsnew'],['Beta notes','notes']]){
       const b=document.createElement('button');b.type='button';b.className='setlnk';const a=document.createElement('span');a.textContent=t;const g=document.createElement('i');g.textContent='›';b.append(a,g);
       b.onclick=()=>{if(dep.openPage)dep.openPage(p)};c.append(b);
     }
@@ -50,10 +53,10 @@ export function initSettings(dep){
   ];
   const SECT={timing:'Timing',quiet:'Quiet hours',priorities:'Priorities',defaults:'Defaults for new alerts'};
   async function drawAlertsSettings(d){
-    back(d);hero(d,'⏱','Alerts','When alerts fire and how loudly. Kept on the Pi, so every device uses them.','t-amber');
-    if(!dep.API()){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the Pi, which this page cannot reach right now.';d.append(n);return}
-    let s;try{s=await api('GET','/settings')}catch(e){const n=document.createElement('div');n.className='jnote';n.textContent='Could not ask the Pi: '+String(e&&e.message||e);d.append(n);return}
-    if(!s.alerts){const n=document.createElement('div');n.className='jnote';n.textContent='The Pi is too old for this page: redeploy bus-tracker-api.';d.append(n);return}
+    back(d);hero(d,'⏱','Alerts','When alerts fire and how loudly.','t-amber');scope(d,'srv','Kept on the server, so every device uses these.');
+    if(!dep.API()){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the server, which this page cannot reach right now.';d.append(n);return}
+    let s;try{s=await api('GET','/settings')}catch(e){const n=document.createElement('div');n.className='jnote';n.textContent='Could not reach the server: '+String(e&&e.message||e);d.append(n);return}
+    if(!s.alerts){const n=document.createElement('div');n.className='jnote';n.textContent='The server is too old for this page: update and restart the server.';d.append(n);return}
     const A=s.alerts,D=s.alerts_default,fmt=(it,v)=>it.fmtq?qTxt(v):it.bool?(v?'on':'off'):(it.opts.find(o=>o[0]===v)||[0,String(v)])[1];
     const post=async(body,msg)=>{try{s=await api('POST','/settings',body);toastMsg(msg)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
     const changed=it=>JSON.stringify(it.get(A))!==JSON.stringify(it.get(D));
@@ -143,9 +146,9 @@ export function initSettings(dep){
   const lsGetS=(k,dflt)=>{try{return localStorage.getItem(k)||dflt}catch(e){return dflt}};
   const lsSetS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
-  // Settings > This device: belongs to this phone or browser only (kept in the browser, not on the Pi).
+  // Settings > This device: belongs to this phone or browser only (kept in the browser, not on the server).
   function drawDeviceSettings(d){
-    back(d);hero(d,'📱','This device','Only this phone or browser. Other devices keep their own.','t-purple');
+    back(d);hero(d,'📱','This device','Only this phone or browser. Other devices keep their own.','t-purple');scope(d,'dev','Not shared: other devices keep their own.');
     const V=dep.dev,redraw=()=>drawSettingsPage();
     const card=document.createElement('div');card.className='wncard';d.append(card);
     segRow(card,'Open the site on','Where the app starts. A link from an alert still opens its own view.',[['map','Map'],['plan','Planner'],['saved','Saved']],lsGetS('bt-start','map'),'map',(v,t)=>{lsSetS('bt-start',v);toastMsg('Opens on '+t);redraw()});
@@ -173,11 +176,11 @@ export function initSettings(dep){
   // Settings > Data and backup: a file with the saved things, never any keys or passwords.
   const BK='bus-tracker-backup';
   async function drawDataSettings(d){
-    back(d);hero(d,'💾','Data and backup','Keep your saved things safe.','t-rose');
-    if(!dep.API()){note(d,'The Pi cannot be reached right now.');return}
+    back(d);hero(d,'💾','Data and backup','Keep your saved things safe.','t-rose');scope(d,'srv','Your saved things live on the server, so a backup covers every device.');
+    if(!dep.API()){note(d,'The server cannot be reached right now.');return}
     const card=document.createElement('div');card.className='wncard';d.append(card);
     const b=document.createElement('b');b.textContent='Backup file';const sm=document.createElement('small');sm.className='setnote';sm.style.display='block';
-    sm.textContent='Saved journeys, favourites, your places, daily alerts and the settings that live on the Pi. Gotify and ntfy details, tokens and the topic are never included.';
+    sm.textContent='Saved journeys, favourites, your places, daily alerts and the settings that live on the server. Gotify and ntfy details, tokens and the topic are never included.';
     const bar=document.createElement('div');bar.className='setbar';const dl=document.createElement('button');dl.type='button';dl.className='jmain';dl.textContent='Download backup';
     const rsb=document.createElement('button');rsb.type='button';rsb.textContent='Restore from file…';
     const fi=document.createElement('input');fi.type='file';fi.accept='application/json,.json';fi.hidden=true;
@@ -200,7 +203,7 @@ export function initSettings(dep){
       let j;try{j=JSON.parse(await f.text())}catch(e){show('That file is not a backup: it could not be read.',false);return}
       if(!j||j.app!==BK||j.v!==1||!Array.isArray(j.commutes)||!Array.isArray(j.favs)){show('That file is not a Bus tracker backup (or is from a newer version).',false);return}
       const nj=((j.journeys||{}).items||[]).length;
-      confirmBox('Restore this backup?','Made '+String(j.at||'').slice(0,16).replace('T',' ')+'. It replaces what is on the Pi now: '+j.commutes.length+' daily alert'+(j.commutes.length===1?'':'s')+', '+nj+' saved journey'+(nj===1?'':'s')+', '+j.favs.length+' favourite'+(j.favs.length===1?'':'s')+', your places and the alert settings. Alerts already set for today are kept. Gotify and ntfy details are not touched.',[],'Restore',async()=>{
+      confirmBox('Restore this backup?','Made '+String(j.at||'').slice(0,16).replace('T',' ')+'. It replaces what is on the server now: '+j.commutes.length+' daily alert'+(j.commutes.length===1?'':'s')+', '+nj+' saved journey'+(nj===1?'':'s')+', '+j.favs.length+' favourite'+(j.favs.length===1?'':'s')+', your places and the alert settings. Alerts already set for today are kept. Gotify and ntfy details are not touched.',[],'Restore',async()=>{
         show('Restoring…',true);
         try{
           await api('PUT','/favs',j.favs);await api('PUT','/places',j.places||{});await api('PUT','/journeys',j.journeys||{});
@@ -222,23 +225,23 @@ export function initSettings(dep){
     bar.append(dl,rsb);card.append(b,sm,bar,fi,res);
     const h=document.createElement('div');h.className='sth';h.textContent='Data health';d.append(h);
     const c2=document.createElement('div');c2.className='wncard';d.append(c2);
-    const s2=document.createElement('small');s2.className='setnote';s2.style.display='block';s2.textContent='How old the timetable is, whether the Pi and the walking router answer, and when each daily alert last ran are on the Status page.';
+    const s2=document.createElement('small');s2.className='setnote';s2.style.display='block';s2.textContent='How old the timetable is, whether the server and the walking router answer, and when each daily alert last ran are on the Status page.';
     const sb=document.createElement('div');sb.className='setbar';const st=document.createElement('button');st.type='button';st.textContent='Open Status';st.onclick=()=>dep.openPage('status');sb.append(st);c2.append(s2,sb);
   }
 
-  // Settings > Logs: what the Pi remembers, how much, and clearing it.
+  // Settings > Logs: what the server remembers, how much, and clearing it.
   async function drawLogsSettings(d){
-    back(d);hero(d,'🗒','Logs','What the Pi did. Clear one, or choose how many entries to keep.','t-blue');
-    if(!dep.API()){note(d,'Settings are kept on the Pi, which this page cannot reach right now.');return}
-    let s;try{s=await api('GET','/settings')}catch(e){note(d,'Could not ask the Pi: '+String(e&&e.message||e));return}
-    if(!s.logs){note(d,'The Pi is too old for this page: redeploy bus-tracker-api.');return}
+    back(d);hero(d,'🗒','Logs','What the server did. Clear one, or choose how many entries to keep.','t-blue');scope(d,'srv','Kept on the server, so every device uses these.');
+    if(!dep.API()){note(d,'Settings are kept on the server, which this page cannot reach right now.');return}
+    let s;try{s=await api('GET','/settings')}catch(e){note(d,'Could not reach the server: '+String(e&&e.message||e));return}
+    if(!s.logs){note(d,'The server is too old for this page: update and restart the server.');return}
     const post=async(body,msg)=>{try{s=await api('POST','/settings',{logs:body});toastMsg(msg)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
     const card=document.createElement('div');card.className='wncard';d.append(card);
     for(const l of s.logs){
       const blk=document.createElement('div');blk.className='setblk';const row=document.createElement('div');row.className='setrow';row.style.border='0';row.style.padding='0';
       const tx=document.createElement('div');const b=document.createElement('b');b.textContent=l.label;if(l.keep!==l.default){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';b.append(c)}
       const sm=document.createElement('small');sm.textContent=l.count+' entr'+(l.count===1?'y':'ies')+' now';tx.append(b,sm);
-      const cl=document.createElement('button');cl.type='button';cl.className='setclr';cl.textContent='Clear';cl.disabled=!l.count;cl.onclick=()=>confirmBox('Clear '+l.label+'?','This removes its '+l.count+' entr'+(l.count===1?'y':'ies')+' from the Pi. It cannot be undone.',[],'Clear',()=>post({clear:l.name},l.label+' cleared'));
+      const cl=document.createElement('button');cl.type='button';cl.className='setclr';cl.textContent='Clear';cl.disabled=!l.count;cl.onclick=()=>confirmBox('Clear '+l.label+'?','This removes its '+l.count+' entr'+(l.count===1?'y':'ies')+' from the server. It cannot be undone.',[],'Clear',()=>post({clear:l.name},l.label+' cleared'));
       row.append(tx,cl);blk.append(row);
       const kl=document.createElement('small');kl.style.display='block';kl.style.marginTop='8px';kl.textContent='Keep the latest';blk.append(kl);
       const seg=document.createElement('div');seg.className='setseg';
@@ -251,10 +254,10 @@ export function initSettings(dep){
   }
   async function drawNotifications(d){
     const API=dep.API();
-    back(d);hero(d,'🔔','Notifications','Where alerts are sent. Gotify and ntfy are kept on the Pi; browser notifications belong to this device.','t-blue');
-    if(!API){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the Pi, which this page cannot reach right now.';d.append(n);return}
-    const wait=document.createElement('div');wait.className='jnote';wait.textContent='Asking the Pi…';d.append(wait);
-    let s;try{s=await api('GET','/settings')}catch(e){wait.textContent='Could not ask the Pi: '+String(e&&e.message||e)+(String(e&&e.message||e).includes('404')?'. It is too old for this page: redeploy bus-tracker-api.':'');return}
+    back(d);hero(d,'🔔','Notifications','Where alerts are sent.','t-blue');scope(d,'srv','Gotify, ntfy and how to send are kept on the server. Browser notifications are marked below.');
+    if(!API){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the server, which this page cannot reach right now.';d.append(n);return}
+    const wait=document.createElement('div');wait.className='jnote';wait.textContent='Asking the server…';d.append(wait);
+    let s;try{s=await api('GET','/settings')}catch(e){wait.textContent='Could not reach the server: '+String(e&&e.message||e)+(String(e&&e.message||e).includes('404')?'. It is too old for this page: update and restart the server.':'');return}
     wait.remove();
     const h=document.createElement('div');h.className='sth';h.textContent='Send alerts through';d.append(h);
     const card=document.createElement('div');card.className='wncard';d.append(card);
@@ -301,9 +304,9 @@ export function initSettings(dep){
         catch(e){show('Not saved: '+String(e&&(e.detail||e.message)||e),false);save.disabled=false}
       };
       test.onclick=async()=>{
-        test.disabled=true;test.textContent='Sending…';show('Asking the Pi to send one…',true);
+        test.disabled=true;test.textContent='Sending…';show('Asking the server to send one…',true);
         try{const r=await api('POST','/notify/test',{channel:key});show((r.ok?'Accepted: ':'Failed: ')+r.detail+(r.ok?'. Look at your phone to see it arrive.':''),r.ok)}
-        catch(e){show('Could not ask the Pi: '+String(e&&(e.detail||e.message)||e),false)}
+        catch(e){show('Could not reach the server: '+String(e&&(e.detail||e.message)||e),false)}
         test.disabled=false;test.textContent='Send test';res.scrollIntoView({block:'nearest'});
       };
       clr.onclick=async()=>{
@@ -328,11 +331,11 @@ export function initSettings(dep){
       b.onclick=async()=>{b.disabled=true;try{const r=await api('POST','/settings',{mode:v});s=r;toastMsg('How to send: '+t)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
       seg.append(b);
     }
-    const dn=document.createElement('small');dn.className='setnote';dn.textContent=ready?'Default: Both at once. First choice means the other route only sends if the first fails. The Pi cannot tell if your phone then hid the alert.':'Needs Gotify and ntfy both switched on and set up. Until then every alert goes through whichever is on.';
+    const dn=document.createElement('small');dn.className='setnote';dn.textContent=ready?'Default: Both at once. First choice means the other route only sends if the first fails. The server cannot tell if your phone then hid the alert.':'Needs Gotify and ntfy both switched on and set up. Until then every alert goes through whichever is on.';
     c3.append(lab,sub3,seg,dn);
-    // Browser notifications belong to this phone or browser, not to the Pi, so they get a card of their own.
+    // Browser notifications belong to this phone or browser, not to the server, so they get a card of their own.
     if('Notification' in window){
-      const h2=document.createElement('div');h2.className='sth';h2.textContent='On this device';d.append(h2);
+      const h2=document.createElement('div');h2.className='sth';h2.textContent='Browser notifications';d.append(h2);scope(d,'dev','Not shared: each device has its own.');
       const c2=document.createElement('div');c2.className='wncard';d.append(c2);
       const blocked=Notification.permission==='denied',on=bnOn();
       const row=document.createElement('div');row.className='setrow';

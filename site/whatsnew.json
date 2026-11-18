@@ -3,6 +3,18 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.241",
+   "date": "2026-11-18",
+   "title": "Settings show where each one is kept",
+   "text": "Every Settings tile and page now says All devices (kept on the server, every device uses it) or This device only (this phone or browser). Browser notifications are marked as this device only. Settings wording now says the server instead of naming the hardware."
+  },
+  {
+   "id": "2026-11-15.240",
+   "date": "2026-11-18",
+   "title": "Map data and Theme moved into Settings",
+   "text": "Map data (which timetable areas are downloaded) is now a tile in Settings, and Map data and Theme no longer sit in the More menu. Theme is in Settings > This device. Status, What's new and Beta notes stay under Elsewhere in the app."
+  },
+  {
    "id": "2026-11-15.239",
    "date": "2026-11-18",
    "title": "Settings: This device, Data and backup, Logs",

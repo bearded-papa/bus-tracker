@@ -33,7 +33,7 @@ function drawPins(){
 function pinPopup(p){
   const d=document.createElement('div');d.className='pinpop';const b=document.createElement('b');b.textContent=p.label;d.append(b);
   const row=document.createElement('div');row.className='pinrow';d.append(row);
-  const go=key=>()=>{map.closePopup();if(!TT){say('No timetable yet. Open Map data first.');return}
+  const go=key=>()=>{map.closePopup();if(!TT){say('No timetable yet. Open Settings › Map data first.');return}
     const o=setOpts(key,p.lat,p.lon,p.label);if(!o.list.length){say('No bus stops near '+p.label);return}
     jny.go=false;jny[key]=o.list[0].i;jny[key+'Label']=p.label;jny[key+'Note']='';openPage('journey')};
   pbtn(row,'🧭 From here',go('from'));pbtn(row,'🧭 To here',go('to'));
@@ -124,7 +124,7 @@ function alertStart(sv,secs){
 }
 async function saveJourneyAlerts(sv,o){
   try{
-    if(!await loadTT()){toastMsg('The timetable is not loaded. Open Map data and download your area first.');return false}
+    if(!await loadTT()){toastMsg('The timetable is not loaded. Open Settings › Map data and download your area first.');return false}
     const f=sv.from,t=sv.to;
     if(!f||!t||typeof f.lat!=='number'||typeof t.lat!=='number'){toastMsg('This journey has no saved start or end place.');return false}
     const fl=stopsNear(f.lat,f.lon),tl=stopsNear(t.lat,t.lon);
@@ -144,7 +144,7 @@ async function openSavedRoute(sr){
   // The timetable loads on demand, so wait for it (opening Saved straight after the page loads used to do nothing).
   // Anything that goes wrong is shown as a message, because the status line is hidden behind the Saved page.
   try{
-    if(!await loadTT()){toastMsg('The timetable is not loaded. Open Map data and download your area first.');return false}
+    if(!await loadTT()){toastMsg('The timetable is not loaded. Open Settings › Map data and download your area first.');return false}
     const ns=ukSecs(new Date());let when=sr.when,arrive=!!sr.arrive;if(when!=null&&when<=ns+300){when=null;arrive=false}
     Object.assign(jny,{go:true,day:0,when,arrive});
     const bad=[];
@@ -185,7 +185,7 @@ function findLegs(sv){
 }
 async function showSavedTrip(sv){
   try{
-    if(!await loadTT()){toastMsg('The timetable is not loaded. Open Map data and download your area first.');return}
+    if(!await loadTT()){toastMsg('The timetable is not loaded. Open Settings › Map data and download your area first.');return}
     const tb=sv.date!==ukToday()?await loadTomorrow():null;
     if(sv.date!==ukToday()&&!(tb&&tb.TT.date===sv.date)){toastMsg('That day\'s timetable is not loaded, so the map is not available. The times are on the card.');return}
     runWith(tb,()=>{

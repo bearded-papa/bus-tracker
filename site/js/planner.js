@@ -91,7 +91,7 @@ async function drawJourney(){
   const d=document.getElementById('pjourney');d.innerHTML='';
   hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');d.lastChild.classList.add('phero');
   skelInto(d,2);
-  if(!await loadTT()){d.innerHTML='';pempty(d,'🗺','No timetable yet','Open Map data and download your area first.');return}
+  if(!await loadTT()){d.innerHTML='';pempty(d,'🗺','No timetable yet','Open Settings › Map data and download your area first.');return}
   if(pageOpen!=='journey')return;
   d.innerHTML='';hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');d.lastChild.classList.add('phero');
   const heroEl=d.firstChild;void heroEl;
@@ -633,7 +633,7 @@ function jWarnings(res,todayUK,tomUK,later){
   }else if(!jny.day&&TT.date&&TT.date!==todayUK){
     warn(`This timetable is for ${dayWord(TT.date)} and refreshes overnight, so times may be a day out.`);
   }
-  if(ttStale())warn(`The timetable is ${ttStale()} days old. Open Map data to update it.`);
+  if(ttStale())warn(`The timetable is ${ttStale()} days old. Open Settings › Map data to update it.`);
   if(later&&!jny.day){const n=document.createElement('div');n.className='jnote foot';n.textContent='Scheduled times only. Live running is not known this far ahead.';res.append(n)}
 }
 async function jBody(my,res,tb){
