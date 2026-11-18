@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.211",
+   "date": "2026-11-18",
+   "title": "Same button style on Status, Map data, Beta notes, My location and Weather",
+   "text": "The buttons on these pages now match the Plan page: blue rounded squares, 44 pixels high, text centred. The main action on Status (Test daily alerts now) and Beta notes (Add note) is solid blue, and the Clear buttons have a red outline. Untested on a real phone."
+  },
+  {
    "id": "2026-11-15.210",
    "date": "2026-11-18",
    "title": "Same style on Saved, Alerts and the journey sheet",
