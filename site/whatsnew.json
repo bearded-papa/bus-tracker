@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.223",
+   "date": "2026-11-18",
+   "title": "Map buttons now match the app",
+   "text": "The zoom, locate, saved places and map style buttons are now pale blue squares (deep blue in dark mode), like the rest of the app. The saved places button is solid blue while saved places are shown."
+  },
+  {
    "id": "2026-11-15.222",
    "date": "2026-11-18",
    "title": "Behind the scenes: icons and manual pictures in an assets folder",
