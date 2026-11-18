@@ -817,7 +817,7 @@ const PAGEHELP={
   whatsnew:['What\'s new lists recent changes to the tracker, newest first.','tips'],
   notes:['Beta notes are reports and notes about things that look wrong. Each gets a BT number and is kept on the Pi, so your phone and laptop share one list.','notes'],
   status:['Status shows how the app and the Pi are doing: versions, timetable age, whether the walking router answered, and recent problems. Save it as a report to send me everything at once.','tips'],
-  weather:['Weather comes from the Pi, which asks a free forecast service and keeps the answer for 15 minutes. Pick Here, Home or Work. It is a forecast, so it can be wrong.','tips'],
+  weather:['Weather comes from the Pi, which asks a free forecast service and keeps the answer for 15 minutes. Pick Here, or search a town or postcode. It is a forecast, so it can be wrong.','tips'],
   where:['My location lets you set where you are yourself when the device guesses wrongly, which is common on laptops.','map']
 };
 function setPageHelp(k){
@@ -3435,6 +3435,7 @@ window.WX=initWeather({
   places:()=>['home','work'].map(k=>{const p=homeWorkPt(k);return p?{key:k,label:(myPlaces.find(x=>x.role===k)||{}).label||(k==='home'?'Home':'Work'),lat:p.lat,lon:p.lon}:null}).filter(Boolean),
   here:()=>{const g=manualLoc?{lat:manualLoc.lat,lon:manualLoc.lon,name:manualLoc.name}:lastMe?{lat:lastMe.lat,lon:lastMe.lng,name:''}:null;
     if(g&&!g.name){try{if(TT){const n=nearestStopTo(g.lat,g.lon);if(n.i>=0)g.name='Near '+stopName(n.i)}}catch(e){}}return g},
+  search:q=>placeSearch(q,true),
   open:()=>openPage('weather')
 });
 </script></body></html>

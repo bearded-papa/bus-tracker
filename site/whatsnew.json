@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.203",
+   "date": "2026-11-18",
+   "title": "Weather: search any place",
+   "text": "The Weather page now has a search box for any UK town or postcode instead of the Home and Work buttons. Here still uses your location. Untested on a real phone."
+  },
+  {
    "id": "2026-11-15.202",
    "date": "2026-11-18",
    "title": "Location label removed",
