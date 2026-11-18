@@ -281,6 +281,18 @@ body.sheet-open #tobus{bottom:calc(var(--sh,0px) + var(--nav) + 66px)}body.sheet
 #pjourney .jit,#pjourney .jsg button{border-radius:12px}
 html.dark #pjourney .jpanel .jchips{background:#323847}html.dark #pbody #pjourney .jpanel .jchip{background:none;color:#e8eaed}html.dark #pbody #pjourney .jpanel .jchip.sel{background:#1a73e8;color:#fff}
 
+
+/* Saved, Alerts and the journey sheet follow the same rule: rounded squares, 44px high, 14px text, for actions. */
+#pbody .jacts .jlbl{background:#e8f0fe;color:#1a73e8;border:0;border-radius:12px;min-height:44px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center}
+#pbody .jacts .jlbl.del{background:#fff;color:#d93025;border:1.5px solid #d93025}
+#pbody .jalp .jsavrow button,#pbody .jalbtns button{border:0;border-radius:12px;min-height:44px;font-size:14px;font-weight:600;padding:0 14px;display:flex;align-items:center;justify-content:center;text-align:center;background:#e8f0fe;color:#1a73e8}
+#pbody .jalp .jsavrow button.sel,#pbody .jalbtns button.sel{background:#1a73e8;color:#fff}
+#alerts button{border:0;background:#e8f0fe;color:#1a73e8;border-radius:12px;min-height:44px;padding:0 16px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+#alerts button.on{background:#1a73e8;color:#fff}
+#jsheet .jpanel>button,#jsheet .jsavrow button{border-radius:12px;min-height:44px;font-size:14px;font-weight:600;padding:0 14px;display:flex;align-items:center;justify-content:center;text-align:center}
+html.dark #pbody .jacts .jlbl{background:#223656;color:#8ab4f8}html.dark #pbody .jacts .jlbl.del{background:transparent;color:#f28b82;border-color:#f28b82}
+html.dark #pbody .jalp .jsavrow button,html.dark #pbody .jalbtns button,html.dark #alerts button{background:#223656;color:#8ab4f8}
+html.dark #pbody .jalp .jsavrow button.sel,html.dark #pbody .jalbtns button.sel,html.dark #alerts button.on{background:#1a73e8;color:#fff}
 </style></head><body>
 <div id="bar"><span id="title"><span class="tt">Bus tracker</span></span><button id="dsign" title="Disruptions on your routes" aria-label="Disruptions on your routes" hidden>🚧</button><button id="bell" title="Notifications" aria-label="Notifications">🔔</button><input id="line" placeholder="Route or place, e.g. 25" enterkeyhint="search"><button id="clr" hidden aria-label="Clear route">✕</button><button id="fav" hidden aria-label="Save this route" title="Save this route">☆</button><button id="menu" title="Menu" aria-label="Menu">☰</button></div><div id="drop"><div id="chips"></div><div id="neartop"><b>Stops near me</b><button id="nearclose" aria-label="Close stops near me">✕ Close</button></div><div id="near" hidden></div><div id="places" hidden></div></div><div id="status">Loading…</div><div id="alertb" hidden></div>
 <nav id="nav" aria-label="Main"><button data-k="map"><i><svg viewBox="0 0 24 24" width="22" height="22" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg></i>Map</button><button data-k="near"><i>📍</i>Near me</button><button data-k="journey"><i>🧭</i>Plan</button><button data-k="saved"><i>⭐</i>Saved</button><button data-k="more"><i>☰</i>More</button></nav>
