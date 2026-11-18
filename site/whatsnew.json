@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.232",
+   "date": "2026-11-18",
+   "title": "Settings page",
+   "text": "There is a new Settings page in the More menu. First setting: Send alerts through, with a switch for Gotify and one for ntfy, so you can turn one off and see which is better. The settings are kept on the Pi, so every device uses them. Needs the API redeploy."
+  },
+  {
    "id": "2026-11-15.231",
    "date": "2026-11-18",
    "title": "No more early alerts for a bus waiting at the station",
