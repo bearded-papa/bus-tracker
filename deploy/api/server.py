@@ -656,6 +656,17 @@ def _cn(rid, text):
 def _hm(secs): return f"{int(secs) // 3600 % 24:02d}:{int(secs) % 3600 // 60:02d}"
 
 
+def rule_runs(r, day):
+    """Does daily rule r run on this date? A rule with a week pattern (`weeks`: one list of weekdays per week, counted from the Monday in `anchor`) follows it; any other rule uses its weekdays."""
+    wk = r.get("weeks")
+    if wk and r.get("anchor"):
+        try:
+            a = datetime.date.fromisoformat(r["anchor"])
+            return day.weekday() in wk[(((day - datetime.timedelta(days=day.weekday())) - a).days // 7) % len(wk)]
+        except Exception: pass
+    return day.weekday() in r["days"]
+
+
 def _commute_window(r):
     """(mode, first second to look, last second to look, walk seconds) for a daily alert."""
     mode = r.get("mode", "depart")
@@ -749,7 +760,7 @@ def check_commutes():
         _cn_name[r["id"]] = str(r.get("name", ""))[:30]
         if not r.get("on", True): _cn(r["id"], "paused"); continue
         if r.get("last") == today: _cn(r["id"], "alert already made today"); continue
-        if nowdt.weekday() not in r["days"]: _cn(r["id"], "not a day this one runs"); continue
+        if not rule_runs(r, nowdt.date()): _cn(r["id"], "not a day this one runs"); continue
         mode, lo, hi, walk = _commute_window(r)
         if now < lo or now > hi: _cn(r["id"], f"waiting: looks for a bus {_hm(lo)} to {_hm(hi)}"); continue
         if time.time() - _last_try.get(r["id"], 0) < 60: continue
@@ -969,6 +980,12 @@ class H(BaseHTTPRequestHandler):
                 name = str(b.get("name", "")).strip()[:30] or "Commute"
                 stop = str(b["stop"]); route = str(b.get("route", "")).strip()[:30]
                 days = sorted({int(x) for x in b["days"] if 0 <= int(x) <= 6})
+                weeks = anchor = None
+                if b.get("weeks"):   # a pattern of 2 to 4 weeks, each a list of weekdays (an empty list is a week with no alert); week 1 is the week of `anchor`
+                    weeks = [sorted({int(x) for x in w if 0 <= int(x) <= 6}) for w in b["weeks"]][:4]
+                    if len(weeks) < 2: raise ValueError
+                    days = sorted(set().union(*weeks))
+                    anchor = datetime.date.fromisoformat(str(b["anchor"])[:10]); anchor -= datetime.timedelta(days=anchor.weekday())
                 hh, mm = str(b["time"]).split(":"); secs = int(hh) * 3600 + int(mm) * 60
                 to = str(b.get("to") or ""); mode = "arrive" if b.get("mode") == "arrive" else "depart"
                 if not re.fullmatch(r"[A-Za-z0-9]{1,24}", stop) or not re.fullmatch(r"[A-Za-z0-9 ,-]*", route) or not days or not 0 <= secs < 86400: raise ValueError
@@ -979,7 +996,7 @@ class H(BaseHTTPRequestHandler):
                 follow = bool(b.get("follow")) and mode == "depart" and bool(route.strip())
                 with LOCK:
                     if len(STATE["commutes"]) >= 10: return self.send(400, {"error": "too many commutes"})
-                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"follow": True} if follow else {})}); save_state(STATE)
+                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"weeks": weeks, "anchor": anchor.isoformat()} if weeks else {}), **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"follow": True} if follow else {})}); save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
                 cid = self.path.split("/")[3]

@@ -339,3 +339,8 @@ html.dark #alerts .arow::before{background:#263756}
 html.dark #alerts .arow.crow::before{background:#1f3a2a}
 #sheet button.follow.grey2{min-height:44px;border:0;border-radius:12px;background:#e8f0fe;color:#1a56b8;font-weight:600;font-size:14px}
 html.dark #sheet button.follow.grey2{background:#263756;color:#a8c7fa}
+
+/* Repeat pattern select in the daily alert form */
+#pbody .jalp .jrepsel{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}
+#pbody .jalp .jrepsel select{flex:0 0 62%;min-height:44px;border:0;border-radius:12px;padding:0 12px;font-size:14px;font-weight:600;background:#e8f0fe;color:#1a56b8;text-align:center;text-align-last:center}
+html.dark #pbody .jalp .jrepsel select{background:#223656;color:#8ab4f8}

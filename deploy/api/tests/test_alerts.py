@@ -184,6 +184,31 @@ class DailyChecks(Base):
         self.assertFalse(self.sent); self.assertFalse(m.STATE["alerts"])
 
 
+class WeekPatterns(unittest.TestCase):
+    ROTA = {"days": [0, 1, 2, 3, 5, 6], "weeks": [[2, 3], [0, 1, 5, 6]], "anchor": "2026-11-16"}   # week 1 starts Mon 16 Nov
+
+    def runs(self, r, y, mo, d): return m.rule_runs(r, datetime.date(y, mo, d))
+
+    def test_two_week_rota_follows_the_pattern_from_the_anchor_monday(self):
+        r = self.ROTA
+        self.assertTrue(self.runs(r, 2026, 11, 18)); self.assertTrue(self.runs(r, 2026, 11, 19))     # Wed, Thu of week 1
+        self.assertFalse(self.runs(r, 2026, 11, 17)); self.assertFalse(self.runs(r, 2026, 11, 20))   # Tue, Fri of week 1
+        self.assertTrue(self.runs(r, 2026, 11, 23)); self.assertTrue(self.runs(r, 2026, 11, 29))     # Mon, Sun of week 2
+        self.assertFalse(self.runs(r, 2026, 11, 25))                                                  # Wed of week 2
+        self.assertTrue(self.runs(r, 2026, 12, 2))                                                    # Wed of week 3 = week 1 again
+
+    def test_same_days_every_third_week(self):
+        r = {"days": [0], "weeks": [[0], [], []], "anchor": "2026-11-16"}
+        self.assertTrue(self.runs(r, 2026, 11, 16)); self.assertFalse(self.runs(r, 2026, 11, 23)); self.assertFalse(self.runs(r, 2026, 11, 30)); self.assertTrue(self.runs(r, 2026, 12, 7))
+
+    def test_dates_before_the_anchor_still_follow_the_pattern(self):
+        self.assertFalse(self.runs(self.ROTA, 2026, 11, 11)); self.assertTrue(self.runs(self.ROTA, 2026, 11, 10))   # the week before acts as week 2: Wed 11 Nov no, Tue 10 Nov yes
+
+    def test_a_rule_without_weeks_uses_its_weekdays(self):
+        r = {"days": [0, 1, 2, 3, 4]}
+        self.assertTrue(self.runs(r, 2026, 11, 18)); self.assertFalse(self.runs(r, 2026, 11, 21))
+
+
 class Watcher(Base):
     def setUp(self):
         super().setUp()

@@ -134,9 +134,9 @@ async function saveJourneyAlerts(sv,o){
     // the real street walk to that stop (the same pace the planner uses), if the walking router answers
     try{const wr=await walkRoute([f.lat,f.lon],[TT.stops[a.i][1],TT.stops[a.i][2]]);if(wr&&wr.dist)wmin=Math.max(1,Math.round(wr.dist/(WALKSPD*60)))}catch(e){}
     if(secs!=null)o.line=r?r.line:'';
-    const res=await api('POST','/commutes',{name:String(sv.name).slice(0,30),stop:TT.stops[a.i][0],to:TT.stops[tl[0].i][0],mode:sv.arrive?'arrive':'depart',days:o.days,time:o.time,jid:sv.id,...(o.line?{route:o.line,follow:true}:{}),...(o.leave?{lead:wmin*60+LEAVE_BUFFER}:{})});
+    const res=await api('POST','/commutes',{name:String(sv.name).slice(0,30),stop:TT.stops[a.i][0],to:TT.stops[tl[0].i][0],mode:sv.arrive?'arrive':'depart',days:o.days,...(o.weeks?{weeks:o.weeks,anchor:o.anchor}:{}),time:o.time,jid:sv.id,...(o.line?{route:o.line,follow:true}:{}),...(o.leave?{lead:wmin*60+LEAVE_BUFFER}:{})});
     srv.commutes=res.commutes;
-    toastMsg(`Alerts set for ${o.days.map(d=>DAYN[d]).join(' ')}${o.line?` on the first ${o.line}`:''}: ${o.leave?`I'll message you ${wmin+LEAVE_BUFFER/60} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60})`:'about 3 min before the bus'}. They show on Alerts as the day comes.`);
+    toastMsg(`Alerts set for ${o.weeks?weeksText({weeks:o.weeks}):o.days.map(d=>DAYN[d]).join(' ')}${o.line?` on the first ${o.line}`:''}: ${o.leave?`I'll message you ${wmin+LEAVE_BUFFER/60} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60})`:'about 3 min before the bus'}. They show on Alerts as the day comes.`);
     return true;
   }catch(e){toastMsg('Could not set the alerts: '+(e&&e.message||'error'));return false}
 }
