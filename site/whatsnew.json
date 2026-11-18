@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.221",
+   "date": "2026-11-18",
+   "title": "Behind the scenes: page files tidied into a folder",
+   "text": "The page files (Weather, Status, Beta notes, Alerts, Saved) now live in a pages folder. Nothing should look or work differently."
+  },
+  {
    "id": "2026-11-15.220",
    "date": "2026-11-18",
    "title": "Behind the scenes: Saved page in its own file",
