@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.194",
+   "date": "2026-11-18",
+   "title": "Leave-at alerts no longer treated as direct because of a late bus",
+   "text": "When you save a leave-at repeat, it now counts a direct bus only if one runs within an hour of your time. Before, a bus late in the evening counted, so a journey that needs a change was saved as direct with no bus line to follow. The Pi also never picks a bus more than 45 minutes after the leave time (plus the walk). Turn the alert off and save the repeat again to pick this up."
+  },
+  {
    "id": "2026-11-15.193",
    "date": "2026-11-18",
    "title": "Daily alerts can board at any stop of the start place",
