@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.237",
+   "date": "2026-11-18",
+   "title": "Alerts settings: pause, timing and loudness",
+   "text": "Settings has a new Alerts page. Pause all alerts (rest of today, until 06:00, or until you resume), how long before the bus Bus coming alerts fire, how early a bus can count as early, how loud each kind of alert is (Quiet, Normal, Loud), and whether plans offer a Get off alert. Every setting shows its default, with Reset section and Reset all. Needs a bus-tracker-api redeploy."
+  },
+  {
    "id": "2026-11-15.236",
    "date": "2026-11-18",
    "title": "Settings is now a hub, with a How to send choice",

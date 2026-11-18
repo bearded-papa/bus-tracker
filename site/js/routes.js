@@ -58,7 +58,7 @@ const PAGEHELP={
   journey:['Plan a journey: pick two places, a day and time, then Find buses. Times are scheduled times, including the walk at each end, and stops within a mile of each place are checked. Results can be sorted and filtered, and you can save one as a repeat or a one-off.','plan'],
   whatsnew:['What\'s new lists recent changes to the tracker, newest first.','tips'],
   notes:['Beta notes are reports and notes about things that look wrong. Each gets a BT number and is kept on the Pi, so your phone and laptop share one list.','notes'],
-  settings:['Settings are choices kept on the Pi, so every device uses the same ones. Notifications lets you set up Gotify and ntfy, switch either off, and choose which one goes first.','tips'],
+  settings:['Settings are choices kept on the Pi, so every device uses the same ones. Notifications sets up Gotify and ntfy and which one goes first. Alerts pauses alerts and sets their timing and loudness, with a default and a reset for each.','tips'],
   status:['Status shows how the app and the Pi are doing: versions, timetable age, whether the walking router answered, and recent problems. Save it as a report to send me everything at once.','tips'],
   weather:['Weather comes from the Pi, which asks a free forecast service and keeps the answer for 15 minutes. Search a town or postcode, or tap the round button for where you are. It is a forecast, so it can be wrong.','tips'],
   where:['My location lets you set where you are yourself when the device guesses wrongly, which is common on laptops.','map']
@@ -485,7 +485,7 @@ function drawRoute(){
       const r=document.createElement('div');r.className='sr'+(k<=cut?' passed':k===nxk?' next':'');
       const t=document.createElement('span');t.className='t';t.textContent=hhmm(tm[k]);
       // Bus running late or early: its expected time in brackets next to the timetable time.
-      if(k>cut&&delay!=null&&Math.abs(delay)>=90){const e=document.createElement('span');e.className='exp'+(delay<0?' early':'');e.textContent=' ('+hhmm(tm[k]+Math.max(delay,-180))+')';t.append(e)}
+      if(k>cut&&delay!=null&&Math.abs(delay)>=90){const e=document.createElement('span');e.className='exp'+(delay<0?' early':'');e.textContent=' ('+hhmm(tm[k]+Math.max(delay,-(srv.cfg.early!=null?srv.cfg.early:180)))+')';t.append(e)}
       const nm=document.createElement('span');nm.className='n';nm.textContent=a[3]+scode(a);
       r.append(t,nm);
       if(k>cut){

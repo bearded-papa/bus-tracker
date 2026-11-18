@@ -375,3 +375,15 @@ html.dark #psettings .settile{background:#252a36;border-color:#3a4152;color:#e8e
 #psettings .setseg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#psettings .setseg button{min-height:44px;border-radius:12px;padding:0 14px;font-size:14px;font-weight:600;border:0;background:#e8f0fe;color:#1a73e8;cursor:pointer}
 #psettings .setseg button.on{background:#1a73e8;color:#fff}#psettings .setseg button.def::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7;margin-left:7px}#psettings .setseg button:disabled{opacity:.45;cursor:default}
 html.dark #psettings .setseg button{background:#223656;color:#8ab4f8}html.dark #psettings .setseg button.on{background:#8ab4f8;color:#202124}
+/* Settings > Alerts */
+#psettings .setsec{display:flex;align-items:center;justify-content:space-between}#psettings .setsec .sth{margin-bottom:6px}
+#psettings .setrs{background:none!important;box-shadow:none!important;border:0;padding:6px 0;font-size:13px;font-weight:600;color:#1a73e8;text-decoration:underline;cursor:pointer}#psettings .setrs:disabled{opacity:.4;cursor:default;text-decoration:none}html.dark #psettings .setrs{color:#8ab4f8}
+#psettings .setblk{padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25)}#psettings .setblk:last-child{border-bottom:0}
+#psettings .setchg{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#fdecb4;color:#7a5600;font-size:10px;font-weight:700;letter-spacing:.04em;vertical-align:middle}html.dark #psettings .setchg{background:#4a3a1f;color:#fdd663}
+#psettings .setall{display:block;width:100%;min-height:48px;margin:14px 0 4px;border-radius:12px;border:1.5px solid #d93025;background:none;color:#d93025;font-size:15px;font-weight:700;cursor:pointer}#psettings .setall:disabled{opacity:.4;cursor:default}html.dark #psettings .setall{border-color:#f28b82;color:#f28b82}
+.setdim{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:150px 16px 0}
+.setdlg{width:100%;max-width:420px;box-sizing:border-box;background:#fff;color:#202124;border-radius:16px;padding:18px;box-shadow:0 8px 28px #0006}.setdlg b{font-size:17px}.setdlg p{font-size:14px;margin:8px 0}.setdlg ul{margin:0 0 12px;padding-left:18px;font-size:13px}
+.setdlg .setbar button{flex:1;min-height:46px;border-radius:12px;font-size:15px;font-weight:700;border:1.5px solid #1a73e8;background:transparent;color:#1a73e8}.setdlg .setbar button.jmain{background:#d93025;border-color:#d93025;color:#fff}
+html.dark .setdlg{background:#2d3240;color:#e8eaed}html.dark .setdlg .setbar button{border-color:#8ab4f8;color:#8ab4f8}html.dark .setdlg .setbar button.jmain{background:#f28b82;border-color:#f28b82;color:#202124}
+#psettings .seti.t-amber{background:#fde7ae}html.dark #psettings .seti.t-amber{background:#4a3d1e}
+.setdlg .setbar{display:flex;gap:8px;margin-top:6px}
