@@ -13,9 +13,7 @@
 const FALLBACK = { lat: 53.645, lon: -1.78, name: 'Huddersfield' };   // used only when there is no location and no Home or Work
 
 const CSS = `
-.wx-chips{display:flex;gap:6px;flex-wrap:wrap}.wx-find{display:flex;gap:6px;margin:10px 0 0}.wx-find input{flex:1;min-width:0;font:inherit;font-size:15px;padding:8px 12px;border:1px solid #c8ccd2;border-radius:16px;background:#fff;color:#222}#pbody .wx-find button{border:1px solid #1a73e8;background:#1a73e8;color:#fff;border-radius:16px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}.wx-res{display:flex;flex-direction:column;gap:6px;margin-top:8px}#pbody .wx-res button{text-align:left;border:1px solid #c8ccd2;background:#fff;color:#222;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}#pbody .wx-res button small{display:block;opacity:.7;font-size:12px}html.dark .wx-find input{background:#252a36;border-color:#3a4150;color:#e6e8ee}html.dark #pbody .wx-res button{background:#252a36;border-color:#3a4150;color:#e6e8ee}
-#pbody .wx-chips button{border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:16px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
-#pbody .wx-chips button.on{background:#1a73e8;color:#fff}
+.wx-bar{display:flex;align-items:center;gap:8px}.wx-find{flex:1;min-width:0;display:flex;align-items:center;height:44px;border:1px solid #c8ccd2;border-radius:22px;background:#f6f7f9;padding:0 6px 0 14px;gap:8px;color:#5f6368}.wx-find:focus-within{border-color:#1a73e8;background:#fff}.wx-find.set input{font-weight:500}.wx-find .ic{display:flex;flex:none}.wx-find input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:15px;color:#202124;padding:0}#pbody .wx-loc-btn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #1a73e8;background:#fff;color:#1a73e8;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}#pbody .wx-loc-btn.on{background:#1a73e8;color:#fff}.wx-res{display:flex;flex-direction:column;gap:6px;margin-top:8px}#pbody .wx-res button{text-align:left;border:1px solid #c8ccd2;background:#fff;color:#222;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}#pbody .wx-res button small{display:block;opacity:.7;font-size:12px}
 .wx-loc{font-size:13px;opacity:.8;margin:6px 2px 0}
 .wx-hero{display:flex;align-items:center;gap:12px;color:#fff;border-radius:14px;padding:14px 16px;margin-top:8px;background:linear-gradient(135deg,#1a73e8,#1558b0)}
 .wx-hero .hi{font-size:30px;width:50px;height:50px;border-radius:12px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex:none}
@@ -36,7 +34,7 @@ const CSS = `
 .wx-msg{margin-top:10px;padding:14px;border-radius:12px;background:#f8f9fa;font-size:14px;line-height:1.4;text-align:center}
 #pbody .wx-msg button{margin-top:8px;border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:16px;padding:6px 14px;font:inherit;cursor:pointer}
 .wxl{margin:6px 14px 0;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:600;background:#e8f0fe;color:#174ea6;cursor:pointer}
-html.dark #pbody .wx-chips button{background:transparent;border-color:#6ea8fe;color:#6ea8fe}html.dark #pbody .wx-chips button.on{background:#1a73e8;border-color:#1a73e8;color:#fff}
+html.dark #pbody .wx-res button{background:#252a36;border-color:#3a4150;color:#e6e8ee}html.dark .wx-find{background:#252a36;border-color:#3a4150;color:#9aa0a6}html.dark .wx-find:focus-within{background:#1b1f29;border-color:#6ea8fe}html.dark .wx-find input{color:#e6e8ee}html.dark #pbody .wx-loc-btn{background:transparent;border-color:#6ea8fe;color:#6ea8fe}html.dark #pbody .wx-loc-btn.on{background:#1a73e8;color:#fff}
 html.dark .wx-banner{background:#23402f;color:#bfe8cd}html.dark .wx-banner.rain{background:#4a3d1e;color:#f6dca0}
 html.dark .wx-card,html.dark .wx-msg{background:#252a36}html.dark .wx-hr.wet{background:#243553}html.dark .wx-hr small,html.dark .wx-day .r{color:#8ab4f8}
 html.dark .wx-day{border-color:#ffffff14}html.dark .wx-foot button,html.dark #pbody .wx-msg button{color:#8ab4f8;border-color:#6ea8fe;background:transparent}
@@ -78,16 +76,19 @@ export function initWeather(cx) {
     const my = ++seq, sp = spots();
     if (!sp[place]) place = 'here';
     root.innerHTML = '';
-    const chips = el('div', 'wx-chips');
-    for (const [k, label] of [['here', '📍 Here'], ['pick', picked ? picked.name : '']]) {
-      if (!sp[k]) continue;
-      const b = el('button', place === k ? 'on' : '', label); b.type = 'button';
-      b.onclick = () => { place = k; found = null; draw(root); }; chips.append(b);
-    }
-    root.append(chips);
+    const ICON_S = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+    const ICON_L = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>';
+    const bar = el('div', 'wx-bar'); root.append(bar);
     if (cx.search) {
-      const f = el('form', 'wx-find'), inp = el('input'); inp.type = 'search'; inp.placeholder = 'Search a town or postcode'; inp.setAttribute('aria-label', 'Search a place for the weather');
-      const go = el('button', '', 'Search'); go.type = 'submit'; f.append(inp, go); root.append(f);
+      const f = el('form', 'wx-find' + (place === 'pick' ? ' set' : '')), inp = el('input');
+      const ic = el('span', 'ic'); ic.innerHTML = ICON_S;
+      inp.type = 'search'; inp.placeholder = 'Search a town or postcode'; inp.setAttribute('aria-label', 'Search a place for the weather');
+      if (place === 'pick' && picked) { inp.value = picked.name; inp.onfocus = () => inp.select(); }
+      f.append(ic, inp); bar.append(f);
+      const loc = el('button', 'wx-loc-btn' + (place === 'here' ? ' on' : '')); loc.type = 'button'; loc.innerHTML = ICON_L;
+      loc.setAttribute('aria-label', 'Use my location'); loc.title = 'Use my location';
+      loc.onclick = () => { place = 'here'; found = null; draw(root); };
+      bar.append(loc);
       const res = el('div', 'wx-res'); root.append(res);
       const showRes = () => {
         res.innerHTML = '';

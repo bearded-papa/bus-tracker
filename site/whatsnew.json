@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.204",
+   "date": "2026-11-18",
+   "title": "Weather: tidier search bar",
+   "text": "The Weather page now has one search bar with a round locate button beside it, instead of a Here button and a separate Search button. Press Enter to search. Untested on a real phone."
+  },
+  {
    "id": "2026-11-15.203",
    "date": "2026-11-18",
    "title": "Weather: search any place",
