@@ -35,7 +35,7 @@ import {initBetaNotes} from './pages/betanotes.js';
 window.drawNotesPage=initBetaNotes({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),noteNo:(...a)=>noteNo(...a),notesAdd:(...a)=>notesAdd(...a),notesAll:(...a)=>notesAll(...a),notesPhoto:(...a)=>notesPhoto(...a),notesSave:(...a)=>notesSave(...a),notesShare:(...a)=>notesShare(...a),outcomeSummary:()=>outcomeSummary(),pempty:(...a)=>pempty(...a),toastMsg:(...a)=>toastMsg(...a),API:()=>API,NOTES:()=>NOTES,TT:()=>TT,pageOpen:()=>pageOpen,draft:()=>noteDraft,setDraft:v=>{noteDraft=v},setNotes:v=>{NOTES=v}});
 import {initSettings} from './pages/settings-page.js';
 // The Settings page lives in settings-page.js: choices kept on the Pi, shown from the More menu.
-window.drawSettingsPage=initSettings({api:(...a)=>api(...a),bnEnable:(...a)=>bnEnable(...a),bnOn:()=>bnOn(),bnPoll:(...a)=>bnPoll(...a),hero:(...a)=>hero(...a),toastMsg:(...a)=>toastMsg(...a),API:()=>API});
+window.drawSettingsPage=initSettings({api:(...a)=>api(...a),bnEnable:(...a)=>bnEnable(...a),bnOn:()=>bnOn(),bnPoll:(...a)=>bnPoll(...a),hero:(...a)=>hero(...a),toastMsg:(...a)=>toastMsg(...a),openPage:(...a)=>openPage(...a),API:()=>API});
 import {initStatus} from './pages/status.js';
 // The Status page lives in status.js (step 3 of the split). It is set up here, after the classic scripts, and reached by the name drawStatusPage.
 window.drawStatusPage=initStatus({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),reportDialog:(...a)=>reportDialog(...a),toastMsg:(...a)=>toastMsg(...a),ttStale:()=>ttStale(),API:()=>API,ERRL:()=>ERRL,WALKSPD:()=>WALKSPD,TT:()=>TT,clearErrors:()=>{ERRL=[];try{localStorage.removeItem('bt-errs')}catch(e){}}});

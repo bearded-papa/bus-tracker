@@ -4,9 +4,34 @@ export function initSettings(dep){
   const {api,bnEnable,bnOn,bnPoll,hero,toastMsg}=dep;
   const open={};   // which route's details are open, kept when the page is redrawn after a save
   const SRC={page:'saved on the Pi from this page',stack:'from the stack variables',none:'not set'};
+  let sub='';   // which settings page is showing: '' is the hub
+  const goto=(name)=>{sub=name;drawSettingsPage();const b=document.getElementById('pbody');if(b)b.scrollTop=0};
+  function tile(d,ic,tone,title,text,go){
+    const b=document.createElement('button');b.type='button';b.className='settile';
+    const i=document.createElement('span');i.className='seti '+tone;i.textContent=ic;
+    const t=document.createElement('span');t.className='sett';const bb=document.createElement('b');bb.textContent=title;const sm=document.createElement('small');sm.textContent=text;t.append(bb,sm);
+    const g=document.createElement('span');g.className='setgo';g.textContent='›';
+    b.append(i,t,g);b.onclick=go;d.append(b);
+  }
+  function drawHub(d){
+    hero(d,'⚙️','Settings','Most choices are kept on the Pi, so every device uses them. Anything marked This device belongs to this phone or browser only.','t-purple');
+    tile(d,'🔔','t-green','Notifications','Gotify, ntfy, how to send and browser notifications',()=>goto('notifications'));
+    const h=document.createElement('div');h.className='sth';h.textContent='Elsewhere in the app';d.append(h);
+    const c=document.createElement('div');c.className='wncard';d.append(c);
+    for(const [t,p] of [['Map data','data'],['Status','status'],['What\'s new','whatsnew'],['Beta notes','notes']]){
+      const b=document.createElement('button');b.type='button';b.className='setlnk';const a=document.createElement('span');a.textContent=t;const g=document.createElement('i');g.textContent='›';b.append(a,g);
+      b.onclick=()=>{if(dep.openPage)dep.openPage(p)};c.append(b);
+    }
+  }
+  function back(d){const b=document.createElement('button');b.type='button';b.className='setback';b.textContent='‹ Settings';b.onclick=()=>goto('');d.append(b)}
   async function drawSettingsPage(){
-    const API=dep.API(),d=document.getElementById('psettings');d.innerHTML='';
-    hero(d,'⚙️','Settings','Most choices are kept on the Pi, so every device uses them. Anything under On this device belongs to this phone or browser only.','t-purple');
+    const d=document.getElementById('psettings');d.innerHTML='';
+    if(sub==='notifications')return drawNotifications(d);
+    drawHub(d);
+  }
+  async function drawNotifications(d){
+    const API=dep.API();
+    back(d);hero(d,'🔔','Notifications','Where alerts are sent. Gotify and ntfy are kept on the Pi; browser notifications belong to this device.','t-blue');
     if(!API){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the Pi, which this page cannot reach right now.';d.append(n);return}
     const wait=document.createElement('div');wait.className='jnote';wait.textContent='Asking the Pi…';d.append(wait);
     let s;try{s=await api('GET','/settings')}catch(e){wait.textContent='Could not ask the Pi: '+String(e&&e.message||e)+(String(e&&e.message||e).includes('404')?'. It is too old for this page: redeploy bus-tracker-api.':'');return}
@@ -71,6 +96,20 @@ export function initSettings(dep){
     mk('gotify','Gotify','Alerts go to your phone through the Gotify app.',[{k:'url',label:'Server address',ph:'https://gotify.example.com'},{k:'token',label:'App token',secret:true}]);
     mk('ntfy','ntfy','Alerts go to your phone through the ntfy app.',[{k:'url',label:'Server address',ph:'https://ntfy.example.com'},{k:'topic',label:'Topic',secret:true},{k:'token',label:'Access token (only if your server needs one)',secret:true}]);
     upNote();card.append(note);
+    // How to send: only matters when both routes are on and set up. "both" is the old behaviour.
+    const h3=document.createElement('div');h3.className='sth';h3.textContent='How to send';d.append(h3);
+    const c3=document.createElement('div');c3.className='wncard';d.append(c3);
+    const ready=!!s.mode_ready;
+    const lab=document.createElement('b');lab.textContent='When both are on';
+    const sub3=document.createElement('small');sub3.className='setnote';sub3.textContent='Pick one to try first. The other is used only if the first one cannot be reached.';
+    const seg=document.createElement('div');seg.className='setseg';
+    for(const [v,t] of [['both','Both at once'],['ntfy','ntfy first'],['gotify','Gotify first']]){
+      const b=document.createElement('button');b.type='button';b.textContent=t;b.disabled=!ready;b.className=(s.mode===v?'on':'')+(v==='both'?' def':'');
+      b.onclick=async()=>{b.disabled=true;try{const r=await api('POST','/settings',{mode:v});s=r;toastMsg('How to send: '+t)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
+      seg.append(b);
+    }
+    const dn=document.createElement('small');dn.className='setnote';dn.textContent=ready?'Default: Both at once. First choice means the other route only sends if the first fails. The Pi cannot tell if your phone then hid the alert.':'Needs Gotify and ntfy both switched on and set up. Until then every alert goes through whichever is on.';
+    c3.append(lab,sub3,seg,dn);
     // Browser notifications belong to this phone or browser, not to the Pi, so they get a card of their own.
     if('Notification' in window){
       const h2=document.createElement('div');h2.className='sth';h2.textContent='On this device';d.append(h2);
@@ -90,5 +129,6 @@ export function initSettings(dep){
       }
     }
   }
+  drawSettingsPage.reset=()=>{sub=''};   // opening Settings from the menu always starts at the hub
   return drawSettingsPage;
 }

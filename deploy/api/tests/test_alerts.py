@@ -234,6 +234,33 @@ class Switches(Base):
     def test_both_on_by_default(self):
         self.assertTrue(m.notify("t", "x")); self.assertEqual(sorted(self.urls), ["http://g/message", "http://n"])
 
+    def test_first_choice_ntfy_sends_only_ntfy_when_it_works(self):
+        m.STATE["settings"] = {"mode": "ntfy"}
+        self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, ["http://n"])
+
+    def test_first_choice_gotify_sends_only_gotify_when_it_works(self):
+        m.STATE["settings"] = {"mode": "gotify"}
+        self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, ["http://g/message"])
+
+    def test_first_choice_falls_back_to_the_other_when_it_fails(self):
+        m.STATE["settings"] = {"mode": "ntfy"}
+        def fake(req, timeout=0):
+            self.urls.append(req.full_url)
+            if req.full_url == "http://n": raise OSError("down")
+            return self.R()
+        m.urllib.request.urlopen = fake
+        self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, ["http://n", "http://g/message"])
+
+    def test_first_choice_ignored_unless_both_are_on(self):
+        m.STATE["settings"] = {"mode": "ntfy", "send": {"ntfy": False}}
+        self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, ["http://g/message"])
+        self.assertFalse(m.settings_view()["mode_ready"])
+
+    def test_mode_saved_and_shown_and_bad_value_refused(self):
+        m.STATE["settings"] = {}
+        self.assertEqual(m.settings_view()["mode"], "both"); self.assertTrue(m.settings_view()["mode_ready"])
+        m.STATE["settings"] = {"mode": "nonsense"}; self.assertEqual(m.settings_view()["mode"], "both")
+
     def test_gotify_off_sends_only_ntfy_and_still_counts_as_sent(self):
         m.STATE["settings"] = {"send": {"gotify": False}}
         self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, ["http://n"])
