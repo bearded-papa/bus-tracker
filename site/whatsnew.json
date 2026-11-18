@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.214",
+   "date": "2026-11-18",
+   "title": "Buses no longer slide when the map first opens",
+   "text": "When the map opens the buses now wait (up to 6 seconds) until the timetable has loaded before they are drawn, so they are not seen sliding to catch up. Untested on the real feed."
+  },
+  {
    "id": "2026-11-15.213",
    "date": "2026-11-18",
    "title": "Alerts: tidier daily alert cards",
