@@ -387,3 +387,4 @@ html.dark #psettings .setseg button{background:#223656;color:#8ab4f8}html.dark #
 html.dark .setdlg{background:#2d3240;color:#e8eaed}html.dark .setdlg .setbar button{border-color:#8ab4f8;color:#8ab4f8}html.dark .setdlg .setbar button.jmain{background:#f28b82;border-color:#f28b82;color:#202124}
 #psettings .seti.t-amber{background:#fde7ae}html.dark #psettings .seti.t-amber{background:#4a3d1e}
 .setdlg .setbar{display:flex;gap:8px;margin-top:6px}
+#psettings .settm{display:flex;gap:10px;margin-top:6px}#psettings .settm .setf{flex:1;margin:4px 0}

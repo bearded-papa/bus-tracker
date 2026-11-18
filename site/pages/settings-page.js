@@ -42,15 +42,16 @@ export function initSettings(dep){
     {sec:'priorities',k:'off',label:'Get off alerts',sub:v=>LVT[v],opts:LV,get:a=>a.prio.off,set:v=>({prio:{off:v}})},
     {sec:'defaults',k:'getoff',label:'Offer a Get off alert on plans',sub:'Shows it in the plan result Alert menu.',bool:true,get:a=>a.getoff,set:v=>({getoff:v})}
   ];
-  const SECT={timing:'Timing',priorities:'Priorities',defaults:'Defaults for new alerts'};
+  const SECT={timing:'Timing',quiet:'Quiet hours',priorities:'Priorities',defaults:'Defaults for new alerts'};
   async function drawAlertsSettings(d){
     back(d);hero(d,'⏱','Alerts','When alerts fire and how loudly. Kept on the Pi, so every device uses them.','t-amber');
     if(!dep.API()){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the Pi, which this page cannot reach right now.';d.append(n);return}
     let s;try{s=await api('GET','/settings')}catch(e){const n=document.createElement('div');n.className='jnote';n.textContent='Could not ask the Pi: '+String(e&&e.message||e);d.append(n);return}
     if(!s.alerts){const n=document.createElement('div');n.className='jnote';n.textContent='The Pi is too old for this page: redeploy bus-tracker-api.';d.append(n);return}
-    const A=s.alerts,D=s.alerts_default,fmt=(it,v)=>it.bool?(v?'on':'off'):(it.opts.find(o=>o[0]===v)||[0,String(v)])[1];
+    const A=s.alerts,D=s.alerts_default,fmt=(it,v)=>it.fmtq?qTxt(v):it.bool?(v?'on':'off'):(it.opts.find(o=>o[0]===v)||[0,String(v)])[1];
     const post=async(body,msg)=>{try{s=await api('POST','/settings',body);toastMsg(msg)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
     const changed=it=>JSON.stringify(it.get(A))!==JSON.stringify(it.get(D));
+    const Q=s.quiet,QD=s.quiet_default,qChanged=JSON.stringify(Q)!==JSON.stringify(QD),qTxt=q=>q.on?'on, '+q.from+' to '+q.to:'off';
     // Pause all alerts
     const pc=document.createElement('div');pc.className='wncard';d.append(pc);
     const pl=document.createElement('b');pl.textContent='Pause all alerts';
@@ -65,11 +66,23 @@ export function initSettings(dep){
     if(on){const st=document.createElement('div');st.className='setres stbad';const u=s.pause.until;
       st.textContent=u===-1?'Paused until you resume.':'Paused until '+new Date(u*1000).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})+'.';pc.append(st)}
     const key=document.createElement('small');key.className='setnote';key.textContent='The dot marks the default. CHANGED shows what you have moved away from it.';d.append(key);
-    for(const sec of ['timing','priorities','defaults']){
-      const items=ALSET.filter(i=>i.sec===sec),dirty=items.some(changed);
+    for(const sec of ['timing','quiet','priorities','defaults']){
+      const items=ALSET.filter(i=>i.sec===sec),dirty=sec==='quiet'?qChanged:items.some(changed);
       const hd=document.createElement('div');hd.className='setsec';const h=document.createElement('div');h.className='sth';h.textContent=SECT[sec];hd.append(h);
       const rs=document.createElement('button');rs.type='button';rs.className='setrs';rs.textContent='Reset section';rs.disabled=!dirty;rs.onclick=()=>post({alerts_reset:sec},SECT[sec]+' reset to the default');hd.append(rs);d.append(hd);
       const card=document.createElement('div');card.className='wncard';d.append(card);
+      if(sec==='quiet'){
+        const blk=document.createElement('div');blk.className='setblk';const row=document.createElement('div');row.className='setrow';row.style.border='0';row.style.padding='0';
+        const tx=document.createElement('div');const b=document.createElement('b');b.textContent='No automatic notices overnight';if(qChanged){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';b.append(c)}
+        const sm=document.createElement('small');sm.textContent='Holds the daily alert "watching" messages and the old-timetable warning until quiet hours end. An alert for a bus is never held.';tx.append(b,sm);
+        const sw=document.createElement('button');sw.type='button';sw.className='swt'+(Q.on?' on':'');sw.setAttribute('role','switch');sw.setAttribute('aria-label','Quiet hours');sw.setAttribute('aria-checked',String(!!Q.on));
+        sw.onclick=()=>{sw.disabled=true;post({quiet:{on:!Q.on}},'Quiet hours '+(!Q.on?'on':'off'))};row.append(tx,sw);blk.append(row);
+        if(Q.on){const tm=document.createElement('div');tm.className='settm';
+          for(const [k,lab] of [['from','From'],['to','To']]){const l=document.createElement('label');l.className='setf';const sp=document.createElement('span');sp.textContent=lab;const inp=document.createElement('input');inp.type='time';inp.value=Q[k];
+            inp.onchange=()=>{if(inp.value)post({quiet:{[k]:inp.value}},'Quiet hours '+lab.toLowerCase()+' '+inp.value)};l.append(sp,inp);tm.append(l)}
+          blk.append(tm)}
+        const df=document.createElement('small');df.className='setnote';df.textContent='Default: off (22:00 to 06:00 when on)';blk.append(df);card.append(blk);continue;
+      }
       for(const it of items){
         const blk=document.createElement('div');blk.className='setblk';
         const row=document.createElement('div');row.className='setrow';row.style.border='0';row.style.padding='0';
@@ -86,7 +99,7 @@ export function initSettings(dep){
         const df=document.createElement('small');df.className='setnote';df.textContent='Default: '+fmt(it,it.get(D));blk.append(df);card.append(blk);
       }
     }
-    const diffs=ALSET.filter(changed);
+    const diffs=ALSET.filter(changed);if(qChanged)diffs.push({label:'Quiet hours',get:a=>a===A?Q:QD,opts:[],bool:false,fmtq:true});
     const all=document.createElement('button');all.type='button';all.className='setall';all.textContent='Reset all alert settings to default';all.disabled=!diffs.length;
     const cnt=document.createElement('small');cnt.className='setnote';cnt.style.textAlign='center';cnt.textContent=diffs.length?diffs.length+' setting'+(diffs.length===1?' differs':'s differ')+' from the default':'Everything is at the default';
     all.onclick=()=>{
