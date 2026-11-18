@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.200",
+   "date": "2026-11-18",
+   "title": "Location dot shows if it is live",
+   "text": "The map dot now tells you where your location comes from: blue and pulsing means live and updating, grey means an older fix that has stopped updating (tap the locate button), and an amber square means a place you set yourself. Untested on a real phone."
+  },
+  {
    "id": "2026-11-15.199",
    "date": "2026-11-18",
    "title": "Location keeps itself up to date",
