@@ -55,6 +55,9 @@ function drawLayMenu(){
   const cl=document.createElement('button');cl.className='laycopy';cl.style.cssText='display:block;width:100%;margin-top:6px;padding:8px 6px;border:0;border-top:1px solid #8885;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;';cl.textContent='🔗 Copy link to this view';
   cl.onclick=e=>{e.stopPropagation();laymenu.hidden=true;copyViewLink()};laymenu.append(cl);
 }
+// Settings > This device changes the map style and theme through these two
+function setMapStyle(k){if(!STYLES[k]||k===styleKey)return;styleChosen=true;map.removeLayer(STYLES[styleKey].layer);styleKey=k;STYLES[k].layer.addTo(map);try{localStorage.setItem('bt-style',k)}catch(e){}}
+function setTheme(v){themePref=v;try{localStorage.setItem('bt-theme',v)}catch(e){}applyTheme()}
 document.getElementById('lay').onclick=e=>{e.stopPropagation();drawLayMenu();laymenu.hidden=!laymenu.hidden};
 map.on('click',()=>{laymenu.hidden=true;if(menuOpen){menuOpen=false;drawChips()}});
 // Theme: follows the phone (auto) or is forced light/dark. The map style follows too, unless you picked a style yourself.

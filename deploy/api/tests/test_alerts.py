@@ -345,6 +345,24 @@ class ConnDetails(Base):
         m.GURL = ""; self.assertIn("needs a URL and a token", m.notify_one("gotify")["detail"])
 
 
+class LogSettings(Base):
+    """Settings > Logs: how many entries each log keeps, and clearing them."""
+    def tearDown(self):
+        m.STATE["settings"] = {}; m.ALERT_LOG.clear(); m.NOTIFY_LOG.clear(); m.jlog_save("alerts", m.ALERT_LOG); m.jlog_save("notify", m.NOTIFY_LOG)
+
+    def test_defaults_are_what_the_pi_always_kept(self):
+        m.STATE["settings"] = {}
+        self.assertEqual({v["name"]: v["keep"] for v in m.logs_view()}, {"commute": 80, "alerts": 80, "notify": 60, "timetable": 30})
+
+    def test_keep_changes_how_many_entries_stay(self):
+        m.STATE["settings"] = {"logs": {"alerts": 30}}; m.ALERT_LOG.clear()
+        for i in range(45): m._alog({"label": "x", "id": "z"}, f"entry {i}")
+        self.assertEqual(len(m.ALERT_LOG), 30); self.assertIn("entry 44", m.ALERT_LOG[-1][2])
+
+    def test_bad_keep_falls_back_to_the_default(self):
+        m.STATE["settings"] = {"logs": {"alerts": 7, "bogus": 1}}; self.assertEqual(m.log_keep("alerts"), 80)
+
+
 class Watcher(Base):
     def setUp(self):
         super().setUp()

@@ -357,7 +357,8 @@ window.addEventListener('offline',()=>{status.textContent='Offline: showing the 
 // Keep the screen awake while following a bus.
 let wl=null;
 async function updateWake(){
-  const need=!!followed||wc()>0;
+  let keep=true;try{keep=localStorage.getItem('bt-awake')!=='0'}catch(e){}   // Settings > This device can turn this off
+  const need=(!!followed||wc()>0)&&keep;
   try{
     if(need&&!wl&&navigator.wakeLock&&!document.hidden){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}
     else if(!need&&wl){const w=wl;wl=null;await w.release()}

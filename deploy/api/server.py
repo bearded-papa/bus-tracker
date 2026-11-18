@@ -342,6 +342,25 @@ STATE = load_state()
 LOG_DIR = os.path.join(DATA, "logs")
 
 
+# Settings > Logs: which logs the Pi keeps, how many entries of each, and the choices offered (the default is what the Pi always did)
+LOGS = {"commute": ("Daily alert log", 80, (30, 50, 80, 100)), "alerts": ("Alert log", 80, (30, 50, 80, 100)),
+        "notify": ("Messages sent", 60, (30, 60, 100)), "timetable": ("Timetable loads", 30, (10, 30, 60))}
+
+
+def log_keep(name):
+    k = (((STATE.get("settings") or {}).get("logs") or {}).get(name))
+    return k if k in LOGS[name][2] else LOGS[name][1]
+
+
+def log_lists():
+    return {"commute": COMMUTE_LOG, "alerts": ALERT_LOG, "notify": NOTIFY_LOG, "timetable": TT_LOG}
+
+
+def logs_view():
+    L = log_lists()
+    return [{"name": n, "label": v[0], "count": len(L[n]), "keep": log_keep(n), "default": v[1], "opts": list(v[2])} for n, v in LOGS.items()]
+
+
 def jlog_load(name, cap):
     try:
         with open(os.path.join(LOG_DIR, name + ".json")) as f: v = json.load(f)
@@ -420,7 +439,7 @@ class TT:
     mtime = 0; data = None; stops = {}; trips = {}
 
 
-TT_LOG = jlog_load("timetable", 30)   # [loaded at, file time, timetable date, stops, trips]
+TT_LOG = jlog_load("timetable", 60)   # [loaded at, file time, timetable date, stops, trips]
 
 
 def timetable():
@@ -438,7 +457,7 @@ def timetable():
         TT.mtime = m
         log("timetable loaded:", len(d["stops"]), "stops", len(d["trips"]), "trips", d.get("date"))
         if not TT_LOG or TT_LOG[-1][1] != int(m):   # a restart loads the same file again: not a new entry
-            TT_LOG.append([int(time.time()), int(m), d.get("date"), len(d["stops"]), len(d["trips"])]); del TT_LOG[:-30]; jlog_save("timetable", TT_LOG)
+            TT_LOG.append([int(time.time()), int(m), d.get("date"), len(d["stops"]), len(d["trips"])]); del TT_LOG[:-log_keep("timetable")]; jlog_save("timetable", TT_LOG)
     return TT.data
 
 
@@ -541,11 +560,11 @@ def outbox_add(title, message, link):
         del OUTBOX[:-50]
 
 
-NOTIFY_LOG = jlog_load("notify", 60)   # [time, channel, ok, title, detail]: what each send to Gotify or ntfy returned
+NOTIFY_LOG = jlog_load("notify", 100)   # [time, channel, ok, title, detail]: what each send to Gotify or ntfy returned
 
 
 def _sent(chan, ok, title, detail):
-    NOTIFY_LOG.append([int(time.time()), chan, bool(ok), str(title)[:40], str(detail)[:120]]); del NOTIFY_LOG[:-60]; jlog_save("notify", NOTIFY_LOG)
+    NOTIFY_LOG.append([int(time.time()), chan, bool(ok), str(title)[:40], str(detail)[:120]]); del NOTIFY_LOG[:-log_keep("notify")]; jlog_save("notify", NOTIFY_LOG)
     return ok
 
 
@@ -627,7 +646,7 @@ def settings_view():
     """What the Settings page shows. Tokens and the ntfy topic are never sent back, only whether they are set and where from (page or stack)."""
     c = lambda k: conn_src(k)
     return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy")}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic())}, "mode": send_mode(), "mode_ready": both_ready(),
-            "alerts": alert_cfg(), "alerts_default": ALERT_DEFAULTS, "quiet": quiet_cfg(), "quiet_default": QUIET_DEFAULT, "quiet_now": quiet_now(), "pause": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
+            "alerts": alert_cfg(), "alerts_default": ALERT_DEFAULTS, "logs": logs_view(), "quiet": quiet_cfg(), "quiet_default": QUIET_DEFAULT, "quiet_now": quiet_now(), "pause": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
             "conn": {"gotify": {"url": gurl(), "url_src": c("gotify_url"), "token_set": bool(gtok()), "token_src": c("gotify_token")},
                      "ntfy": {"url": nurl(), "url_src": c("ntfy_url"), "topic_set": bool(ntopic()), "topic_src": c("ntfy_topic"), "token_set": bool(ntok()), "token_src": c("ntfy_token")}}}
 
@@ -702,12 +721,12 @@ def notify_test():
 
 
 # ---------- watcher ----------
-ALERT_LOG = jlog_load("alerts", 80)   # [time, alert, what the watcher did and why]
+ALERT_LOG = jlog_load("alerts", 100)   # [time, alert, what the watcher did and why]
 _al_seen = set()                       # alert ids already logged as watched
 
 
 def _alog(al, text):
-    ALERT_LOG.append([int(time.time()), str(al.get("label", ""))[:60], text]); del ALERT_LOG[:-80]; jlog_save("alerts", ALERT_LOG)
+    ALERT_LOG.append([int(time.time()), str(al.get("label", ""))[:60], text]); del ALERT_LOG[:-log_keep("alerts")]; jlog_save("alerts", ALERT_LOG)
 
 
 EARLY_CAP = 180   # seconds: how early a live bus can count as running (a bus 23 min early is waiting at a layover, not about to arrive)
@@ -794,7 +813,7 @@ COMMUTE_NOTE = {}   # rule id -> (time, why the last check did or did not make a
 COMMUTE_ERR = [0, ""]   # time and text of the last exception in check_commutes
 
 
-COMMUTE_LOG = jlog_load("commute", 80)   # [time, rule name, what happened], newest last: every change of result, so a missed alert can be explained afterwards
+COMMUTE_LOG = jlog_load("commute", 100)   # [time, rule name, what happened], newest last: every change of result, so a missed alert can be explained afterwards
 _cn_last = {}      # rule id -> the last result put in the log (check times removed, so a repeat of the same result is not logged again)
 _cn_name = {}      # rule id -> rule name
 
@@ -804,7 +823,7 @@ def _cn(rid, text):
     key = re.sub(r"checked at \d\d:\d\d: ", "", text)
     if _cn_last.get(rid) == key: return
     _cn_last[rid] = key
-    COMMUTE_LOG.append([int(time.time()), _cn_name.get(rid, ""), text]); del COMMUTE_LOG[:-80]; jlog_save("commute", COMMUTE_LOG)
+    COMMUTE_LOG.append([int(time.time()), _cn_name.get(rid, ""), text]); del COMMUTE_LOG[:-log_keep("commute")]; jlog_save("commute", COMMUTE_LOG)
     log("daily alert", _cn_name.get(rid, rid) + ":", text)
 
 
@@ -1135,6 +1154,22 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, notify_one(ch) if ch else {"results": notify_test()})
             if self.path == "/api/settings":   # {"send": {"gotify": bool, "ntfy": bool}}: only the keys sent are changed, so later settings can be added here
                 body = self.body(); send = body.get("send"); cn = body.get("conn"); md = body.get("mode")
+                lg = body.get("logs")
+                if lg is not None:   # {"logs": {"keep": {name: n}, "clear": name | "all", "reset": true}}
+                    if not isinstance(lg, dict): return self.send(400, {"error": "logs must be an object"})
+                    keep, clr = lg.get("keep"), lg.get("clear")
+                    if keep is not None and (not isinstance(keep, dict) or any(k not in LOGS or v not in LOGS[k][2] for k, v in keep.items())): return self.send(400, {"error": "unknown log or number to keep"})
+                    if clr is not None and clr != "all" and clr not in LOGS: return self.send(400, {"error": "unknown log"})
+                    with LOCK:
+                        cur = STATE.setdefault("settings", {}).setdefault("logs", {})
+                        if lg.get("reset"): cur.clear()
+                        if keep: cur.update(keep)
+                        save_state(STATE)
+                    L = log_lists()
+                    for n in L:
+                        if clr in (n, "all"): L[n].clear()
+                        else: del L[n][:-log_keep(n)]
+                        if clr in (n, "all") or keep or lg.get("reset"): jlog_save(n, L[n])
                 pz, ac, ar, qh = body.get("pause"), body.get("alerts"), body.get("alerts_reset"), body.get("quiet")
                 if qh is not None:   # {"quiet": {"on": bool, "from": "HH:MM", "to": "HH:MM"}}: only the keys sent change
                     if not isinstance(qh, dict) or any(k not in QUIET_DEFAULT for k in qh): return self.send(400, {"error": "unknown quiet hours setting"})
