@@ -19,10 +19,11 @@ export function initSettings(dep){
     tile(d,'⏱','t-amber','Alerts','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'));
     tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'));
     tile(d,'💾','t-rose','Data and backup','Back up and restore, and where to see data health',()=>goto('data'));
+    tile(d,'🧩','t-teal','Map data','Which timetable areas are downloaded, sizes and progress',()=>{if(dep.openPage)dep.openPage('data')});
     tile(d,'🗒','t-blue','Logs','Clear them and choose how many entries to keep',()=>goto('logs'));
     const h=document.createElement('div');h.className='sth';h.textContent='Elsewhere in the app';d.append(h);
     const c=document.createElement('div');c.className='wncard';d.append(c);
-    for(const [t,p] of [['Map data','data'],['Status','status'],['What\'s new','whatsnew'],['Beta notes','notes']]){
+    for(const [t,p] of [['Status','status'],['What\'s new','whatsnew'],['Beta notes','notes']]){
       const b=document.createElement('button');b.type='button';b.className='setlnk';const a=document.createElement('span');a.textContent=t;const g=document.createElement('i');g.textContent='›';b.append(a,g);
       b.onclick=()=>{if(dep.openPage)dep.openPage(p)};c.append(b);
     }

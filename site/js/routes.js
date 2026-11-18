@@ -291,10 +291,7 @@ function drawChips(){
   item('🔔','Alerts','Bus alerts and daily repeats',()=>openPage('alerts'),alertCount()||'','t-blue');
   if(API)item('🚧','Disruptions',nDis?nDis+' road disruption'+(nDis>1?'s':'')+' on your saved routes':'Diversions and road works',()=>openPage('disruptions'),(API?disNow().length:0)||'','t-amber');
   if(API)item('🌦','Weather','Now, today by the hour and 5 days',()=>openPage('weather'),'','t-blue');
-  // Map data and Theme use the same tiles (coloured icon box, title, short line) as the items above.
-  if(API)item('<svg viewBox="0 0 24 24" width="22" height="22" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg>','Map data','Timetables and areas',()=>openPage('data'),'','t-teal');
-  if(API)item('⚙️','Settings','Where alerts are sent, and how',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')},'','t-teal');
-  item({auto:'🌓',dark:'🌙',light:'☀️'}[themePref]||'🌓','Theme','Now: '+{auto:'auto',dark:'dark',light:'light'}[themePref],cycleTheme,'','t-purple');
+    if(API)item('⚙️','Settings','Alerts, notifications, theme, backup and map data',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')},'','t-teal');
   item('📖','Manual','How everything works, with pictures',()=>{location.href='manual.html'},'','t-amber',API&&places.home&&places.work?'wide':'');
   const cap=document.createElement('div');cap.className='mcap';
   cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+String(WN.latest).replace(/-/g,'\u2011'):'')+' · ';{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent='📝 Beta notes'+(notesN()?' ('+notesN()+')':'');l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('notes')}finally{menuSrc=false}drawChips()};cap.append(l)}cap.append(' · ');{const l2=document.createElement('a');l2.href='#';l2.className='mnote';l2.textContent='🎓 Take the tour';l2.onclick=e=>{e.preventDefault();menuOpen=false;drawChips();startTour()};cap.append(l2)}cap.append(' · ');{const l3=document.createElement('a');l3.href='#';l3.className='mnote';l3.textContent='🩺 Status';l3.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('status')}finally{menuSrc=false}drawChips()};cap.append(l3)}chips.append(cap);
@@ -634,7 +631,7 @@ function moreBoard(box,si){
     if(kind==='today'){rows=schedRows(si,TT,tripsAt,ukSvc(new Date())-60);title='Rest of today'}
     else{
       out.textContent='Loading tomorrow…';const tb=await loadTomorrow();if(bm.kind!==kind||bm.si!==si)return;out.innerHTML='';
-      if(!tb||tb.TT.date!==ukTomorrow()){out.textContent="Tomorrow's timetable is not downloaded yet. Open Map data and update it.";return}
+      if(!tb||tb.TT.date!==ukTomorrow()){out.textContent="Tomorrow's timetable is not downloaded yet. Open Settings › Map data and update it.";return}
       const ti=tb.idx.get(TT.stops[si][0]);if(ti==null){out.textContent="This stop is not in tomorrow's timetable.";return}
       rows=schedRows(ti,tb.TT,tb.tripsAt,0);title='Tomorrow';
     }
@@ -665,7 +662,7 @@ function quietKey(cls,col){
 function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
   const h=document.createElement('b');h.className='bst';h.textContent=st[3]+scode(st);box.append(h);
-  if(ttStale()){const w=document.createElement('div');w.className='jwarn';w.textContent=`The timetable is ${ttStale()} days old, so scheduled times may be wrong. Open Map data to update it.`;box.append(w)}
+  if(ttStale()){const w=document.createElement('div');w.className='jwarn';w.textContent=`The timetable is ${ttStale()} days old, so scheduled times may be wrong. Open Settings › Map data to update it.`;box.append(w)}
   {const lb=TT.date&&TT.date===ukToday()?lastBusFrom(si):null;if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent='Last bus today: '+lastBusText(lb).replace(/^Last /,'')+'.';box.append(n)}}
   const rows=rowsFor(si,buses);
   {const q=rows.find(r=>r.v&&r.v.time&&Date.now()-new Date(r.v.time)>STALEDASH*1000);if(q)box.append(quietKey('jnote foot',colour(q.v.operator)))}   // key only when a live bus here is dashed

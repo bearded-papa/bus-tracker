@@ -392,5 +392,6 @@ html.dark .setdlg{background:#2d3240;color:#e8eaed}html.dark .setdlg .setbar but
 #psettings .seti.t-purple{background:#e1d3f6}html.dark #psettings .seti.t-purple{background:#3a2f55}
 #psettings .seti.t-rose{background:#f9d3d7}html.dark #psettings .seti.t-rose{background:#4a2a30}
 #psettings .seti.t-blue{background:#c9dcfa}html.dark #psettings .seti.t-blue{background:#243a5c}
+#psettings .seti.t-teal{background:#c4ebe4}html.dark #psettings .seti.t-teal{background:#1f4a45}
 #psettings .setclr{flex:0 0 auto;min-height:40px;border-radius:12px;padding:0 14px;font-size:14px;font-weight:600;border:1.5px solid #d93025;background:transparent;color:#d93025;cursor:pointer}#psettings .setclr:disabled{opacity:.4;cursor:default}html.dark #psettings .setclr{border-color:#f28b82;color:#f28b82}
 #pbody .hero.t-rose{background:linear-gradient(135deg,#d6457a,#a32a55)}

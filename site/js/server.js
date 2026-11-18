@@ -11,7 +11,7 @@ async function nearTick(){
   if(near.hidden||nearBusy||!lastMe)return;
   nearBusy=true;
   try{
-    if(!await loadTT()){near.innerHTML='<div class="bnone">No timetable data yet. Open Map data to download your area.</div>';return}
+    if(!await loadTT()){near.innerHTML='<div class="bnone">No timetable data yet. Open Settings › Map data to download your area.</div>';return}
     const me=lastMe,cand=[];
     for(let la=Math.floor((me.lat-.007)*100);la<=Math.floor((me.lat+.007)*100);la++)
       for(let lo=Math.floor((me.lng-.012)*100);lo<=Math.floor((me.lng+.012)*100);lo++)
@@ -167,7 +167,7 @@ const TOUR=[
   ['⭐','Saved places',['Press and hold the map to pin a place, or tap ⭐ Save on a stop.','<b>Saved</b> has four tabs: Places, Bus routes, Repeats (journeys you do often) and One-off trips.','The pin button on the map switches between all your saved places and only Home and Work.']],
   ['🔔','Save and alerts',['Save a journey as a <b>Repeat</b>, then set daily alerts from it.','<b>Remind</b> tells you 3 minutes before the bus. <b>Leave alert</b> tells you when to set off. <b>Get off alert</b> tells you before your stop.','Alerts reach you with the page closed only if Gotify is set up. Otherwise keep the page open, even in the background.']],
   ['📝','Beta notes',['Something looks wrong? Tap <b>⚑ Report wrong time</b> on a plan option or stop board.','Notes and photos are kept on the Pi with a BT number, so your phone and laptop share one list.','Open them from <b>📝 Beta notes</b> on the bottom line of the menu.']],
-  ['🧩','Map data and help',['Open <b>More › Map data</b> to download your area. It updates itself each night.','If a bar says a new version is ready, tap Reload.','Tap a small <b>i</b> for a quick explanation, and see the <b>📖 Manual</b> for everything.']]
+  ['🧩','Map data and help',['Open <b>More › Settings › Map data</b> to download your area. It updates itself each night.','If a bar says a new version is ready, tap Reload.','Tap a small <b>i</b> for a quick explanation, and see the <b>📖 Manual</b> for everything.']]
 ];
 let tourI=0;
 function startTour(i){

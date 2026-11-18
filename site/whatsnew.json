@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.240",
+   "date": "2026-11-18",
+   "title": "Map data and Theme moved into Settings",
+   "text": "Map data (which timetable areas are downloaded) is now a tile in Settings, and Map data and Theme no longer sit in the More menu. Theme is in Settings > This device. Status, What's new and Beta notes stay under Elsewhere in the app."
+  },
+  {
    "id": "2026-11-15.239",
    "date": "2026-11-18",
    "title": "Settings: This device, Data and backup, Logs",
