@@ -225,8 +225,8 @@ function optTools(){
   const gw=grp('Walking','Longest walk hides options with a longer walk to the first stop. Pace is how fast you walk: it changes every walking time in the plan. 75 metres a minute is the recommended pace.');
   const lw=document.createElement('small');lw.textContent='Longest walk';gw.append(lw);
   chips(gw,'Longest walk',[[0,'Any'],[5,'5 min'],[10,'10 min'],[15,'15 min']],jny.maxWalk||0,v=>{jny.maxWalk=+v;jRun()});
-  const lp=document.createElement('small');lp.textContent='Walking pace (60, 75 or 90 metres a minute)';gw.append(lp);
-  chips(gw,'Walking pace',[[1,'Slower'],[1.25,'Normal'],[1.5,'Faster']],WALKSPD,setPace);
+  const lp=document.createElement('small');lp.textContent='Walking pace';gw.append(lp);
+  chips(gw,'Walking pace',[[1,'Slower'],[1.25,'Normal'],[1.5,'Faster']],WALKSPD,setPace);{const pn=document.createElement('small');pn.textContent='';gw.append(pn)}
   const gc=grp('Changing bus','Longest wait to change is the longest you are happy to wait at a stop between two buses. The With changes / Direct only switch above the results hides any journey that needs a change.');
   const lc=document.createElement('small');lc.textContent='Longest wait to change';gc.append(lc);
   chips(gc,'Longest wait to change bus',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']],jny.maxWait||60,v=>{jny.maxWait=+v;jRun()});

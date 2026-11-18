@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.242",
+   "date": "2026-11-18",
+   "title": "Walking pace shows its speed",
+   "text": "Where you choose a walking pace (the plan's Walking and waiting panel and Settings > This device) it now says what each one means: Slower 60 metres a minute (2.2 mph), Normal 75 (2.8 mph), Faster 90 (3.4 mph)."
+  },
+  {
    "id": "2026-11-15.241",
    "date": "2026-11-18",
    "title": "Settings show where each one is kept",
