@@ -58,8 +58,9 @@ export function initSettings(dep){
     if(!dep.API()){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the server, which this page cannot reach right now.';d.append(n);return}
     let s;try{s=await api('GET','/settings')}catch(e){const n=document.createElement('div');n.className='jnote';n.textContent='Could not reach the server: '+String(e&&e.message||e);d.append(n);return}
     if(!s.alerts){const n=document.createElement('div');n.className='jnote';n.textContent='The server is too old for this page: update and restart the server.';d.append(n);return}
+    try{if(typeof srv!=='undefined'&&srv.cfg)srv.cfg.ready=s.alerts.ready}catch(e){}
     const A=s.alerts,D=s.alerts_default,fmt=(it,v)=>it.fmtq?qTxt(v):it.bool?(v?'on':'off'):(it.opts.find(o=>o[0]===v)||[0,String(v)])[1];
-    const post=async(body,msg)=>{try{s=await api('POST','/settings',body);toastMsg(msg)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
+    const post=async(body,msg)=>{try{s=await api('POST','/settings',body);toastMsg(msg)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}try{if(typeof srv!=='undefined'&&srv.cfg&&s.alerts)srv.cfg.ready=s.alerts.ready}catch(e){}drawSettingsPage()};
     const changed=it=>JSON.stringify(it.get(A))!==JSON.stringify(it.get(D));
     const Q=s.quiet,QD=s.quiet_default,qChanged=JSON.stringify(Q)!==JSON.stringify(QD),qTxt=q=>q.on?'on, '+q.from+' to '+q.to:'off';
     // Pause all alerts
