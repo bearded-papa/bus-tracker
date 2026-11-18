@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.243",
+   "date": "2026-11-18",
+   "title": "Choose your time to get ready",
+   "text": "Set-off alerts used to allow a fixed 5 minutes on top of your walk. Settings > Alerts > Timing now has Time to get ready (2, 5, 10 or 15 min, default 5). It applies to every daily and one-off set-off alert. Needs the API redeploy; check with Test daily alerts now."
+  },
+  {
    "id": "2026-11-15.242",
    "date": "2026-11-18",
    "title": "Walking pace shows its speed",

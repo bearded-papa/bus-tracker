@@ -558,12 +558,12 @@ async function planAlert(i,leave,wmin){
     if(ex){const res=await api('DELETE','/alerts/'+ex.id);srv.alerts=res.alerts;toastMsg((leave?'Leave alert':'Alert')+' removed: '+nm);return}
     let lead=0;
     if(leave){
-      lead=wmin*60+LEAVE_BUFFER;const left=i.at+(jny.day?86400:0)-ukSecs(new Date());
+      lead=wmin*60+readySecs();const left=i.at+(jny.day?86400:0)-ukSecs(new Date());
       if(left<=lead){toastMsg(`Too late for a leave alert: the bus is ${Math.max(0,Math.round(left/60))} min away and you need to allow ${Math.round(lead/60)}.`);return}
     }
     const res=await api('POST','/alerts',{stop:i.sid,route:i.route,origin:i.origin,start:i.start,date:i.date,...(leave?{lead,label:`${jny.day?'Tomorrow: ':''}${i.route} at ${i.sname}${wmin?` (walk ${wmin} min)`:''}`}:{label:`${jny.day?'Tomorrow: ':''}${i.route} to ${i.head} at ${i.sname}`})});
     srv.alerts=res.alerts;srv.notify=res.notify;drawAlerts();
-    toastMsg(leave?`Leave alert set: ${nm} (see Alerts). I'll tell you ${Math.round(lead/60)} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60} min to set off).`:`Alert set: ${nm}, about 3 min before the bus (see Alerts)`);
+    toastMsg(leave?`Leave alert set: ${nm} (see Alerts). I'll tell you ${Math.round(lead/60)} min before the bus (${wmin} min walk + ${readySecs()/60} min to set off).`:`Alert set: ${nm}, about 3 min before the bus (see Alerts)`);
   }catch(e){toastMsg('Could not set the alert: '+(e&&e.message||'error'))}
 }
 // Get off alerts for a plan: one per bus, at the stop where you leave it. offList must run inside W() (like alertInfo) so stop codes and names come from the right day's timetable.

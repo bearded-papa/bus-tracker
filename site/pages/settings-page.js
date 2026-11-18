@@ -45,6 +45,7 @@ export function initSettings(dep){
   const LV=[['quiet','Quiet'],['normal','Normal'],['loud','Loud']],LVT={quiet:'Gotify 4 · ntfy 3',normal:'Gotify 8 · ntfy 4',loud:'Gotify 10 · ntfy 4'};
   const ALSET=[
     {sec:'timing',k:'lead',label:'Tell me before the bus',sub:'Bus coming alerts fire this long before it arrives.',opts:[[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min'],[600,'10 min']],get:a=>a.lead,set:v=>({lead:v})},
+    {sec:'timing',k:'ready',label:'Time to get ready',sub:'Set-off alerts allow this long on top of your walk to the stop. Applies to every daily alert.',opts:[[120,'2 min'],[300,'5 min'],[600,'10 min'],[900,'15 min']],get:a=>a.ready,set:v=>({ready:v})},
     {sec:'timing',k:'early',label:'Count an early bus as early by up to',sub:'A bus parked early at the station waits for its time, so more than this is ignored.',opts:[[0,'0'],[180,'3 min'],[300,'5 min']],get:a=>a.early,set:v=>({early:v})},
     {sec:'priorities',k:'leave',label:'Set-off and leave alerts',sub:v=>LVT[v],opts:LV,get:a=>a.prio.leave,set:v=>({prio:{leave:v}})},
     {sec:'priorities',k:'coming',label:'Bus coming and Time to leave',sub:v=>LVT[v],opts:LV,get:a=>a.prio.coming,set:v=>({prio:{coming:v}})},
@@ -211,7 +212,7 @@ export function initSettings(dep){
           let made=0;const hm=t=>String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0');
           for(const c of j.commutes){
             const body={name:c.name,stop:c.stop,to:c.to||'',mode:c.mode||'depart',route:c.route||'',days:c.days,time:hm(c.time)};
-            if(c.weeks){body.weeks=c.weeks;body.anchor=c.anchor}if(c.jid)body.jid=c.jid;if(c.lead)body.lead=c.lead;if(c.follow)body.follow=true;
+            if(c.weeks){body.weeks=c.weeks;body.anchor=c.anchor}if(c.jid)body.jid=c.jid;if(c.lead)body.lead=c.lead;if(c.walk!=null)body.walk=c.walk;if(c.follow)body.follow=true;
             const r=await api('POST','/commutes',body);made++;
             if(c.on===false){const all=r.commutes||[];const nw=all[all.length-1];if(nw)await api('POST','/commutes/'+encodeURIComponent(nw.id)+'/toggle',{})}
           }

@@ -33,9 +33,9 @@ export function initAlerts(dep){
     if(API){const ds=document.createElement('div');ds.className='dissec';ds.id='dissec';a.append(ds);drawDisPage(ds);if(dep.scrollDis()){dep.setScrollDis(false);setTimeout(()=>ds.scrollIntoView({block:'start'}),0)}}
   }
   function setOffNote(c){
-    const LEAVE_BUFFER=dep.LEAVE_BUFFER(),TT=dep.TT();
-    const walk=Math.max(0,c.lead-LEAVE_BUFFER),wm=Math.round(walk/60);
-    let t=`Looks from ${hhmm(c.time-900)} for a bus you can reach (${wm} min walk + ${LEAVE_BUFFER/60} min to get ready). Sent by ${hhmm(c.time)} at the latest.`;
+    const RDY=dep.ready(),TT=dep.TT();
+    const walk=dep.ruleWalk(c),wm=Math.round(walk/60);
+    let t=`Looks from ${hhmm(c.time-900)} for a bus you can reach (${wm} min walk + ${RDY/60} min to get ready). Sent by ${hhmm(c.time)} at the latest.`;
     try{
       const si=TT&&TT.stops.findIndex(x=>String(x[0])===String(c.stop));
       if(TT&&si>=0&&TT.date===ukToday()){
@@ -45,13 +45,13 @@ export function initAlerts(dep){
           const j=tr[5].indexOf(si);if(j<0)continue;
           const ts=tr[6][j];if(ts>=c.time+walk-60&&(!best||ts<best.ts))best={ts,r:tr[0]};
         }
-        if(best)t+=` Expected today: alert about ${hhmm(Math.min(best.ts-c.lead,c.time))} for the ${hhmm(best.ts)} ${best.r}, latest set-off ${hhmm(best.ts-walk-60)}.`;
+        if(best)t+=` Expected today: alert about ${hhmm(Math.min(best.ts-(walk+RDY),c.time))} for the ${hhmm(best.ts)} ${best.r}, latest set-off ${hhmm(best.ts-walk-60)}.`;
       }
     }catch(e){}
     return t;
   }
   function drawCommutes(a){
-    const srv=dep.srv(),TT=dep.TT(),LEAVE_BUFFER=dep.LEAVE_BUFFER(),DAYN=dep.DAYN();
+    const srv=dep.srv(),TT=dep.TT(),RDY=dep.ready(),DAYN=dep.DAYN();
     const h=document.createElement('div');h.className='phead2';h.style.marginTop='14px';
     h.textContent='Daily alerts';{const [ib,ibox]=mkInfo('A daily alert is made from a saved repeat. Each day it is switched on, the Pi picks the first suitable bus and sends you a notification. Pause switches it off for a while; Delete removes it.','alerts');h.append(ib);a.append(h,ibox)}
     const hs=document.createElement('div');hs.className='pintro';hs.style.marginTop='-2px';hs.textContent=(srv.commutes||[]).length?'Set up from a saved repeat. Each one makes an alert for the first bus after (or before) the time you chose.':'No daily alerts yet. Save a journey as a Repeat (Plan, then Save), then open Saved > Repeats and tap Set alerts for this journey. The Pi sets the alert up for you on the days you pick.';a.append(hs);
@@ -69,7 +69,7 @@ export function initAlerts(dep){
       const l2b=document.createElement('div');l2b.className='crow2';l2b.textContent=`${sn?sn[3]+(c.to&&tn?' → '+tn[3]:''):''}${c.route?(sn?' · ':'')+'route '+c.route:''}`;
       const l2c=document.createElement('div');l2c.className='crow2';
       let ibox2=null;
-      if(c.lead){const wk=Math.max(0,Math.round(c.lead/60)-LEAVE_BUFFER/60);l2c.textContent=`🚶 Set-off alert · ${wk} min walk + ${LEAVE_BUFFER/60}`;const [ib,bx]=mkInfo(`A set-off alert tells you when to leave to reach ${sn?sn[3]:'the stop'} in time. It allows ${wk} min to walk there plus ${LEAVE_BUFFER/60} min to get ready.`,'alerts');l2c.append(ib);ibox2=bx}
+      if(c.lead){const wk=Math.round(dep.ruleWalk(c)/60);l2c.textContent=`🚶 Set-off alert · ${wk} min walk + ${RDY/60}`;const [ib,bx]=mkInfo(`A set-off alert tells you when to leave to reach ${sn?sn[3]:'the stop'} in time. It allows ${wk} min to walk there plus ${RDY/60} min to get ready.`,'alerts');l2c.append(ib);ibox2=bx}
       else l2c.textContent='🔔 Time alert · 3 min before the bus arrives';
       t.append(l1,l2);if(l2b.textContent)t.append(l2b);t.append(l2c);if(ibox2)t.append(ibox2);
       if(st){const l3=document.createElement('div');l3.className='crow3';l3.textContent=st;t.append(l3)}
