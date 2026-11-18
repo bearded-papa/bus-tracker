@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.238",
+   "date": "2026-11-18",
+   "title": "Quiet hours for automatic notices",
+   "text": "Settings › Alerts has Quiet hours (off by default, 22:00 to 06:00 when on). They hold the daily alert watching messages and the old-timetable warning until quiet hours end. An alert for a bus is never held. Needs a bus-tracker-api redeploy."
+  },
+  {
    "id": "2026-11-15.237",
    "date": "2026-11-18",
    "title": "Alerts settings: pause, timing and loudness",

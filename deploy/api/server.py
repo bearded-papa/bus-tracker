@@ -584,6 +584,28 @@ def prio_of(kind):
     return PRIO_LEVELS[alert_cfg()["prio"][kind]]
 
 
+QUIET_DEFAULT = {"on": False, "from": "22:00", "to": "06:00"}
+
+
+def _hhmm_ok(v): return isinstance(v, str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v) is not None
+
+
+def quiet_cfg():
+    """Quiet hours (Settings, Alerts): off until switched on. They hold back the automatic notices (daily alert 'watching' messages, the stale timetable warning), never an alert for a bus."""
+    q = (STATE.get("settings") or {}).get("quiet") or {}
+    return {"on": q["on"] if isinstance(q.get("on"), bool) else QUIET_DEFAULT["on"],
+            "from": q["from"] if _hhmm_ok(q.get("from")) else QUIET_DEFAULT["from"], "to": q["to"] if _hhmm_ok(q.get("to")) else QUIET_DEFAULT["to"]}
+
+
+def quiet_now():
+    q = quiet_cfg()
+    if not q["on"] or q["from"] == q["to"]: return False
+    n = datetime.datetime.now(LON); m = n.hour * 60 + n.minute
+    a, b = (int(x) for x in q["from"].split(":")); c, d = (int(x) for x in q["to"].split(":"))
+    a, b = a * 60 + b, c * 60 + d
+    return a <= m < b if a < b else (m >= a or m < b)   # a window like 22:00 to 06:00 crosses midnight
+
+
 def paused():
     """Pause all alerts (Settings, Alerts): True until the chosen time. -1 means until you resume."""
     u = (STATE.get("settings") or {}).get("pause") or 0
@@ -605,7 +627,7 @@ def settings_view():
     """What the Settings page shows. Tokens and the ntfy topic are never sent back, only whether they are set and where from (page or stack)."""
     c = lambda k: conn_src(k)
     return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy")}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic())}, "mode": send_mode(), "mode_ready": both_ready(),
-            "alerts": alert_cfg(), "alerts_default": ALERT_DEFAULTS, "pause": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
+            "alerts": alert_cfg(), "alerts_default": ALERT_DEFAULTS, "quiet": quiet_cfg(), "quiet_default": QUIET_DEFAULT, "quiet_now": quiet_now(), "pause": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
             "conn": {"gotify": {"url": gurl(), "url_src": c("gotify_url"), "token_set": bool(gtok()), "token_src": c("gotify_token")},
                      "ntfy": {"url": nurl(), "url_src": c("ntfy_url"), "topic_set": bool(ntopic()), "topic_src": c("ntfy_topic"), "token_set": bool(ntok()), "token_src": c("ntfy_token")}}}
 
@@ -917,9 +939,9 @@ def check_commutes():
         if r.get("lead") and (walk or mode == "arrive"):
             at = min(ts - int(r["lead"]), r["time"]) if mode == "depart" else ts - int(r["lead"])
             tell = f"You'll be told by {_hm(at)}." if at > now else "Telling you now."
-            paused() or notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {tell}", link, 4, 2)
+            paused() or quiet_now() or notify("Bus tracker", f"{r['name']}: watching the {_hm(ts)} {t[0]} at {st[3]}. {tell}", link, 4, 2)
         else:
-            paused() or notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][ai][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link, 8, 2)
+            paused() or quiet_now() or notify("Bus tracker", f"{r['name']}: watching the {ts // 3600:02d}:{ts % 3600 // 60:02d} {t[0]} at {st[3]}" + (f", due at {d['stops'][ai][3]} {arr // 3600:02d}:{arr % 3600 // 60:02d}" if arr is not None else ""), link, 8, 2)
 
 
 STALE_AFTER = 36 * 3600   # the timetable is rebuilt nightly; older than this means the job is failing
@@ -930,7 +952,7 @@ def check_timetable_age():
     """Send one Gotify message a day while timetable.json is missing or stale."""
     global _last_stale_note
     now = time.time()
-    if now - _last_stale_note < 24 * 3600: return
+    if now - _last_stale_note < 24 * 3600 or quiet_now() or paused(): return   # held until quiet hours or a pause end: this runs again every few minutes
     try: age = now - os.path.getmtime(TT_PATH)
     except OSError: age = None
     if age is None or age > STALE_AFTER:
@@ -1113,7 +1135,12 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, notify_one(ch) if ch else {"results": notify_test()})
             if self.path == "/api/settings":   # {"send": {"gotify": bool, "ntfy": bool}}: only the keys sent are changed, so later settings can be added here
                 body = self.body(); send = body.get("send"); cn = body.get("conn"); md = body.get("mode")
-                pz, ac, ar = body.get("pause"), body.get("alerts"), body.get("alerts_reset")
+                pz, ac, ar, qh = body.get("pause"), body.get("alerts"), body.get("alerts_reset"), body.get("quiet")
+                if qh is not None:   # {"quiet": {"on": bool, "from": "HH:MM", "to": "HH:MM"}}: only the keys sent change
+                    if not isinstance(qh, dict) or any(k not in QUIET_DEFAULT for k in qh): return self.send(400, {"error": "unknown quiet hours setting"})
+                    if "on" in qh and not isinstance(qh["on"], bool): return self.send(400, {"error": "on must be true or false"})
+                    if any(k in qh and not _hhmm_ok(qh[k]) for k in ("from", "to")): return self.send(400, {"error": "times must look like 22:00"})
+                    with LOCK: STATE.setdefault("settings", {}).setdefault("quiet", {}).update(qh); save_state(STATE)
                 if pz is not None:   # {"pause": "off" | "today" | "morning" | "forever"}
                     if pz not in ("off", "today", "morning", "forever"): return self.send(400, {"error": "pause must be off, today, morning or forever"})
                     with LOCK: STATE.setdefault("settings", {})["pause"] = pause_until(pz); save_state(STATE)
@@ -1130,11 +1157,12 @@ class H(BaseHTTPRequestHandler):
                             else: cur[k] = v
                         save_state(STATE)
                 if ar is not None:   # {"alerts_reset": "timing" | "priorities" | "defaults" | "all"}: back to the defaults
-                    groups = {"timing": ("lead", "early"), "priorities": ("prio",), "defaults": ("getoff",), "all": ("lead", "early", "prio", "getoff")}
+                    groups = {"timing": ("lead", "early"), "priorities": ("prio",), "defaults": ("getoff",), "quiet": (), "all": ("lead", "early", "prio", "getoff")}
                     if ar not in groups: return self.send(400, {"error": "unknown section"})
                     with LOCK:
                         cur = STATE.setdefault("settings", {}).setdefault("alerts", {})
                         for k in groups[ar]: cur.pop(k, None)
+                        if ar in ("quiet", "all"): STATE["settings"].pop("quiet", None)
                         save_state(STATE)
                 if md is not None:   # {"mode": "both" | "ntfy" | "gotify"}
                     if md not in ("both", "ntfy", "gotify"): return self.send(400, {"error": "mode must be both, ntfy or gotify"})

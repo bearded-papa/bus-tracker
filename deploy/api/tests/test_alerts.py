@@ -153,6 +153,11 @@ class DailyChecks(Base):
 
     def note(self): return m.COMMUTE_NOTE["r1"][1]
 
+    def test_quiet_hours_skip_the_watching_notice_but_still_make_the_alert(self):
+        m.STATE["settings"] = {"quiet": {"on": True, "from": "06:00", "to": "07:00"}}
+        self.run_check(rule(lead=7 * 60), hms(6, 20))
+        self.assertEqual(len(m.STATE["alerts"]), 1); self.assertFalse(self.sent); m.STATE["settings"] = {}
+
     def test_makes_the_alert_inside_the_window(self):
         self.run_check(rule(lead=7 * 60), hms(6, 20))
         self.assertEqual(len(m.STATE["alerts"]), 1)
@@ -395,6 +400,27 @@ class Watcher(Base):
         m.STATE["settings"] = {"alerts": {"lead": 7, "early": 99, "prio": {"leave": "shout"}, "getoff": "yes"}}
         self.assertEqual(m.alert_cfg(), {"lead": 180, "early": 180, "prio": {"leave": "loud", "coming": "normal", "off": "normal"}, "getoff": True})
         self.assertEqual(m.settings_view()["alerts_default"]["early"], 180); m.STATE["settings"] = {}
+
+    def test_quiet_hours_never_hold_a_bus_alert(self):
+        m.STATE["settings"] = {"quiet": {"on": True, "from": "19:00", "to": "21:00"}}
+        self.watch(hms(19, 56, 30)); self.assertTrue(self.sent); m.STATE["settings"] = {}
+
+    def test_quiet_window_crosses_midnight_and_is_off_by_default(self):
+        m.STATE["settings"] = {}
+        for t in (hms(23), hms(3)): CLOCK.t = t; self.assertFalse(m.quiet_now())
+        m.STATE["settings"] = {"quiet": {"on": True}}   # 22:00 to 06:00 by default
+        for t, want in ((hms(21, 59), False), (hms(22), True), (hms(3), True), (hms(5, 59), True), (hms(6), False), (hms(12), False)):
+            CLOCK.t = t; self.assertEqual(m.quiet_now(), want, t)
+        m.STATE["settings"] = {"quiet": {"on": True, "from": "bad", "to": "25:00"}}; CLOCK.t = hms(23); self.assertTrue(m.quiet_now())   # bad times fall back to the defaults
+        m.STATE["settings"] = {"quiet": {"on": True, "from": "08:00", "to": "08:00"}}; CLOCK.t = hms(8, 30); self.assertFalse(m.quiet_now())
+        m.STATE["settings"] = {}
+
+    def test_stale_timetable_warning_waits_for_quiet_hours_to_end(self):
+        keep = (m.TT_PATH, m._last_stale_note); m.TT_PATH = "/nonexistent/timetable.json"; m._last_stale_note = 0.0
+        try:
+            m.STATE["settings"] = {"quiet": {"on": True}}; CLOCK.t = hms(3); m.check_timetable_age(); self.assertFalse(self.sent)
+            CLOCK.t = hms(6, 5); m.check_timetable_age(); self.assertEqual(len(self.sent), 1); self.assertIn("timetable", self.sent[0][1])
+        finally: m.TT_PATH, m._last_stale_note = keep; m.STATE["settings"] = {}
 
     def test_set_off_alert_gets_a_weather_line_when_rain_is_due(self):
         import weather
