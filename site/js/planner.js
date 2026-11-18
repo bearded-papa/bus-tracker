@@ -1,0 +1,679 @@
+// ---- Plan a journey: direct buses from one stop to another in the next hour ----
+function dayDiff(a,b){return Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5)}
+function ukToday(){return ukDay(new Date())}
+function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
+function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
+function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
+function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
+function savedStart(){try{const v=localStorage.getItem('jstart');return v===null?'Fartown Bar':(v||null)}catch(e){return 'Fartown Bar'}}
+const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{},useStop:savedStart(),maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
+function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
+// Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
+// Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
+// OpenStreetMap's Nominatim, whose usage policy forbids search-as-you-type, so that only runs when the person asks (go=true).
+// Returns null when it is waiting for the person to ask.
+const POSTCODE_RE=/^[a-z]{1,2}\d[a-z\d]?(\s*\d[a-z]{0,2})?$/i;
+// Streets, villages and landmarks come from the free OS Names API through the bus-tracker-api container (the key stays on the server).
+// If no OS key is set the API answers 501 and we use postcodes.io / OpenStreetMap only.
+let OSOK=null;
+async function osSearch(q){
+  if(OSOK===false)return null;
+  try{
+    const c=map.getCenter();
+    const r=await fetch('/api/geocode?q='+encodeURIComponent(q)+'&lat='+c.lat.toFixed(3)+'&lon='+c.lng.toFixed(3));
+    if(r.status===501||r.status===404){OSOK=false;return null}
+    if(!r.ok)return null;
+    OSOK=true;return (await r.json()).items||[];
+  }catch(e){return null}
+}
+async function placeSearch(q,go){
+  q=String(q).trim();
+  if(q.length>=4&&!POSTCODE_RE.test(q)){
+    const os=await osSearch(q);
+    if(os&&os.length)return os;
+    if(os&&!go)return null;
+  }
+  if(POSTCODE_RE.test(q)){
+    const r=await fetch('https://api.postcodes.io/postcodes?limit=5&q='+encodeURIComponent(q));
+    if(!r.ok)throw new Error('postcode search '+r.status);
+    let out=((await r.json()).result||[]).filter(x=>x.latitude!=null).map(x=>({name:x.postcode,sub:[x.admin_ward,x.admin_district].filter(Boolean).join(', '),lat:x.latitude,lon:x.longitude}));
+    if(!out.length&&!/\s/.test(q)){
+      const o=await fetch('https://api.postcodes.io/outcodes/'+encodeURIComponent(q));
+      if(o.ok){const x=(await o.json()).result;if(x&&x.latitude!=null)out=[{name:x.outcode,sub:[].concat(x.admin_district||[]).join(', '),lat:x.latitude,lon:x.longitude}]}
+    }
+    return out;
+  }
+  if(!go)return null;
+  const c=map.getCenter();
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=gb&accept-language=en&viewbox='+[c.lng-.6,c.lat+.4,c.lng+.6,c.lat-.4].join(',')+'&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('place search '+r.status);
+  return (await r.json()).map(x=>({name:x.name||String(x.display_name).split(',')[0],sub:String(x.display_name).split(',').slice(x.name?1:1,3).join(',').trim(),lat:+x.lat,lon:+x.lon}));
+}
+function placeHint(q,again){const b=document.createElement('button');b.className='jit';b.innerHTML='<span>🔍</span><b></b><small>Searches OpenStreetMap</small>';b.children[1].textContent='Search places for “'+q+'”';b.onclick=again;return b}
+// Pick on map: close the page, show a bar, and the next tap on the map chooses the nearest stop.
+let pickKey=null;const pickbar=document.createElement('div');pickbar.id='pickbar';pickbar.hidden=true;pickbar.innerHTML='<span></span><button>Cancel</button>';document.body.append(pickbar);
+function startPick(key){pickKey=key;pickbar.lastChild.textContent='Cancel';closePage();closeSheet();pickbar.firstChild.textContent=key==='pin'?'Tap the map to pin a place':key==='me'?'Tap the map to set where you are':key==='from'?'Tap the map to set where you leave from':'Tap the map to set where you are going';pickbar.hidden=false;document.body.classList.add('picking')}
+function endPick(){const k=pickKey;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');if(k!=='pin')openPage(k==='me'?'where':'journey')}
+pickbar.lastChild.onclick=endPick;
+map.on('click',e=>{
+  if(pickKey==='pin'){const ll=e.latlng;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');setTimeout(()=>pinHere(ll),60);return}
+  if(pickKey==='me'){const ll=e.latlng;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');setMyPlace(ll.lat,ll.lng,'Picked on the map');return}
+  if(!pickKey||!TT)return;
+  const key=pickKey,ns=nearestStopTo(e.latlng.lat,e.latlng.lng);
+  if(ns.d>3000){say('No bus stop within 3 km of there. Tap closer to a stop.');return}
+  const o=setOpts(key,e.latlng.lat,e.latlng.lng,'Where you tapped');
+  jny.go=false;jny[key]=o.list[0].i;jny[key+'Label']=null;jny[key+'Note']='';
+  setTimeout(()=>{closeSheet();endPick()},0);
+});
+// Green and red tags on the map for the chosen stops.
+const jMarks=L.layerGroup().addTo(map);
+// Stops within a mile of a place you chose, so you can pick the one that suits (the nearest is chosen to start with).
+const MILE=1609;
+const walkMin=d=>Math.max(1,Math.round(d/(WALKSPD*60)));
+function stopsNear(lat,lon){
+  const all=[];TT.stops.forEach((x,i)=>{const d=distM(lat,lon,x[1],x[2]);if(d<=MILE)all.push({i,d})});
+  all.sort((a,b)=>a.d-b.d);
+  if(all.length)return all.slice(0,30);
+  const far=[];TT.stops.forEach((x,i)=>{const d=distM(lat,lon,x[1],x[2]);if(d<=3000)far.push({i,d})});
+  return far.sort((a,b)=>a.d-b.d).slice(0,5);
+}
+function setOpts(key,lat,lon,label){return jny[key+'Opts']={lat,lon,label:label||'',list:stopsNear(lat,lon)}}
+function setJMarks(){
+  jMarks.clearLayers();
+  for(const [k,col,txt] of [['from','#1e8e3e','From'],['to','#d93025','To']]){
+    if(jny[k]<0)continue;const x=TT.stops[jny[k]];
+    L.circleMarker([x[1],x[2]],{radius:9,weight:3,color:'#fff',fillColor:col,fillOpacity:1,interactive:false}).bindTooltip(txt,{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(jMarks);
+  }
+}
+const stopName=si=>{const x=TT.stops[si];return x[3]+scode(x)};
+const originName=c=>{const x=TT.stops.find(z=>z[0]===c);return x?x[3]+scode(x):String(c)};
+async function drawJourney(){
+  const d=document.getElementById('pjourney');d.innerHTML='';
+  hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');d.lastChild.classList.add('phero');
+  skelInto(d,2);
+  if(!await loadTT()){d.innerHTML='';pempty(d,'🗺','No timetable yet','Open Map data and download your area first.');return}
+  if(pageOpen!=='journey')return;
+  d.innerHTML='';hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');d.lastChild.classList.add('phero');
+  const heroEl=d.firstChild;void heroEl;
+  const sum=document.createElement('div');sum.className='jsum';sum.hidden=true;const sumT=document.createElement('button');sumT.type='button';sumT.className='jsumt';const sumX=document.createElement('button');sumX.type='button';sumX.className='jsumx';sumX.textContent='✕';sumX.setAttribute('aria-label','Clear the whole plan and start again');sumX.onclick=()=>resetPlan();sum.append(sumT,sumX);d.append(sum);
+  function colUpd(){
+    const on=!!jcol&&jny.go&&jny.from>=0&&jny.to>=0;d.classList.toggle('jcol',on);sum.hidden=!on;
+    if(on){const m=jny.day?'Tomorrow ':'';sumT.textContent=`${jny.fromLabel||stopName(jny.from)} → ${jny.toLabel||stopName(jny.to)} · `+(jny.when==null&&!jny.day?'Now':m+(jny.arrive?'arrive by ':'')+hhmm(jny.when))+'  ✎'}
+  }
+  let reopen=()=>{},advance=()=>{};
+  sumT.onclick=()=>{jcol=false;colUpd();reopen()};
+  const fields={},notes={},optBox={};
+  const svb={};const drawOpts=k=>{if(svb[k])svb[k]()};
+  const choose=(key,si,label,note,keep)=>{jny.go=false;if(!keep)jny[key+'Opts']=null;jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';drawOpts(key);advance(key);jRun()};
+  const chooseNear=(key,lat,lon,label,plain)=>{const o=setOpts(key,lat,lon,label);if(!o.list.length)return;const s=o.list[0];addRecent({label,lat,lon});choose(key,s.i,label,'',true)};
+  const mk=(key,label,ph,into)=>{
+    const w=document.createElement('div');w.className='jf';
+    const l=document.createElement('small');l.className='jl';l.textContent=label;
+    const inp=document.createElement('input');inp.className='jin';inp.placeholder=ph;inp.autocomplete='off';inp.enterKeyHint='search';
+    const sg=document.createElement('div');sg.className='jsg';
+    const ob=document.createElement('div');ob.className='jsg jopts';ob.hidden=true;optBox[key]=ob;
+    const nt=document.createElement('small');nt.className='jnote';notes[key]=nt;fields[key]=inp;
+    if(jny[key]>=0){inp.value=jny[key+'Label']||stopName(jny[key]);nt.textContent=jny[key+'Note']||''}
+    inp.onfocus=()=>{inp.select();if(!inp.value.trim())inp.oninput()};
+    let seq=0;
+    const item=(icon,name,sub,fn)=>{const b=document.createElement('button');b.className='jit';b.innerHTML='<span></span><b></b><small></small>';b.children[0].textContent=icon;b.children[1].textContent=name;b.children[2].textContent=sub||'';b.onclick=()=>{sg.innerHTML='';fn()};sg.append(b)};
+    inp.oninput=()=>{
+      const q=inp.value.trim().toLowerCase(),my=++seq;sg.innerHTML='';
+      if(!q){for(const p of myPlaces)item(p.role==='home'?'🏠':p.role==='work'?'💼':'⭐',p.label,p.role?'pinned '+p.role:'saved place',()=>chooseNear(key,p.lat,p.lon,p.label));for(const p of recents.filter(r=>!myPlaces.some(m=>samePt(m,r))).slice(0,4))item('🕘',p.label,'recent',()=>chooseNear(key,p.lat,p.lon,p.label));return}
+      if(q.length<2)return;
+      for(const p of myPlaces)if(p.label&&p.label.toLowerCase().includes(q))item(p.role==='home'?'🏠':p.role==='work'?'💼':'⭐',p.label,p.role?'pinned '+p.role:'saved place',()=>chooseNear(key,p.lat,p.lon,p.label));
+      const ref=lastMe||map.getCenter(),out=[];
+      TT.stops.forEach((x,i)=>{if((x[3]+' '+(x[4]||'')).toLowerCase().includes(q))out.push({i,d:distM(ref.lat,ref.lng,x[1],x[2])})});
+      out.sort((a,b)=>a.d-b.d);
+      for(const o of out.slice(0,4))item('🚏',stopName(o.i),(o.d<1000?Math.round(o.d/10)*10+' m':(o.d/1000).toFixed(1)+' km')+stopHead(o.i),()=>choose(key,o.i,null,''));
+      if(q.length<3)return;
+      clearTimeout(inp._t);inp._t=setTimeout(async()=>{
+        try{
+          const ps=await placeSearch(inp.value.trim(),inp._go);inp._go=false;if(my!==seq)return;
+          if(ps===null){sg.append(placeHint(inp.value.trim(),()=>{inp._go=true;inp.oninput()}));return}
+          for(const p of ps.slice(0,4))item('📍',p.name,p.sub,()=>chooseNear(key,p.lat,p.lon,p.name));
+          if(!sg.children.length){const e=document.createElement('div');e.className='bnone';e.textContent='Nothing found. Try a stop name, a place or a postcode.';sg.append(e)}
+        }catch(e){if(my===seq&&!sg.children.length){const x=document.createElement('div');x.className='bnone';x.textContent='Place search is unavailable. You can still type a stop name or pick on the map.';sg.append(x)}}
+      },450);
+    };
+    const tools=document.createElement('div');tools.className='jtools';
+    pbtn(tools,'📍 Nearest to me',()=>{
+      const use=()=>chooseNear(key,lastMe.lat,lastMe.lng,'My location','Nearest stop to you');
+      if(lastMe)use();else{nt.textContent='Finding you…';map.once('locationfound',use);map.once('locationerror',()=>{nt.textContent='Location unavailable. Allow location for this site and try again.'});map.locate({maxZoom:15,enableHighAccuracy:true,timeout:15000})}
+    },'jtool');
+    pbtn(tools,'🗺 Pick on map',()=>startPick(key),'jtool');
+    {const sb=pbtn(tools,'⭐ Save place',()=>{const o=jny[key+'Opts'];if(!o)return;const k=myPlaces.findIndex(x=>samePt(x,o));if(k>=0)myPlaces.splice(k,1);else myPlaces.push({label:o.label,lat:o.lat,lon:o.lon});saveJ();svb[key]()},'jtool');
+     svb[key]=()=>{const o=jny[key+'Opts'],ok=o&&o.label&&!['My location','Home','Work'].includes(o.label);sb.hidden=!ok;if(ok)sb.textContent=myPlaces.some(x=>samePt(x,o))?'⭐ Saved place':'⭐ Save place'};svb[key]()}
+    w.append(...(label?[l]:[]),inp,tools,nt,ob,sg);(into||d).append(w);
+  };
+  // Guided steps: From, To, Day, Time.
+  const S=[0,1,2,3].map(()=>{const e=document.createElement('div');e.className='jstep';return e});
+  ['Where are you leaving from?','Where are you going?','Which day?','What time?'].forEach((t,i)=>{const q=document.createElement('b');q.className='jq';q.textContent=t;S[i].append(q)});
+  const bar=document.createElement('div'),nav=document.createElement('div');bar.className='jsteps';nav.className='jnav';
+  d.append(bar);for(const e of S)d.append(e);d.append(nav);
+  mk('from','','Place, postcode or stop name',S[0]);mk('to','','Place, postcode or stop name',S[1]);drawOpts('from');drawOpts('to');
+  if(homeWorkPt('home')&&homeWorkPt('work')){
+    const q=document.createElement('div');q.className='jwhen';
+    const go=(a,b)=>{const pa=homeWorkPt(a),pb=homeWorkPt(b);if(!pa||!pb){say('Home or Work is not in the downloaded timetable.');return}
+      // Home and Work are treated as places (a pinned spot, or their saved stop), so every stop within a mile of each is considered.
+      const lab={home:'Home',work:'Work'};jny.go=false;jcol=false;
+      for(const [key,pt,pl] of [['from',pa,a],['to',pb,b]]){const o=setOpts(key,pt.lat,pt.lon,lab[pl]);if(!o.list.length){say(lab[pl]+' has no bus stops nearby.');jny.go=false;return}jny[key]=o.list[0].i;jny[key+'Label']=lab[pl];jny[key+'Note']='';fields[key].value=lab[pl];notes[key].textContent=''}
+      jny.day=0;jny.when=null;jny.arrive=false;paint();goStep(3);find()};   // straight to the results for now, as the shortcut is meant to
+    pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');S[0].append(q);
+  }
+  pruneSaved();{const nr=savedJ.filter(x=>x.kind==='route').length,nt=savedJ.filter(x=>x.kind==='trip').length;if(nr||nt||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved jwhen';pbtn(sl,`🧭 Saved repeats and one-offs (${nr+nt}) ›`,()=>openPage(nr?'saved':'trips'),'jtool');S[0].append(sl)}}
+  // Day (today or tomorrow) and time (now, leave at, arrive by). Tomorrow and later times are timetable only.
+  const mode=()=>jny.day?'tom':jny.when!=null?'later':'now';
+  const defWhen=()=>jny.day?28800:Math.min(86340,Math.ceil((ukSecs(new Date())+900)/900)*900);
+  const wd=document.createElement('div');wd.className='jwhen';S[2].append(wd);
+  const tw=document.createElement('div');tw.className='jwhen';S[3].append(tw);
+  const todayB=pbtn(wd,'📅 Today',()=>setDay(0),'jtool'),tomB=pbtn(wd,'🌅 Tomorrow',()=>setDay(1),'jtool');
+  const nowB=pbtn(tw,'🕒 Now',()=>{jny.when=null;jny.arrive=false;paint();jRun()},'jtool');
+  const leaveB=pbtn(tw,'🚌 Leave at',()=>setKind(false),'jtool'),arB=pbtn(tw,'🎯 Arrive by',()=>setKind(true),'jtool');
+  const ti=document.createElement('input');ti.type='time';ti.className='jtime';ti.setAttribute('aria-label','Time');tw.append(ti);
+  const setDay=n=>{const was=jny.day;jny.day=n;if(n&&!was)jny.when=28800;if(!n&&was){jny.when=null;jny.arrive=false}jny.go=false;jcol=false;paint();goStep(3);jRun()}; // changing the day waits for the time and Find buses, even if a plan is showing
+  const setKind=ar=>{jny.arrive=ar;if(jny.when==null)jny.when=defWhen();jny.go=false;jcol=false;paint();goStep(3);jRun()}; // choosing Leave at / Arrive by waits for the time and Find buses
+  ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(m){jny.when=+m[1]*3600+ +m[2]*60;jRun()}};
+  const NAMES=['From','To','Day','Time'];
+  const summ=[()=>jny.from>=0?(jny.fromLabel||stopName(jny.from)):'',()=>jny.to>=0?(jny.toLabel||stopName(jny.to)):'',()=>jny.day?'Tomorrow':'Today',()=>jny.when==null&&!jny.day?'Now':(jny.arrive?'Arrive ':'Leave ')+hhmm(jny.when)];
+  let step=jstep;
+  const drawBar=()=>{bar.innerHTML='';NAMES.forEach((n,i)=>{const b=document.createElement('button');b.className='jstp'+(i===step?' on':'');const v=summ[i]();b.textContent=(i+1)+' '+n+(v&&i!==step?' · '+(v.length>16?v.slice(0,15)+'…':v):'');b.onclick=()=>goStep(i);bar.append(b)})};
+  const find=()=>{if(jny.from>=0&&jny.to>=0&&jny.from!==jny.to){jny.go=true;jcol=true;colUpd();drawOpts('from');drawOpts('to')}jRun()};
+  const goStep=i=>{
+    step=jstep=i;S.forEach((e,k)=>e.hidden=k!==i);drawBar();nav.innerHTML='';
+    if(i>0)pbtn(nav,'‹ Back',()=>goStep(i-1),'jtool');
+    if(i<3)pbtn(nav,'Next ›',()=>{if(i===0&&jny.from<0){say('Choose where you are leaving from first.');return}if(i===1&&jny.to<0){say('Choose where you are going first.');return}goStep(i+1)},'jtool');
+    else pbtn(nav,'🔍 Find buses',find,'follow jfind');
+    if(i===2)pbtn(nav,'🔍 Find buses',find,'follow jfind');   // the Day step says "Tap Find buses", so offer it here too
+  };
+  const paint=()=>{
+    colUpd();const m=mode();todayB.classList.toggle('sel',!jny.day);tomB.classList.toggle('sel',!!jny.day);
+    nowB.hidden=!!jny.day;nowB.classList.toggle('sel',m==='now');leaveB.classList.toggle('sel',m!=='now'&&!jny.arrive);arB.classList.toggle('sel',m!=='now'&&!!jny.arrive);
+    ti.hidden=m==='now';ti.setAttribute('aria-label',jny.arrive?'Time to arrive by':'Time to leave');if(jny.when!=null)ti.value=hhmm(jny.when);drawBar();
+  };
+  advance=key=>{goStep(key==='from'?(jny.to>=0?3:1):2)};
+  reopen=()=>goStep(3);
+  jPaint=paint;paint();colUpd();
+  goStep(jny.from<0?0:jny.to<0?1:jny.go?3:Math.max(2,jstep));
+  const row=document.createElement('div');row.className='bacts';
+  pbtn(row,'✕ Clear',()=>resetPlan(),'follow grey2');
+  pbtn(row,'⇄ Swap',()=>{for(const k of ['Label','Note','Opts','']){[jny['from'+k],jny['to'+k]]=[jny['to'+k],jny['from'+k]]}
+    for(const k of ['from','to']){fields[k].value=jny[k]>=0?(jny[k+'Label']||stopName(jny[k])):'';notes[k].textContent=jny[k+'Note']||'';drawOpts(k)}jRun()},'follow grey2');
+  d.append(row);
+  const res=document.createElement('div');res.id='jres';res.className='jres';d.append(res);
+  jRun();
+}
+// Journeys with one change: ride a bus from the start to a stop X, change there (or walk up to 400 m to another stop Y),
+// then ride on to the destination. Walking is counted at about 75 m a minute (a brisk pace that still allows a little for crossing roads), plus 2 minutes to spare.
+// Planning walks are straight-line distances at 1.25 m/s (75 m a minute). Street routes, where available, are shown on the journey sheet only.
+const WALKMAX=400,WALKBASE=1.25,LEAVE_BUFFER=300;
+// Walking pace (m/s): 1.25 (75 m a minute) is the recommended default; the Options menu can change it and the choice is remembered on this device.
+let WALKSPD=(()=>{try{const v=+localStorage.getItem('bt-pace');return [1,1.25,1.5].includes(v)?v:WALKBASE}catch(e){return WALKBASE}})();
+function oneChange(cand,F=jny.from,B=jny.to,cx={}){
+  // cx lets a caller reuse the per-destination lookups when it asks about many start stops.
+  const near=cx.near||(cx.near=new Map());
+  let toB=cx.toB;
+  if(!toB){
+    toB=cx.toB=new Map();
+    for(const ti of tripsAt.get(B)||[]){
+      const tr=TT.trips[ti],jb=tr[5].lastIndexOf(B);
+      for(let jx=0;jx<jb;jx++){const si=tr[5][jx];if(si===B)continue;(toB.get(si)||toB.set(si,[]).get(si)).push({ti,tr,jx,jb})}
+    }
+  }
+  // For a stop X: X itself and the stops within walking distance that a bus to the destination leaves from.
+  const around=X=>{
+    let r=near.get(X);if(r)return r;
+    r=[];const x=TT.stops[X];
+    for(let la=Math.floor((x[1]-.0045)*100);la<=Math.floor((x[1]+.0045)*100);la++)
+      for(let lo=Math.floor((x[2]-.0075)*100);lo<=Math.floor((x[2]+.0075)*100);lo++)
+        for(const Y of stopGrid.get(la+','+lo)||[]){
+          if(!toB.has(Y))continue;
+          const dd=Y===X?0:distM(x[1],x[2],TT.stops[Y][1],TT.stops[Y][2]);
+          if(dd<=WALKMAX)r.push({Y,dd});
+        }
+    near.set(X,r);return r;
+  };
+  const out=[];
+  for(const r of cand){
+    const tr=r.tr,jf=tr[5].indexOf(F),dl=r.ok?Math.max(0,r.delay):0;let best=null;
+    for(let jx=jf+1;jx<tr[5].length;jx++){
+      const X=tr[5][jx],a1=tr[6][jx]+dl;
+      for(const {Y,dd} of around(X)){
+        const walk=Math.round(dd/WALKSPD);
+        for(const o of toB.get(Y)){
+          if(o.ti===r.ti||o.tr[0]===tr[0])continue;
+          const d2=o.tr[6][o.jx];if(d2<a1+walk+120||d2>a1+walk+(jny.maxWait||60)*60)continue;
+          const arr=o.tr[6][o.jb];
+          if(!best||arr<best.arr||(arr===best.arr&&dd<best.dd))best={r,X,Y,dd,a1,o,d2,arr,jx1:jx};
+        }
+      }
+    }
+    if(best)out.push(best);
+  }
+  out.sort((a,b)=>a.arr-b.arr||b.r.ts-a.r.ts); // same arrival: the later first bus is the better one
+  // Up to two first buses may share the same connecting bus (the later one, and the one before), so a regular service still shows each bus.
+  const seen=new Map(),res=[];for(const c of out){const n=seen.get(c.o.ti)||0;if(n>=2)continue;seen.set(c.o.ti,n+1);res.push(c)}
+  return res;
+}
+function legRow(tr,txt){const d=document.createElement('div');d.className='jleg';const a=document.createElement('span');a.className='rt';a.textContent=tr[0];a.style.background=tagCol(tr[0]);const t=document.createElement('span');t.textContent=txt;d.append(a,t);return d}
+// Draw a journey on the map: one coloured line per bus leg, a dashed grey line for any walk.
+var jLayer=null;const jbar=document.createElement('div');jbar.id='jbar';jbar.hidden=true;jbar.innerHTML='<span>Showing your journey</span><button>Plan</button><button>Clear</button>';document.body.append(jbar);jbar.children[1].onclick=()=>openPage('journey');
+function clearJRoute(){if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
+jbar.lastChild.onclick=clearJRoute;
+var LEGCOLS=['#1a73e8','#e8710a','#9334e6'];
+const jsheet=document.createElement('div');jsheet.id='jsheet';jsheet.hidden=true;document.body.append(jsheet);
+function optNav(items,i,ends,W){return{i,n:items.length,go:d=>{const j=(i+d+items.length)%items.length;W(()=>showJourney(items[j].legs,items[j].walk,ends,optNav(items,j,ends,W)))},all:()=>showOptionsMap(items,ends,W)}}
+const tripSaved=info=>savedJ.find(x=>x.kind==='trip'&&x.date===info.date&&JSON.stringify(x.legs)===JSON.stringify(info.legs));
+function toggleTrip(info){const e=tripSaved(info);if(e)savedJ=savedJ.filter(x=>x!==e);else savedJ.push({...info,id:Date.now().toString(36)});saveJ();return !e}
+// Street routes for walking legs, from the Pi (OSRM, openrouteservice fallback). If both fail, the straight dotted line and the estimate stay.
+const WALKC=new Map();let walkOff=0;const WALKCOL='#e0108c';
+// ---- Real road lines for bus legs (the Pi saves them from the timetable feed; a trip's 8th item is its shape key) ----
+// Trips without a shape, or a failed fetch, keep the old straight stop-to-stop line.
+const SHPC=new Map(),SHPBAD=new Set();let shpOff=0;
+async function loadShapes(keys){
+  if(!API||Date.now()<shpOff)return;
+  const need=[...new Set(keys.filter(k=>k&&!SHPC.has(k)&&!SHPBAD.has(k)))];
+  for(let i=0;i<need.length;i+=40){
+    const part=need.slice(i,i+40);
+    try{
+      const j=await api('GET','/shapes?ids='+encodeURIComponent(part.join(',')));
+      for(const k of part){const f=j[k];if(f&&f.length>=4){const pl=[];for(let q=0;q+1<f.length;q+=2)pl.push([f[q],f[q+1]]);SHPC.set(k,pl)}else SHPBAD.add(k)}
+    }catch(e){shpOff=Date.now()+6e4;return}
+  }
+}
+// The part of a shape between two stops (each [lat,lon]); null if either stop is more than 80 m from the line or they are the wrong way round.
+function shapeSlice(key,A,B){
+  const p=SHPC.get(key);if(!p||p.length<2)return null;
+  const k=Math.cos(A[0]*Math.PI/180),X=q=>q[1]*111320*k,Y=q=>q[0]*110574;
+  const proj=(P,from)=>{let best=null;const px=X(P),py=Y(P);
+    for(let i=from;i<p.length-1;i++){
+      const ax=X(p[i]),ay=Y(p[i]),dx=X(p[i+1])-ax,dy=Y(p[i+1])-ay,l=dx*dx+dy*dy;
+      let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));
+      const d=Math.hypot(px-ax-t*dx,py-ay-t*dy);
+      if(!best||d<best.d)best={d,i,t,pt:[p[i][0]+(p[i+1][0]-p[i][0])*t,p[i][1]+(p[i+1][1]-p[i][1])*t]};
+    }
+    return best};
+  const a=proj(A,0);if(!a||a.d>80)return null;
+  const b=proj(B,a.i);if(!b||b.d>80||b.i+b.t<=a.i+a.t)return null;
+  return [a.pt,...p.slice(a.i+1,b.i+1),b.pt];
+}
+// list: [{key,A,B,pls:[polyline,...]}]; once the shapes arrive each polyline is redrawn along the road, if the layer is still showing.
+function upgradeShapes(list,g){
+  const keys=list.map(x=>x.key).filter(Boolean);if(!keys.length||!API)return;
+  loadShapes(keys).then(()=>{
+    if(jLayer!==g)return;
+    for(const x of list){if(!x.key)continue;const sl=shapeSlice(x.key,x.A,x.B);if(sl)for(const pl of x.pls)try{pl.setLatLngs(sl)}catch(e){}}
+  });
+}
+async function walkRoute(a,b){
+  if(!API||Date.now()<walkOff)return null;
+  const k=[a[0],a[1],b[0],b[1]].map(v=>(+v).toFixed(5)).join(',');
+  if(WALKC.has(k))return WALKC.get(k);
+  try{
+    const r=await fetch('api/walk?flat='+(+a[0]).toFixed(5)+'&flon='+(+a[1]).toFixed(5)+'&tlat='+(+b[0]).toFixed(5)+'&tlon='+(+b[1]).toFixed(5));
+    if(r.status===501){walkOff=Date.now()+6e5;logErr('walk','not available (501)');return null}
+    if(r.status===429){walkOff=Date.now()+3e5;logErr('walk','limit reached (429)');return null}
+    if(!r.ok){logErr('walk','routing failed ('+r.status+')');throw 0}
+    const j=await r.json();if(!j.line||j.line.length<2)throw 0;
+    WALKC.set(k,j);return j;
+  }catch(e){walkOff=Date.now()+3e4;return null}
+}
+// Stops are ranked by straight-line walking distance. For the nearest few stops at each end, ask for the real street distance and plan
+// again, so a stop whose street route loops round the block is not picked just because it looks close on the map. Other stops are scaled
+// by the typical difference. Needs the street routing key on the Pi; without it nothing changes.
+const REALN=8;
+async function streetRefine(){
+  if(!API||Date.now()<walkOff)return false;
+  const jobs=[];
+  for(const [o,end] of [[jny.fromOpts,'f'],[jny.toOpts,'t']])if(o&&o.lat!=null&&o.list&&o.list.length&&!o.real){o.real=true;jobs.push([o,end])}
+  if(!jobs.length)return false;
+  let changed=false;
+  for(const [o,end] of jobs){
+    const near=o.list.slice(0,REALN),ratios=[];let k=0;
+    const work=async()=>{while(k<near.length){const it=near[k++],st=TT.stops[it.i],sp=[st[1],st[2]],pl=[o.lat,o.lon];
+      const w=await walkRoute(end==='f'?pl:sp,end==='f'?sp:pl);
+      if(w&&w.dist>0){if(it.d0==null)it.d0=it.d;it.d=Math.max(w.dist,it.d0);it.rd=true;ratios.push(it.d/Math.max(it.d0,20))}}};
+    await Promise.all([work(),work(),work()]);
+    if(!ratios.length)continue;
+    ratios.sort((a,b)=>a-b);const r=Math.min(3,Math.max(1,ratios[ratios.length>>1]));
+    for(const it of o.list)if(!it.rd){if(it.d0==null)it.d0=it.d;it.d=it.d0*r}
+    o.list.sort((a,b)=>a.d-b.d);changed=true;
+  }
+  return changed;
+}
+function showJourney(legs,walk,ends,nav,quiet){
+  try{
+    clearJRoute();const g=L.layerGroup(),all=[],st=i=>[TT.stops[i][1],TT.stops[i][2]],J={};
+    const dash={color:'#5f6368',weight:4,dashArray:'2 8',lineCap:'round'},GREY='#5f6368';
+    const sb=document.createElement('div');sb.className='jsb';
+    const lines=[],SHL=[];
+    const row=(cls,tm,txt,col,pt,mj)=>{
+      lines.push((tm?tm+'  ':'          ')+txt);
+      const r=document.createElement('div');r.className='jtr '+cls;r.style.setProperty('--c',col||GREY);
+      const a=document.createElement('span');a.className='tm';a.textContent=tm||'';
+      const l=document.createElement('span');l.className='ln'+(mj?' mj':'');
+      const t=document.createElement('span');t.className='tx';if(mj)t.style.fontWeight='700';t.textContent=txt;
+      r.append(a,l,t);if(pt)r.onclick=()=>map.panTo(pt);sb.append(r);return r;
+    };
+    const f0=legs[0],fs=f0.tr[5][f0.a],tb0=f0.tr[6][f0.a],z=legs[legs.length-1],zs=z.tr[5][z.b],tz=z.tr[6][z.b];
+    let leave=tb0,arrive=tz,rEnd=null,endIdx=-1,adjL=0,adjA=0;
+    if(ends&&ends.f){
+      const d=L.latLng(ends.f).distanceTo(L.latLng(st(fs)));
+      if(d>=40){const w=Math.round(d/WALKSPD);leave=tb0-w;const r0=row('wk',hhmm(leave),`Walk about ${walkMin(d)} min to ${stopName(fs)}`,GREY,ends.f);J.f={r:r0,idx:lines.length-1,pre:hhmm(leave)+'  ',A:ends.f,B:st(fs),plan:walkMin(d),txt:m=>`Walk ${m} min to ${stopName(fs)} (by street)`}}
+    }
+    legs.forEach((lg,k)=>{
+      const col=LEGCOLS[k%LEGCOLS.length],ss=lg.tr[5],tt=lg.tr[6],pts=ss.slice(lg.a,lg.b+1).map(st);all.push(...pts);
+      const pw=L.polyline(pts,{color:'#fff',weight:9,opacity:.9}).addTo(g),pc=L.polyline(pts,{color:col,weight:5}).addTo(g);SHL.push({key:lg.tr[7],A:pts[0],B:pts[pts.length-1],pls:[pw,pc]});
+      for(let q=lg.a+1;q<lg.b;q++)L.circleMarker(st(ss[q]),{radius:3,weight:1.5,color:col,fillColor:'#fff',fillOpacity:1}).bindTooltip(hhmm(tt[q])+' '+stopName(ss[q])).addTo(g);
+      L.circleMarker(pts[0],{radius:6,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).bindTooltip(lg.tr[0]+' from '+stopName(ss[lg.a])).addTo(g);
+      L.circleMarker(pts[pts.length-1],{radius:6,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(g);
+      const hd=document.createElement('div');hd.className='jtr hd';
+      const chip=document.createElement('span');chip.className='rt';chip.textContent=lg.tr[0];chip.style.background=col;
+      const to=document.createElement('span');to.textContent=lg.tr[1]?'towards '+lg.tr[1]:'';hd.append(chip,to);sb.append(hd);lines.push('          Bus '+lg.tr[0]+(lg.tr[1]?' towards '+lg.tr[1]:''));
+      row('',hhmm(tt[lg.a]),stopName(ss[lg.a]),col,pts[0],true);
+      const n=lg.b-lg.a-1;
+      if(n>0){
+        const tg=document.createElement('div');tg.className='jtr tg';tg.style.setProperty('--c',col);
+        const a=document.createElement('span');a.className='tm';const l=document.createElement('span');l.className='ln';
+        const t=document.createElement('span');t.className='tx';t.textContent=`▸ ${n} stop${n>1?'s':''}`;tg.append(a,l,t);sb.append(tg);
+        const box=document.createElement('div');box.hidden=true;sb.append(box);
+        for(let q=lg.a+1;q<lg.b;q++){
+          const r=document.createElement('div');r.className='jtr';r.style.setProperty('--c',col);
+          const a2=document.createElement('span');a2.className='tm';a2.textContent=hhmm(tt[q]);
+          const l2=document.createElement('span');l2.className='ln';
+          const t2=document.createElement('span');t2.className='tx';t2.textContent=stopName(ss[q]);
+          r.append(a2,l2,t2);const p=st(ss[q]);r.onclick=()=>map.panTo(p);box.append(r);
+        }
+        tg.onclick=()=>{box.hidden=!box.hidden;t.textContent=(box.hidden?'▸ ':'▾ ')+n+' stop'+(n>1?'s':'')};
+      }
+      row('',hhmm(tt[lg.b]),stopName(ss[lg.b]),col,pts[pts.length-1],true);
+      const nx=legs[k+1];
+      if(nx){
+        const wait=Math.max(1,Math.round((nx.tr[6][nx.a]-tt[lg.b])/60));
+        if(walk){
+          const A=st(walk[0]),B=st(walk[1]),pc=L.polyline([A,B],dash).addTo(g);
+          const d=L.latLng(A).distanceTo(L.latLng(B));
+          const rc=row('wk','',`Change: walk ${walkMin(d)} min to ${stopName(walk[1])} · ${wait} min to spare`,GREY,B);
+          J.c={r:rc,idx:lines.length-1,pre:'          ',A,B,pl:pc,plan:walkMin(d),txt:m=>`Change: walk ${m} min to ${stopName(walk[1])} (by street) · ${wait} min to spare${m>wait?' · you may miss it':''}`,keepWarn:true}
+        }else row('wk','',`Change here · ${wait} min wait`,GREY);
+      }
+    });
+    if(ends){
+      const a0=st(fs),z0=st(zs);
+      if(ends.f){const pf=L.polyline([ends.f,a0],dash).addTo(g);if(J.f)J.f.pl=pf;L.circleMarker(ends.f,{radius:7,weight:3,color:'#fff',fillColor:'#1e8e3e',fillOpacity:1}).bindTooltip('Start',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(ends.f)}
+      if(ends.t){
+        const pt=L.polyline([z0,ends.t],dash).addTo(g);L.circleMarker(ends.t,{radius:7,weight:3,color:'#fff',fillColor:'#d93025',fillOpacity:1}).bindTooltip('Destination',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(ends.t);
+        const d=L.latLng(z0).distanceTo(L.latLng(ends.t));
+        if(d>=40){arrive=tz+Math.round(d/WALKSPD);const rt=row('wk',hhmm(tz),`Walk about ${walkMin(d)} min to destination`,GREY,ends.t);J.t={r:rt,idx:lines.length-1,pre:hhmm(tz)+'  ',A:z0,B:ends.t,pl:pt,plan:walkMin(d),txt:m=>`Walk ${m} min to destination (by street)`}}
+        rEnd=row('end',hhmm(arrive),'Arrive',GREY,ends.t,true);endIdx=lines.length-1;
+      }
+    }
+    const dayAdd=jny.day&&TT.date===ukToday()?864e5:0;
+    const info={kind:'trip',title:(jny.fromLabel||stopName(fs))+' → '+(jny.toLabel||stopName(zs)),date:jny.day&&TT.date===ukToday()?ukTomorrow():TT.date||ukToday(),leave,arrive,lines:[...lines],
+      legs:legs.map(lg=>({r:lg.tr[0],o:lg.tr[3],s:lg.tr[4],a:TT.stops[lg.tr[5][lg.a]][0],b:TT.stops[lg.tr[5][lg.b]][0]})),
+      walk:walk?[TT.stops[walk[0]][0],TT.stops[walk[1]][0]]:null,ends:ends||null,expires:Date.now()+(arrive-ukSvc(new Date()))*1000+dayAdd+300000};
+    if(quiet)return info;
+    upgradeShapes(SHL,g);
+    let ttlEl=null;
+    const wj=Object.values(J).filter(j=>j.pl),wk=document.createElement('div');wk.className='wkey';wk.hidden=!wj.length;
+    const kStreet=document.createElement('span'),kEst=document.createElement('span');
+    kStreet.className='ks';kStreet.textContent='Walk on real streets';kStreet.hidden=true;kEst.className='ke';kEst.textContent='Walk estimated in a straight line';
+    wk.append(kStreet,kEst);let nStreet=0;
+    for(const j of wj){
+      walkRoute(j.A,j.B).then(w=>{
+        if(!w)return;
+        j.line=w.line;j.dist=w.dist;
+        try{
+          j.pl.setLatLngs(w.line);j.pl.setStyle({color:WALKCOL});nStreet++;kStreet.hidden=false;kEst.hidden=nStreet>=wj.length;
+          const m=Math.max(1,Math.round(w.dist/(WALKSPD*60)));j.mins=m;
+          let t=j.txt(m);if(!j.keepWarn&&m>j.plan)t+=` · plan allowed ${j.plan}`;
+          const x=j.r.querySelector('.tx');if(x)x.textContent=t;
+          if(x&&w.steps&&w.steps.length>1&&!j.r.querySelector('.wst')){
+            const wb=document.createElement('button');wb.type='button';wb.className='wst';wb.textContent='Directions ▾';
+            const wl=document.createElement('ol');wl.className='wsteps';wl.hidden=true;
+            w.steps.forEach(([tx,d])=>{const li=document.createElement('li');li.textContent=d>0?`${tx} · ${d>=1000?(d/1000).toFixed(1)+' km':d+' m'}`:tx;wl.append(li)});
+            wb.onclick=e=>{e.stopPropagation();wl.hidden=!wl.hidden;wb.textContent='Directions '+(wl.hidden?'▾':'▴')};
+            x.append(' ',wb,wl);
+          }
+          // A street walk that is longer (or shorter) than the plan moves the leave and arrive times too.
+          if(j===J.t)adjA=(m-j.plan)*60;else if(j===J.f){adjL=-(m-j.plan)*60;j.pre=hhmm(leave+adjL)+'  '}
+          lines[j.idx]=j.pre+t;
+          if(j===J.t||j===J.f){
+            const L2=leave+adjL,A2=arrive+adjA;
+            if(ttlEl)ttlEl.textContent=`${hhmm(L2)} → ${hhmm(A2)} · ${Math.max(1,Math.round((A2-L2)/60))} min · ${legs.length>1?'1 change':'direct'}`;
+            if(rEnd){const tm=rEnd.querySelector('.tm');if(tm)tm.textContent=hhmm(A2);lines[endIdx]=hhmm(A2)+'  Arrive'}
+            if(J.f){const tm=J.f.r.querySelector('.tm');if(tm)tm.textContent=hhmm(L2)}
+            info.leave=L2;info.arrive=A2;info.expires=Date.now()+(A2-ukSvc(new Date()))*1000+dayAdd+300000;lastjSave();
+          }
+        }catch(e){}
+      });
+    }
+    // Sheet: summary, option stepper, and the stop-by-stop card.
+    jsheet.innerHTML='';
+    const top=document.createElement('div');top.className='jsh';
+    const ttl=document.createElement('span');ttl.className='jst';ttlEl=ttl;
+    ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${legs.length>1?'1 change':'direct'}`;top.append(ttl);
+    const b=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;top.append(x);return x};
+    if(nav&&nav.n>1){b('◀',()=>nav.go(-1));const c=document.createElement('small');c.textContent=`${nav.i+1} of ${nav.n}`;top.append(c);b('▶',()=>nav.go(1))}
+    if(nav)b('All',()=>nav.all());
+    const journeyCtx=()=>{
+      const pf=v=>v?v.map(x=>(+x).toFixed(5)).join(','):'-',L=['Journey: '+info.title,'Shown: '+ttl.textContent,'Asked: '+(jny.day?'tomorrow ':'')+(jny.when!=null?(jny.arrive?'arrive by ':'leave after ')+hhmm(jny.when):'now'),'Plan date: '+info.date];
+      if(ends)L.push('From point: '+pf(ends.f)+' · To point: '+pf(ends.t));
+      L.push('Settings: sort '+jny.sort+', walk '+(jny.maxWalk||'any')+', change wait '+jny.maxWait+', start stop '+(jny.useStop||'nearest')+(nav?', option '+(nav.i+1)+' of '+nav.n:''));
+      legs.forEach((lg,k)=>{const ss=lg.tr[5];L.push('Bus '+(k+1)+': '+lg.tr[0]+(lg.tr[1]?' towards '+lg.tr[1]:'')+', operator '+lg.tr[2]+', starts at '+originName(lg.tr[3])+', board '+stopName(ss[lg.a])+' ('+TT.stops[ss[lg.a]][0]+') '+hhmm(lg.tr[6][lg.a])+', get off '+stopName(ss[lg.b])+' ('+TT.stops[ss[lg.b]][0]+') '+hhmm(lg.tr[6][lg.b])+(lg.tr[7]?', road shape '+lg.tr[7]:', no road shape'))});
+      [['start',J.f],['change',J.c],['end',J.t]].forEach(([k,j])=>{if(j)L.push('Walk '+k+': planned '+j.plan+' min'+(j.mins?', by street '+j.mins+' min'+(j.dist?' ('+j.dist+' m)':''):', straight-line estimate'))});
+      L.push('Live buses on the map: '+markers.size,'Journey text:',...lines);return L;
+    };
+    const lastjSave=()=>{
+      const k=info.title+'|'+Math.round(info.leave/60)+'|'+info.date,keep=LASTJ&&LASTJ.k===k?LASTJ.done:0;
+      LASTJ={k,title:info.title,when:hhmm(info.leave)+' → '+hhmm(info.arrive),expires:info.expires,ctx:journeyCtx().slice(0,60),done:keep};lastjStore();
+    };
+    b('⚑ Problem',()=>reportDialog(journeyCtx(),{title:'Report a problem with this journey'}));
+    const svb2=b(tripSaved(info)?'★ One-off saved':'☆ Save one-off',()=>{
+      const on=toggleTrip(info);svb2.textContent=on?'★ One-off saved':'☆ Save one-off';toastMsg(on?'Saved in One-off trips. It is removed after it arrives.':'One-off trip removed');
+    });
+    const adate=jny.day?ukTomorrow():TT.date;
+    const alertPanel=document.createElement('div');alertPanel.className='jpanel';alertPanel.hidden=true;
+    let remindBtn=null,leaveBtn=null;
+    const alertState=()=>{
+      const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a],lk=tripKey(si0,l0.tr,adate)+'|leave';
+      return {rem:isWatched(si0,ti0,l0.tr,adate),lv:API&&srv.alerts.some(x=>akey(x)===lk)};
+    };
+    const alb=b('🔔 Alert ▾',()=>{alertPanel.hidden=!alertPanel.hidden});
+    const alSync=()=>{const s=alertState();alb.textContent=(s.rem||s.lv?'🔔 Alert on':'🔔 Alert')+(alertPanel.hidden?' ▾':' ▴');
+      if(remindBtn)remindBtn.textContent=s.rem?'🔔 Remind: on (tap to remove)':'🔔 Remind me 3 min before the bus';
+      if(leaveBtn)leaveBtn.textContent=s.lv?'🚶 Leave alert: on (tap to remove)':'🚶 Leave alert: tell me when to set off'};
+    alb.addEventListener('click',alSync);
+    {const [ib,ibox]=mkInfo('Remind tells you about 3 minutes before the first bus reaches the stop. Leave alert tells you when to set off: the walk to the stop plus 5 minutes. Both need the Pi and show on the Alerts page.','alerts');const hh=document.createElement('b');hh.textContent='What do these do?';hh.append(ib);alertPanel.append(hh,ibox)}
+    const pb2=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;alertPanel.append(x);return x};
+    if(!jny.day||API){
+      const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a];
+      remindBtn=pb2('',async()=>{
+        const was=isWatched(si0,ti0,l0.tr,adate);remindBtn.disabled=true;
+        try{await toggleAlert(si0,ti0,l0.tr,adate)}catch(e){}
+        remindBtn.disabled=false;alSync();const now=isWatched(si0,ti0,l0.tr,adate),nm=(jny.day?'tomorrow ':'')+`${l0.tr[0]} at ${stopName(si0)}`;
+        toastMsg(now===was?'Could not set the alert. '+(status.textContent||'Try again.'):now?`Alert set: ${nm}, about 3 min before the bus`:`Alert removed: ${nm}`);
+      });
+    }
+    if(API){
+      const l1=legs[0],si1=l1.tr[5][l1.a],lk=tripKey(si1,l1.tr,adate)+'|leave';
+      const lb=leaveBtn=pb2('',async()=>{
+        lb.disabled=true;
+        try{
+          const ex=srv.alerts.find(x=>akey(x)===lk),nm=(jny.day?'tomorrow ':'')+`${l1.tr[0]} at ${stopName(si1)}`;
+          if(ex){const res=await api('DELETE','/alerts/'+ex.id);srv.alerts=res.alerts;toastMsg('Leave alert removed: '+nm)}
+          else{
+            const wmin=J.f?(J.f.mins||J.f.plan):0,lead=wmin*60+LEAVE_BUFFER,left=l1.tr[6][l1.a]+(jny.day?86400:0)-ukSecs(new Date());
+            if(left<=lead)toastMsg(`Too late for a leave alert: the bus is ${Math.max(0,Math.round(left/60))} min away and you need to allow ${Math.round(lead/60)}.`);
+            else{
+              const res=await api('POST','/alerts',{stop:TT.stops[si1][0],route:l1.tr[0],origin:l1.tr[3],start:l1.tr[4],label:`${jny.day?'Tomorrow: ':''}${l1.tr[0]} at ${stopName(si1)}${wmin?` (walk ${wmin} min)`:''}`,date:adate,lead});
+              srv.alerts=res.alerts;srv.notify=res.notify;drawAlerts();
+              toastMsg(`Leave alert set: ${nm} (see Alerts). I'll tell you ${Math.round(lead/60)} min before the bus (${wmin} min walk + ${LEAVE_BUFFER/60} min to set off).`);
+            }
+          }
+        }catch(e){toastMsg('Could not set the leave alert: '+(e&&e.message||'error'))}
+        lb.disabled=false;alSync();
+      });
+    }
+    if(!remindBtn&&!leaveBtn)alb.remove();
+    alSync();
+    b('Copy',async()=>{const txt=ttl.textContent+'\n'+lines.join('\n')+'\nScheduled times, check before you travel.';
+      try{await navigator.clipboard.writeText(txt);say('Journey copied')}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){say('Could not copy')}}});
+    b('◂ Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
+    b('✕',()=>clearJRoute());
+    {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
+    g.addTo(map);jLayer=g;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;
+    map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[40,70],paddingBottomRight:[40,Math.round(innerHeight*.45)+10],maxZoom:16});
+  }catch(e){logErr('sheet',e&&e.message)}
+}
+// Tomorrow's own timetable (built nightly beside today's). Loaded separately and swapped in while the planner works on it.
+var tomP=null,tomAt=0;
+function loadTomorrow(){
+  if(tomP&&Date.now()-tomAt<1800000)return tomP;
+  tomAt=Date.now();
+  return tomP=(async()=>{
+    try{
+      const r=await fetch('data/timetable-tomorrow.json',{cache:'no-cache'});if(!r.ok)return null;
+      const j=await r.json();if(!j||j.v!==1)return null;
+      j.trips.forEach(tr=>{if(tr[1])tr[1]=pretty(tr[1])});
+      const sg=new Map(),ta=new Map(),idx=new Map();
+      j.stops.forEach((st,i)=>{push(sg,cellOf(st[1],st[2]),i);idx.set(st[0],i)});
+      j.trips.forEach((tr,ti)=>{for(const si of tr[5])push(ta,si,ti)});
+      return{TT:j,stopGrid:sg,tripsAt:ta,idx};
+    }catch(e){return null}
+  })();
+}
+// Run fn with the timetable globals pointing at bundle b (synchronously; they are put back afterwards).
+function runWith(b,fn){
+  if(!b)return fn();
+  const sv=[TT,tripsAt,stopGrid];TT=b.TT;tripsAt=b.tripsAt;stopGrid=b.stopGrid;
+  try{return fn()}finally{TT=sv[0];tripsAt=sv[1];stopGrid=sv[2]}
+}
+async function jRun(quiet){
+  const res=document.getElementById('jres');if(!res||!TT)return;
+  const my=++jseq;setJMarks();
+  if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Buses between them will appear here, direct or with one change.');return}
+  if(jny.from===jny.to){res.innerHTML='';pempty(res,'🤔','Same stop','Pick a different stop to get to.');return}
+  if(!jny.go){res.innerHTML='';pempty(res,'🔍','Ready when you are','Tap Find buses and the best ways to get there from places within a mile will appear, planned for your time and direction.');return}
+  if(!quiet)skelInto(res,3);
+  if(API)streetRefine().then(ch=>{if(ch&&my===jseq&&pageOpen==='journey'){toastMsg('Walks checked on real streets. Plan updated',2200);jRun(true)}}).catch(()=>{});
+  if(jny.day){
+    const tb=await loadTomorrow();
+    if(my!==jseq||pageOpen!=='journey')return;
+    if(tb&&tb.TT.date===ukTomorrow()){
+      const a=tb.idx.get(TT.stops[jny.from][0]),b=tb.idx.get(TT.stops[jny.to][0]);
+      if(a!=null&&b!=null){
+        const sv=[jny.from,jny.to];
+        // The nearby-stop lists hold today's stop numbers; give jBody the same stops under tomorrow's numbers (o keeps the original).
+        const mo=k=>{const o=jny[k+'Opts'];return o?{...o,list:o.list.map(x=>({...x,o:x.i,i:tb.idx.get(TT.stops[x.i][0])})).filter(x=>x.i!=null)}:null};
+        TOMO={from:mo('from'),to:mo('to'),f0:sv[0],t0:sv[1]};
+        try{jny.from=a;jny.to=b;runWith(tb,()=>jBody(my,res,tb))}finally{jny.from=sv[0];jny.to=sv[1];TOMO=null}
+        return;
+      }
+    }
+  }
+  return jBody(my,res,null);
+}
+// The planner itself. With tb set it runs on tomorrow's timetable (jny.from/to are then indexes into it); it must not await in that case.
+// Start again: forget both ends, the time and the journey on the map.
+function resetPlan(){
+  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,board:{},useStop:savedStart(),maxWait:60});
+  clearJRoute();jMarks.clearLayers();
+  if(pageOpen==='journey')drawJourney();
+}
+// Earlier / Later buttons under a plan: move the time 30 minutes (Arrive by moves the arrival time) and plan again.
+function shiftRow(){
+  const nowSec=ukSecs(new Date()),base=jny.when!=null?jny.when:Math.ceil(nowSec/900)*900;
+  const d=document.createElement('div');d.className='jshift';
+  const go=m=>{
+    let w=base+m*60;
+    if(!jny.day&&w<=nowSec+300){if(jny.arrive)w=nowSec+900;else{jny.when=null;if(jPaint)jPaint();jRun();return}}
+    jny.when=Math.max(0,Math.min(86340,w));if(jPaint)jPaint();jRun();
+  };
+  const e=pbtn(d,'◀ Earlier ('+hhmm(Math.max(0,base-1800))+')',()=>go(-30),'jtool');
+  e.disabled=jny.when==null&&!jny.day||(base-1800<0);
+  pbtn(d,'Later ('+hhmm(Math.min(86340,base+1800))+') ▶',()=>go(30),'jtool').disabled=base+1800>86340;
+  return d;
+}
+function jWarnings(res,todayUK,tomUK,later){
+  // Clear warnings when the times shown are not for the day being asked about.
+  const warn=t=>{const w=document.createElement('div');w.className='jwarn';w.innerHTML='<b>⚠ </b>';w.append(document.createTextNode(t));res.append(w)};
+  if(jny.day&&(!TT.date||dayDiff(tomUK,TT.date)!==0)){
+    const td=TT.date?dayWord(TT.date):'an earlier day';
+    warn(`Tomorrow's timetable has not been downloaded yet, so these are the buses from ${td} instead. Services can differ from day to day, so check before you travel.`+(TT.date&&dayKind(tomUK)!==dayKind(TT.date)?` Tomorrow is a ${dayKind(tomUK)} but this timetable is for a ${dayKind(TT.date)}, and ${dayKind(tomUK)} services can be quite different.`:''));
+  }else if(!jny.day&&TT.date&&TT.date!==todayUK){
+    warn(`This timetable is for ${dayWord(TT.date)} and refreshes overnight, so times may be a day out.`);
+  }
+  if(ttStale())warn(`The timetable is ${ttStale()} days old. Open Map data to update it.`);
+  if(later&&!jny.day){const n=document.createElement('div');n.className='jnote foot';n.textContent='Scheduled times only. Live running is not known this far ahead.';res.append(n)}
+}
+async function jBody(my,res,tb){
+  const F=jny.from,W=fn=>runWith(tb,fn);
+  const nowS=ukSvc(new Date()),todayUK=ukToday(),tomUK=ukTomorrow();
+  const kToday=TT.date?dayDiff(todayUK,TT.date):0;
+  // T = leave time on the timetable's own clock. Tomorrow has no timetable of its own, so the loaded day stands in for it.
+  const T=jny.day?jny.when:jny.when!=null?jny.when+86400*(kToday>=0&&kToday<=1?kToday:0):null;
+  const later=T!=null&&(jny.day||T>nowS+300),arr=later&&jny.arrive;
+  if(!tb&&!later&&jny.fromOpts)await liveFor(my);
+  if(my!==jseq||pageOpen!=='journey')return;
+  if(tb?TOMO&&(TOMO.from||TOMO.to):(jny.fromOpts||jny.toOpts))return renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK);
+  let cand=[];
+  if(later){
+    for(const ti of tripsAt.get(jny.from)||[]){const tr=TT.trips[ti],jf=tr[5].indexOf(jny.from),ts=tr[6][jf];if(arr?(ts>T||ts<T-7200):(ts<T||ts>T+3600))continue;cand.push({ti,tr,ts,eta:ts-nowS,ok:false,delay:0,v:null})}
+    cand.sort((a,b)=>a.ts-b.ts);
+  }else{
+    const st=TT.stops[jny.from];let buses=[];
+    try{buses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}
+    if(my!==jseq||pageOpen!=='journey')return;
+    cand=rowsFor(jny.from,buses);
+  }
+  if(my!==jseq||pageOpen!=='journey')return;
+  // Allow for the walk from the chosen place to the first stop: drop buses you could not reach on foot.
+  const fOpts=tb?TOMO&&TOMO.from:jny.fromOpts,fe=fOpts&&fOpts.list.find(x=>x.i===jny.from),wf=fe?Math.round(fe.d/WALKSPD):0;
+  if(wf>=60&&!arr)cand=cand.filter(r=>later?r.ts>=T+wf:r.eta>=wf);
+  const dArr=r=>r.tr[6][r.tr[5].lastIndexOf(jny.to)]+(r.ok?Math.max(0,r.delay):0);
+  let direct=cand.filter(r=>r.tr[5].lastIndexOf(jny.to)>r.tr[5].indexOf(jny.from));
+  let chg;
+  if(arr){
+    direct=direct.filter(r=>dArr(r)<=T).sort((a,b)=>dArr(b)-dArr(a));
+    const bestD=direct.length?dArr(direct[0]):-Infinity;
+    chg=oneChange(cand.filter(r=>!direct.includes(r))).filter(c=>c.arr<=T&&c.arr>bestD).sort((a,b)=>b.arr-a.arr).slice(0,direct.length?2:4);
+  }else{
+    const bestDirect=direct.length?Math.min(...direct.map(dArr)):Infinity;
+    chg=oneChange(cand.filter(r=>!direct.includes(r))).filter(c=>c.arr<bestDirect).slice(0,direct.length?2:4);
+  }
+  res.innerHTML='';
+  const h=document.createElement('div');h.className='phead2';h.textContent=stopName(jny.from)+' → '+stopName(jny.to)+(jny.day?' · tomorrow ':later?' · ':'')+(later?(arr?'arriving by ':'from ')+hhmm(jny.when):'');res.append(h);
+  jWarnings(res,todayUK,tomUK,later);
+  res.append(shiftRow());
+  {const lb=lastBusFrom(jny.from,jny.to);if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent=`Last direct bus ${jny.day?'tomorrow':'today'}: ${lastBusText(lb).replace(/^Last /,'')}.`;res.append(n)}}
+  if(wf>=60&&!arr){const n=document.createElement('div');n.className='jnote foot';n.textContent=`Allowing ${walkMin(wf*WALKSPD)} min to walk to ${stopName(jny.from)}.`;res.append(n)}
+  if(!direct.length&&!chg.length){pempty(res,'🚏',arr?'No bus or one-change journey that gets there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour','Try a different time, or a stop nearby.');tomorrowBtn(res);res.append(shiftRow());return}
+  for(const r of direct.slice(0,6)){
+    const jt=r.tr[5].lastIndexOf(jny.to),dl=r.ok?Math.max(0,r.delay):0,m=Math.round(r.delay/60);
+    const sub=`Leaves ${hhmm(r.ts)} · arrives ${hhmm(r.tr[6][jt]+dl)} · ${Math.max(1,Math.round((r.tr[6][jt]-r.ts)/60))} min`+(r.ok&&m>=2?' · '+m+' min late':'');
+    const row=miniRow(r,sub,r.ok&&m>=2);row.style.cursor='pointer';
+    row.onclick=()=>W(()=>showJourney([{tr:r.tr,a:r.tr[5].indexOf(F),b:jt}]));
+    if(r.v){const go=document.createElement('button');go.className='follow sm';go.textContent=r.guess?'Follow nearest':'Follow';go.onclick=e=>{e.stopPropagation();closePage();followTrip(r)};row.append(go)}
+    res.append(row);
+  }
+  if(chg.length){
+    const h2=document.createElement('div');h2.className='phead2';h2.textContent=direct.length?'Faster with one change':'With one change';res.append(h2);
+    for(const c of chg){
+      const card=document.createElement('div');card.className='jcard';
+      const hd=document.createElement('div');hd.className='jh';
+      const b=document.createElement('b');b.textContent='Arrive '+hhmm(c.arr);const sm=document.createElement('small');sm.textContent=`${Math.max(1,Math.round((c.arr-c.r.ts)/60))} min · 1 change`;hd.append(b,sm);card.append(hd);
+      const m1=Math.round(c.r.delay/60);
+      card.append(legRow(c.r.tr,`${hhmm(c.r.ts)} ${stopName(jny.from)} → ${hhmm(c.a1)} ${stopName(c.X)}`+(c.r.ok&&m1>=2?' · '+m1+' min late':'')));
+      const ch=document.createElement('div');ch.className='jchg';ch.textContent=c.Y===c.X?`Change at ${stopName(c.X)} · ${Math.max(1,Math.round((c.d2-c.a1)/60))} min wait`:`Change: walk ${Math.round(c.dd/10)*10} m to ${stopName(c.Y)} · ${Math.max(1,Math.round((c.d2-c.a1-c.dd/WALKSPD)/60))} min to spare`;card.append(ch);
+      card.append(legRow(c.o.tr,`${hhmm(c.d2)} ${stopName(c.Y)} → ${hhmm(c.arr)} ${stopName(jny.to)}`));
+      card.style.cursor='pointer';card.onclick=()=>W(()=>showJourney([{tr:c.r.tr,a:c.r.tr[5].indexOf(F),b:c.jx1},{tr:c.o.tr,a:c.o.jx,b:c.o.jb}],c.Y!==c.X?[c.X,c.Y]:null));
+      res.append(card);
+    }
+  }
+  res.append(shiftRow());
+}
+// ---- Journey options: from the place you start to the place you are going, over every stop within a mile of each ----
+// Direct buses and one-change journeys between any pair of those stops, in the right direction, allowing for the walk at
+// each end. The best few are listed and can be drawn on the map. Scheduled times.
+const OPT_COLS=['#1a73e8','#e8710a','#9334e6','#188038','#d93025','#00897b'],OPTCAP=24;

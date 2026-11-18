@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.216",
+   "date": "2026-11-18",
+   "title": "Behind the scenes: the page's code split into files",
+   "text": "The big page script is now eight smaller files in the js folder. Nothing should look or work differently. This is the second step of splitting the big page file."
+  },
+  {
    "id": "2026-11-15.215",
    "date": "2026-11-18",
    "title": "Behind the scenes: styles moved to their own file",
