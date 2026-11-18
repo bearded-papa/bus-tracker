@@ -477,18 +477,21 @@ function showJourney(legs,walk,ends,nav,quiet){
     });
     const adate=jny.day?ukTomorrow():TT.date;
     const alertPanel=document.createElement('div');alertPanel.className='jpanel';alertPanel.hidden=true;
-    let remindBtn=null,leaveBtn=null;
+    let remindBtn=null,leaveBtn=null,offBtn=null;
+    // Get off alerts: one per bus in the plan, at the stop where you leave it. Stop codes and names are taken now, because a click on tomorrow's plan no longer has tomorrow's timetable.
+    const offs=legs.map(lg=>{const si=lg.tr[5][lg.b];return{code:TT.stops[si][0],name:stopName(si),tr:lg.tr,at:lg.tr[6][lg.b],key:[TT.stops[si][0],lg.tr[0],lg.tr[3],lg.tr[4],adate].join('|')+'|off'}});
     const alertState=()=>{
       const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a],lk=tripKey(si0,l0.tr,adate)+'|leave';
-      return {rem:isWatched(si0,ti0,l0.tr,adate),lv:API&&srv.alerts.some(x=>akey(x)===lk)};
+      return {rem:isWatched(si0,ti0,l0.tr,adate),lv:API&&srv.alerts.some(x=>akey(x)===lk),off:API&&offs.some(o=>srv.alerts.some(x=>akey(x)===o.key))};
     };
     svSet(tripSaved(info));
     const alb=tile('🔔','Alert',()=>{alertPanel.hidden=!alertPanel.hidden});
-    const alSync=()=>{const s=alertState();tileSet(alb,'🔔',s.rem||s.lv?'Alert on':'Alert');alb.setAttribute('aria-expanded',alertPanel.hidden?'false':'true');
+    const alSync=()=>{const s=alertState();tileSet(alb,'🔔',s.rem||s.lv||s.off?'Alert on':'Alert');alb.setAttribute('aria-expanded',alertPanel.hidden?'false':'true');
       if(remindBtn)remindBtn.textContent=s.rem?'🔔 Remind: on (tap to remove)':'🔔 Remind me 3 min before the bus';
-      if(leaveBtn)leaveBtn.textContent=s.lv?'🚶 Leave alert: on (tap to remove)':'🚶 Leave alert: tell me when to set off'};
+      if(leaveBtn)leaveBtn.textContent=s.lv?'🚶 Leave alert: on (tap to remove)':'🚶 Leave alert: tell me when to set off';
+      if(offBtn)offBtn.textContent=s.off?'🚏 Get off alert: on (tap to remove)':legs.length>1?'🚏 Get off alerts: tell me before each stop':'🚏 Get off alert: tell me before my stop'};
     alb.addEventListener('click',alSync);
-    {const [ib,ibox]=mkInfo('Remind tells you about 3 minutes before the first bus reaches the stop. Leave alert tells you when to set off: the walk to the stop plus 5 minutes. Both need the Pi and show on the Alerts page.','alerts');const hh=document.createElement('b');hh.textContent='What do these do?';hh.append(ib);alertPanel.append(hh,ibox)}
+    {const [ib,ibox]=mkInfo('Remind tells you about 3 minutes before the first bus reaches the stop. Leave alert tells you when to set off: the walk to the stop plus 5 minutes. Get off alert tells you about 3 minutes before your bus reaches the stop where you get off (one for each bus in the plan). All need the Pi and show on the Alerts page.','alerts');const hh=document.createElement('b');hh.textContent='What do these do?';hh.append(ib);alertPanel.append(hh,ibox)}
     const pb2=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;alertPanel.append(x);return x};
     if(!jny.day||API){
       const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a];
@@ -519,7 +522,29 @@ function showJourney(legs,walk,ends,nav,quiet){
         lb.disabled=false;alSync();
       });
     }
-    if(!remindBtn&&!leaveBtn)alb.remove();
+    if(API){
+      offBtn=pb2('',async()=>{
+        offBtn.disabled=true;
+        try{
+          const have=offs.filter(o=>srv.alerts.some(x=>akey(x)===o.key));
+          if(have.length){
+            for(const o of have){const ex=srv.alerts.find(x=>akey(x)===o.key);if(ex){const res=await api('DELETE','/alerts/'+ex.id);srv.alerts=res.alerts}}
+            drawAlerts();toastMsg(have.length>1?'Get off alerts removed':'Get off alert removed: '+have[0].name);
+          }else{
+            const now=ukSecs(new Date()),made=[],late=[];
+            for(const o of offs){
+              if(o.at+(jny.day?86400:0)-now<60){late.push(o);continue}
+              const res=await api('POST','/alerts',{stop:o.code,route:o.tr[0],origin:o.tr[3],start:o.tr[4],label:`${jny.day?'Tomorrow: ':''}Get off at ${o.name} (${o.tr[0]})`,date:adate,off:true});
+              srv.alerts=res.alerts;srv.notify=res.notify;made.push(o);
+            }
+            drawAlerts();
+            toastMsg(made.length?`Get off alert${made.length>1?'s':''} set: ${made.map(o=>o.name).join(', ')}. I'll tell you about 3 min before ${made.length>1?'each stop':'it'} (see Alerts).${late.length?' Too late for '+late.map(o=>o.name).join(', ')+'.':''}`:'Too late: that bus has already reached your stop.');
+          }
+        }catch(e){toastMsg('Could not set the get off alert: '+(e&&e.message||'error'))}
+        offBtn.disabled=false;alSync();
+      });
+    }
+    if(!remindBtn&&!leaveBtn&&!offBtn)alb.remove();
     alSync();
     tile('📋','Copy',async()=>{const txt=ttl.textContent+'\n'+lines.join('\n')+'\nScheduled times, check before you travel.';
       try{await navigator.clipboard.writeText(txt);say('Journey copied')}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){say('Could not copy')}}});

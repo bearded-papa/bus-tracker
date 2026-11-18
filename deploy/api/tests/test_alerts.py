@@ -232,6 +232,15 @@ class Watcher(Base):
         self.watch(hms(20, 11), lead=None, leave=None, walk=None, label="363 at Fartown Bar")
         self.assertEqual((self.sent[0][0], self.sent[0][3]), ("Bus coming", 4))
 
+    def test_get_off_alert_waits_then_names_the_stop(self):
+        k = dict(lead=None, leave=None, walk=None, off=True, label="Get off at Fartown Bar (363)")
+        self.watch(hms(20, 0), **k); self.assertFalse(self.sent)                       # 13 min before: quiet
+        self.watch(hms(20, 11), **k)
+        title, msg, gp, np_ = self.sent[0]
+        self.assertEqual((title, gp, np_), ("Get off soon", 8, 4))
+        self.assertIn("Your stop is Fartown Bar: the 363 is about 2 min away (scheduled)", msg)
+        self.assertNotIn("Get off at", msg); self.assertFalse(m.STATE["alerts"])       # sent once, then removed
+
     def test_drops_an_alert_whose_trip_is_gone_and_says_why(self):
         self.watch(hms(19, 50), start=9); self.assertFalse(m.STATE["alerts"]); self.assertIn("dropped", m.ALERT_LOG[-1][2])
 

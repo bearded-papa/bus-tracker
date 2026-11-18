@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.225",
+   "date": "2026-11-18",
+   "title": "Get off alert",
+   "text": "The Alert menu on a journey has a new Get off alert. It tells you about 3 minutes before your bus reaches the stop where you get off, one for each bus if the journey has a change. It needs the Pi and is optional, like Remind and Leave alert."
+  },
+  {
    "id": "2026-11-15.224",
    "date": "2026-11-18",
    "title": "Buttons tidied across the app",

@@ -42,7 +42,7 @@ async function api(method,path,body){
   if(!r.ok){logErr('api',method+' '+path+' '+r.status);throw new Error('api '+r.status)}
   return r.json();
 }
-const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start+'|'+(a.date||'')+(a.lead?'|leave':'');
+const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start+'|'+(a.date||'')+(a.lead?'|leave':'')+(a.off?'|off':'');
 const tripKey=(si,tr,d)=>TT.stops[si][0]+'|'+tr[0]+'|'+tr[3]+'|'+tr[4]+'|'+(d||TT.date);
 const isWatched=(si,ti,tr,d)=>API?srv.alerts.some(a=>akey(a)===tripKey(si,tr,d)):watches.has(si+'|'+ti);
 function applySrv(s,first){
@@ -156,7 +156,7 @@ const TOUR=[
   ['📍','Near me and stop boards',['Tap <b>Near me</b> for the closest stops and their next buses.','On a stop board, <b>live</b> means the bus is being tracked; <b>scheduled</b> is the timetable time.','<b>Rest of today</b> and <b>Tomorrow</b> show later buses.']],
   ['🧭','Plan a journey',['Choose where from and where to, then leave now, later or arrive by a time.','You get the best ways to get there, with walking and changes.','<b>⚙ Options</b> changes the walk limit, pace and change wait. <b>✕ Clear plan</b> starts again.']],
   ['⭐','Saved places',['Press and hold the map to pin a place, or tap ⭐ Save on a stop.','<b>Saved</b> has four tabs: Places, Bus routes, Repeats (journeys you do often) and One-off trips.','The pin button on the map switches between all your saved places and only Home and Work.']],
-  ['🔔','Save and alerts',['Save a journey as a <b>Repeat</b>, then set daily alerts from it.','<b>Remind</b> tells you 3 minutes before the bus. <b>Leave alert</b> tells you when to set off.','Alerts reach you with the page closed only if Gotify is set up. Otherwise keep the page open, even in the background.']],
+  ['🔔','Save and alerts',['Save a journey as a <b>Repeat</b>, then set daily alerts from it.','<b>Remind</b> tells you 3 minutes before the bus. <b>Leave alert</b> tells you when to set off. <b>Get off alert</b> tells you before your stop.','Alerts reach you with the page closed only if Gotify is set up. Otherwise keep the page open, even in the background.']],
   ['📝','Beta notes',['Something looks wrong? Tap <b>⚑ Report wrong time</b> on a plan option or stop board.','Notes and photos are kept on the Pi with a BT number, so your phone and laptop share one list.','Open them from <b>📝 Beta notes</b> on the bottom line of the menu.']],
   ['🧩','Map data and help',['Open <b>More › Map data</b> to download your area. It updates itself each night.','If a bar says a new version is ready, tap Reload.','Tap a small <b>i</b> for a quick explanation, and see the <b>📖 Manual</b> for everything.']]
 ];

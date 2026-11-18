@@ -599,7 +599,9 @@ def check_alerts():
         if (eta <= lead or (leave is not None and now >= leave)) and eta > -600:
             mins = max(1, round(eta / 60))
             msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
-            if al.get("walk") is not None:
+            if al.get("off"):
+                msg = f"Your stop is {d['stops'][si][3]}: the {al['route']} is {'due now' if eta < 45 else 'about ' + str(mins) + ' min away'}{'' if ok else ' (scheduled)'}"
+            elif al.get("walk") is not None:
                 due = now + eta; latest = due - int(al.get("walk") or 0) - 60; sn = d["stops"][si][3]
                 msg = f"Leave {'now' if latest <= now else 'by ' + _hm(latest) + ' at the latest'} to reach {sn} for the {al['route']} due {_hm(due)}. {round(int(al.get('walk') or 0) / 60)} min walk.{'' if ok else ' (scheduled)'}"
             elif al.get("lead"): msg = f"Time to leave: {al['label']}. Bus {'due now' if eta < 45 else 'in about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
@@ -618,7 +620,7 @@ def check_alerts():
                 st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}"
             else:
                 link = None
-            if notify("Get ready to leave" if al.get("walk") is not None else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if al.get("walk") is not None else 8, 5 if al.get("lead") else 4):
+            if notify("Get ready to leave" if al.get("walk") is not None else "Get off soon" if al.get("off") else "Time to leave" if al.get("lead") else "Bus coming", msg, link, 10 if al.get("walk") is not None else 8, 5 if al.get("lead") else 4):
                 log("alert sent:", msg); _alog(al, f"sent ({'live' if ok else 'scheduled'}, bus due {_hm(now + eta)}): {msg}"); drop.add(al["id"])
             else:
                 al["fails"] = al.get("fails", 0) + 1
@@ -953,10 +955,11 @@ class H(BaseHTTPRequestHandler):
                       "start": int(b["start"]), "label": str(b.get("label", ""))[:120], "date": str(b["date"])[:10]}
                 if b.get("lead"):  # a "time to leave" alert: fires this many seconds before the bus reaches the stop
                     al["lead"] = max(60, min(3600, int(b["lead"])))
+                if b.get("off"): al["off"] = True   # a "get off soon" alert: the stop is where you leave the bus; fires LEAD seconds before it gets there
                 with LOCK:
                     if len(STATE["alerts"]) >= 20: return self.send(400, {"error": "too many alerts"})
                     for x in STATE["alerts"]:
-                        if all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")):
+                        if all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")) and bool(x.get("off")) == bool(al.get("off")):
                             return self.send(200, self.view())
                     al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al); save_state(STATE)
                 return self.send(200, self.view())
