@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.233",
+   "date": "2026-11-18",
+   "title": "Status test buttons show their result",
+   "text": "Test daily alerts now and Send test notification sit below the long logs on the Status page, so their result appeared off the bottom of the screen and it looked as if nothing happened. They now show Asking the Pi… at once and scroll the result into view."
+  },
+  {
    "id": "2026-11-15.232",
    "date": "2026-11-18",
    "title": "Settings page",

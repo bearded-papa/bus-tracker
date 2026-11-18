@@ -32,17 +32,19 @@ export function initStatus(dep){
     nb.disabled=true;nb.textContent='Sending…';const old=d.querySelector('.tstcard2');if(old)old.remove();
     const card=document.createElement('div');card.className='wncard tstcard2';d.append(card);
     const add=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const x=document.createElement('span');x.textContent=k;const y=document.createElement('b');y.textContent=v;if(cls)y.className=cls;r.append(x,y);card.append(r);L.push('Test notification '+k+': '+v)};
-    try{const res=await api('POST','/notify/test',{});for(const x of res.results||[])add(x.channel,(x.ok?'accepted: ':'FAILED: ')+x.detail,x.ok?'stok':'stbad');add('Check your phone','Gotify and ntfy accepting it only means the server took it. Look at the phone to see it arrive.')}
-    catch(e){add('Test','could not ask the Pi: '+String(e&&e.message||e),'stbad')}
-    nb.disabled=false;nb.textContent='Send test notification';
+    const wt=document.createElement('div');wt.className='strow';wt.textContent='Sending…';card.append(wt);card.scrollIntoView({block:'nearest'});
+    try{const res=await api('POST','/notify/test',{});wt.remove();for(const x of res.results||[])add(x.channel,(x.ok?'accepted: ':'FAILED: ')+x.detail,x.ok?'stok':'stbad');add('Check your phone','Gotify and ntfy accepting it only means the server took it. Look at the phone to see it arrive.')}
+    catch(e){wt.remove();add('Test','could not ask the Pi: '+String(e&&e.message||e),'stbad')}
+    card.scrollIntoView({block:'nearest'});nb.disabled=false;nb.textContent='Send test notification';
   });
   const tb=btn('Test daily alerts now',async()=>{
     tb.disabled=true;tb.textContent='Testing…';const old=d.querySelector('.tstcard');if(old)old.remove();
     const card=document.createElement('div');card.className='wncard tstcard';d.append(card);
     const add=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const x=document.createElement('span');x.textContent=k;const y=document.createElement('b');y.textContent=v;if(cls)y.className=cls;r.append(x,y);card.append(r);L.push('Test '+k+': '+v)};
-    try{const res=await api('GET','/commutes/test');if(!(res.results||[]).length)add('Daily alerts','none set up on the Pi');for(const x of res.results||[])add(x.name,x.text,/error|not in the Pi|no direct|not today|PAUSED/.test(x.text)?'stbad':'stok')}
-    catch(e){add('Test','could not ask the Pi: '+String(e&&e.message||e),'stbad')}
-    tb.disabled=false;tb.textContent='Test daily alerts now';
+    const wt=document.createElement('div');wt.className='strow';wt.textContent='Asking the Pi…';card.append(wt);card.scrollIntoView({block:'nearest'});   // these buttons sit below the long log, so show something at once and keep the result in view
+    try{const res=await api('GET','/commutes/test');wt.remove();if(!(res.results||[]).length)add('Daily alerts','none set up on the Pi');for(const x of res.results||[])add(x.name,x.text,/error|not in the Pi|no direct|not today|PAUSED/.test(x.text)?'stbad':'stok')}
+    catch(e){wt.remove();add('Test','could not ask the Pi: '+String(e&&e.message||e),'stbad')}
+    card.scrollIntoView({block:'nearest'});tb.disabled=false;tb.textContent='Test daily alerts now';
   });
   tb.classList.add('jmain');
   // Pi part
