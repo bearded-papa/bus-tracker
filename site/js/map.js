@@ -206,8 +206,8 @@ function atS(P,s){
 }
 function glide(m,lat,lon){
   const a=m.getLatLng();
-  if(distM(a.lat,a.lng,lat,lon)>600||document.hidden){m.setLatLng([lat,lon]);m._tw=null;return}
-  m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?Math.min(8000,Math.max(1000,Math.round(distM(a.lat,a.lng,lat,lon)*60))):(C.REFRESH_SECONDS||10)*1000};   // forecast buses: 1 s for small corrections, 60 ms per metre beyond 17 m (about 17 m/s at most), at most 8 s
+  if(distM(a.lat,a.lng,lat,lon)>(m._fc?250:600)||document.hidden){m.setLatLng([lat,lon]);m._tw=null;return}   // a forecast bus more than 250 m out is placed, not raced there
+  m._tw={a,lat,lon,t0:performance.now(),dur:m._fc?Math.min(15000,Math.max(1000,Math.round(distM(a.lat,a.lng,lat,lon)*60))):(C.REFRESH_SECONDS||10)*1000};   // forecast buses: 1 s for small corrections, 60 ms per metre beyond 17 m (about 17 m/s at most, up to 250 m, then it jumps) 8 s
   if(m._fc){try{const P=roadPath(m);if(P){const pa=projOn(P,a.lat,a.lng),pt=projOn(P,lat,lon);if(pa&&pt&&pa.d<40&&pt.d<40&&Math.abs(pt.s-pa.s)<=distM(a.lat,a.lng,lat,lon)*1.6+120){m._tw.P=P;m._tw.s0=pa.s;m._tw.lim=distM(a.lat,a.lng,lat,lon)*1.6+160}}}catch(e){}}
   if(!animating){animating=true;requestAnimationFrame(tick)}
 }
@@ -346,7 +346,8 @@ function paintSt(){
   const txt=stP+(ago!=null?` · updated ${ago<120?ago+' s':Math.round(ago/60)+' min'} ago`:' · no live data')+stS;
   stLast=txt+(routeLate?' · '+routeLate:'');
   status.textContent=txt;
-  if(routeLate){status.append(' · ');const b=document.createElement('span');b.className='late '+(/late/.test(routeLate)?'l-late':'l-ok');b.style.margin='0';b.textContent=routeLate;status.append(b)}
+  // the open bus sheet already says how late it is, so the pill only repeats it when the sheet is shut or small
+  if(routeLate&&(sheet.hidden||sheet.classList.contains('min'))){status.append(' · ');const b=document.createElement('span');b.className='late '+(/late/.test(routeLate)?'l-late':'l-ok');b.style.margin='0';b.textContent=routeLate;status.append(b)}
 }
 setInterval(()=>{if(stLast&&status.textContent===stLast)paintSt()},1000);
 async function load(user){
