@@ -432,3 +432,5 @@ html.dark .jrisk{background:#4a3a12;color:#fcd34d}
 /* Journey sheet on a short screen: the whole sheet scrolls, so the stop times get room under the buttons */
 @media (max-height:820px){#jsheet{max-height:58vh;overflow-y:auto}#jsheet .jsb{overflow:visible;flex:none}}
 #places .plmenu{display:flex;flex-wrap:wrap;gap:6px;padding:4px 4px 10px;border-bottom:1px solid #eee}#places .plmenu[hidden]{display:none}#places .plmenu .plme{min-height:44px;padding:0 14px;font-size:13px;border-radius:12px}#places .plrow .plme{min-width:44px;min-height:44px;border-radius:12px;font-size:18px}html.dark #places .plmenu{border-color:#3a4050}
+/* On a phone a page fills the screen: show the toast under its title bar, not over the title */
+@media (max-width:819px){body.page-open #toastm{top:calc(env(safe-area-inset-top,0px) + 64px)}}
