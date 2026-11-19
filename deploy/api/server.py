@@ -802,7 +802,7 @@ def check_alerts():
                 msg = f"Your stop is {d['stops'][si][3]}: the {al['route']} is {'due now' if eta < 45 else 'about ' + str(mins) + ' min away'}{'' if ok else ' (scheduled)'}"
             elif al.get("walk") is not None:
                 due = now + eta; latest = due - int(al.get("walk") or 0) - 60; sn = d["stops"][si][3]
-                msg = f"Leave {'now' if latest <= now else 'by ' + _hm(latest) + ' at the latest'} to reach {sn} for the {al['route']} due {_hm(due)}. {round(int(al.get('walk') or 0) / 60)} min walk.{'' if ok else ' (scheduled)'}"
+                msg = f"Leave {'now' if latest <= now else 'by ' + _hm(latest) + ' at the latest'} to reach {sn} for the {al['route']} due {_hm(due)}. {round(int(al.get('walk') or 0) / 60)} min walk.{'' if ok else ' (scheduled)'}{(' ' + al['then'][0].upper() + al['then'][1:] + ' (planned, not live).') if al.get('then') else ''}"
             elif al.get("lead"): msg = f"Time to leave: {al['label']}. Bus {'due now' if eta < 45 else 'in about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
             if away is not None and away > 0 and eta >= 45: msg += f" · {away} stop{'s' if away != 1 else ''} away"
             if al.get("walk") is not None:   # a set-off alert: add a weather line for the walk (rain, frost or wind), never at the cost of the alert
@@ -970,6 +970,7 @@ def check_commutes():
         al = {"stop": d["stops"][bi][0], "route": str(t[0])[:12], "origin": t[3], "start": int(t[4]), "date": today,
               "label": f"{r['name']}: {t[0]} to {t[1] or '?'} at {st[3]}"[:120]}
         if r.get("jid"): al["jid"] = r["jid"]  # made from a saved repeat: the notification opens that planned journey
+        if r.get("then"): al["then"] = str(r["then"])[:80]  # the planned change, added to the set-off message
         if r.get("lead"): al["lead"] = rule_lead(r)  # a leave alert: message this long before the bus, not 3 minutes
         if mode == "arrive" and r.get("lead"): al["walk"] = rule_walk(r)   # arrive-by: no leave time, but the message still gives the latest set-off
         if mode == "depart" and walk: al["leave"] = int(r["time"]); al["walk"] = int(walk)  # never later than the leave time; message gives the latest set-off
@@ -1268,9 +1269,10 @@ class H(BaseHTTPRequestHandler):
                 lead = max(60, min(3600, int(b["lead"]))) if b.get("lead") else 0
                 walk = max(0, min(3600, int(b["walk"]))) if lead and b.get("walk") is not None else None   # the walk alone: the time to get ready comes from Settings
                 follow = bool(b.get("follow")) and mode == "depart" and bool(route.strip())
+                then = re.sub(r"[^A-Za-z0-9 ,.'&()-]", "", _txt(b.get("then"), 80)).strip() if route.strip() else ""   # a planned change, e.g. 'then change at X for the 328': shown in the set-off message
                 with LOCK:
                     if len(STATE["commutes"]) >= 10: return self.send(400, {"error": "too many commutes"})
-                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"weeks": weeks, "anchor": anchor.isoformat()} if weeks else {}), **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"walk": walk} if walk is not None else {}), **({"follow": True} if follow else {})}); save_state(STATE)
+                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"weeks": weeks, "anchor": anchor.isoformat()} if weeks else {}), **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"walk": walk} if walk is not None else {}), **({"follow": True} if follow else {}), **({"then": then} if then else {})}); save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
                 cid = self.path.split("/")[3]
