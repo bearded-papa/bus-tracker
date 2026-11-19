@@ -877,7 +877,7 @@ def _commute_find(r, d, now):
     si = TT.stops.get(r["stop"]); tsi = TT.stops.get(to) if to and not follow else None
     tset = _same_place(d, tsi) if tsi is not None else None   # the planner may use another stop of the same place, so any of them counts
     if si is None or (to and not follow and tsi is None):
-        return None, "a stop of this alert is not in the Pi's timetable (" + ("the start stop" if si is None else "the destination stop") + " " + str(r["stop"] if si is None else to) + ")", si, tsi
+        return None, "a stop of this alert is not in the server's timetable (" + ("the start stop" if si is None else "the destination stop") + " " + str(r["stop"] if si is None else to) + ")", si, tsi
     sset = _same_place(d, si)   # the planner may board at another stop of the same place, so any of them counts
     best = None
     for t in d["trips"]:
@@ -916,13 +916,13 @@ def test_commutes():
     """Check every daily alert as if its window were open now. Nothing is sent or saved."""
     d = timetable(); out = []
     with LOCK: rules = [dict(r) for r in STATE["commutes"]]
-    if not d: return [{"name": "", "text": "the Pi has no timetable"}]
+    if not d: return [{"name": "", "text": "the server has no timetable"}]
     today = datetime.datetime.now(LON).strftime("%Y-%m-%d")
     for r in rules:
         try:
             mode, lo, hi, walk = _commute_window(r)
             best, why, si, tsi = _commute_find(r, d, lo)
-            pre = "" if d.get("date") == today else f"The Pi's timetable is dated {d.get('date')}, not today. "
+            pre = "" if d.get("date") == today else f"The server's timetable is dated {d.get('date')}, not today. "
             if best is None: txt = pre + "at the start of its window: " + why
             else:
                 ts, t, arr, ai, bi = best
@@ -939,7 +939,7 @@ def check_commutes():
     if not rules or not d: return
     nowdt = datetime.datetime.now(LON); today = nowdt.strftime("%Y-%m-%d")
     if d.get("date") != today:               # the timetable must be for today
-        for r in rules: _cn_name[r["id"]] = str(r.get("name", ""))[:30]; _cn(r["id"], f"skipped: the Pi's timetable is dated {d.get('date')}, not today")
+        for r in rules: _cn_name[r["id"]] = str(r.get("name", ""))[:30]; _cn(r["id"], f"skipped: the server's timetable is dated {d.get('date')}, not today")
         return
     now = nowdt.hour * 3600 + nowdt.minute * 60 + nowdt.second
     for r in rules:

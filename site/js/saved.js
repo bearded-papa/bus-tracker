@@ -100,7 +100,7 @@ function routeStatus(sr){
 // With "Leave alert" it messages you walk-to-the-stop + 5 min before that bus instead of 3 min before. Direct buses only.
 // Which stop a daily alert watches, and (for a leave-at journey with a change) the line to follow. If the planner's remembered "Start from"
 // stop (jny.useStop, e.g. Fartown Bar) is within 1500 m of the start, use it, so the alert allows the walk you really make; else the nearest stop.
-// A direct bus from the stop to the stop nearest the end means no line is needed (the Pi's own test); otherwise the first bus of the planned journey from that stop.
+// A direct bus from the stop to the stop nearest the end means no line is needed (the server's own test); otherwise the first bus of the planned journey from that stop.
 function alertStart(sv,secs){
   const sj={f:jny.from,t:jny.to,fo:jny.fromOpts,to:jny.toOpts,mw:jny.maxWalk,d:jny.direct,u:jny.useStop};
   try{

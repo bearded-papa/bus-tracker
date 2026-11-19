@@ -1,4 +1,4 @@
-// The Beta notes page (📝): free notes and reports, kept on the Pi and cached on this device. Moved out of js/notes.js as the second ES module of the
+// The Beta notes page (📝): free notes and reports, kept on the server and cached on this device. Moved out of js/notes.js as the second ES module of the
 // split (step 3), wired like weather.js and status.js: the note data and its functions stay in the page; everything this file needs is passed in
 // once (see initBetaNotes in index.html) and read when the page is drawn.
 export function initBetaNotes(dep){
@@ -6,7 +6,7 @@ export function initBetaNotes(dep){
   function drawNotesPage(){
     const API=dep.API(),NOTES=dep.NOTES(),TT=dep.TT(),pageOpen=dep.pageOpen(),noteDraft=dep.draft();   // read now: these change while the page is open
   const d=document.getElementById('pnotes');d.innerHTML='';
-  hero(d,'📝','Beta notes',API?'Reports and notes are kept on the Pi, so the phone and laptop share one list.':'Reports and notes are kept on this device (the Pi could not be reached).','t-purple');
+  hero(d,'📝','Beta notes',API?'Reports and notes are kept on the server, so the phone and laptop share one list.':'Reports and notes are kept on this device (the server could not be reached).','t-purple');
   {const sm=outcomeSummary();if(sm){const p=document.createElement('div');p.className='ntsum';p.textContent=sm;d.append(p)}}
   const ta=document.createElement('textarea');ta.className='jin';ta.id='notetext';ta.value=noteDraft;ta.oninput=()=>{dep.setDraft(ta.value)};ta.placeholder='Add a note: layout, odd behaviour, an idea…';d.append(ta);
   const bar=document.createElement('div');bar.className='ntbar';d.append(bar);
@@ -18,16 +18,16 @@ export function initBetaNotes(dep){
     btn('Copy all',async()=>{try{await navigator.clipboard.writeText(notesAll());toastMsg('Copied '+NOTES.length+' notes')}catch(e){toastMsg('Could not copy')}});
     btn('Share all',notesShare);
     const cl=btn('Clear all',()=>{if(!cl._arm){cl._arm=1;cl.textContent='Tap again to clear';setTimeout(()=>{cl._arm=0;cl.textContent='Clear all'},4000);return}
-      const done=()=>{dep.setNotes([]);notesSave();drawNotesPage()};if(API)api('DELETE','/notes').then(done).catch(()=>toastMsg('Could not reach the Pi'));else done()});
+      const done=()=>{dep.setNotes([]);notesSave();drawNotesPage()};if(API)api('DELETE','/notes').then(done).catch(()=>toastMsg('Could not reach the server'));else done()});
   }
   [...bar.children].forEach(b=>{const t=b.textContent;if(t.charAt(0)==='＋')b.classList.add('jmain');else if(t==='Clear all')b.classList.add('jdel')});
   for(const n of NOTES.slice().reverse()){
     const c=document.createElement('div');c.className='wncard';
     const r=document.createElement('div');r.className='ntrow';
     const m=document.createElement('small');m.textContent=noteNo(n)+' · '+(n.kind==='report'?'⚑ Report · ':'📝 Note · ')+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-    if(!n.ok){const u=document.createElement('span');u.className='ntbadge';u.textContent=' · not on the Pi yet';m.append(u)}
+    if(!n.ok){const u=document.createElement('span');u.className='ntbadge';u.textContent=' · not on the server yet';m.append(u)}
     const x=document.createElement('button');x.className='jtool';x.textContent='✕';x.setAttribute('aria-label','Delete note');
-    x.onclick=()=>{const done=()=>{dep.setNotes(dep.NOTES().filter(y=>y.id!==n.id));notesSave();drawNotesPage()};if(API&&n.ok)api('DELETE','/notes/'+n.id).then(done).catch(()=>toastMsg('Could not reach the Pi'));else done()};
+    x.onclick=()=>{const done=()=>{dep.setNotes(dep.NOTES().filter(y=>y.id!==n.id));notesSave();drawNotesPage()};if(API&&n.ok)api('DELETE','/notes/'+n.id).then(done).catch(()=>toastMsg('Could not reach the server'));else done()};
     r.append(m,x);const t=document.createElement('div');t.className='ntx';t.textContent=n.text;c.append(r,t);
     if(n.imgs&&n.imgs.length){const g=document.createElement('div');g.className='ntimgs';for(const nm of n.imgs){const im=document.createElement('img');im.src='api/notes/img/'+nm;im.loading='lazy';im.alt='Photo on note';im.onclick=()=>window.open(im.src,'_blank');g.append(im)}c.append(g)}
     if(API&&(n.imgs||[]).length<4){const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)notesPhoto(n,f)};

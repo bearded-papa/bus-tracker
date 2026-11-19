@@ -57,10 +57,10 @@ const PAGEHELP={
   data:['Map data is the timetable the planner and stop boards use. Download your area, then it refreshes itself every night.','data'],
   journey:['Plan a journey: pick two places, a day and time, then Find buses. Times are scheduled times, including the walk at each end, and stops within a mile of each place are checked. Results can be sorted and filtered, and you can save one as a repeat or a one-off.','plan'],
   whatsnew:['What\'s new lists recent changes to the tracker, newest first.','tips'],
-  notes:['Beta notes are reports and notes about things that look wrong. Each gets a BT number and is kept on the Pi, so your phone and laptop share one list.','notes'],
+  notes:['Beta notes are reports and notes about things that look wrong. Each gets a BT number and is kept on the server, so your phone and laptop share one list.','notes'],
   settings:['Each setting is marked: All devices means it is kept on the server and the same on every phone and browser, This device only means it belongs to this one. Notifications sets up Gotify and ntfy and which one goes first. Alerts pauses alerts and sets their timing and loudness, with a default and a reset for each.','tips'],
-  status:['Status shows how the app and the Pi are doing: versions, timetable age, whether the walking router answered, and recent problems. Save it as a report to send me everything at once.','tips'],
-  weather:['Weather comes from the Pi, which asks a free forecast service and keeps the answer for 15 minutes. Search a town or postcode, or tap the round button for where you are. It is a forecast, so it can be wrong.','tips'],
+  status:['Status shows how the app and the server are doing: versions, timetable age, whether the walking router answered, and recent problems. Save it as a report to send me everything at once.','tips'],
+  weather:['Weather comes from the server, which asks a free forecast service and keeps the answer for 15 minutes. Search a town or postcode, or tap the round button for where you are. It is a forecast, so it can be wrong.','tips'],
   where:['My location lets you set where you are yourself when the device guesses wrongly, which is common on laptops.','map']
 };
 function setPageHelp(k){
@@ -136,7 +136,7 @@ function drawStopsPage(){
     const r=document.createElement('div');r.className='prow';
     const b=document.createElement('button');b.className='pmain';b.onclick=()=>{closePage();map.setView([pl.lat,pl.lon],Math.max(map.getZoom(),16));pinLayer.eachLayer(m=>{const ll=m.getLatLng();if(Math.abs(ll.lat-pl.lat)<1e-6&&Math.abs(ll.lng-pl.lon)<1e-6)m.openPopup()})};
     const t=document.createElement('span');t.className='ptile';t.textContent=pl.role==='home'?'🏠':pl.role==='work'?'💼':'📍';
-    const x=document.createElement('span');x.className='ptx';const n=document.createElement('b');n.textContent=pl.label;const u=document.createElement('small');u.textContent=pl.role==='home'?'Home (pinned)':pl.role==='work'?'Work (pinned)':'Pinned place';x.append(n,u);
+    const x=document.createElement('span');x.className='ptx';const n=document.createElement('b');n.textContent=pl.label;const u=document.createElement('small');u.textContent=pl.role==='home'?'Pinned as Home':pl.role==='work'?'Pinned as Work':'Pinned place';x.append(n,u);
     const c=document.createElement('span');c.className='pch';c.textContent='›';b.append(t,x,c);r.append(b);
     pbtn(r,'✎',()=>{const v=prompt('Name for this place',pl.label);if(v===null||!v.trim())return;pl.label=v.trim().slice(0,60);saveJ()},'pi');
     pbtn(r,'✕',()=>{myPlaces=myPlaces.filter(y=>y!==pl);saveJ()},'pi x');d.append(r);
@@ -173,7 +173,7 @@ function drawDataPage(){
   else if(managed){tone=st.due_now?'amber':st.date===ukToday?'green':'amber';head=st.due_now?'Update due':st.date===ukToday?'Up to date':'Waiting for the nightly update'}
   else if(st.legacy){tone='grey';head='Timetable not managed here'}
   const card=el('div','dcard'),top=el('div','dtop',null,card);
-  el('i','ddot '+tone,null,top);{const hb=el('b',null,head,top);const [ib,ibox]=mkInfo('The timetable is rebuilt each night after about 03:30 and tomorrow\'s is built ahead. Update now fetches fresh data straight away and can take around 10 minutes. Space used is what the downloaded areas take up on the Pi.','data');hb.append(ib);card.append(ibox)}
+  el('i','ddot '+tone,null,top);{const hb=el('b',null,head,top);const [ib,ibox]=mkInfo('The timetable is rebuilt each night after about 03:30 and tomorrow\'s is built ahead. Update now fetches fresh data straight away and can take around 10 minutes. Space used is what the downloaded areas take up on the server.','data');hb.append(ib);card.append(ibox)}
   const grid=el('div','dgrid',null,card);
   const stat=(k,v)=>{const x=el('div','dstat',null,grid);el('small',null,k,x);el('span',null,v,x)};
   stat('Last updated',fmtT(managed?st.last:st.made)||'—');
@@ -182,7 +182,7 @@ function drawDataPage(){
   el('div','dsub',st.merged_size?`The map loads one ${fmtB(st.merged_size)} timetable${st.date?', dated '+st.date:''}.`:'The map has no timetable yet.',card);
   if(managed){const b=pbtn(card,'↻ Update now',()=>{dataNote='';dataCall('POST','/areas/update')},'dbtn');b.disabled=busy}
   else if(st.legacy)el('div','dsub','Made by your own script. Download an area below and it will update itself every night.',card);
-  if(!st.key)el('div','dmsg err','BODS_API_KEY is not set for the API container, so nothing can be downloaded.');
+  if(!st.key)el('div','dmsg err','The server has no bus data key set up, so nothing can be downloaded.');
   if(busy){
     const m=el('div','dmsg',job.phase==='downloading'?`Downloading ${job.region||'timetable'}…`+(job.total?` ${fmtB(job.done)} of ${fmtB(job.total)}`:` ${fmtB(job.done)}`):job.phase==='building'?`Building ${job.msg||'areas'} (a few minutes)…`:'Working…');
     const bar=el('div','dbar',null,m);const i=el('i',null,null,bar);
@@ -210,7 +210,7 @@ function drawDataPage(){
     el('span','dar',open?'▾':'▸',tg);
     const n=el('span','dn',null,tg);n.append(g.name);
     const fs=g.download?fmtB(g.download):g.checked?'size not reported':'checking size…';
-    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))} used · BODS file ${fs}`:`${list.length} areas · BODS file ${fs}`,n);
+    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))} used · Bus data file ${fs}`:`${list.length} areas · Bus data file ${fs}`,n);
     tg.onclick=()=>{open?dataOpen.delete(g.slug):dataOpen.add(g.slug);drawDataPage()};
     cb.onchange=()=>{
       const todo=list.filter(a=>!a.installed);
@@ -251,7 +251,7 @@ function drawRoutesPage(){
 // Pages that belong together share a row of tabs: Saved (Places, Routes, Repeats, One-off) and Alerts (Alerts, Disruptions).
 const SAVED_TABS=[['stops','Places'],['routes','Bus routes'],['saved','Repeats'],['trips','One-off']];
 let savedTab='stops',scrollDis=false;
-const TAB_DESC={stops:'Stops and places you use. Press and hold the map to pin a place. ✎ renames, ✕ removes.',routes:'Tap a route to show only its buses on the map. Tap it again to show everything.',saved:'REPEATS: journeys you do again and again. Each one is planned again on today\'s timetable whenever you open it (it says when no bus runs). It stays saved until you remove it. Tap a card to plan it now.',trips:'ONE-OFF trips: one exact trip with its real buses and times, for one day. It is removed automatically once it has arrived.'};
+const TAB_DESC={stops:'Stops and places you use. Press and hold the map to pin a place. ✎ renames, ✕ removes.',routes:'Tap a route to show only its buses on the map. Tap it again to show everything.',saved:'Repeats: journeys you do again and again. Each one is planned again on today\'s timetable whenever you open it (it says when no bus runs). It stays saved until you remove it. Tap a card to plan it now.',trips:'One-off trips: one exact trip with its real buses and times, for one day. It is removed automatically once it has arrived.'};
 function pdesc(d,text){const p=document.createElement('p');p.className='pdesc';p.textContent=text;d.append(p)}
 function tabsBar(d,tabs){
   const nJ=k=>{try{return savedJ.filter(x=>x.kind===k).length}catch(e){return 0}},c={};

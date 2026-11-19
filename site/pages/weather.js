@@ -7,7 +7,7 @@
 //   cx.here()                 {lat, lon, name} for where the person is, or null when unknown (name may be '')
 //   cx.search(q)              async: [{name, sub, lat, lon}] for a place name or postcode (the page's own place search)
 //   cx.open()                 opens the Weather page (used when the journey line is tapped)
-// The forecast itself comes from the Pi (GET /api/weather), which asks Open-Meteo and keeps it for 15 minutes.
+// The forecast itself comes from the server (GET /api/weather), which asks Open-Meteo and keeps it for 15 minutes.
 // Returns {draw(el), line({date, leave, lat, lon})}.
 
 const FALLBACK = { lat: 53.645, lon: -1.78, name: 'Huddersfield' };   // used only when there is no location and no Home or Work
@@ -46,12 +46,12 @@ const hhmm = secs => pad(Math.floor(secs / 3600) % 24) + ':' + pad(Math.floor(se
 const clock = unix => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }).format(new Date(unix * 1000));
 const dayName = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const isWet = h => (h.mm || 0) >= 0.2 || (h.pp || 0) >= 60;   // the same rule as the Pi uses for the banner
+const isWet = h => (h.mm || 0) >= 0.2 || (h.pp || 0) >= 60;   // the same rule as the server uses for the banner
 
 export function initWeather(cx) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   let place = 'here', seq = 0, picked = null, found = null;   // picked: a searched place {lat, lon, name}; found: the results list on show
-  const cache = new Map();   // url -> [time, data]: stops a quick tap-through of the chips (or the journey arrows) calling the Pi again
+  const cache = new Map();   // url -> [time, data]: stops a quick tap-through of the chips (or the journey arrows) calling the server again
 
   async function get(url) {
     const c = cache.get(url);
@@ -117,7 +117,7 @@ export function initWeather(cx) {
     catch (e) {
       if (my !== seq) return;
       body.innerHTML = '';
-      const m = el('div', 'wx-msg', 'The forecast is not available right now. The Pi could not reach the weather service, or the Pi API needs updating.');
+      const m = el('div', 'wx-msg', 'The forecast is not available right now. The server could not reach the weather service, or the Server needs updating.');
       const r = el('button', '', 'Try again'); r.type = 'button'; r.onclick = () => { cache.clear(); draw(root); }; m.append(el('br'), r);
       body.append(m); return;
     }
