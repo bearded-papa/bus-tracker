@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.283",
+   "date": "2026-11-19",
+   "title": "Fix for alerts dropped as 'already passed'",
+   "text": "Fixes a mistake of mine that stopped the map view and route being remembered, and makes the server work out where a bus is on a route that doubles back by also using the time. A dropped alert's log line now says where the bus was. Needs an API redeploy. Not confirmed on the real 387 yet."
+  },
+  {
    "id": "2026-11-15.282",
    "date": "2026-11-19",
    "title": "Set-off alert names the connecting bus",
