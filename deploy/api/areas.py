@@ -53,7 +53,8 @@ REGIONS = {k: v[0] for k, v in REGION_TOWNS.items()}
 PRESETS = [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": r} for k, (_, ts) in REGION_TOWNS.items() for i, n, la, lo, r in ts]
 DATA = "/data"; TT_PATH = "/site/data/timetable.json"; KEY = ""
 LOCK = threading.RLock()
-JOB = {"running": False, "phase": "", "done": 0, "total": 0, "region": "", "error": None, "msg": "", "finished": 0}
+JOB = {"running": False, "phase": "", "done": 0, "total": 0, "region": "", "error": None, "msg": "", "finished": 0,
+       "stage": "", "step": 0, "steps": 0, "started": 0, "stepstart": 0}    # stage: what it is doing now, step n of steps; started/stepstart are epoch seconds
 REMOTE = {}          # region -> {"size": bytes or None, "at": time}
 LAST_AUTO = [0.0]
 _log = print
@@ -231,23 +232,58 @@ def download(region, dest):
         pass
 
 
+def build_file(): return os.path.join(DATA, "build_times.json")
+
+
+def build_history():
+    """The last few map data jobs with how long each stage took (kept in a small file), newest last."""
+    try:
+        with open(build_file()) as f: h = json.load(f)
+        return h if isinstance(h, list) else []
+    except Exception:
+        return []
+
+
 def run_job(ids):
     ok_any = False
+    t_job = time.time(); tm = []; cur = [None, t_job]; n = [0]; names = []
+    def stage(label, phase):
+        """Start a stage: closes the one before it (its time is kept) and tells the page where we are."""
+        now = time.time()
+        if cur[0]: tm.append([cur[0], round(now - cur[1], 1)])
+        cur[0], cur[1] = label, now; n[0] += 1
+        with LOCK: JOB.update(phase=phase, stage=label, step=n[0], stepstart=now)
+    def record(ok, err):
+        """Save how long this job took, in the log and in the history file the Status page shows."""
+        try:
+            now = time.time()
+            if cur[0]: tm.append([cur[0], round(now - cur[1], 1)]); cur[0] = None
+            rec = {"at": int(now), "ok": ok, "total": round(now - t_job, 1), "stages": tm, "areas": names, "error": err}
+            _log("map data timing: %s in %.0f s (%s)" % ("done" if ok else "failed", rec["total"], ", ".join("%s %.0f s" % (a, b) for a, b in tm)))
+            h = (build_history() + [rec])[-10:]
+            gtfs.write_json(build_file(), h)
+        except Exception as e:
+            _log("could not save build timing:", e)
     try:
         by = {}
         for a in all_areas():
             if a["id"] in ids: by.setdefault(a["region"], []).append(a)
+        names = [a["name"] for lst in by.values() for a in lst]
+        with LOCK: JOB["steps"] = 3 * len(by) + 1
         for region, lst in by.items():
             z = os.path.join(DATA, "tmp", region + ".zip")
             try:
+                stage("Downloading " + REGIONS.get(region, region), "downloading")
                 download(region, z)
-                with LOCK: JOB.update(phase="building", msg=", ".join(a["name"] for a in lst))
+                stage("Building today: " + ", ".join(a["name"] for a in lst), "building")
+                with LOCK: JOB["msg"] = ", ".join(a["name"] for a in lst)
                 spec = [{"id": a["id"], "lat": a["lat"], "lon": a["lon"], "radius_km": a["radius_km"]} for a in lst]
                 p = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtfs.py"), "build", z,
                                     str(today()), adir(), json.dumps(spec)], capture_output=True, text=True, timeout=3600)
                 if p.returncode: raise RuntimeError((p.stderr.strip().splitlines() or ["build failed"])[-1][:200])
                 ok_any = True
                 try:  # the same download, built again for tomorrow; a failure here never spoils today's timetable
+                    stage("Building tomorrow: " + ", ".join(a["name"] for a in lst), "building")
                     os.makedirs(os.path.join(adir(), "tomorrow"), exist_ok=True)
                     p2 = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtfs.py"), "build", z,
                                          str(today() + datetime.timedelta(days=1)), os.path.join(adir(), "tomorrow"), json.dumps(spec)],
@@ -258,8 +294,9 @@ def run_job(ids):
             finally:
                 try: os.remove(z)
                 except OSError: pass
-        with LOCK: JOB.update(phase="merging")
+        stage("Joining the areas", "merging")
         remerge()
+        record(True, None)
         with LOCK: JOB.update(phase="done", error=None)
         _log("map data updated:", ", ".join(ids))
     except Exception as e:
@@ -267,6 +304,7 @@ def run_job(ids):
         if ok_any:  # keep what did update; the area that failed keeps its previous timetable
             try: remerge()
             except Exception as e2: _log("remerge after failure also failed:", e2)
+        record(False, str(e)[:200])
         with LOCK: JOB.update(phase="failed", error=str(e)[:300])
     finally:
         with LOCK: JOB.update(running=False, finished=time.time())
@@ -277,7 +315,7 @@ def start(ids):
     if not ids: raise ValueError("no such area")
     with LOCK:
         if JOB["running"]: raise RuntimeError("busy")
-        JOB.update(running=True, phase="starting", done=0, total=0, error=None, msg="", region="")
+        JOB.update(running=True, phase="starting", done=0, total=0, error=None, msg="", region="", stage="Starting", step=0, steps=0, started=time.time(), stepstart=time.time())
     threading.Thread(target=run_job, args=(ids,), daemon=True).start()
 
 

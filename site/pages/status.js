@@ -84,6 +84,7 @@ export function initStatus(dep){
       }
       if((s.alert_log||[]).length){sec('Alert log (what the watcher did)');for(const x of s.alert_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
       if((s.notify_log||[]).length){sec('Messages sent (Gotify and ntfy)');for(const x of s.notify_log.slice().reverse())row(when(x[0])+' '+(x[1]==='ntfy'?'ntfy':'Gotify')+' · '+x[3],(x[2]?'accepted: ':'FAILED: ')+x[4],x[2]?'stok':'stbad')}
+      if((s.map_builds||[]).length){const dur=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';sec('Map data builds (how long each took)');for(const x of s.map_builds.slice().reverse())row(when(x.at)+' · '+(x.ok?'done':'FAILED'),dur(x.total)+': '+(x.stages||[]).map(g=>String(g[0]).replace(/:.*/,'')+' '+dur(g[1])).join(', ')+(x.ok?'':' · '+(x.error||'')),x.ok?'':'stbad')}
       if((s.tt_log||[]).length){sec('Timetable loads');for(const x of s.tt_log.slice().reverse())row(when(x[0])+' · for '+(x[2]||'?'),x[3]+' stops, '+x[4]+' trips')}
     }
   }

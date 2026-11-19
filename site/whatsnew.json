@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.268",
+   "date": "2026-11-19",
+   "title": "Map data update shows its steps and times",
+   "text": "While map data updates, the page now says which step it is on (for example Step 2 of 7: Building today), moves a bar during the builds, and shows how long it has been running. The Status page has a new Map data builds section with how long each stage took, so we can fine tune the wait. Needs the API redeployed."
+  },
+  {
    "id": "2026-11-15.267",
    "date": "2026-11-19",
    "title": "Buses that cross between areas are no longer cut short",
