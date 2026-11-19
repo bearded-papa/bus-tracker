@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.274",
+   "date": "2026-11-19",
+   "title": "Plan from or to a stop or place",
+   "text": "A stop's sheet has Plan from here and Plan to here buttons. Each place in a search has a ⋯ button that opens Plan to here, Plan from here and Use as my location."
+  },
+  {
    "id": "2026-11-15.273",
    "date": "2026-11-19",
    "title": "Walk-through fixes",
