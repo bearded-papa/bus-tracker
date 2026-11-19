@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.257",
+   "date": "2026-11-19",
+   "title": "Street walks on the all-options map",
+   "text": "On Show all on map, the walk between two stops at a change is now drawn along the real street (pink) once the route arrives, instead of a straight dotted line. If the route cannot be fetched the dotted line stays."
+  },
+  {
    "id": "2026-11-15.256",
    "date": "2026-11-19",
    "title": "Warning when a late bus puts a change at risk",
