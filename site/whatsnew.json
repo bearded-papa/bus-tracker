@@ -3,6 +3,18 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.275",
+   "date": "2026-11-19",
+   "title": "Messages no longer cover the page title",
+   "text": "On a phone, a message that pops up while a page is open now sits under the page's title bar instead of on top of the title."
+  },
+  {
+   "id": "2026-11-15.274",
+   "date": "2026-11-19",
+   "title": "Plan from or to a stop or place",
+   "text": "A stop's sheet has Plan from here and Plan to here buttons. Each place in a search has a ⋯ button that opens Plan to here, Plan from here and Use as my location."
+  },
+  {
    "id": "2026-11-15.273",
    "date": "2026-11-19",
    "title": "Walk-through fixes",

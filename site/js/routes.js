@@ -332,8 +332,12 @@ function placeQuery(go){
         const r=document.createElement('div');r.className='plrow';
         const g=document.createElement('button');g.className='plgo';g.innerHTML='<b></b><small></small>';g.children[0].textContent='📍 '+p.name;g.children[1].textContent=p.sub||'';
         g.onclick=()=>{setRoute('');map.setView([p.lat,p.lon],16)};
-        const m=document.createElement('button');m.className='plme';m.textContent='Use as my location';m.onclick=()=>{setRoute('');setMyPlace(p.lat,p.lon,p.name)};
-        r.append(g,m);placesBox.append(r);
+        const m=document.createElement('button');m.className='plme';m.textContent='⋯';m.setAttribute('aria-label','More for '+p.name);m.setAttribute('aria-expanded','false');
+        const mn=document.createElement('div');mn.className='plmenu';mn.hidden=true;
+        const act=(txt,fn)=>{const b=document.createElement('button');b.className='plme';b.textContent=txt;b.onclick=()=>{setRoute('');placesBox.hidden=true;fn()};mn.append(b)};
+        act('🧭 Plan to here',()=>planWith('to',p.lat,p.lon,p.name));act('🧭 Plan from here',()=>planWith('from',p.lat,p.lon,p.name));act('🎯 Use as my location',()=>setMyPlace(p.lat,p.lon,p.name));
+        m.onclick=()=>{mn.hidden=!mn.hidden;m.setAttribute('aria-expanded',String(!mn.hidden))};
+        r.append(g,m);placesBox.append(r,mn);
       }
       placesBox.hidden=false;
     }catch(e){placesBox.hidden=true}
@@ -729,6 +733,9 @@ function renderBoard(si,buses){
   const n=document.createElement('div');n.style.cssText='font-size:11px;color:#777;margin-top:4px';
   n.textContent=(TT.date!==ukDate()?`Timetable is from ${TT.date}: run the nightly job. `:'')+'Live = timetable plus how late the bus is running. Can be a minute or two out.';
   box.append(n);
+  const plr=document.createElement('div');plr.className='bacts';
+  for(const [key,txt] of [['from','🧭 Plan from here'],['to','🧭 Plan to here']]){const b=document.createElement('button');b.className='follow grey2';b.textContent=txt;b.onclick=()=>planWith(key,st[1],st[2],st[3]+scode(st),si);plr.append(b)}
+  box.append(plr);
   const pr=document.createElement('div');pr.className='bacts';
   for(const [kind,icon,name] of [['home','🏠','home'],['work','💼','work']]){
     const hb=document.createElement('button');hb.className='follow grey2';

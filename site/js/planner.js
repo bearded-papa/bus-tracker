@@ -77,6 +77,13 @@ function stopsNear(lat,lon){
   const far=[];TT.stops.forEach((x,i)=>{const d=distM(lat,lon,x[1],x[2]);if(d<=3000)far.push({i,d})});
   return far.sort((a,b)=>a.d-b.d).slice(0,5);
 }
+// Starts a plan from or to a place or stop (key 'from' or 'to'); si picks that exact stop when it is one of the stops near the point.
+function planWith(key,lat,lon,label,si){
+  if(!TT){say('No timetable yet. Open Settings › Map data first.');return}
+  const o=setOpts(key,lat,lon,label||'');if(!o.list.length){say('No bus stops near '+(label||'there'));return}
+  const it=si!=null?(o.list.find(x=>x.i===si)||o.list[0]):o.list[0];
+  jny.go=false;jny[key]=it.i;jny[key+'Label']=label||null;jny[key+'Note']='';try{closeSheet()}catch(e){}openPage('journey');
+}
 function setOpts(key,lat,lon,label){return jny[key+'Opts']={lat,lon,label:label||'',list:stopsNear(lat,lon)}}
 function setJMarks(){
   jMarks.clearLayers();
