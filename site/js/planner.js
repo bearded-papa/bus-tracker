@@ -271,7 +271,23 @@ function followLegs(legs){
   };
   legTimer=setInterval(tick,5000);
 }
-function clearJRoute(){stopLegWatch();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
+// While you follow a bus on a journey shown on the map, the stop where you get off is marked with how many stops are left (stops to go: counted from the stop nearest the bus, so it is approximate).
+var jLegs=null,goLayer=null,goText='';
+function paintGetOff(){
+  try{
+    const lg=jLegs&&jLayer&&followed&&TT?jLegs.find(l=>String(l.tr[0])===String(followed._line||'')):null;
+    if(!lg){if(goLayer){map.removeLayer(goLayer);goLayer=null;goText=''}return}
+    const s=TT.stops[lg.tr[5][lg.b]],bp=followed.getLatLng();
+    let bi=lg.a,bd=1e12;for(let k=lg.a;k<=lg.b;k++){const q=TT.stops[lg.tr[5][k]],d=distM(bp.lat,bp.lng,q[1],q[2]);if(d<bd){bd=d;bi=k}}
+    const n=Math.max(0,lg.b-bi),txt=n===0?'Get off here':`Get off · ${n} stop${n===1?'':'s'}`;
+    if(goLayer&&txt===goText)return;
+    if(goLayer)map.removeLayer(goLayer);
+    goLayer=L.marker([s[1],s[2]],{icon:L.divIcon({className:'goflag',html:'<span></span>',iconSize:[0,0]}),interactive:false,keyboard:false,zIndexOffset:900}).addTo(map);
+    goLayer.getElement().firstChild.textContent=txt;goText=txt;
+  }catch(e){}
+}
+setInterval(paintGetOff,3000);
+function clearJRoute(){stopLegWatch();jLegs=null;paintGetOff();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
 jbar.lastChild.onclick=clearJRoute;
 var LEGCOLS=['#1a73e8','#e8710a','#9334e6'];
 const jsheet=document.createElement('div');jsheet.id='jsheet';jsheet.hidden=true;document.body.append(jsheet);
@@ -548,7 +564,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     tile('◂','Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
     tile('✕','Close',()=>clearJRoute());
     {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
-    g.addTo(map);jLayer=g;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;followLegs(legs);
+    g.addTo(map);jLayer=g;jLegs=legs;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;followLegs(legs);
     map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[40,70],paddingBottomRight:[40,Math.round(innerHeight*.45)+10],maxZoom:16});
   }catch(e){logErr('sheet',e&&e.message)}
 }
