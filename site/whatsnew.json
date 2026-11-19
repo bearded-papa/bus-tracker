@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.252",
+   "date": "2026-11-19",
+   "title": "Shorter daily alert log",
+   "text": "On the Status page, the daily alert log now shows a repeated line once, with how many times it happened and since when (for example 'not a day this one runs x 14'). Tap Show every line to see them all. Save as report still includes every line."
+  },
+  {
    "id": "2026-11-15.250",
    "date": "2026-11-19",
    "title": "Matching banners and buttons",
