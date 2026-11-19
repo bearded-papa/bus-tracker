@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.271",
+   "date": "2026-11-19",
+   "title": "Update time works out per MB of bus data",
+   "text": "The server now keeps how many seconds each MB of the bus data file takes to download and to build. Map data uses that to say how long an update should take, for the whole update and for each region, so adding a new area or region gives a time before you start. It needs one update after this to learn the rate."
+  },
+  {
    "id": "2026-11-15.270",
    "date": "2026-11-19",
    "title": "Map data update bar shows an estimate",

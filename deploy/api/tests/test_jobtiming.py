@@ -73,5 +73,24 @@ class Estimates(unittest.TestCase):
         self.assertEqual([h["total"] for h in areas.similar_runs(plan, runs)], [3.0, 4.0, 5.0])
 
 
+class Rates(unittest.TestCase):
+    def test_rates_and_estimate(self):
+        h = [{"ok": True, "total": 1, "stages": [["Downloading X", 100.0, 100.0], ["Building today and tomorrow: A", 300.0, 100.0], ["Joining the areas", 30.0, 0.0]]}]
+        rt = areas.rates(h)
+        self.assertAlmostEqual(rt["dl"], 1.0)
+        self.assertAlmostEqual(rt["build"], 3.0)
+        self.assertEqual(rt["join"], 30)
+        mb = areas.MB
+        self.assertEqual(areas.estimate(rt, [200 * mb]), 830)            # 200 MB at 4 s per MB, plus 30 s to join
+        self.assertEqual(areas.estimate(rt, [100 * mb, 50 * mb]), 630)   # two feeds
+        self.assertEqual(areas.estimate(rt, [None]), 0)                  # size not known yet
+        self.assertEqual(areas.estimate(None, [100 * mb]), 0)
+
+    def test_no_rate_without_sizes(self):
+        old = [{"ok": True, "total": 1, "stages": [["Downloading X", 100.0], ["Building today: A", 300.0]]}]
+        self.assertIsNone(areas.rates(old))
+        self.assertIsNone(areas.rates([]))
+
+
 if __name__ == "__main__":
     unittest.main()

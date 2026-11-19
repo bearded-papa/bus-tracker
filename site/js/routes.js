@@ -183,7 +183,8 @@ function drawDataPage(){
   stat('Next update',managed?(st.due_now?'due now':fmtT(st.next)):'—');
   stat('Space used',fmtB(st.managed_size||st.merged_size));
   el('div','dsub',st.merged_size?`The map loads one ${fmtB(st.merged_size)} timetable${st.date?', dated '+st.date:''}.`:'The map has no timetable yet.',card);
-  if(managed){const b=pbtn(card,'↻ Update now',()=>{dataNote='';dataCall('POST','/areas/update')},'dbtn');b.disabled=busy}
+  if(managed){const b=pbtn(card,'↻ Update now',()=>{dataNote='';dataCall('POST','/areas/update')},'dbtn');b.disabled=busy;
+    if(!busy&&st.est_update&&st.rate)el('div','dsub',`Takes about ${durT(st.est_update)} (about ${st.rate.dl+st.rate.build>=10?Math.round(st.rate.dl+st.rate.build):(st.rate.dl+st.rate.build).toFixed(1)} s per MB of bus data file)`,card)}
   else if(st.legacy)el('div','dsub','Made by your own script. Download an area below and it will update itself every night.',card);
   if(!st.key)el('div','dmsg err','The server has no bus data key set up, so nothing can be downloaded.');
   if(busy){
@@ -207,6 +208,7 @@ function drawDataPage(){
   el('h4','','Areas');
   el('div','dhint','Tick a region for all its towns, or open it to choose. Unticking deletes that data.');
   const dl={};for(const g of st.regions||[])dl[g.slug]=g;
+  const durT=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';
   if(!busy&&(st.regions||[]).some(g=>!g.download&&!g.checked)&&dataChecks++<6){clearTimeout(dataTimer);dataTimer=setTimeout(loadData,2500)}
   // One collapsible group per BODS region; its tick box selects every area in it, or just open it and pick towns.
   for(const g of st.regions||[]){
@@ -219,7 +221,8 @@ function drawDataPage(){
     el('span','dar',open?'▾':'▸',tg);
     const n=el('span','dn',null,tg);n.append(g.name);
     const fs=g.download?fmtB(g.download):g.checked?'size not reported':'checking size…';
-    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))} used · Bus data file ${fs}`:`${list.length} areas · Bus data file ${fs}`,n);
+    const ex=g.est?` · update takes about ${durT(g.est)}`:'';
+    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))} used · Bus data file ${fs}${ex}`:`${list.length} areas · Bus data file ${fs}${ex}`,n);
     tg.onclick=()=>{open?dataOpen.delete(g.slug):dataOpen.add(g.slug);drawDataPage()};
     cb.onchange=()=>{
       const todo=list.filter(a=>!a.installed);
