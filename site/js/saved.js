@@ -248,7 +248,7 @@ function optTools(){
   const chAll=ch.slice();if(jny.direct)chAll.push('direct only');if(jny.useStop)chAll.push('start stop');if(jny.sort&&jny.sort!=='arr')chAll.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);
   let doReset=null;
   {const rb=document.createElement('button');rb.type='button';rb.className='jreset';rb.textContent='Reset options to defaults';rb.disabled=!chAll.length;
-   doReset=()=>{jny.sort='arr';jny.maxWalk=0;jny.maxWait=60;jny.direct=false;jny.useStop=null;try{localStorage.setItem('jstart','')}catch(e){}
+   doReset=()=>{jny.sort='arr';jny.maxWalk=0;jny.maxWait=60;jny.direct=true;jny.useStop=null;try{localStorage.setItem('jstart','')}catch(e){}
      WALKSPD=WALKBASE;try{localStorage.setItem('bt-pace',String(WALKBASE))}catch(e){}toastMsg('Options reset to the defaults');jRun(true)};rb.onclick=doReset;panel.append(rb)}
   const w=document.createElement('div');w.className='jcardset';
   let open=!!jny.optOpen;panel.hidden=!open;

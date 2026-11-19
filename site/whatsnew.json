@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.262",
+   "date": "2026-11-19",
+   "title": "Plans start on Direct only",
+   "text": "The planner now opens on Direct only. Tap With changes to see journeys that need a change; Reset goes back to Direct only."
+  },
+  {
    "id": "2026-11-15.261",
    "date": "2026-11-19",
    "title": "Journey search moved into its own file",
