@@ -7,6 +7,8 @@
    "date": "2026-11-19",
    "title": "Clearer All devices / This device only labels",
    "text": "The Saved and Alerts pages now say they are kept on the server and shared by every device. The planner options and the map pins button say they belong to this device only. The Notifications tile says which parts are shared. Settings help is corrected, the menu line for Settings fits, and Back from Map data returns to Settings."
+  },
+  {
    "id": "2026-11-15.248",
    "date": "2026-11-19",
    "title": "Clearer wording throughout",
