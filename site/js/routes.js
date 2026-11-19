@@ -162,6 +162,23 @@ async function loadData(){
   try{dataState=await api('GET','/areas')}catch(e){dataErr='Could not reach the server: '+e.message}
   drawDataPage();
 }
+// Bus routes whose trips end at a stop that does not match where the bus says it is going: the downloaded areas cut them short, so journeys
+// that continue past the edge may be missing from plans. Returns [{line,to,n,end}], most trips first.
+function clippedRoutes(){
+  if(typeof TT==='undefined'||!TT)return[];
+  const skip=new Set(['bus','station','stn','road','street','lane','avenue','close','drive','way','the','and','interchange','stand','stop','opp','opposite','near']);
+  const words=s=>String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').split(/[^a-z]+/).filter(w=>w.length>=4&&!skip.has(w));
+  const by=new Map();
+  for(const tr of TT.trips){
+    const s=tr[5];if(!s||s.length<2)continue;
+    const hw=words(tr[1]);if(!hw.length)continue;
+    const last=TT.stops[s[s.length-1]];if(!last)continue;
+    const lw=words(last[3]),ok=hw.some(w=>lw.some(l=>l.includes(w)||w.includes(l)));
+    const k=tr[0]+'|'+tr[1];let e=by.get(k);if(!e){e={line:tr[0],to:tr[1],n:0,bad:0,end:''};by.set(k,e)}
+    e.n++;if(!ok){e.bad++;e.end=last[3]}
+  }
+  return[...by.values()].filter(e=>e.bad*2>=e.n).sort((a,b)=>b.n-a.n);
+}
 function drawDataPage(){
   const d=document.getElementById('pdata');if(!d||pageOpen!=='data')return;
   if(!dataState){d.textContent='';const ln=document.createElement('p');ln.className='pdesc';ln.textContent='Loading map data…';d.append(ln);loadData();return}
@@ -207,6 +224,11 @@ function drawDataPage(){
   const dt=el('details','dhelp');el('summary',null,'How this works',dt);
   const ul=el('ul',null,null,dt);
   for(const t of ['Timetables come from the Bus Open Data Service, one file per region of England.','Only the stops and trips near the towns you tick are kept, so the map stays quick.','Ticking several towns in one region downloads that region file once.','Downloaded areas refresh themselves every night after 03:30.','Live bus positions need no download.'])el('li',null,t,ul);
+  {const cl=clippedRoutes();   // routes that run on past the edge of what is downloaded
+    if(cl.length){const w=el('div','dcard');el('h4','','Routes cut off at the edge',w);
+      el('div','dhint',`${cl.length} bus route${cl.length>1?'s':''} leave your downloaded area, so plans using the part outside may be missing. Tick the next town to fix it.`,w);
+      for(const e of cl.slice(0,6))el('div','dhint',`${e.line} to ${e.to} stops at ${e.end}`,w);
+      if(cl.length>6)el('div','dhint',`…and ${cl.length-6} more`,w)}}
   el('h4','','Areas');
   el('div','dhint','Tick a region for all its towns, or open it to choose. Unticking deletes that data.');
   const dl={};for(const g of st.regions||[])dl[g.slug]=g;

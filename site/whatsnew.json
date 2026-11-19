@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.281",
+   "date": "2026-11-19",
+   "title": "Warning for routes cut off at the map edge",
+   "text": "Settings › Map data now lists bus routes that carry on past the towns you have downloaded, for example \"X to Y stops at Z\", so you know why a journey may be missing. It guesses from where each trip ends compared with where the bus says it is going, so it is untested on your real timetable."
+  },
+  {
    "id": "2026-11-15.280",
    "date": "2026-11-19",
    "title": "Time until you leave on saved repeats",
