@@ -17,7 +17,7 @@ export function initSettings(dep){
   }
   function drawHub(d){
     hero(d,'⚙️','Settings','Each setting is marked. All devices: kept on the server, so every device uses it. This device only: belongs to this phone or browser.','t-purple');
-    tile(d,'🔔','t-green','Notifications','Gotify, ntfy, how to send and browser notifications',()=>goto('notifications'),'srv');
+    tile(d,'🔔','t-green','Notifications','Gotify, ntfy and how to send are shared. Browser notifications are for this device only',()=>goto('notifications'),'srv');
     tile(d,'⏱','t-amber','Alerts','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'),'srv');
     tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'),'dev');
     tile(d,'💾','t-rose','Data and backup','Back up and restore, and where to see data health',()=>goto('data'),'srv');

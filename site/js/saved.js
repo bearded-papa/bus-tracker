@@ -216,6 +216,7 @@ function optTools(){
   // Sort chips stay in view; everything else is grouped under one ⚙ Options button, with a Reset.
   const top=document.createElement('div');top.className='jopt';
   const panel=document.createElement('div');panel.className='jpanel';
+  {const sc=document.createElement('div');sc.className='pscope';const bg=document.createElement('span');bg.className='bdg dev';bg.textContent='This device only';const tx=document.createElement('span');tx.textContent='These planner choices are remembered on this phone or browser.';sc.append(bg,tx);panel.append(sc)}
   const chips=(parent,label,opts,cur,fn)=>{const r=document.createElement('div');r.className='jchips';r.setAttribute('role','group');r.setAttribute('aria-label',label);
     for(const [v,t] of opts){const b=document.createElement('button');b.type='button';b.className='jchip'+(String(v)===String(cur)?' sel':'');b.textContent=t;b.onclick=()=>fn(v);r.append(b)}
     parent.append(r);return r};

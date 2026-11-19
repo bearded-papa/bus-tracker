@@ -402,4 +402,6 @@ html.dark .setdlg{background:#2d3240;color:#e8eaed}html.dark .setdlg .setbar but
 .bdg.srv{background:#c9dcfa;color:#174ea6}.bdg.dev{background:#e1d3f6;color:#4a2d9a}
 html.dark .bdg.srv{background:#243a5c;color:#aecbfa}html.dark .bdg.dev{background:#3a2f55;color:#d7c5f7}
 #psettings .settile .sett b+.bdg{margin-left:8px}
+/* A page-level All devices / This device only line, for pages outside Settings */
+.pscope{display:flex;gap:10px;align-items:center;margin:0 0 10px;font-size:13px;color:#5f6368}html.dark .pscope{color:#9aa0a6}.pscope .bdg{margin:0;flex:0 0 auto}
 #psettings .setscope{display:flex;gap:10px;align-items:center;margin:8px 0 10px;font-size:13px;color:#5f6368}html.dark #psettings .setscope{color:#9aa0a6}#psettings .setscope .bdg{margin:0;flex:0 0 auto}

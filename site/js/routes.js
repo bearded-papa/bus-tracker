@@ -47,7 +47,7 @@ let NOTES=[];try{NOTES=JSON.parse(localStorage.getItem('bnotes')||'[]')}catch(e)
 const notesN=()=>NOTES.length,notesSave=()=>{try{localStorage.setItem('bnotes',JSON.stringify(NOTES))}catch(e){}};
 const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere'],status:['Status','pstatus'],settings:['Settings','psettings'],weather:['Weather','pweather']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
-let menuSrc=false,pageFromMenu=false;
+let menuSrc=false,pageFromMenu=false,pageBackTo=null;   // pageBackTo: 'settings' when Map data was opened from Settings, so Back returns there
 const PAGEHELP={
   stops:['Saved places: stops you starred and places you pinned. Tap one to open it on the map. Unstar a stop to remove it.','map'],
   routes:['Saved bus routes: routes you starred with ☆. Tap one to see only that route on the map and any disruptions.','saved'],
@@ -58,7 +58,7 @@ const PAGEHELP={
   journey:['Plan a journey: pick two places, a day and time, then Find buses. Times are scheduled times, including the walk at each end, and stops within a mile of each place are checked. Results can be sorted and filtered, and you can save one as a repeat or a one-off.','plan'],
   whatsnew:['What\'s new lists recent changes to the tracker, newest first.','tips'],
   notes:['Beta notes are reports and notes about things that look wrong. Each gets a BT number and is kept on the server, so your phone and laptop share one list.','notes'],
-  settings:['Settings are choices kept on the server, so every device uses the same ones. Notifications sets up Gotify and ntfy and which one goes first. Alerts pauses alerts and sets their timing and loudness, with a default and a reset for each.','tips'],
+  settings:['Each setting is marked: All devices means it is kept on the server and the same on every phone and browser, This device only means it belongs to this one. Notifications sets up Gotify and ntfy and which one goes first. Alerts pauses alerts and sets their timing and loudness, with a default and a reset for each.','tips'],
   status:['Status shows how the app and the server are doing: versions, timetable age, whether the walking router answered, and recent problems. Save it as a report to send me everything at once.','tips'],
   weather:['Weather comes from the server, which asks a free forecast service and keeps the answer for 15 minutes. Search a town or postcode, or tap the round button for where you are. It is a forecast, so it can be wrong.','tips'],
   where:['My location lets you set where you are yourself when the device guesses wrongly, which is common on laptops.','map']
@@ -72,20 +72,20 @@ function setPageHelp(k){
   if(h){bx.append(h[0]);if(h[1]){const a=document.createElement('a');a.href='manual.html#'+h[1];a.target='_blank';a.rel='noopener';a.textContent='Read more in the manual ›';bx.append(document.createElement('br'),a)}}
   b.onclick=()=>{bx.hidden=!bx.hidden};
 }
-function openPage(k){if(k==='disruptions'){k='alerts';scrollDis=true}menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=PAGES[k][0];setPageHelp(k);renderPage();drawChips();if(k==='notes')notesSync()}
+function openPage(k){pageBackTo=(pageOpen==='settings'&&k==='data')?'settings':null;if(k==='disruptions'){k='alerts';scrollDis=true}menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=PAGES[k][0];setPageHelp(k);renderPage();drawChips();if(k==='notes')notesSync()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,wasOpen=menuOpen;menuOpen=false;if(k==='map'){pageFromMenu=false;near.hidden=true;closePage();drawChips();return}if(k==='near'){if(pageOpen)closePage();toggleNear();drawChips();return}if(k==='more'){near.hidden=true;if(pageOpen)closePage();menuOpen=!wasOpen;drawChips();return}near.hidden=true;if(k==='saved')openPage(savedTab);else openPage(k)});
 function navMark(){document.querySelectorAll('#nav button').forEach(b=>{const k=b.dataset.k,cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;b.classList.toggle('on',k==='map'?!pageOpen&&!menuOpen&&near.hidden:k==='more'?!pageOpen&&menuOpen:k==='near'?!pageOpen&&!near.hidden:k===cur)});}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
 function renderPage(){
   document.body.classList.toggle('page-open',!!pageOpen);
   navMark();
-  {const pb=document.getElementById('pback');if(pb)pb.textContent=pageFromMenu&&pageOpen?'← Menu':'← Map'}
+  {const pb=document.getElementById('pback');if(pb)pb.textContent=pageBackTo&&pageOpen==='data'?'← Settings':pageFromMenu&&pageOpen?'← Menu':'← Map'}
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
   if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='weather'&&window.WX){const wel=document.getElementById('pweather');window.WX.draw(wel);if(!TT)loadTT().then(()=>{if(pageOpen==='weather')window.WX.draw(wel)}).catch(()=>{})}else if(pageOpen==='status')drawStatusPage();else if(pageOpen==='settings'&&window.drawSettingsPage)drawSettingsPage();
 }
 // Back and close return to the menu when the page was opened from it, otherwise to the map.
-function backPage(){const m=pageFromMenu;closePage();pageFromMenu=false;if(m){menuOpen=true;drawChips()}}
+function backPage(){if(pageBackTo&&pageOpen==='data'){openPage('settings');return}const m=pageFromMenu;closePage();pageFromMenu=false;if(m){menuOpen=true;drawChips()}}
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=backPage;
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
@@ -112,6 +112,7 @@ function pretty(x){return String(x==null?'':x).replace(/_+/g,' ').replace(/\s+/g
 function scode(x){const c=x&&x[4];return c&&!/^\d{5,}$/.test(String(c))?' ('+c+')':''}
 function tagCol(t){let h=0;for(const ch of String(t))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h},55%,40%)`}
 const hero=(d,icon,title,text,tone)=>{const h=document.createElement('div');h.className='hero '+tone;const i=document.createElement('span');i.className='hi';i.textContent=icon;const t=document.createElement('div');const b=document.createElement('b');b.textContent=title;const u=document.createElement('span');u.textContent=text;t.append(b,u);h.append(i,t);d.append(h)};
+const pscope=(d,kind,txt)=>{const r=document.createElement('div');r.className='pscope';const b=document.createElement('span');b.className='bdg '+(kind==='dev'?'dev':'srv');b.textContent=kind==='dev'?'This device only':'All devices';const t=document.createElement('span');t.textContent=txt;r.append(b,t);d.append(r)};
 const pintro=(d,t)=>{const e=document.createElement('div');e.className='pintro';e.textContent=t;d.append(e)};
 const pempty=(d,icon,title,t)=>{const e=document.createElement('div');e.className='pempty';const a=document.createElement('div');a.className='pei';a.textContent=icon;const b=document.createElement('b');b.textContent=title;const c=document.createElement('div');c.textContent=t;e.append(a,b,c);d.append(e)};
 function drawStopsPage(){
@@ -261,7 +262,7 @@ function tabsBar(d,tabs){
     const b=pbtn(bar,l,()=>openPage(k),'ptab t-'+k+(k===pageOpen?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',k===pageOpen?'true':'false');
     if(c[k]){const n=document.createElement('span');n.className='tn';n.textContent=c[k];b.append(n)}
   }
-  d.append(bar);if(TAB_DESC[pageOpen])pdesc(d,TAB_DESC[pageOpen]);
+  d.append(bar);if(TAB_DESC[pageOpen])pdesc(d,TAB_DESC[pageOpen]);if(TAB_DESC[pageOpen])pscope(d,'srv','Kept on the server, so every phone and browser shows the same list.');
 }
 function drawChips(){
   navMark();
@@ -292,7 +293,7 @@ function drawChips(){
   item('🔔','Alerts','Bus alerts and daily repeats',()=>openPage('alerts'),alertCount()||'','t-blue');
   if(API)item('🚧','Disruptions',nDis?nDis+' road disruption'+(nDis>1?'s':'')+' on your saved routes':'Diversions and road works',()=>openPage('disruptions'),(API?disNow().length:0)||'','t-amber');
   if(API)item('🌦','Weather','Now, today by the hour and 5 days',()=>openPage('weather'),'','t-blue');
-    if(API)item('⚙️','Settings','Alerts, notifications, theme, backup and map data',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')},'','t-teal');
+    if(API)item('⚙️','Settings','Alerts, theme, backup, map data',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')},'','t-teal');
   item('📖','Manual','How everything works, with pictures',()=>{location.href='manual.html'},'','t-amber',API&&places.home&&places.work?'wide':'');
   const cap=document.createElement('div');cap.className='mcap';
   cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+String(WN.latest).replace(/-/g,'\u2011'):'')+' · ';{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent='📝 Beta notes'+(notesN()?' ('+notesN()+')':'');l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('notes')}finally{menuSrc=false}drawChips()};cap.append(l)}cap.append(' · ');{const l2=document.createElement('a');l2.href='#';l2.className='mnote';l2.textContent='🎓 Take the tour';l2.onclick=e=>{e.preventDefault();menuOpen=false;drawChips();startTour()};cap.append(l2)}cap.append(' · ');{const l3=document.createElement('a');l3.href='#';l3.className='mnote';l3.textContent='🩺 Status';l3.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('status')}finally{menuSrc=false}drawChips()};cap.append(l3)}chips.append(cap);
