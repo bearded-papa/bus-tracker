@@ -91,7 +91,7 @@ async function drawJourney(){
   const d=document.getElementById('pjourney');d.innerHTML='';
   hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');d.lastChild.classList.add('phero');
   skelInto(d,2);
-  if(!await loadTT()){d.innerHTML='';pempty(d,'🗺','No timetable yet','Open Settings › Map data and download your area first.');return}
+  if(!await loadTT()){d.innerHTML='';pempty(d,MAPICO(34),'No timetable yet','Open Settings › Map data and download your area first.');return}
   if(pageOpen!=='journey')return;
   d.innerHTML='';hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');d.lastChild.classList.add('phero');
   const heroEl=d.firstChild;void heroEl;
@@ -141,7 +141,7 @@ async function drawJourney(){
       const use=()=>chooseNear(key,lastMe.lat,lastMe.lng,'My location','Nearest stop to you');
       if(lastMe)use();else{nt.textContent='Finding you…';map.once('locationfound',use);map.once('locationerror',()=>{nt.textContent='Location unavailable. Allow location for this site and try again.'});map.locate({maxZoom:15,enableHighAccuracy:true,timeout:15000})}
     },'jtool');
-    pbtn(tools,'🗺 Pick on map',()=>startPick(key),'jtool');
+    mapBtn(tools,'Pick on map',()=>startPick(key),'jtool');
     {const sb=pbtn(tools,'⭐ Save place',()=>{const o=jny[key+'Opts'];if(!o)return;const k=myPlaces.findIndex(x=>samePt(x,o));if(k>=0)myPlaces.splice(k,1);else myPlaces.push({label:o.label,lat:o.lat,lon:o.lon});saveJ();svb[key]()},'jtool');
      svb[key]=()=>{const o=jny[key+'Opts'],ok=o&&o.label&&!['My location','Home','Work'].includes(o.label);sb.hidden=!ok;if(ok)sb.textContent=myPlaces.some(x=>samePt(x,o))?'⭐ Saved place':'⭐ Save place'};svb[key]()}
     w.append(...(label?[l]:[]),inp,tools,nt,ob,sg);(into||d).append(w);
@@ -163,17 +163,20 @@ async function drawJourney(){
   }
   pruneSaved();{const nr=savedJ.filter(x=>x.kind==='route').length,nt=savedJ.filter(x=>x.kind==='trip').length;if(nr||nt||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved jwhen';pbtn(sl,`🧭 Saved repeats and one-offs (${nr+nt}) ›`,()=>openPage(nr?'saved':'trips'),'jtool');S[0].append(sl)}}
   // Day (today or tomorrow) and time (now, leave at, arrive by). Tomorrow and later times are timetable only.
+  // Remember Leave at / Arrive by and the time of day (never the day). Used again only while that time is still ahead today, otherwise the planner starts on Now.
+  const jwSave=()=>{try{if(jny.when!=null&&!jny.day)localStorage.setItem('bt-jwhen',JSON.stringify({when:jny.when,arrive:!!jny.arrive}));else localStorage.removeItem('bt-jwhen')}catch(e){}};
+  if(!window._jwDone){window._jwDone=1;try{const w=JSON.parse(localStorage.getItem('bt-jwhen')||'null');if(w&&jny.when==null&&!jny.day&&Number.isFinite(w.when)&&w.when>ukSecs(new Date())){jny.when=w.when;jny.arrive=!!w.arrive}}catch(e){}}
   const mode=()=>jny.day?'tom':jny.when!=null?'later':'now';
   const defWhen=()=>jny.day?28800:Math.min(86340,Math.ceil((ukSecs(new Date())+900)/900)*900);
   const wd=document.createElement('div');wd.className='jwhen';S[2].append(wd);
   const tw=document.createElement('div');tw.className='jwhen';S[3].append(tw);
   const todayB=pbtn(wd,'📅 Today',()=>setDay(0),'jtool'),tomB=pbtn(wd,'🌅 Tomorrow',()=>setDay(1),'jtool');
-  const nowB=pbtn(tw,'🕒 Now',()=>{jny.when=null;jny.arrive=false;paint();jRun()},'jtool');
+  const nowB=pbtn(tw,'🕒 Now',()=>{jny.when=null;jny.arrive=false;jwSave();paint();jRun()},'jtool');
   const leaveB=pbtn(tw,'🚌 Leave at',()=>setKind(false),'jtool'),arB=pbtn(tw,'🎯 Arrive by',()=>setKind(true),'jtool');
   const ti=document.createElement('input');ti.type='time';ti.className='jtime';ti.setAttribute('aria-label','Time');tw.append(ti);
-  const setDay=n=>{const was=jny.day;jny.day=n;if(n&&!was)jny.when=28800;if(!n&&was){jny.when=null;jny.arrive=false}jny.go=false;jcol=false;paint();goStep(3);jRun()}; // changing the day waits for the time and Find buses, even if a plan is showing
-  const setKind=ar=>{jny.arrive=ar;if(jny.when==null)jny.when=defWhen();jny.go=false;jcol=false;paint();goStep(3);jRun()}; // choosing Leave at / Arrive by waits for the time and Find buses
-  ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(m){jny.when=+m[1]*3600+ +m[2]*60;jRun()}};
+  const setDay=n=>{const was=jny.day;jny.day=n;if(n&&!was)jny.when=28800;if(!n&&was){jny.when=null;jny.arrive=false}jny.go=false;jcol=false;jwSave();paint();goStep(3);jRun()}; // changing the day waits for the time and Find buses, even if a plan is showing
+  const setKind=ar=>{jny.arrive=ar;if(jny.when==null)jny.when=defWhen();jny.go=false;jcol=false;jwSave();paint();goStep(3);jRun()}; // choosing Leave at / Arrive by waits for the time and Find buses
+  ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(m){jny.when=+m[1]*3600+ +m[2]*60;jwSave();jRun()}};
   const NAMES=['From','To','Day','Time'];
   const summ=[()=>jny.from>=0?(jny.fromLabel||stopName(jny.from)):'',()=>jny.to>=0?(jny.toLabel||stopName(jny.to)):'',()=>jny.day?'Tomorrow':'Today',()=>jny.when==null&&!jny.day?'Now':(jny.arrive?'Arrive ':'Leave ')+hhmm(jny.when)];
   let step=jstep;

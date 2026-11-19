@@ -405,3 +405,21 @@ html.dark .bdg.srv{background:#243a5c;color:#aecbfa}html.dark .bdg.dev{backgroun
 /* A page-level All devices / This device only line, for pages outside Settings */
 .pscope{display:flex;gap:10px;align-items:center;margin:0 0 10px;font-size:13px;color:#5f6368}html.dark .pscope{color:#9aa0a6}.pscope .bdg{margin:0;flex:0 0 auto}
 #psettings .setscope{display:flex;gap:10px;align-items:center;margin:8px 0 10px;font-size:13px;color:#5f6368}html.dark #psettings .setscope{color:#9aa0a6}#psettings .setscope .bdg{margin:0;flex:0 0 auto}
+
+/* Map icon beside button text (replaces the 🗺 emoji) */
+.jtool .mapico,.jgo .mapico{vertical-align:-3px;margin-right:6px}
+.hero .hi .mapico,.pempty .pei .mapico,.tic .mapico{display:block;margin:0 auto}
+
+/* Offline or feed down: the top pill turns red */
+#status.off{background:#fce8e6;color:#a50e0e}
+#status.off::before{background:#d93025;animation:none}
+html.dark #status.off{background:#4a1f1f;color:#f6b5b0}
+html.dark #status.off::before{background:#f28b82}
+
+/* Beta notes: a photo with its own Remove button underneath */
+.ntimgw{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.ntimgw .ntrm{min-height:44px;width:100%;font-size:14px}
+
+/* Text size (Settings > This device): scales the pages and the bus sheet, not the map */
+html.ts-s #page,html.ts-s #sheet{zoom:.9}
+html.ts-l #page,html.ts-l #sheet{zoom:1.15}

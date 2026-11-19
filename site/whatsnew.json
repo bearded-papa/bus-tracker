@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.255",
+   "date": "2026-11-19",
+   "title": "Text size, offline pill, home-screen shortcuts and more",
+   "text": "Settings > This device has a Text size choice (Small, Normal, Large). The top pill turns red and says Offline · saved timetable when there is no signal or the bus feed is down. Long-press the app icon for Plan a journey, Near me, Saved and Alerts. The journey planner remembers a Leave at or Arrive by time while it is still ahead today. Each photo on a beta note has its own Remove button. The map emoji is now the same colour map icon as the bottom bar."
+  },
+  {
    "id": "2026-11-15.254",
    "date": "2026-11-19",
    "title": "Opens on Huddersfield",

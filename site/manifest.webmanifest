@@ -36,5 +36,27 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Plan a journey",
+      "short_name": "Plan a journey",
+      "url": "./#open=plan"
+    },
+    {
+      "name": "Near me",
+      "short_name": "Near me",
+      "url": "./#open=near"
+    },
+    {
+      "name": "Saved",
+      "short_name": "Saved",
+      "url": "./#open=saved"
+    },
+    {
+      "name": "Alerts",
+      "short_name": "Alerts",
+      "url": "./#open=alerts"
+    }
   ]
 }

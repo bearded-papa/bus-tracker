@@ -142,7 +142,7 @@ function drawWherePage(){
     },450);
   };
   const row=document.createElement('div');row.className='jtools';
-  pbtn(row,'🗺 Pick on map',()=>startPick('me'),'jtool');
+  mapBtn(row,'Pick on map',()=>startPick('me'),'jtool');
   if(manualLoc)pbtn(row,'📡 Use my device location again',useDevicePlace,'jtool');
   d.append(row);
 }
@@ -157,11 +157,17 @@ map.on('locationfound',e=>{
 });
 map.on('locationerror',e=>{say('Location unavailable: '+e.message);locbar.firstChild.textContent="Couldn't find you.";locbar.hidden=false});
 if(manualLoc&&!fromLink)setTimeout(()=>locate(),0);
-{const rp=new URLSearchParams(location.hash.slice(1));if(rp.get('repeat'))setTimeout(()=>openRepeatJourney(rp.get('repeat'),rp.get('route')),600)}
+{const rp=new URLSearchParams(location.hash.slice(1));if(rp.get('repeat'))setTimeout(()=>openRepeatJourney(rp.get('repeat'),rp.get('route')),600);if(rp.get('open'))setTimeout(openFromHash,600)}
+// Home-screen shortcuts (long-press the app icon) open a page through #open=plan|near|saved|alerts. The word is removed from the address afterwards so a reload does not open it again.
+function openFromHash(){
+  const p=new URLSearchParams(location.hash.slice(1)),k=p.get('open');if(!k)return;
+  p.delete('open');try{history.replaceState(null,'',location.pathname+location.search+(p.toString()?'#'+p.toString():''))}catch(e){}
+  if(k==='plan')openPage('journey');else if(k==='near')toggleNear();else if(k==='saved')openPage(savedTab);else if(k==='alerts')openPage('alerts');
+}
 // ---- First-run tour: short cards, shown once per device and replayable from the menu ----
 const TOUR=[
   ['🚌','Welcome','Live buses, stop boards and a journey planner for wherever you have downloaded map data. A few quick cards will show you around. You can skip now and take the tour again any time from the menu.'],
-  ['🗺️','The map',['Tap a <b>bus</b> to see its route and how late it is.','Tap a <b>stop</b> (zoom in first) for its board of live and scheduled times.','Type a route number such as 328 in the search box to see only that route.','<b>Follow</b> a bus to keep the map centred on it.']],
+  [MAPICO(34),'The map',['Tap a <b>bus</b> to see its route and how late it is.','Tap a <b>stop</b> (zoom in first) for its board of live and scheduled times.','Type a route number such as 328 in the search box to see only that route.','<b>Follow</b> a bus to keep the map centred on it.']],
   ['📍','Near me and stop boards',['Tap <b>Near me</b> for the closest stops and their next buses.','On a stop board, <b>live</b> means the bus is being tracked; <b>scheduled</b> is the timetable time.','<b>Rest of today</b> and <b>Tomorrow</b> show later buses.']],
   ['🧭','Plan a journey',['Choose where from and where to, then leave now, later or arrive by a time.','You get the best ways to get there, with walking and changes.','<b>⚙ Options</b> changes the walk limit, pace and change wait. <b>✕ Clear plan</b> starts again.']],
   ['⭐','Saved places',['Press and hold the map to pin a place, or tap ⭐ Save on a stop.','<b>Saved</b> has four tabs: Places, Bus routes, Repeats (journeys you do often) and One-off trips.','The pin button on the map switches between all your saved places and only Home and Work.']],
@@ -179,7 +185,7 @@ function endTour(){const t=document.getElementById('tour');if(t)t.hidden=true;tr
 function drawTour(){
   const t=document.getElementById('tour');t.innerHTML='';
   const [ic,ti,body]=TOUR[tourI],c=document.createElement('div');c.className='tcard';
-  const a=document.createElement('div');a.className='tic';a.textContent=ic;const h=document.createElement('h2');h.textContent=ti;c.append(a,h);
+  const a=document.createElement('div');a.className='tic';if(String(ic).startsWith('<svg'))a.innerHTML=ic;else a.textContent=ic;const h=document.createElement('h2');h.textContent=ti;c.append(a,h);
   if(Array.isArray(body)){const ul=document.createElement('ul');for(const x of body){const li=document.createElement('li');li.innerHTML=x;ul.append(li)}c.append(ul)}
   else{const p=document.createElement('p');p.textContent=body;c.append(p)}
   const dots=document.createElement('div');dots.className='tdots';TOUR.forEach((_,k)=>{const d=document.createElement('i');if(k===tourI)d.className='on';dots.append(d)});c.append(dots);
