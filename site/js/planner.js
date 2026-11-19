@@ -700,6 +700,9 @@ async function jBody(my,res,tb){
       const m1=Math.round(c.r.delay/60);
       card.append(legRow(c.r.tr,`${hhmm(c.r.ts)} ${stopName(jny.from)} → ${hhmm(c.a1)} ${stopName(c.X)}`+(c.r.ok&&m1>=2?' · '+m1+' min late':'')));
       const ch=document.createElement('div');ch.className='jchg';ch.textContent=c.Y===c.X?`Change at ${stopName(c.X)} · ${Math.max(1,Math.round((c.d2-c.a1)/60))} min wait`:`Change: walk ${Math.round(c.dd/10)*10} m to ${stopName(c.Y)} · ${Math.max(1,Math.round((c.d2-c.a1-c.dd/WALKSPD)/60))} min to spare`;card.append(ch);
+      // A late first bus that has squeezed the change to 3 min or less: say so (live running is only known for Now plans, buses in range).
+      {const dl=c.r.ok?Math.max(0,c.r.delay):0,wt=c.d2-c.a1-(c.Y===c.X?0:c.dd/WALKSPD);
+        if(dl>=120&&wt<=180){const w=document.createElement('div');w.className='jrisk';w.textContent=`The ${c.r.tr[0]} is running ${Math.round(dl/60)} min late, so you'd have ${Math.max(1,Math.round(wt/60))} min to change instead of ${Math.round((wt+dl)/60)}.`;card.append(w)}}
       card.append(legRow(c.o.tr,`${hhmm(c.d2)} ${stopName(c.Y)} → ${hhmm(c.arr)} ${stopName(jny.to)}`));
       card.style.cursor='pointer';card.onclick=()=>W(()=>showJourney([{tr:c.r.tr,a:c.r.tr[5].indexOf(F),b:c.jx1},{tr:c.o.tr,a:c.o.jx,b:c.o.jb}],c.Y!==c.X?[c.X,c.Y]:null));
       res.append(card);
