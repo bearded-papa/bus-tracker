@@ -438,8 +438,9 @@ async function load(user){
       else if(followed._fresh&&Date.now()>freeUntil&&!map.getBounds().contains(bp)){freeLook=false;followed._fresh=false;centreBus(bp)}
     }
     relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
-    if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
-    else{stP=seen.size?`${seen.size} ${seen.size===1?'bus':'buses'}`:'No buses in view';stS=`${routeNote?' · '+routeNote:''}`;stAt=newest?+newest:0;stOff='';paintSt()}
+    const fol=!seen.size&&followed&&followed._pos;   // a followed bus still on the map but not in this refresh (it is kept for a while)
+    if(f.size&&!seen.size&&!fol)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
+    else{stP=seen.size?`${seen.size} ${seen.size===1?'bus':'buses'}`:fol?'Following 1 bus':'No buses in view';stS=`${routeNote?' · '+routeNote:''}`;stAt=newest?+newest:fol?followed._pos.t:0;stOff='';paintSt()}
   }catch(e){if(e.name==='AbortError')return;if(e instanceof TypeError||/^Feed error/.test(e.message)){stOff=navigator.onLine?'Live buses unavailable · saved timetable':'Offline · saved timetable';paintSt()}else{stOff='';status.classList.remove('off');status.textContent=e.message}}
   finally{if(ctl===mine)ctl=null}
 }

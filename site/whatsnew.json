@@ -9,6 +9,12 @@
    "text": "On a route that doubles back, the bus sheet could place the bus at the wrong end of the trip and say it was about 20 minutes early. It now uses the time of the report to pick the right spot. Not confirmed on the real 387."
   },
   {
+   "id": "2026-11-15.284",
+   "date": "2026-11-19",
+   "title": "No more \"No 387 buses in this view\" while you can see it",
+   "text": "When you are following a bus that is still on the map but missing from the latest refresh, the top pill now says \"Following 1 bus\" instead of saying there are no buses of that route in view."
+  },
+  {
    "id": "2026-11-15.283",
    "date": "2026-11-19",
    "title": "Fix for alerts dropped as 'already passed'",
