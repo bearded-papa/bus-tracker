@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.272",
+   "date": "2026-11-19",
+   "title": "Fixed Map data page error after an update",
+   "text": "After an update had learned its time per MB, opening Map data could stop with a \"durT\" error and the Update now note would not show. Fixed."
+  },
+  {
    "id": "2026-11-15.271",
    "date": "2026-11-19",
    "title": "Update time works out per MB of bus data",
