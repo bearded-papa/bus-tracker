@@ -37,8 +37,9 @@ async function nearTick(){
 setInterval(()=>{if(!near.hidden)nearTick()},C.REFRESH_SECONDS*1000);
 // ---- Optional server (deploy/api): saved routes and alerts shared between devices, alerts pushed through Gotify ----
 const srv={alerts:[],commutes:[],notify:false,cfg:{}};
-async function api(method,path,body){
-  let r;try{r=await fetch('api'+path,{method,cache:'no-store',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined})}catch(e){logErr('api',method+' '+path+' unreachable');throw e}
+let pageGone=false;addEventListener('pagehide',()=>{pageGone=true});   // a request cut off by leaving or reloading the page is not a fault
+async function api(method,path,body,quiet){
+  let r;try{r=await fetch('api'+path,{method,cache:'no-store',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined})}catch(e){if(!quiet&&!pageGone)logErr('api',method+' '+path+' unreachable ('+((e&&e.name)||'error')+(e&&e.message?': '+e.message:'')+(navigator.onLine?'':', offline')+')');throw e}
   if(!r.ok){logErr('api',method+' '+path+' '+r.status);const e=new Error('api '+r.status);try{const j=await r.json();if(j&&j.error)e.detail=String(j.error)}catch(_){}throw e}   // e.detail: the reason the server gave, for pages that can show it
   return r.json();
 }
@@ -80,7 +81,7 @@ setInterval(checkUpdate,300000);document.addEventListener('visibilitychange',()=
 let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}
 function persistNow(){
-  const c=map.getCenter(),z=map.getZoom(),r=lineBox.value.trim();
+  const c=map.getCenter(),z=map.getZoom(),r=lineBox.value.trim();if(!r.split(/[\s,]+/).every(t=>/^[A-Za-z0-9]{1,5}$/.test(t)))r='';
   try{localStorage.setItem('bt-view',JSON.stringify({z,lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5)}))}catch(e){}
   try{history.replaceState(null,'','#map='+z+'/'+c.lat.toFixed(5)+'/'+c.lng.toFixed(5)+(r?'&route='+encodeURIComponent(r):''))}catch(e){}
 }

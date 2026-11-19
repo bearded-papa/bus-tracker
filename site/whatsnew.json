@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.273",
+   "date": "2026-11-19",
+   "title": "Walk-through fixes",
+   "text": "The top pill says \"No buses in view\" instead of \"no live data\" when nothing is on the map. The journey sheet scrolls as a whole on a short screen so the stop times show. Pages open at their top. Status says \"1 hour\", Weather and Settings no longer say \"Forecast for Picked on the map\", the planner's intro no longer says only one change, a search for a place stays out of the address bar, and the bell inbox retries once quietly before it records a problem."
+  },
+  {
    "id": "2026-11-15.272",
    "date": "2026-11-19",
    "title": "Fixed Map data page error after an update",

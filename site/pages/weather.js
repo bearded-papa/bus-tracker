@@ -150,7 +150,7 @@ export function initWeather(cx) {
       c2.append(r);
     }
     body.append(c2);
-    const foot = el('div', 'wx-foot', `Forecast for ${where} · updated ${clock(d.fetched)} · refreshes every 15 min · a forecast, not a promise`);
+    const foot = el('div', 'wx-foot', `Forecast · updated ${clock(d.fetched)} · refreshes every 15 min · a forecast, not a promise`);
     const rf = el('button', '', 'Refresh'); rf.type = 'button'; rf.onclick = () => { cache.clear(); draw(root); }; foot.append(rf);
     body.append(foot);
   }

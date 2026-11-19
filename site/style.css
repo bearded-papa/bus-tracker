@@ -429,3 +429,5 @@ html.ts-l #page,html.ts-l #sheet{zoom:1.15}
 html.dark .jrisk{background:#4a3a12;color:#fcd34d}
 .jgrp{font-size:13px;font-weight:600;color:#5f6368;margin:10px 2px 2px}html.dark .jgrp{color:#9aa0a6}
 #pdata .dbar i.dind{width:35%!important;animation:dind 1.4s ease-in-out infinite alternate}@keyframes dind{from{margin-left:0}to{margin-left:65%}}html.dark #pdata .dbar{background:#3c4043}
+/* Journey sheet on a short screen: the whole sheet scrolls, so the stop times get room under the buttons */
+@media (max-height:820px){#jsheet{max-height:58vh;overflow-y:auto}#jsheet .jsb{overflow:visible;flex:none}}

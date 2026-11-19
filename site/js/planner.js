@@ -89,11 +89,11 @@ const stopName=si=>{const x=TT.stops[si];return x[3]+scode(x)};
 const originName=c=>{const x=TT.stops.find(z=>z[0]===c);return x?x[3]+scode(x):String(c)};
 async function drawJourney(){
   const d=document.getElementById('pjourney');d.innerHTML='';
-  hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');d.lastChild.classList.add('phero');
+  hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour. Direct buses first; you can ask for changes.','t-blue');d.lastChild.classList.add('phero');
   skelInto(d,2);
   if(!await loadTT()){d.innerHTML='';pempty(d,MAPICO(34),'No timetable yet','Open Settings › Map data and download your area first.');return}
   if(pageOpen!=='journey')return;
-  d.innerHTML='';hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour, direct or with one change.','t-blue');d.lastChild.classList.add('phero');
+  d.innerHTML='';hero(d,'🧭','Plan a journey','Choose where you leave from and where you are going. Shows buses in the next hour. Direct buses first; you can ask for changes.','t-blue');d.lastChild.classList.add('phero');
   const heroEl=d.firstChild;void heroEl;
   const sum=document.createElement('div');sum.className='jsum';sum.hidden=true;const sumT=document.createElement('button');sumT.type='button';sumT.className='jsumt';const sumX=document.createElement('button');sumX.type='button';sumX.className='jsumx';sumX.textContent='✕';sumX.setAttribute('aria-label','Clear the whole plan and start again');sumX.onclick=()=>resetPlan();sum.append(sumT,sumX);d.append(sum);
   function colUpd(){
@@ -539,7 +539,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     tile('◂','Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
     tile('✕','Close',()=>clearJRoute());
     {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
-    g.addTo(map);jLayer=g;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;followLegs(legs);
+    g.addTo(map);jLayer=g;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;followLegs(legs);
     map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[40,70],paddingBottomRight:[40,Math.round(innerHeight*.45)+10],maxZoom:16});
   }catch(e){logErr('sheet',e&&e.message)}
 }
@@ -569,7 +569,7 @@ function runWith(b,fn){
 async function jRun(quiet){
   const res=document.getElementById('jres');if(!res||!TT)return;
   const my=++jseq;setJMarks();
-  if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Buses between them will appear here, direct or with one change.');return}
+  if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Buses between them will appear here.');return}
   if(jny.from===jny.to){res.innerHTML='';pempty(res,'🤔','Same stop','Pick a different stop to get to.');return}
   if(!jny.go){res.innerHTML='';pempty(res,'🔍','Ready when you are','Tap Find buses and the best ways to get there from places within a mile will appear, planned for your time and direction.');return}
   if(!quiet)skelInto(res,3);
