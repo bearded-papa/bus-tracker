@@ -54,16 +54,25 @@ function pcOneChange(ctx,cand,F,B,cx={}){
 
 
 // Two-change journeys from cand (trips leaving F) to B: the last bus (p) runs from a stop W to B, and a one-change journey gets you to W
-// in time for it. The change at W is at the same stop. cxs caches the per-stop lookups of pcOneChange across calls. Returns up to 6, soonest first.
+// in time for it. The change at W can be a short walk (up to WALKMAX) to the stop the last bus leaves from. cxs caches the per-stop lookups of pcOneChange across calls. Returns up to 6, soonest first.
+// The stop itself and the stops within WALKMAX of it, as {Y, dd (metres)}.
+function pcNear(ctx,X){
+  const {TT,stopGrid,WALKMAX}=ctx,x=TT.stops[X],r=[];
+  for(let la=Math.floor((x[1]-.0045)*100);la<=Math.floor((x[1]+.0045)*100);la++)
+    for(let lo=Math.floor((x[2]-.0075)*100);lo<=Math.floor((x[2]+.0075)*100);lo++)
+      for(const Y of stopGrid.get(la+','+lo)||[]){const dd=Y===X?0:pcDist(x[1],x[2],TT.stops[Y][1],TT.stops[Y][2]);if(dd<=WALKMAX)r.push({Y,dd})}
+  return r;
+}
 function pcTwo(ctx,cand,F,B,cxs,req){
   const {TT,tripsAt}=ctx,{T,arr}=req,t0=req.later?T:req.nowS,maxWait=(ctx.maxWait||60)*60;
   const via=new Map();
   for(const ti of tripsAt.get(B)||[]){
     const tr=TT.trips[ti],jb=tr[5].lastIndexOf(B);
     for(let jw=0;jw<jb;jw++){
-      const W=tr[5][jw];if(W===B||W===F)continue;
+      const P=tr[5][jw];if(P===B)continue;
       const dep=tr[6][jw];if(arr?tr[6][jb]>T||tr[6][jb]<T-14400:(dep<t0||dep>t0+10800))continue;
-      (via.get(W)||via.set(W,[]).get(W)).push({ti,tr,jw,jb});
+      // Filed under every stop you could get off the middle bus at: the stop itself, or one within walking distance.
+      for(const {Y:W,dd} of pcNear(ctx,P)){if(W===B||W===F)continue;(via.get(W)||via.set(W,[]).get(W)).push({ti,tr,jw,jb,dd})}
     }
   }
   const out=[];
@@ -72,7 +81,7 @@ function pcTwo(ctx,cand,F,B,cxs,req){
     for(const c of pcOneChange(ctx,cand,F,W,cx)){
       for(const p of ps){
         if(p.ti===c.o.ti||p.ti===c.r.ti||p.tr[0]===c.o.tr[0])continue;
-        const d=p.tr[6][p.jw];if(d<c.arr+120||d>c.arr+maxWait)continue;
+        const walk=Math.round(p.dd/(ctx.WALKSPD||1.25)),d=p.tr[6][p.jw];if(d<c.arr+walk+120||d>c.arr+walk+maxWait)continue;
         out.push({c,p,W,arrT:p.tr[6][p.jb]});
       }
     }

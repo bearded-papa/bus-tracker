@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.265",
+   "date": "2026-11-19",
+   "title": "Walk allowed at the second change",
+   "text": "In More changes, the second change can now include a short walk (up to 400 m) to another stop, like the first change. Still scheduled times only and untested on real routes."
+  },
+  {
    "id": "2026-11-15.264",
    "date": "2026-11-19",
    "title": "More changes option in the planner",
