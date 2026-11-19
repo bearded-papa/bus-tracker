@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.253",
+   "date": "2026-11-19",
+   "title": "Daily alert log grouping fixed",
+   "text": "The shorter daily alert log did not group anything yet, because your two daily alerts log one after the other. Each alert's repeats are now grouped on their own, so a run of 'not a day this one runs' shows once with a count."
+  },
+  {
    "id": "2026-11-15.252",
    "date": "2026-11-19",
    "title": "Shorter daily alert log",
