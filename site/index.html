@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Live Buses</title>
+<title>Bus tracker</title>
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg"><link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#444"><link rel="apple-touch-icon" href="assets/icon-maskable-192.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css"></head><body>
@@ -34,7 +34,7 @@ import {initBetaNotes} from './pages/betanotes.js';
 // The Beta notes page lives in betanotes.js (step 3 of the split); the note data and its functions stay in js/notes.js.
 window.drawNotesPage=initBetaNotes({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),noteNo:(...a)=>noteNo(...a),notesAdd:(...a)=>notesAdd(...a),notesAll:(...a)=>notesAll(...a),notesPhoto:(...a)=>notesPhoto(...a),notesSave:(...a)=>notesSave(...a),notesShare:(...a)=>notesShare(...a),outcomeSummary:()=>outcomeSummary(),pempty:(...a)=>pempty(...a),toastMsg:(...a)=>toastMsg(...a),API:()=>API,NOTES:()=>NOTES,TT:()=>TT,pageOpen:()=>pageOpen,draft:()=>noteDraft,setDraft:v=>{noteDraft=v},setNotes:v=>{NOTES=v}});
 import {initSettings} from './pages/settings-page.js';
-// The Settings page lives in settings-page.js: choices kept on the Pi, shown from the More menu.
+// The Settings page lives in settings-page.js: choices kept on the server, shown from the More menu.
 window.drawSettingsPage=initSettings({api:(...a)=>api(...a),bnEnable:(...a)=>bnEnable(...a),bnOn:()=>bnOn(),bnPoll:(...a)=>bnPoll(...a),hero:(...a)=>hero(...a),toastMsg:(...a)=>toastMsg(...a),openPage:(...a)=>openPage(...a),API:()=>API,dev:{pace:()=>WALKSPD,paceBase:WALKBASE,setPace:v=>{WALKSPD=+v;try{localStorage.setItem('bt-pace',String(WALKSPD))}catch(e){}},theme:()=>themePref,setTheme:v=>setTheme(v),style:()=>styleKey,styleList:()=>Object.entries(STYLES).map(([k,v])=>[k,v.name]),setStyle:k=>setMapStyle(k),resetStyle:()=>{try{localStorage.removeItem('bt-style')}catch(e){}styleChosen=false;setMapStyle('street');try{localStorage.removeItem('bt-style')}catch(e){}},loc:()=>manualLoc,useDevice:()=>useDevicePlace()}});
 // Settings > This device: open on Planner or Saved instead of the map (only when no link was followed)
 try{const sp=localStorage.getItem('bt-start');if((sp==='plan'||sp==='saved')&&!location.hash)setTimeout(()=>openPage(sp==='plan'?'journey':'saved'),1200)}catch(e){}
@@ -45,7 +45,7 @@ window.WX=initWeather({
   api:(m,p)=>api(m,p),
   places:()=>['home','work'].map(k=>{const p=homeWorkPt(k);return p?{key:k,label:(myPlaces.find(x=>x.role===k)||{}).label||(k==='home'?'Home':'Work'),lat:p.lat,lon:p.lon}:null}).filter(Boolean),
   here:()=>{const g=manualLoc?{lat:manualLoc.lat,lon:manualLoc.lon,name:manualLoc.name}:lastMe?{lat:lastMe.lat,lon:lastMe.lng,name:''}:null;
-    if(g&&!g.name){try{if(TT){const n=nearestStopTo(g.lat,g.lon);if(n.i>=0)g.name='Near '+stopName(n.i)}}catch(e){}}return g},
+    if(g&&!g.name){try{if(TT){const n=nearestStopTo(g.lat,g.lon);if(n.i>=0)g.name='Near '+stopName(n.i).replace(/\s*\([a-z0-9]{6,10}\)\s*$/i,'')}}catch(e){}}return g},
   search:q=>placeSearch(q,true),
   open:()=>openPage('weather')
 });
