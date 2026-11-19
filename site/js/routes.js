@@ -187,10 +187,13 @@ function drawDataPage(){
   else if(st.legacy)el('div','dsub','Made by your own script. Download an area below and it will update itself every night.',card);
   if(!st.key)el('div','dmsg err','The server has no bus data key set up, so nothing can be downloaded.');
   if(busy){
-    const m=el('div','dmsg',job.phase==='downloading'?`Downloading ${job.region||'timetable'}…`+(job.total?` ${fmtB(job.done)} of ${fmtB(job.total)}`:` ${fmtB(job.done)}`):job.phase==='building'?`Building ${job.msg||'areas'} (a few minutes)…`:'Working…');
+    // Step n of m, what it is doing, and how long it has been running. Only the download has a real percentage; the builds get a moving bar.
+    const sec=job.started?Math.max(0,Math.round(Date.now()/1000-job.started)):0,ela=sec>=60?Math.floor(sec/60)+' min '+String(sec%60).padStart(2,'0')+' s':sec+' s';
+    const stp=job.steps?`Step ${Math.max(1,job.step)} of ${job.steps}: `:'';
+    const m=el('div','dmsg',stp+(job.phase==='downloading'?`${job.stage||'Downloading'}…`+(job.total?` ${fmtB(job.done)} of ${fmtB(job.total)}`:` ${fmtB(job.done)}`):job.phase==='building'||job.phase==='merging'?`${job.stage||'Building'}… (a few minutes)`:(job.stage||'Working')+'…')+` · ${ela}`);
     const bar=el('div','dbar',null,m);const i=el('i',null,null,bar);
-    i.style.width=job.phase==='downloading'&&job.total?Math.min(100,job.done/job.total*100)+'%':job.phase==='building'?'100%':'5%';
-    if(job.phase==='building')i.style.opacity='.45';
+    if(job.phase==='downloading'&&job.total)i.style.width=Math.min(100,job.done/job.total*100)+'%';
+    else{i.style.width='100%';i.className='dind'}
     clearTimeout(dataTimer);dataTimer=setTimeout(loadData,1500);
   }else if(job.phase==='failed'&&job.error)el('div','dmsg err','Last download failed: '+job.error);
   if(dataErr)el('div','dmsg err',dataErr);
