@@ -71,10 +71,10 @@ export function initStatus(dep){
       if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
       const k=s.keys||{};row('Set up',['Bus data '+(k.bods?'yes':'NO'),'Place search '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'Backup walking router '+(k.ors?'yes':'no')].join(' · '));
       if((s.commute_log||[]).length){
-        // Runs of the same line (same alert, same result) are shown once with a count. The report still carries every line.
+        // Repeats of the same line for the same alert (same result as that alert's previous line) are shown once with a count. The report still carries every line.
         sec('Daily alert log');
         const all=s.commute_log.slice().reverse(),gs=[];
-        for(const x of all){const g=gs[gs.length-1];if(g&&g.x[1]===x[1]&&g.x[2]===x[2]){g.n++;g.old=x[0]}else gs.push({x,n:1,old:x[0]})}
+        const last={};for(const x of all){const g=last[x[1]];if(g&&g.x[2]===x[2]){g.n++;g.old=x[0]}else{const n={x,n:1,old:x[0]};last[x[1]]=n;gs.push(n)}}   // per alert: each alert's own repeats, even when two alerts log one after the other
         const mk=(k,v)=>{const r=document.createElement('div');r.className='strow';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;r.append(a,b);return r};
         const gEls=gs.map(g=>mk(when(g.x[0])+' '+g.x[1],g.x[2]+(g.n>1?' ×'+g.n+' (since '+when(g.old)+')':''))),fEls=all.map(x=>mk(when(x[0])+' '+x[1],x[2]));
         fEls.forEach(e=>{e.style.display='none'});gEls.forEach(e=>box.append(e));fEls.forEach(e=>box.append(e));
