@@ -214,52 +214,8 @@ const readySecs=()=>((typeof srv!=='undefined'&&srv.cfg&&srv.cfg.ready)||LEAVE_B
 const ruleWalk=c=>c.walk!=null?c.walk:Math.max(0,(c.lead||0)-LEAVE_BUFFER);   // walk seconds of a set-off rule
 // Walking pace (m/s): 1.25 (75 m a minute) is the recommended default; the Options menu can change it and the choice is remembered on this device.
 let WALKSPD=(()=>{try{const v=+localStorage.getItem('bt-pace');return [1,1.25,1.5].includes(v)?v:WALKBASE}catch(e){return WALKBASE}})();
-function oneChange(cand,F=jny.from,B=jny.to,cx={}){
-  // cx lets a caller reuse the per-destination lookups when it asks about many start stops.
-  const near=cx.near||(cx.near=new Map());
-  let toB=cx.toB;
-  if(!toB){
-    toB=cx.toB=new Map();
-    for(const ti of tripsAt.get(B)||[]){
-      const tr=TT.trips[ti],jb=tr[5].lastIndexOf(B);
-      for(let jx=0;jx<jb;jx++){const si=tr[5][jx];if(si===B)continue;(toB.get(si)||toB.set(si,[]).get(si)).push({ti,tr,jx,jb})}
-    }
-  }
-  // For a stop X: X itself and the stops within walking distance that a bus to the destination leaves from.
-  const around=X=>{
-    let r=near.get(X);if(r)return r;
-    r=[];const x=TT.stops[X];
-    for(let la=Math.floor((x[1]-.0045)*100);la<=Math.floor((x[1]+.0045)*100);la++)
-      for(let lo=Math.floor((x[2]-.0075)*100);lo<=Math.floor((x[2]+.0075)*100);lo++)
-        for(const Y of stopGrid.get(la+','+lo)||[]){
-          if(!toB.has(Y))continue;
-          const dd=Y===X?0:distM(x[1],x[2],TT.stops[Y][1],TT.stops[Y][2]);
-          if(dd<=WALKMAX)r.push({Y,dd});
-        }
-    near.set(X,r);return r;
-  };
-  const out=[];
-  for(const r of cand){
-    const tr=r.tr,jf=tr[5].indexOf(F),dl=r.ok?Math.max(0,r.delay):0;let best=null;
-    for(let jx=jf+1;jx<tr[5].length;jx++){
-      const X=tr[5][jx],a1=tr[6][jx]+dl;
-      for(const {Y,dd} of around(X)){
-        const walk=Math.round(dd/WALKSPD);
-        for(const o of toB.get(Y)){
-          if(o.ti===r.ti||o.tr[0]===tr[0])continue;
-          const d2=o.tr[6][o.jx];if(d2<a1+walk+120||d2>a1+walk+(jny.maxWait||60)*60)continue;
-          const arr=o.tr[6][o.jb];
-          if(!best||arr<best.arr||(arr===best.arr&&dd<best.dd))best={r,X,Y,dd,a1,o,d2,arr,jx1:jx};
-        }
-      }
-    }
-    if(best)out.push(best);
-  }
-  out.sort((a,b)=>a.arr-b.arr||b.r.ts-a.r.ts); // same arrival: the later first bus is the better one
-  // Up to two first buses may share the same connecting bus (the later one, and the one before), so a regular service still shows each bus.
-  const seen=new Map(),res=[];for(const c of out){const n=seen.get(c.o.ti)||0;if(n>=2)continue;seen.set(c.o.ti,n+1);res.push(c)}
-  return res;
-}
+const pcCtx=()=>({TT,tripsAt,stopGrid,WALKSPD,WALKMAX,maxWait:jny.maxWait});   // what the search in plan-core.js needs, taken from the page now
+function oneChange(cand,F=jny.from,B=jny.to,cx={}){return pcOneChange(pcCtx(),cand,F,B,cx)}
 function legRow(tr,txt){const d=document.createElement('div');d.className='jleg';const a=document.createElement('span');a.className='rt';a.textContent=tr[0];a.style.background=tagCol(tr[0]);const t=document.createElement('span');t.textContent=txt;d.append(a,t);return d}
 // Draw a journey on the map: one coloured line per bus leg, a dashed grey line for any walk.
 var jLayer=null;const jbar=document.createElement('div');jbar.id='jbar';jbar.hidden=true;jbar.innerHTML='<span>Showing your journey</span><button>Plan</button><button>Clear</button>';document.body.append(jbar);jbar.children[1].onclick=()=>openPage('journey');

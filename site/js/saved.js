@@ -277,6 +277,8 @@ function tomorrowBtn(res){
 // Is your remembered Start from stop really used for this plan? planOptions only uses it when the start is a place and the stop is within 1500 m of it;
 // otherwise the plan boards at the nearest stops, so the settings row must not name it (it said Fartown Bar for a Home to Work plan).
 function startInUse(){const fo=jny.fromOpts;if(!jny.useStop||!fo||fo.lat==null||!TT)return false;let ok=false;TT.stops.forEach((st,i)=>{if(!ok&&stopName(i)===jny.useStop&&distM(fo.lat,fo.lon,st[1],st[2])<=1500)ok=true});return ok}
+// Note a slow change search on the Status page (recent problems), so we can see how heavy it is on a real phone.
+function planLog(sr,nf,nt){if(sr.cut||sr.ms>800)logErr('plan',`change search took ${sr.ms} ms${sr.cut?' and stopped at the 3 s safety limit':''} (${nf} start stops, ${nt} end stops)`)}
 function planOptions(T,later,arr,nowS,ov){
   const fo=ov?ov.from:jny.fromOpts,to=ov?ov.to:jny.toOpts;
   const lim=jny.maxWalk?jny.maxWalk*WALKSPD*60:1e9;
@@ -286,38 +288,19 @@ function planOptions(T,later,arr,nowS,ov){
     const L=[];TT.stops.forEach((st,i)=>{if(stopName(i)===jny.useStop){const d=distM(fo.lat,fo.lon,st[1],st[2]);if(d<=1500)L.push({i,d,o:i})}});
     if(L.length)FL=L.sort((a,b)=>a.d-b.d);
   }
-  const t0=later?T:nowS,best=new Map(),cxs=new Map(),started=performance.now();let cut=false;
+  const t0=later?T:nowS,best=new Map();
   // The same bus can be caught from several stops. Keep the way that gets you there earliest, then the one with the least walking.
   const wk=v=>v.f.d+v.t.d+(v.c&&v.walk?v.c.dd:0);
   const consider=x=>{const key=x.tis.join('>'),o=best.get(key);if(!o||x.there<o.there||(x.there===o.there&&(wk(x)<wk(o)||(wk(x)===wk(o)&&x.legs.length<o.legs.length))))best.set(key,x)};
-  for(const f of FL){
-    const wf=Math.round(f.d/WALKSPD),cand=[];
-    for(const ti of tripsAt.get(f.i)||[]){
-      const tr=TT.trips[ti],jf=tr[5].indexOf(f.i),ts=tr[6][jf];
-      if(arr?(ts<T-7200||ts>T):(ts<t0+wf||ts>t0+3600))continue;
-      cand.push({ti,tr,ts,jf,ok:false,delay:0,v:null});
-    }
-    if(!cand.length)continue;
-    for(const t of TL){
-      if(t.i===f.i)continue;
-      const wt=Math.round(t.d/WALKSPD),rest=[];
-      for(const r of cand){
-        const jt=r.tr[5].lastIndexOf(t.i);
-        if(jt>r.jf){
-          const there=r.tr[6][jt]+wt;if(arr&&there>T)continue;
-          consider({f,t,legs:[{tr:r.tr,a:r.jf,b:jt}],walk:null,tis:[r.ti],ts:r.ts,arrT:r.tr[6][jt],there,sc:arr?-(r.ts-wf):there});
-        }else rest.push(r);
-      }
-      if(!rest.length)continue;
-      // Every stop pair is searched, so a slow phone and a fast laptop give the same plan. Only a 3 s safety stop remains (nearest stops are done first).
-      if(performance.now()-started>3000){cut=true;continue}
-      let cx=cxs.get(t.i);if(!cx)cxs.set(t.i,cx={});
-      for(const c of oneChange(rest,f.i,t.i,cx)){
-        const there=c.arr+wt;if(arr&&there>T)continue;
-        const tr=c.r.tr;
-        consider({f,t,c,legs:[{tr,a:tr[5].indexOf(f.i),b:c.jx1},{tr:c.o.tr,a:c.o.jx,b:c.o.jb}],walk:c.Y!==c.X?[c.X,c.Y]:null,tis:[c.r.ti,c.o.ti],ts:c.r.ts,arrT:c.arr,there,sc:arr?-(c.r.ts-wf):there});
-      }
-    }
+  // The search itself lives in plan-core.js (pure, so it can also run in a worker); this turns its plain results back into the page's objects.
+  const sr=pcSearch(pcCtx(),{FL,TL,T,later,arr,nowS,safetyMs:3000});
+  planLog(sr,FL.length,TL.length);
+  for(const x of sr.items){
+    const f=FL[x.fi],t=TL[x.tix];
+    if(x.k===0){consider({f,t,legs:[{tr:TT.trips[x.ti],a:x.jf,b:x.jt}],walk:null,tis:[x.ti],ts:x.ts,arrT:x.arrT,there:x.there,sc:x.sc});continue}
+    const rtr=TT.trips[x.rti],otr=TT.trips[x.oti];
+    const c={r:{ti:x.rti,tr:rtr,ts:x.rts,jf:x.rjf,ok:false,delay:0,v:null},X:x.X,Y:x.Y,dd:x.dd,a1:x.a1,o:{ti:x.oti,tr:otr,jx:x.ojx,jb:x.ojb},d2:x.d2,arr:x.arr,jx1:x.jx1};
+    consider({f,t,c,legs:[{tr:rtr,a:x.rjf,b:x.jx1},{tr:otr,a:x.ojx,b:x.ojb}],walk:x.Y!==x.X?[x.X,x.Y]:null,tis:[x.rti,x.oti],ts:x.rts,arrT:x.arr,there:x.there,sc:x.sc});
   }
   // Other stops on the same bus: read straight off its route, so they never depend on the search above reaching them.
   // Stops up to about 15 minutes' extra walk from where you start, in the order the bus calls, before the stop you get off at.
@@ -336,7 +319,6 @@ function planOptions(T,later,arr,nowS,ov){
     }
     return out.slice(0,8);
   };
-  {const ms=Math.round(performance.now()-started);if(cut||ms>800)logErr('plan',`change search took ${ms} ms${cut?' and stopped at the 3 s safety limit':''} (${FL.length} start stops, ${TL.length} end stops)`)}
   const fin=[];
   for(const [key,x0] of best){
     let x=x0;const k=(ov?'T':'')+key;
