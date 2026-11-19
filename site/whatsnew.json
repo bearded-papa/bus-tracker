@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.269",
+   "date": "2026-11-19",
+   "title": "Faster map data updates",
+   "text": "Today's and tomorrow's timetables are now built from one read of the downloaded feed instead of two, and the feed is read with a lighter method. The Status page's Map data builds section shows the new time (it was 13 min 29 s: 5 min 46 s for today, 5 min 39 s for tomorrow). Needs the API redeployed."
+  },
+  {
    "id": "2026-11-15.268",
    "date": "2026-11-19",
    "title": "Map data update shows its steps and times",

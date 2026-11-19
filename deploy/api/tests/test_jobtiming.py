@@ -34,8 +34,8 @@ class JobTiming(unittest.TestCase):
         h = areas.build_history()
         self.assertEqual(len(h), 1)
         self.assertTrue(h[0]["ok"])
-        self.assertEqual([s[0].split(":")[0] for s in h[0]["stages"]], [areas.REGIONS.get("yorkshire", "Downloading yorkshire") and "Downloading " + areas.REGIONS.get("yorkshire", "yorkshire"), "Building today", "Building tomorrow", "Joining the areas"])
-        self.assertEqual(areas.JOB["steps"], 4)
+        self.assertEqual([s[0].split(":")[0] for s in h[0]["stages"]], [areas.REGIONS.get("yorkshire", "Downloading yorkshire") and "Downloading " + areas.REGIONS.get("yorkshire", "yorkshire"), "Building today and tomorrow", "Joining the areas"])
+        self.assertEqual(areas.JOB["steps"], 3)
         self.assertTrue(any("map data timing: done" in m for m in self.logs))
 
     def test_failure_is_recorded(self):
