@@ -256,6 +256,7 @@ function pdesc(d,text){const p=document.createElement('p');p.className='pdesc';p
 function tabsBar(d,tabs){
   const nJ=k=>{try{return savedJ.filter(x=>x.kind===k).length}catch(e){return 0}},c={};
   try{c.stops=favStops().length+(places.home?1:0)+(places.work?1:0)+myPlaces.length;c.routes=favs.length;c.saved=nJ('route');c.trips=nJ('trip')}catch(e){}
+  hero(d,'⭐','Saved','Your places, routes and journeys.','t-rose');d.lastChild.classList.add('phero');
   const bar=document.createElement('div');bar.className='ptabs';bar.setAttribute('role','tablist');
   for(const [k,l] of tabs){
     const b=pbtn(bar,l,()=>openPage(k),'ptab t-'+k+(k===pageOpen?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',k===pageOpen?'true':'false');

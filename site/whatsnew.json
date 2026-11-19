@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.250",
+   "date": "2026-11-19",
+   "title": "Matching banners and buttons",
+   "text": "The Alerts and Saved pages now have the same coloured banner as Settings, Weather and Status. The two small pill buttons, Open the planner and Set up daily alerts, are now the same 44 pixel rounded buttons as the rest of the app."
+  },
+  {
    "id": "2026-11-15.249",
    "date": "2026-11-19",
    "title": "Clearer All devices / This device only labels",

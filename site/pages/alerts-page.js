@@ -15,7 +15,7 @@ export function initAlerts(dep){
     const API=dep.API(),srv=dep.srv(),status=dep.status(),watches=dep.watches();
     const a=document.getElementById('alerts');drawChips.n!==alertCount()&&(drawChips.n=alertCount(),drawChips());
     if(a.hidden)return;
-    a.innerHTML='';
+    a.innerHTML='';dep.hero(a,'🔔','Alerts','Messages about your buses, and daily alerts.','t-amber');a.lastChild.classList.add('phero');
     const items=API?srv.alerts.map(x=>({label:x.off?'🚏 '+x.label:x.lead?'🚶 Leave alert: '+x.label:x.label,future:x.date>ukToday(),leave:x.lead&&x.eta!=null?Math.max(0,Math.round((x.eta-x.lead)/60)):null,sched:x.leave!=null&&x.eta!=null?(()=>{const n=ukSecs(new Date()),due=n+x.eta;return{at:Math.min(due-x.lead,x.leave),late:due-(x.walk||0)-60,due}})():null,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
     {const r=document.createElement('div');r.className='pscope';const b=document.createElement('span');b.className='bdg srv';b.textContent='All devices';const t=document.createElement('span');t.textContent='Alerts and daily alerts are kept on the server. Browser notifications are set per device, in Settings.';r.append(b,t);a.append(r)}
     pdesc(a,'A message about 3 minutes before your bus reaches a stop (for a Leave alert, in time to walk to it plus a few minutes to set off; for a Get off alert, before the stop where you leave the bus), daily alerts made from your saved repeats, and any disruptions on your routes.');
