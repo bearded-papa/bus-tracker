@@ -279,7 +279,8 @@ function tomorrowBtn(res){
 function startInUse(){const fo=jny.fromOpts;if(!jny.useStop||!fo||fo.lat==null||!TT)return false;let ok=false;TT.stops.forEach((st,i)=>{if(!ok&&stopName(i)===jny.useStop&&distM(fo.lat,fo.lon,st[1],st[2])<=1500)ok=true});return ok}
 // Note a slow change search on the Status page (recent problems), so we can see how heavy it is on a real phone.
 function planLog(sr,nf,nt){if(sr.cut||sr.ms>800)logErr('plan',`change search took ${sr.ms} ms${sr.cut?' and stopped at the 3 s safety limit':''} (${nf} start stops, ${nt} end stops)`)}
-function planOptions(T,later,arr,nowS,ov){
+// Which stops to search from and to (the start and end lists, cut by the walking limit and the stop you chose to board at).
+function planPrep(T,later,arr,nowS,ov){
   const fo=ov?ov.from:jny.fromOpts,to=ov?ov.to:jny.toOpts;
   const lim=jny.maxWalk?jny.maxWalk*WALKSPD*60:1e9;
   let FL=(fo?fo.list:[{i:jny.from,d:0,o:ov?ov.f0:jny.from}]).filter(x=>x.d<=lim).slice(0,OPTCAP);const TL=(to?to.list:[{i:jny.to,d:0,o:ov?ov.t0:jny.to}]).filter(x=>x.d<=lim).slice(0,OPTCAP);
@@ -288,12 +289,17 @@ function planOptions(T,later,arr,nowS,ov){
     const L=[];TT.stops.forEach((st,i)=>{if(stopName(i)===jny.useStop){const d=distM(fo.lat,fo.lon,st[1],st[2]);if(d<=1500)L.push({i,d,o:i})}});
     if(L.length)FL=L.sort((a,b)=>a.d-b.d);
   }
+  return{fo,to,lim,FL,TL,req:{FL,TL,T,later,arr,nowS,safetyMs:3000}};
+}
+// pre = a search result already made (by the worker); without it the search runs here.
+function planOptions(T,later,arr,nowS,ov,pre){
+  const {fo,lim,FL,TL,req}=planPrep(T,later,arr,nowS,ov);
   const t0=later?T:nowS,best=new Map();
   // The same bus can be caught from several stops. Keep the way that gets you there earliest, then the one with the least walking.
   const wk=v=>v.f.d+v.t.d+(v.c&&v.walk?v.c.dd:0);
   const consider=x=>{const key=x.tis.join('>'),o=best.get(key);if(!o||x.there<o.there||(x.there===o.there&&(wk(x)<wk(o)||(wk(x)===wk(o)&&x.legs.length<o.legs.length))))best.set(key,x)};
   // The search itself lives in plan-core.js (pure, so it can also run in a worker); this turns its plain results back into the page's objects.
-  const sr=pcSearch(pcCtx(),{FL,TL,T,later,arr,nowS,safetyMs:3000});
+  const sr=pre||pcSearch(pcCtx(),req);
   planLog(sr,FL.length,TL.length);
   for(const x of sr.items){
     const f=FL[x.fi],t=TL[x.tix];
@@ -331,10 +337,10 @@ function planOptions(T,later,arr,nowS,ov){
   // Every way is kept, even a change journey that arrives after a slow direct bus: it may leave when you actually want to.
   return jny.direct?all.filter(x=>x.legs.length===1):all;
 }
-function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
+function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
   const W=fn=>runWith(tb,fn),ov=tb?TOMO:null;
   const fo=ov?ov.from:jny.fromOpts,to=ov?ov.to:jny.toOpts;
-  let pool=planOptions(T,later,arr,nowS,ov);
+  let pool=planOptions(T,later,arr,nowS,ov,pre);
   if(jny.sort==='chg')pool=pool.map((x,k)=>[x,k]).sort((a,b)=>a[0].legs.length-b[0].legs.length||a[1]-b[1]).map(a=>a[0]);
   else if(jny.sort==='walk')pool=pool.map((x,k)=>[x,k]).sort((a,b)=>optMetrics(a[0]).walk-optMetrics(b[0]).walk||a[1]-b[1]).map(a=>a[0]);
   const items=pool.slice(0,6);
