@@ -183,17 +183,21 @@ function drawDataPage(){
   stat('Next update',managed?(st.due_now?'due now':fmtT(st.next)):'—');
   stat('Space used',fmtB(st.managed_size||st.merged_size));
   el('div','dsub',st.merged_size?`The map loads one ${fmtB(st.merged_size)} timetable${st.date?', dated '+st.date:''}.`:'The map has no timetable yet.',card);
-  if(managed){const b=pbtn(card,'↻ Update now',()=>{dataNote='';dataCall('POST','/areas/update')},'dbtn');b.disabled=busy}
+  if(managed){const b=pbtn(card,'↻ Update now',()=>{dataNote='';dataCall('POST','/areas/update')},'dbtn');b.disabled=busy;
+    if(!busy&&st.est_update&&st.rate)el('div','dsub',`Takes about ${durT(st.est_update)} (about ${st.rate.dl+st.rate.build>=10?Math.round(st.rate.dl+st.rate.build):(st.rate.dl+st.rate.build).toFixed(1)} s per MB of bus data file)`,card)}
   else if(st.legacy)el('div','dsub','Made by your own script. Download an area below and it will update itself every night.',card);
   if(!st.key)el('div','dmsg err','The server has no bus data key set up, so nothing can be downloaded.');
   if(busy){
     // Step n of m, what it is doing, and how long it has been running. Only the download has a real percentage; the builds get a moving bar.
-    const sec=job.started?Math.max(0,Math.round(Date.now()/1000-job.started)):0,ela=sec>=60?Math.floor(sec/60)+' min '+String(sec%60).padStart(2,'0')+' s':sec+' s';
+    const dur=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';
+    const now=st.now||Date.now()/1000,sec=job.started?Math.max(0,Math.round(now-job.started)):0,ela=dur(sec);   // the server's clock, so a wrong phone clock does not matter
     const stp=job.steps?`Step ${Math.max(1,job.step)} of ${job.steps}: `:'';
     const m=el('div','dmsg',stp+(job.phase==='downloading'?`${job.stage||'Downloading'}…`+(job.total?` ${fmtB(job.done)} of ${fmtB(job.total)}`:` ${fmtB(job.done)}`):job.phase==='building'||job.phase==='merging'?`${job.stage||'Building'}… (a few minutes)`:(job.stage||'Working')+'…')+` · ${ela}`);
     const bar=el('div','dbar',null,m);const i=el('i',null,null,bar);
-    if(job.phase==='downloading'&&job.total)i.style.width=Math.min(100,job.done/job.total*100)+'%';
-    else{i.style.width='100%';i.className='dind'}
+    // The bar is a time estimate: how long the last similar updates took. With none to compare with it just moves.
+    if(job.expect_total){const f=sec/job.expect_total;i.style.width=Math.min(95,f*100)+'%';
+      el('div','dsub',f<1?`About ${Math.min(95,Math.round(f*100))}% done · updates usually take about ${dur(job.expect_total)}`+(job.expect?` · this step usually ${dur(job.expect)}`:''):`Taking longer than usual (about ${dur(job.expect_total)})`,m)}
+    else{i.style.width='100%';i.className='dind';el('div','dsub','No earlier update to compare with yet, so no estimate. This one is being timed.',m)}
     clearTimeout(dataTimer);dataTimer=setTimeout(loadData,1500);
   }else if(job.phase==='failed'&&job.error)el('div','dmsg err','Last download failed: '+job.error);
   if(dataErr)el('div','dmsg err',dataErr);
@@ -204,6 +208,7 @@ function drawDataPage(){
   el('h4','','Areas');
   el('div','dhint','Tick a region for all its towns, or open it to choose. Unticking deletes that data.');
   const dl={};for(const g of st.regions||[])dl[g.slug]=g;
+  const durT=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';
   if(!busy&&(st.regions||[]).some(g=>!g.download&&!g.checked)&&dataChecks++<6){clearTimeout(dataTimer);dataTimer=setTimeout(loadData,2500)}
   // One collapsible group per BODS region; its tick box selects every area in it, or just open it and pick towns.
   for(const g of st.regions||[]){
@@ -216,7 +221,8 @@ function drawDataPage(){
     el('span','dar',open?'▾':'▸',tg);
     const n=el('span','dn',null,tg);n.append(g.name);
     const fs=g.download?fmtB(g.download):g.checked?'size not reported':'checking size…';
-    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))} used · Bus data file ${fs}`:`${list.length} areas · Bus data file ${fs}`,n);
+    const ex=g.est?` · update takes about ${durT(g.est)}`:'';
+    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))} used · Bus data file ${fs}${ex}`:`${list.length} areas · Bus data file ${fs}${ex}`,n);
     tg.onclick=()=>{open?dataOpen.delete(g.slug):dataOpen.add(g.slug);drawDataPage()};
     cb.onchange=()=>{
       const todo=list.filter(a=>!a.installed);

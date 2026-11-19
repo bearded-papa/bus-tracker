@@ -3,6 +3,18 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.271",
+   "date": "2026-11-19",
+   "title": "Update time works out per MB of bus data",
+   "text": "The server now keeps how many seconds each MB of the bus data file takes to download and to build. Map data uses that to say how long an update should take, for the whole update and for each region, so adding a new area or region gives a time before you start. It needs one update after this to learn the rate."
+  },
+  {
+   "id": "2026-11-15.270",
+   "date": "2026-11-19",
+   "title": "Map data update bar shows an estimate",
+   "text": "The update bar now fills as a time estimate based on how long the last similar updates took, with the step and the usual time shown under it ('About 40% done · usually about 7 min'). The first update after this has nothing to compare with, so it just moves and is timed. Needs the API redeployed."
+  },
+  {
    "id": "2026-11-15.269",
    "date": "2026-11-19",
    "title": "Faster map data updates",

@@ -54,7 +54,8 @@ PRESETS = [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": 
 DATA = "/data"; TT_PATH = "/site/data/timetable.json"; KEY = ""
 LOCK = threading.RLock()
 JOB = {"running": False, "phase": "", "done": 0, "total": 0, "region": "", "error": None, "msg": "", "finished": 0,
-       "stage": "", "step": 0, "steps": 0, "started": 0, "stepstart": 0}    # stage: what it is doing now, step n of steps; started/stepstart are epoch seconds
+       "stage": "", "step": 0, "steps": 0, "started": 0, "stepstart": 0,
+       "expect": 0, "expect_total": 0}    # expect: seconds this stage / the whole job took last time (0 = no earlier run like this one to compare with)    # stage: what it is doing now, step n of steps; started/stepstart are epoch seconds
 REMOTE = {}          # region -> {"size": bytes or None, "at": time}
 LAST_AUTO = [0.0]
 _log = print
@@ -159,10 +160,14 @@ def status():
     mm, md = read_meta(TT_PATH) if merged else (None, None)
     with LOCK: job = dict(JOB)
     ln = learned(); nxt, late = next_update([x["id"] for x in out if x["installed"]])
-    return {"areas": out, "regions": [{"slug": k, "name": v, "download": (REMOTE.get(k) or {}).get("size") or ln.get(k), "checked": bool((REMOTE.get(k) or {}).get("checked"))} for k, v in REGIONS.items()],
+    rt = rates()
+    inst = {x["region"] for x in out if x["installed"]}
+    sz = lambda k: (REMOTE.get(k) or {}).get("size") or ln.get(k)
+    return {"areas": out, "regions": [{"slug": k, "name": v, "download": sz(k), "est": estimate(rt, [sz(k)]), "checked": bool((REMOTE.get(k) or {}).get("checked"))} for k, v in REGIONS.items()],
+            "est_update": estimate(rt, [sz(k) for k in inst]), "rate": ({"dl": round(rt["dl"], 2), "build": round(rt["build"], 2)} if rt else None),
             "next": nxt, "due_now": late, "last": max([x["made"] for x in out if x["made"]], default=None),
             "merged_size": merged, "managed_size": managed, "made": mm or (mtime_iso(TT_PATH) if merged else None), "date": md,
-            "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "key": bool(KEY)}
+            "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "key": bool(KEY), "now": time.time()}
 
 
 def tom_path(): return os.path.join(os.path.dirname(TT_PATH), "timetable-tomorrow.json")
@@ -244,22 +249,66 @@ def build_history():
         return []
 
 
+def stage_key(label): return str(label).split(":")[0]
+
+
+def similar_runs(plan, hist=None):
+    """The last three successful jobs that went through the same stages as this one (so their times are comparable)."""
+    hist = build_history() if hist is None else hist
+    return [h for h in hist if h.get("ok") and [stage_key(s[0]) for s in h.get("stages", [])] == plan][-3:]
+
+
+MB = 1048576.0
+
+
+def rates(hist=None):
+    """How long updates take per MB of the downloaded feed, from the last three successful ones that recorded sizes:
+    seconds per MB to download, seconds per MB to build, and a typical time to join the areas. None until there is one."""
+    hist = build_history() if hist is None else hist
+    dl, bd, jn = [0.0, 0.0], [0.0, 0.0], []
+    for h in [h for h in hist if h.get("ok")][-3:]:
+        for s in h.get("stages", []):
+            k, mb = stage_key(s[0]), (s[2] if len(s) > 2 else 0)
+            if k.startswith("Downloading") and mb: dl[0] += s[1]; dl[1] += mb
+            elif k.startswith("Building") and mb: bd[0] += s[1]; bd[1] += mb
+            elif k == "Joining the areas": jn.append(s[1])
+    if not dl[1] or not bd[1]: return None
+    return {"dl": dl[0] / dl[1], "build": bd[0] / bd[1], "join": average(jn)}
+
+
+def estimate(rt, sizes):
+    """Seconds an update of feeds of these sizes (bytes) should take. 0 if there is no rate yet or a size is unknown."""
+    if not rt or not sizes or not all(sizes): return 0
+    return round(sum((rt["dl"] + rt["build"]) * b / MB for b in sizes) + rt["join"])
+
+
+def average(vals):
+    vals = [v for v in vals if v]
+    return round(sum(vals) / len(vals)) if vals else 0
+
+
 def run_job(ids):
     ok_any = False
-    t_job = time.time(); tm = []; cur = [None, t_job]; n = [0]; names = []
-    def stage(label, phase):
+    t_job = time.time(); tm = []; cur = [None, t_job, 0.0]; n = [0]; names = []; like = []; rt = [None]
+    def stage(label, phase, mb=0.0):
         """Start a stage: closes the one before it (its time is kept) and tells the page where we are."""
         now = time.time()
-        if cur[0]: tm.append([cur[0], round(now - cur[1], 1)])
-        cur[0], cur[1] = label, now; n[0] += 1
-        with LOCK: JOB.update(phase=phase, stage=label, step=n[0], stepstart=now)
+        if cur[0]: tm.append([cur[0], round(now - cur[1], 1), round(cur[2], 1)])
+        cur[0], cur[1], cur[2] = label, now, mb; n[0] += 1
+        exp = 0
+        if rt[0] and mb:       # time per MB of the feed, so it also works for a region or area never updated before
+            k = stage_key(label)
+            exp = round(rt[0]["dl"] * mb) if k.startswith("Downloading") else round(rt[0]["build"] * mb) if k.startswith("Building") else 0
+        if not exp and rt[0] and stage_key(label) == "Joining the areas": exp = rt[0]["join"]
+        if not exp: exp = average([h["stages"][n[0] - 1][1] for h in like if len(h["stages"]) >= n[0]])
+        with LOCK: JOB.update(phase=phase, stage=label, step=n[0], stepstart=now, expect=exp)
     def record(ok, err):
         """Save how long this job took, in the log and in the history file the Status page shows."""
         try:
             now = time.time()
-            if cur[0]: tm.append([cur[0], round(now - cur[1], 1)]); cur[0] = None
+            if cur[0]: tm.append([cur[0], round(now - cur[1], 1), round(cur[2], 1)]); cur[0] = None
             rec = {"at": int(now), "ok": ok, "total": round(now - t_job, 1), "stages": tm, "areas": names, "error": err}
-            _log("map data timing: %s in %.0f s (%s)" % ("done" if ok else "failed", rec["total"], ", ".join("%s %.0f s" % (a, b) for a, b in tm)))
+            _log("map data timing: %s in %.0f s (%s)" % ("done" if ok else "failed", rec["total"], ", ".join("%s %.0f s" % (x[0], x[1]) for x in tm)))
             h = (build_history() + [rec])[-10:]
             gtfs.write_json(build_file(), h)
         except Exception as e:
@@ -270,12 +319,21 @@ def run_job(ids):
             if a["id"] in ids: by.setdefault(a["region"], []).append(a)
         names = [a["name"] for lst in by.values() for a in lst]
         with LOCK: JOB["steps"] = 2 * len(by) + 1
+        plan = []
+        for region in by: plan += ["Downloading " + REGIONS.get(region, region), "Building today and tomorrow"]
+        plan.append("Joining the areas")
+        like = similar_runs(plan); rt[0] = rates()
+        ln = learned()
+        tot = estimate(rt[0], [ln.get(r) for r in by]) or average([h["total"] for h in like])
+        with LOCK: JOB["expect_total"] = tot
         for region, lst in by.items():
             z = os.path.join(DATA, "tmp", region + ".zip")
             try:
-                stage("Downloading " + REGIONS.get(region, region), "downloading")
+                stage("Downloading " + REGIONS.get(region, region), "downloading", (learned().get(region) or 0) / MB)
                 download(region, z)
-                stage("Building today and tomorrow: " + ", ".join(a["name"] for a in lst), "building")
+                got = JOB["done"] / MB
+                cur[2] = got          # the real size of this download, kept with the stage so time per MB can be worked out
+                stage("Building today and tomorrow: " + ", ".join(a["name"] for a in lst), "building", got)
                 with LOCK: JOB["msg"] = ", ".join(a["name"] for a in lst)
                 spec = [{"id": a["id"], "lat": a["lat"], "lon": a["lon"], "radius_km": a["radius_km"]} for a in lst]
                 os.makedirs(os.path.join(adir(), "tomorrow"), exist_ok=True)
@@ -311,7 +369,7 @@ def start(ids):
     if not ids: raise ValueError("no such area")
     with LOCK:
         if JOB["running"]: raise RuntimeError("busy")
-        JOB.update(running=True, phase="starting", done=0, total=0, error=None, msg="", region="", stage="Starting", step=0, steps=0, started=time.time(), stepstart=time.time())
+        JOB.update(running=True, phase="starting", done=0, total=0, error=None, msg="", region="", stage="Starting", step=0, steps=0, started=time.time(), stepstart=time.time(), expect=0, expect_total=0)
     threading.Thread(target=run_job, args=(ids,), daemon=True).start()
 
 
