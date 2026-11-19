@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.276",
+   "date": "2026-11-19",
+   "title": "Weather: wind by the hour and a Now marker",
+   "text": "The hourly row on the Weather page shows the wind in mph under the chance of rain, and the current hour is outlined and labelled Now."
+  },
+  {
    "id": "2026-11-15.275",
    "date": "2026-11-19",
    "title": "Messages no longer cover the page title",
