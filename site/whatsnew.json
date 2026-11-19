@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.259",
+   "date": "2026-11-19",
+   "title": "More timetable tests",
+   "text": "Added tests for the service calendar (weekdays, Saturdays, Sundays, bank holidays and school holiday days). Nothing changes on screen."
+  },
+  {
    "id": "2026-11-15.258",
    "date": "2026-11-19",
    "title": "Timetable build checks for frequencies",
