@@ -238,25 +238,38 @@ def shape_report(areas, hit, trips, tshape, route, day, report, log, shp, have_f
     log("shape report: " + "; ".join(f"{k} {v['trips_with_shape_id']}/{v['trips']} trips have a shape, {v['points_per_km']} pts/km: {v['verdict']}" for k, v in out.items()))
 
 def merge(datas):
-    """Join area timetables: stops de-duplicated by stop id; a trip seen in two areas keeps the copy with more stops."""
+    """Join area timetables: stops de-duplicated by stop id. A trip seen in two areas (a bus that runs from one area into the next)
+    is joined into one trip with the stops of both, in time order; before, only the copy with more stops was kept, which cut the
+    bus off at the edge of one area and left no way to change onto buses in the next."""
     datas = [d for d in datas if d]
     if not datas: return None
-    stops, pos, best = [], {}, {}
+    stops, pos = [], {}
+    groups = {}                              # (route, first stop id, start time) -> [(trip, area data)], in area order
     for d in datas:
         for t in d["trips"]:
-            sids = [d["stops"][i][0] for i in t[5]]
-            key = (t[0], t[3], t[4])
-            if key in best and len(best[key][1]) >= len(sids): continue
-            best[key] = (t, sids, d)
+            groups.setdefault((t[0], t[3], t[4]), []).append((t, d))
     trips = []
-    for t, sids, d in best.values():
-        idx = []
-        for i in t[5]:
-            s = d["stops"][i]
-            if s[0] not in pos:
-                pos[s[0]] = len(stops); stops.append(s)
-            idx.append(pos[s[0]])
-        trips.append([t[0], t[1], t[2], t[3], t[4], idx, t[6]] + list(t[7:8]))
+    for copies in groups.values():
+        t0 = copies[0][0]
+        if len(copies) == 1:
+            pairs = [(copies[0][1]["stops"][i], tm) for i, tm in zip(t0[5], t0[6])]
+        else:
+            seen, pairs = set(), []
+            for t, d in copies:
+                for i, tm in zip(t[5], t[6]):
+                    st = d["stops"][i]
+                    if (st[0], tm) in seen: continue     # the same call, seen from both areas
+                    seen.add((st[0], tm)); pairs.append((st, tm))
+            pairs = [p for _, p in sorted(enumerate(pairs), key=lambda e: (e[1][1], e[0]))]    # by time, ties in the order met
+        idx, tt = [], []
+        for st, tm in pairs:
+            if st[0] not in pos:
+                pos[st[0]] = len(stops); stops.append(st)
+            idx.append(pos[st[0]]); tt.append(tm)
+        shape = next((t[7] for t, _ in copies if len(t) > 7), None)
+        row = [t0[0], t0[1], t0[2], t0[3], t0[4], idx, tt]
+        if shape is not None: row.append(shape)
+        trips.append(row)
     trips.sort(key=lambda x: (x[4], x[0]))
     first = datas[0]
     return {"v": 1, "made": max(d["made"] for d in datas), "date": first["date"], "centre": first["centre"],

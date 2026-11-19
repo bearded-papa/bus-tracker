@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.267",
+   "date": "2026-11-19",
+   "title": "Buses that cross between areas are no longer cut short",
+   "text": "With more than one area installed (for example Huddersfield and Bradford), a bus that ran from one into the other was kept as only the longer half, so journeys that changed buses near the edge, such as Huddersfield to Bradford, found nothing. The two halves are now joined into one trip. This needs the API redeployed and the timetable rebuilt (the 03:30 build, or update in Settings › Map data)."
+  },
+  {
    "id": "2026-11-15.266",
    "date": "2026-11-19",
    "title": "Arrive by looks further back on More changes",
