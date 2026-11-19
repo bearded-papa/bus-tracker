@@ -125,7 +125,7 @@ class DailySearch(Base):
 
     def test_unknown_stop_is_named(self):
         best, why, *_ = m._commute_find(rule(stop="ZZ"), self.d, hms(6, 15))
-        self.assertIsNone(best); self.assertIn("not in the Pi's timetable", why); self.assertIn("ZZ", why)
+        self.assertIsNone(best); self.assertIn("not in the server's timetable", why); self.assertIn("ZZ", why)
 
     def test_leave_at_never_picks_a_bus_hours_later(self):
         d = load([stop("F", "Fartown Bar"), stop("G", "George Street", 53.7, -1.7), stop("T", "Town", 53.9, -1.5)],
@@ -202,7 +202,7 @@ class DailyChecks(Base):
     def test_test_button_sends_nothing_and_saves_nothing(self):
         m.STATE["commutes"] = [rule(), rule(id="r2", name="Bad", stop="ZZ")]
         out = m.test_commutes()
-        self.assertIn("would make an alert for the 07:17 328 at George Street", out[0]["text"]); self.assertIn("not in the Pi's timetable", out[1]["text"])
+        self.assertIn("would make an alert for the 07:17 328 at George Street", out[0]["text"]); self.assertIn("not in the server's timetable", out[1]["text"])
         self.assertFalse(self.sent); self.assertFalse(m.STATE["alerts"])
 
 
@@ -429,7 +429,8 @@ class Watcher(Base):
         m.STATE["settings"] = {"pause": int(time.time()) - 5}; self.assertFalse(m.paused())
         m.STATE["settings"] = {"pause": int(time.time()) + 600}; self.assertTrue(m.paused()); m.STATE["settings"] = {}
         self.assertEqual(m.pause_until("off"), 0); self.assertEqual(m.pause_until("forever"), -1)
-        self.assertGreater(m.pause_until("morning"), time.time()); self.assertGreater(m.pause_until("today"), time.time())
+        now = m.datetime.datetime.now(LON).timestamp()   # the test clock, not the real one
+        self.assertGreater(m.pause_until("morning"), now); self.assertGreater(m.pause_until("today"), now)
 
     def test_cfg_ignores_bad_values_and_view_shows_defaults(self):
         m.STATE["settings"] = {"alerts": {"lead": 7, "early": 99, "prio": {"leave": "shout"}, "getoff": "yes"}}

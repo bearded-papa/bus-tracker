@@ -15,7 +15,7 @@ const appVer=()=>WN.latest||'?',idCmp=(a,b)=>a.localeCompare(b,'en',{numeric:tru
 // Messages from buttons and forms: set the status line (map view) and also show a pop-up, because the status line is hidden behind pages and sheets.
 function say(m){status.textContent=m;toastMsg(m)}
 function toastMsg(t,ms){let e=document.getElementById('toastm');if(!e){e=document.createElement('div');e.id='toastm';document.body.append(e)}e.textContent=t;e.className='show';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',ms||3500)}
-// ---- Beta notes: reports and free notes, kept on the Pi (api /notes) and cached on this device until they reach it ----
+// ---- Beta notes: reports and free notes, kept on the server (api /notes) and cached on this device until they reach it ----
 let noteDraft='';
 const notesSig=()=>NOTES.map(n=>n.id+(n.ok?1:0)).join(),notesTyping=()=>{const a=document.activeElement;return !!(a&&a.id==='notetext')};
 // Redraw the Beta notes page only when it is open and the note box is not being used, so the keyboard stays up while typing.
@@ -39,7 +39,7 @@ const noteNo=n=>n.num?(n.pfx||'BT')+'-'+String(n.num).padStart(3,'0'):'(no numbe
 const notesAll=()=>'BUS TRACKER BETA NOTES ('+NOTES.length+')\n'+(outcomeSummary()?outcomeSummary()+'\n':'')+'\n'+NOTES.map(n=>'--- '+noteNo(n)+' '+(n.kind==='report'?'report':'note')+' · '+new Date(n.t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' ---\n'+n.text+(n.imgs&&n.imgs.length?'\n[photos: '+n.imgs.map((_,j)=>noteNo(n)+'-'+(j+1)+'.jpg').join(', ')+']':'')).join('\n\n');
 function notesShrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/jpeg',0.72)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('read'))};im.src=u})}
 async function notesPhoto(n,file){
-  if(!API||!n.ok){toastMsg('Needs the Pi: this note has not synced yet');return}
+  if(!API||!n.ok){toastMsg('Needs the server: this note has not synced yet');return}
   try{
     const b=await notesShrink(file),r=await fetch('api/notes/'+n.id+'/img',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:b});
     if(!r.ok)throw new Error(String(r.status));
@@ -74,7 +74,7 @@ async function shareText(txt,title){
 }
 
 // Reports: the details are filled in for you; you can add a note about what looked wrong before saving.
-const ctxLines=()=>['Device: '+(window.innerWidth<820?'phone':'wide screen')+(document.documentElement.classList.contains('dark')?', dark':', light'),'Screen: '+(pageOpen||'map'),'Pi API: '+(API?'yes':'no'),'Walking pace: '+WALKSPD+' m/s','Online: '+(navigator.onLine?'yes':'no'),...errLines()];
+const ctxLines=()=>['Device: '+(window.innerWidth<820?'phone':'wide screen')+(document.documentElement.classList.contains('dark')?', dark':', light'),'Screen: '+(pageOpen||'map'),'Server: '+(API?'yes':'no'),'Walking pace: '+WALKSPD+' m/s','Online: '+(navigator.onLine?'yes':'no'),...errLines()];
 function saveReport(lines,note,extra){
   const txt=['BUS TRACKER REPORT',...(note?['Note: '+note]:[]),...(extra||[]),...lines,'Version: '+appVer(),'Timetable: '+((typeof TT!=='undefined'&&TT&&TT.date)||'none'),...ctxLines(),'Sent: '+new Date().toLocaleString('en-GB',{timeZone:'Europe/London'})].join('\n');
   notesAdd('report',txt);toastMsg('Saved to Beta notes');

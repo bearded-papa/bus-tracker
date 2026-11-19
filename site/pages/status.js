@@ -1,4 +1,4 @@
-// The Status page (🩺): how the app and the Pi are doing. Moved out of js/server.js as the first ES module of the split (step 3), wired like weather.js:
+// The Status page (🩺): how the app and the server are doing. Moved out of js/server.js as the first ES module of the split (step 3), wired like weather.js:
 // everything it needs from the rest of the page is passed in once (see initStatus in index.html) and read when the page is drawn,
 // so this file touches no shared variable directly.
 export function initStatus(dep){
@@ -6,7 +6,7 @@ export function initStatus(dep){
   async function drawStatusPage(){
     const API=dep.API(),ERRL=dep.ERRL(),WALKSPD=dep.WALKSPD(),TT=dep.TT();   // read now: these change while the page is open
   const d=document.getElementById('pstatus');d.innerHTML='';
-  hero(d,'🩺','Status','How the app and the Pi are doing. Save it as a report to send everything at once.','t-teal');
+  hero(d,'🩺','Status','How the app and the server are doing. Save it as a report to send everything at once.','t-teal');
   const L=['STATUS'],when=t=>t?new Date(t*1000).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'never';
   const box=document.createElement('div');box.className='wncard';d.append(box);
   const sec=t=>{const h=document.createElement('div');h.className='sth';h.textContent=t;box.append(h);L.push('',t.toUpperCase())};
@@ -22,7 +22,7 @@ export function initStatus(dep){
   row('Notifications',typeof Notification!=='undefined'?Notification.permission:'not supported');
   row('Walking pace',WALKSPD+' m/s');
   try{let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length}row('Stored on this device',Math.round(n/1024)+' KB')}catch(e){}
-  const pi=document.createElement('div');pi.className='jnote';pi.textContent='Asking the Pi…';box.append(pi);
+  const pi=document.createElement('div');pi.className='jnote';pi.textContent='Asking the server…';box.append(pi);
   const bar=document.createElement('div');bar.className='ntbar';d.append(bar);
   const btn=(t,fn)=>{const b=document.createElement('button');b.className='jtool';b.textContent=t;b.onclick=fn;bar.append(b);return b};
   btn('Save as report',()=>reportDialog(L,{title:'Report with status',sub:'The status below is added for you. Say what looked wrong if you want to.'}));
@@ -34,42 +34,42 @@ export function initStatus(dep){
     const add=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const x=document.createElement('span');x.textContent=k;const y=document.createElement('b');y.textContent=v;if(cls)y.className=cls;r.append(x,y);card.append(r);L.push('Test notification '+k+': '+v)};
     const wt=document.createElement('div');wt.className='strow';wt.textContent='Sending…';card.append(wt);card.scrollIntoView({block:'nearest'});
     try{const res=await api('POST','/notify/test',{});wt.remove();for(const x of res.results||[])add(x.channel,(x.ok?'accepted: ':'FAILED: ')+x.detail,x.ok?'stok':'stbad');add('Check your phone','Gotify and ntfy accepting it only means the server took it. Look at the phone to see it arrive.')}
-    catch(e){wt.remove();add('Test','could not ask the Pi: '+String(e&&e.message||e),'stbad')}
+    catch(e){wt.remove();add('Test','could not ask the server: '+String(e&&e.message||e),'stbad')}
     card.scrollIntoView({block:'nearest'});nb.disabled=false;nb.textContent='Send test notification';
   });
   const tb=btn('Test daily alerts now',async()=>{
     tb.disabled=true;tb.textContent='Testing…';const old=d.querySelector('.tstcard');if(old)old.remove();
     const card=document.createElement('div');card.className='wncard tstcard';d.append(card);
     const add=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const x=document.createElement('span');x.textContent=k;const y=document.createElement('b');y.textContent=v;if(cls)y.className=cls;r.append(x,y);card.append(r);L.push('Test '+k+': '+v)};
-    const wt=document.createElement('div');wt.className='strow';wt.textContent='Asking the Pi…';card.append(wt);card.scrollIntoView({block:'nearest'});   // these buttons sit below the long log, so show something at once and keep the result in view
-    try{const res=await api('GET','/commutes/test');wt.remove();if(!(res.results||[]).length)add('Daily alerts','none set up on the Pi');for(const x of res.results||[])add(x.name,x.text,/error|not in the Pi|no direct|not today|PAUSED/.test(x.text)?'stbad':'stok')}
-    catch(e){wt.remove();add('Test','could not ask the Pi: '+String(e&&e.message||e),'stbad')}
+    const wt=document.createElement('div');wt.className='strow';wt.textContent='Asking the server…';card.append(wt);card.scrollIntoView({block:'nearest'});   // these buttons sit below the long log, so show something at once and keep the result in view
+    try{const res=await api('GET','/commutes/test');wt.remove();if(!(res.results||[]).length)add('Daily alerts','none set up on the server');for(const x of res.results||[])add(x.name,x.text,/error|not in the (Pi|server)|no direct|not today|PAUSED/.test(x.text)?'stbad':'stok')}
+    catch(e){wt.remove();add('Test','could not ask the server: '+String(e&&e.message||e),'stbad')}
     card.scrollIntoView({block:'nearest'});tb.disabled=false;tb.textContent='Test daily alerts now';
   });
   tb.classList.add('jmain');
-  // Pi part
-  pi.remove();sec('The Pi (API)');
-  if(!API){row('Pi API','not reachable from this page','stbad')}
+  // server part
+  pi.remove();sec('The server');
+  if(!API){row('Server','not reachable from this page','stbad')}
   else{
     const t0=Date.now();let s=null,err='';
     try{s=await api('GET','/status')}catch(e){err=String(e&&e.message||e)}
-    if(!s){row('Pi API',err.includes('404')?'too old for this page: redeploy bus-tracker-api':'did not answer ('+err+')','stbad')}
+    if(!s){row('Server',err.includes('404')?'too old for this page: the server needs updating':'did not answer ('+err+')','stbad')}
     else{
-      row('Pi API','answered in '+(Date.now()-t0)+' ms','stok');
+      row('Server','answered in '+(Date.now()-t0)+' ms','stok');
       row('Running for',s.uptime>86400?Math.floor(s.uptime/86400)+' days':s.uptime>3600?Math.floor(s.uptime/3600)+' hours':Math.floor(s.uptime/60)+' min');
       row('Timetable built',when(s.timetable_built));row('Tomorrow built',when(s.tomorrow_built));
-      row('Pi timetable date',(s.timetable_date||'unknown')+(s.today&&s.timetable_date&&s.timetable_date!==s.today?' (not today: daily alerts are skipped)':''),s.today&&s.timetable_date&&s.timetable_date!==s.today?'stbad':'');
+      row('Timetable date',(s.timetable_date||'unknown')+(s.today&&s.timetable_date&&s.timetable_date!==s.today?' (not today: daily alerts are skipped)':''),s.today&&s.timetable_date&&s.timetable_date!==s.today?'stbad':'');
       row('Road shape files',String(s.shape_files));
       const w=s.walk||{};row('Walk routes today',(w.today||0)+' of '+w.cap_day,(w.today||0)>=w.cap_day*.8?'stbad':'');row('Saved walks',String(w.cached||0));
       for(const [k,v] of Object.entries(w.providers||{})){
         if(k==='openrouteservice'&&!(s.keys&&s.keys.ors))continue;
-        row(k==='osrm'?'OSRM router':'ORS router',v.ok+' worked, '+v.fail+' failed'+(v.fail&&v.last_err?' (last: '+v.last_err+', '+when(v.last_err_t)+')':''),v.fail&&v.last_err_t>v.last_ok?'stbad':'');
+        row(k==='osrm'?'Walking router (main)':'Walking router (backup)',v.ok+' worked, '+v.fail+' failed'+(v.fail&&v.last_err?' (last: '+v.last_err+', '+when(v.last_err_t)+')':''),v.fail&&v.last_err_t>v.last_ok?'stbad':'');
       }
       {const wx=s.weather;if(wx)row('Weather forecast',(wx.ok||wx.fail?wx.ok+' worked, '+wx.fail+' failed'+(wx.fail&&wx.last_error?' (last: '+wx.last_error+', '+when(wx.last_error_t)+')':''):'not used yet'),wx.fail&&wx.last_error_t>wx.last_ok?'stbad':'')}
-      const c=s.counts||{};row('Saved on the Pi',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
+      const c=s.counts||{};row('Saved on the server',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
       for(const q of (s.commutes||[]))row('Daily alert: '+q.name,(q.last?'last made '+q.last:'never made yet')+(q.note?' · '+(q.note_t?when(q.note_t)+' ':'')+q.note:' · not checked yet'));
       if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
-      const k=s.keys||{};row('Set up',['BODS '+(k.bods?'yes':'NO'),'OS places '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'ORS fallback '+(k.ors?'yes':'no')].join(' · '));
+      const k=s.keys||{};row('Set up',['Bus data '+(k.bods?'yes':'NO'),'Place search '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'Backup walking router '+(k.ors?'yes':'no')].join(' · '));
       if((s.commute_log||[]).length){sec('Daily alert log');for(const x of s.commute_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
       if((s.alert_log||[]).length){sec('Alert log (what the watcher did)');for(const x of s.alert_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
       if((s.notify_log||[]).length){sec('Messages sent (Gotify and ntfy)');for(const x of s.notify_log.slice().reverse())row(when(x[0])+' '+(x[1]==='ntfy'?'ntfy':'Gotify')+' · '+x[3],(x[2]?'accepted: ':'FAILED: ')+x[4],x[2]?'stok':'stbad')}

@@ -53,8 +53,8 @@ export function initAlerts(dep){
   function drawCommutes(a){
     const srv=dep.srv(),TT=dep.TT(),RDY=dep.ready(),DAYN=dep.DAYN();
     const h=document.createElement('div');h.className='phead2';h.style.marginTop='14px';
-    h.textContent='Daily alerts';{const [ib,ibox]=mkInfo('A daily alert is made from a saved repeat. Each day it is switched on, the Pi picks the first suitable bus and sends you a notification. Pause switches it off for a while; Delete removes it.','alerts');h.append(ib);a.append(h,ibox)}
-    const hs=document.createElement('div');hs.className='pintro';hs.style.marginTop='-2px';hs.textContent=(srv.commutes||[]).length?'Set up from a saved repeat. Each one makes an alert for the first bus after (or before) the time you chose.':'No daily alerts yet. Save a journey as a Repeat (Plan, then Save), then open Saved > Repeats and tap Set alerts for this journey. The Pi sets the alert up for you on the days you pick.';a.append(hs);
+    h.textContent='Daily alerts';{const [ib,ibox]=mkInfo('A daily alert is made from a saved repeat. Each day it is switched on, the server picks the first suitable bus and sends you a notification. Pause switches it off for a while; Delete removes it.','alerts');h.append(ib);a.append(h,ibox)}
+    const hs=document.createElement('div');hs.className='pintro';hs.style.marginTop='-2px';hs.textContent=(srv.commutes||[]).length?'Set up from a saved repeat. Each one makes an alert for the first bus after (or before) the time you chose.':'No daily alerts yet. Save a journey as a Repeat (Plan, then Save), then open Saved > Repeats and tap Set alerts for this journey. The server sets the alert up for you on the days you pick.';a.append(hs);
     for(const c of srv.commutes||[]){
       const r=document.createElement('div');r.className='arow crow';
       const t=document.createElement('span'),fs=id=>TT&&TT.stops.find(x=>String(x[0])===String(id));
@@ -69,7 +69,7 @@ export function initAlerts(dep){
       const l2b=document.createElement('div');l2b.className='crow2';l2b.textContent=`${sn?sn[3]+(c.to&&tn?' → '+tn[3]:''):''}${c.route?(sn?' · ':'')+'route '+c.route:''}`;
       const l2c=document.createElement('div');l2c.className='crow2';
       let ibox2=null;
-      if(c.lead){const wk=Math.round(dep.ruleWalk(c)/60);l2c.textContent=`🚶 Set-off alert · ${wk} min walk + ${RDY/60}`;const [ib,bx]=mkInfo(`A set-off alert tells you when to leave to reach ${sn?sn[3]:'the stop'} in time. It allows ${wk} min to walk there plus ${RDY/60} min to get ready.`,'alerts');l2c.append(ib);ibox2=bx}
+      if(c.lead){const wk=Math.round(dep.ruleWalk(c)/60);l2c.textContent=`🚶 Set-off alert · ${wk} min walk + ${RDY/60} min`;const [ib,bx]=mkInfo(`A set-off alert tells you when to leave to reach ${sn?sn[3]:'the stop'} in time. It allows ${wk} min to walk there plus ${RDY/60} min to get ready.`,'alerts');l2c.append(ib);ibox2=bx}
       else l2c.textContent='🔔 Time alert · 3 min before the bus arrives';
       t.append(l1,l2);if(l2b.textContent)t.append(l2b);t.append(l2c);if(ibox2)t.append(ibox2);
       if(st){const l3=document.createElement('div');l3.className='crow3';l3.textContent=st;t.append(l3)}
