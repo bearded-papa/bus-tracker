@@ -6,7 +6,7 @@ function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n
 function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
 function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
 function savedStart(){try{const v=localStorage.getItem('jstart');return v||null}catch(e){return null}}
-const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:true,board:{},useStop:savedStart(),maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
+const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:true,more:false,board:{},useStop:savedStart(),maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 // Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
@@ -216,6 +216,9 @@ const ruleWalk=c=>c.walk!=null?c.walk:Math.max(0,(c.lead||0)-LEAVE_BUFFER);   //
 let WALKSPD=(()=>{try{const v=+localStorage.getItem('bt-pace');return [1,1.25,1.5].includes(v)?v:WALKBASE}catch(e){return WALKBASE}})();
 const pcCtx=()=>({TT,tripsAt,stopGrid,WALKSPD,WALKMAX,maxWait:jny.maxWait});   // what the search in plan-core.js needs, taken from the page now
 function oneChange(cand,F=jny.from,B=jny.to,cx={}){return pcOneChange(pcCtx(),cand,F,B,cx)}
+// The walk between two buses of a journey: [from stop, to stop], or null when you change at the same stop. One entry per change.
+const legWalks=legs=>legs.slice(1).map((lg,k)=>{const a=legs[k].tr[5][legs[k].b],b=lg.tr[5][lg.a];return a!==b?[a,b]:null});
+const chgWord=n=>n<1?'direct':n===1?'1 change':n+' changes';
 // The search can run in a background worker (plan-worker.js): the answer then does not depend on how fast the phone is, and the screen stays smooth.
 // pwSearch gives the worker's result, or null when it can't be used (no worker, an error, no reply in 10 s), and the page then searches itself.
 let pwW=null,pwTT=null,pwId=0,pwOff=false;const pwWait=new Map();
@@ -364,6 +367,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       const d=L.latLng(ends.f).distanceTo(L.latLng(st(fs)));
       if(d>=40){const w=Math.round(d/WALKSPD);leave=tb0-w;const r0=row('wk',hhmm(leave),`Walk about ${walkMin(d)} min to ${stopName(fs)}`,GREY,ends.f);J.f={r:r0,idx:lines.length-1,pre:hhmm(leave)+'  ',A:ends.f,B:st(fs),plan:walkMin(d),txt:m=>`Walk ${m} min to ${stopName(fs)} (by street)`}}
     }
+    const WK=legs.length>2?legWalks(legs):[walk];   // a journey with more than one change works out each walk from its buses
     legs.forEach((lg,k)=>{
       const col=LEGCOLS[k%LEGCOLS.length],ss=lg.tr[5],tt=lg.tr[6],pts=ss.slice(lg.a,lg.b+1).map(st);all.push(...pts);
       const pw=L.polyline(pts,{color:'#fff',weight:9,opacity:.9}).addTo(g),pc=L.polyline(pts,{color:col,weight:5}).addTo(g);SHL.push({key:lg.tr[7],A:pts[0],B:pts[pts.length-1],pls:[pw,pc]});
@@ -393,11 +397,12 @@ function showJourney(legs,walk,ends,nav,quiet){
       const nx=legs[k+1];
       if(nx){
         const wait=Math.max(1,Math.round((nx.tr[6][nx.a]-tt[lg.b])/60));
-        if(walk){
-          const A=st(walk[0]),B=st(walk[1]),pc=L.polyline([A,B],dash).addTo(g);
+        const wk=WK[k];
+        if(wk){
+          const A=st(wk[0]),B=st(wk[1]),pc=L.polyline([A,B],dash).addTo(g);
           const d=L.latLng(A).distanceTo(L.latLng(B));
-          const rc=row('wk','',`Change: walk ${walkMin(d)} min to ${stopName(walk[1])} · ${wait} min to spare`,GREY,B);
-          J.c={r:rc,idx:lines.length-1,pre:'          ',A,B,pl:pc,plan:walkMin(d),txt:m=>`Change: walk ${m} min to ${stopName(walk[1])} (by street) · ${wait} min to spare${m>wait?' · you may miss it':''}`,keepWarn:true}
+          const rc=row('wk','',`Change: walk ${walkMin(d)} min to ${stopName(wk[1])} · ${wait} min to spare`,GREY,B);
+          J[k?'c'+k:'c']={r:rc,idx:lines.length-1,pre:'          ',A,B,pl:pc,plan:walkMin(d),txt:m=>`Change: walk ${m} min to ${stopName(wk[1])} (by street) · ${wait} min to spare${m>wait?' · you may miss it':''}`,keepWarn:true}
         }else row('wk','',`Change here · ${wait} min wait`,GREY);
       }
     });
@@ -414,7 +419,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     const dayAdd=jny.day&&TT.date===ukToday()?864e5:0;
     const info={kind:'trip',title:(jny.fromLabel||stopName(fs))+' → '+(jny.toLabel||stopName(zs)),date:jny.day&&TT.date===ukToday()?ukTomorrow():TT.date||ukToday(),leave,arrive,lines:[...lines],
       legs:legs.map(lg=>({r:lg.tr[0],o:lg.tr[3],s:lg.tr[4],a:TT.stops[lg.tr[5][lg.a]][0],b:TT.stops[lg.tr[5][lg.b]][0]})),
-      walk:walk?[TT.stops[walk[0]][0],TT.stops[walk[1]][0]]:null,ends:ends||null,expires:Date.now()+(arrive-ukSvc(new Date()))*1000+dayAdd+300000};
+      walk:(w1=>w1?[TT.stops[w1[0]][0],TT.stops[w1[1]][0]]:null)(WK.find(Boolean)),ends:ends||null,expires:Date.now()+(arrive-ukSvc(new Date()))*1000+dayAdd+300000};
     if(quiet)return info;
     upgradeShapes(SHL,g);
     let ttlEl=null;
@@ -443,7 +448,7 @@ function showJourney(legs,walk,ends,nav,quiet){
           lines[j.idx]=j.pre+t;
           if(j===J.t||j===J.f){
             const L2=leave+adjL,A2=arrive+adjA;
-            if(ttlEl)ttlEl.textContent=`${hhmm(L2)} → ${hhmm(A2)} · ${Math.max(1,Math.round((A2-L2)/60))} min · ${legs.length>1?'1 change':'direct'}`;
+            if(ttlEl)ttlEl.textContent=`${hhmm(L2)} → ${hhmm(A2)} · ${Math.max(1,Math.round((A2-L2)/60))} min · ${chgWord(legs.length-1)}`;
             if(rEnd){const tm=rEnd.querySelector('.tm');if(tm)tm.textContent=hhmm(A2);lines[endIdx]=hhmm(A2)+'  Arrive'}
             if(J.f){const tm=J.f.r.querySelector('.tm');if(tm)tm.textContent=hhmm(L2)}
             info.leave=L2;info.arrive=A2;info.expires=Date.now()+(A2-ukSvc(new Date()))*1000+dayAdd+300000;lastjSave();
@@ -455,7 +460,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     jsheet.innerHTML='';
     const top=document.createElement('div');top.className='jsh';
     const ttl=document.createElement('span');ttl.className='jst';ttlEl=ttl;
-    ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${legs.length>1?'1 change':'direct'}`;const pg=document.createElement('div'),tl=document.createElement('div');pg.className='jpg';tl.className='jtl';top.append(ttl,pg,tl);   // pg: the 1 of N pager row; tl: the action tiles
+    ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${chgWord(legs.length-1)}`;const pg=document.createElement('div'),tl=document.createElement('div');pg.className='jpg';tl.className='jtl';top.append(ttl,pg,tl);   // pg: the 1 of N pager row; tl: the action tiles
     const b=(t,fn,into)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;(into||pg).append(x);return x};
     const tileSet=(x,icon,label)=>{x.className='tile';x.textContent='';const i=document.createElement('span'),l=document.createElement('span');i.className='tic';i.textContent=icon;l.textContent=label;x.append(i,l)};
     const tile=(icon,label,fn)=>{const x=b('',fn,tl);tileSet(x,icon,label);return x};
@@ -631,7 +636,7 @@ async function jBody(my,res,tb){
   if(tb?TOMO&&(TOMO.from||TOMO.to):(jny.fromOpts||jny.toOpts)){
     // Today's plan is searched in the background worker. Tomorrow's still runs on the page: it swaps the page's timetable for the duration, which can't wait.
     let pre=null;
-    if(!tb){pre=await pwSearch(planPrep(T,later,arr,nowS,null).req);if(my!==jseq||pageOpen!=='journey')return}
+    if(!tb){pre=await pwSearch(planPrep(T,later,arr,nowS,null,!!jny.more&&!jny.direct).req);if(my!==jseq||pageOpen!=='journey')return}
     return renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);
   }
   let cand=[];

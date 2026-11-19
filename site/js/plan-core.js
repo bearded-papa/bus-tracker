@@ -53,6 +53,36 @@ function pcOneChange(ctx,cand,F,B,cx={}){
 }
 
 
+// Two-change journeys from cand (trips leaving F) to B: the last bus (p) runs from a stop W to B, and a one-change journey gets you to W
+// in time for it. The change at W is at the same stop. cxs caches the per-stop lookups of pcOneChange across calls. Returns up to 6, soonest first.
+function pcTwo(ctx,cand,F,B,cxs,req){
+  const {TT,tripsAt}=ctx,{T,arr}=req,t0=req.later?T:req.nowS,maxWait=(ctx.maxWait||60)*60;
+  const via=new Map();
+  for(const ti of tripsAt.get(B)||[]){
+    const tr=TT.trips[ti],jb=tr[5].lastIndexOf(B);
+    for(let jw=0;jw<jb;jw++){
+      const W=tr[5][jw];if(W===B||W===F)continue;
+      const dep=tr[6][jw];if(arr?tr[6][jb]>T||tr[6][jb]<T-14400:(dep<t0||dep>t0+10800))continue;
+      (via.get(W)||via.set(W,[]).get(W)).push({ti,tr,jw,jb});
+    }
+  }
+  const out=[];
+  for(const [W,ps] of via){
+    let cx=cxs.get(W);if(!cx)cxs.set(W,cx={});
+    for(const c of pcOneChange(ctx,cand,F,W,cx)){
+      for(const p of ps){
+        if(p.ti===c.o.ti||p.ti===c.r.ti||p.tr[0]===c.o.tr[0])continue;
+        const d=p.tr[6][p.jw];if(d<c.arr+120||d>c.arr+maxWait)continue;
+        out.push({c,p,W,arrT:p.tr[6][p.jb]});
+      }
+    }
+  }
+  out.sort((a,b)=>a.arrT-b.arrT||b.c.r.ts-a.c.r.ts);
+  const seen=new Set(),res=[];
+  for(const x of out){const k=x.c.r.ti+'>'+x.p.ti;if(seen.has(k))continue;seen.add(k);res.push(x);if(res.length>=6)break}
+  return res;
+}
+
 // Every stop pair of a plan: direct buses and one-change journeys from each start stop to each end stop. Returns plain data (trip numbers, not
 // trip objects) so it can cross from a worker: {items, ms, cut}. items are in the order the page considers them, as {k:0, direct} or {k:1, change}.
 // req = {FL, TL, T, later, arr, nowS, safetyMs}; FL and TL are the start and end stops as {i, d} (i = stop number, d = metres to walk).
@@ -78,12 +108,20 @@ function pcSearch(ctx,req){
         }else rest.push(r);
       }
       if(!rest.length)return;
+      const had=items.length;
       // Only a safety stop remains, so a slow device and a fast one search the same pairs (nearest stops are done first).
       if(Date.now()-started>safetyMs){cut=true;return}
       let cx=cxs.get(t.i);if(!cx)cxs.set(t.i,cx={});
       for(const c of pcOneChange(ctx,rest,f.i,t.i,cx)){
         const there=c.arr+wt;if(arr&&there>T)continue;
         items.push({k:1,fi,tix,rti:c.r.ti,rjf:c.r.tr[5].indexOf(f.i),jx1:c.jx1,oti:c.o.ti,ojx:c.o.jx,ojb:c.o.jb,X:c.X,Y:c.Y,dd:c.dd,a1:c.a1,d2:c.d2,arr:c.arr,rts:c.r.ts,there,sc:arr?-(c.r.ts-wf):there});
+      }
+      // Two changes only for a pair of stops with no direct or one-change journey, and only for the nearest stops: it is the far-afield case.
+      if(req.more&&items.length===had&&fi<6&&tix<6&&Date.now()-started<=safetyMs){
+        for(const x of pcTwo(ctx,rest,f.i,t.i,cxs,req)){
+          const there=x.arrT+wt;if(arr&&there>T)continue;
+          items.push({k:2,fi,tix,rti:x.c.r.ti,rjf:x.c.r.tr[5].indexOf(f.i),jx1:x.c.jx1,oti:x.c.o.ti,ojx:x.c.o.jx,ojb:x.c.o.jb,pti:x.p.ti,pjx:x.p.jw,pjb:x.p.jb,rts:x.c.r.ts,arrT:x.arrT,there,sc:arr?-(x.c.r.ts-wf):there});
+        }
       }
     });
   });

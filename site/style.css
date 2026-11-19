@@ -427,3 +427,4 @@ html.ts-l #page,html.ts-l #sheet{zoom:1.15}
 /* Risky change: late first bus has squeezed the connection */
 .jrisk{font-size:13px;padding:7px 10px;border-radius:8px;background:#fef3c7;color:#92400e;margin:4px 0}
 html.dark .jrisk{background:#4a3a12;color:#fcd34d}
+.jgrp{font-size:13px;font-weight:600;color:#5f6368;margin:10px 2px 2px}html.dark .jgrp{color:#9aa0a6}

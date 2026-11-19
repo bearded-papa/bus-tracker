@@ -93,7 +93,7 @@ function routeStatus(sr){
     const items=planOptions(T,true,arr,nowS,null),old=TT.date&&TT.date!==ukToday()?`⚠ Timetable is for ${dayWord(TT.date)}. `:'';
     if(!items.length)return{bad:true,text:old+(sr.when!=null?`No bus on this route ${sr.arrive?'in time':'around '+hhmm(sr.when)} today`:'No bus on this route in the next hour')};
     const x=items[0],wf=Math.round(x.f.d/WALKSPD);
-    return{bad:false,text:old+`Next bus: leave ${hhmm(x.ts-wf)} · there ${hhmm(x.there)}${x.legs.length>1?' · 1 change':''}`};
+    return{bad:false,text:old+`Next bus: leave ${hhmm(x.ts-wf)} · there ${hhmm(x.there)}${x.legs.length>1?' · '+chgWord(x.legs.length-1):''}`};
   }catch(e){return null}finally{jny.from=sv.f;jny.to=sv.t;jny.fromOpts=sv.fo;jny.toOpts=sv.to;jny.maxWalk=sv.mw;jny.direct=sv.d}
 }
 // Alerts for a saved journey: the server makes a commute rule (first bus after / before your time, on the days you pick).
@@ -210,7 +210,7 @@ async function liveFor(my){
     for(const f of o.list.slice(0,OPTCAP)){if(performance.now()-t0>600)break;for(const r of rowsFor(f.i,buses))if(r.ok)LIVE.set(r.ti,r.delay)}
   }catch(e){}
 }
-const optMetrics=x=>{const wf=Math.round(x.f.d/WALKSPD);return{dur:x.there-(x.ts-wf),walk:x.f.d+x.t.d+(x.c&&x.walk?x.c.dd:0)}};
+const optMetrics=x=>{const wf=Math.round(x.f.d/WALKSPD);return{dur:x.there-(x.ts-wf),walk:x.f.d+x.t.d+(x.xw||0)}};
 // Sort, walking limit and direct-only, under every list of options.
 function optTools(){
   // Sort chips stay in view; everything else is grouped under one ⚙ Options button, with a Reset.
@@ -245,10 +245,10 @@ function optTools(){
    }}
   // What has been changed from the defaults (shown on the button, and enables Reset).
   const ch=[];if(jny.maxWalk)ch.push('walk ≤ '+jny.maxWalk+' min');if(WALKSPD!==WALKBASE)ch.push(WALKSPD<WALKBASE?'slower pace':'faster pace');if(jny.maxWait&&jny.maxWait!==60)ch.push('change wait ≤ '+jny.maxWait);
-  const chAll=ch.slice();if(jny.direct)chAll.push('direct only');if(jny.useStop)chAll.push('start stop');if(jny.sort&&jny.sort!=='arr')chAll.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);
+  const chAll=ch.slice();if(!jny.direct)chAll.push(jny.more?'more changes':'1 change');if(jny.useStop)chAll.push('start stop');if(jny.sort&&jny.sort!=='arr')chAll.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);
   let doReset=null;
   {const rb=document.createElement('button');rb.type='button';rb.className='jreset';rb.textContent='Reset options to defaults';rb.disabled=!chAll.length;
-   doReset=()=>{jny.sort='arr';jny.maxWalk=0;jny.maxWait=60;jny.direct=true;jny.useStop=null;try{localStorage.setItem('jstart','')}catch(e){}
+   doReset=()=>{jny.sort='arr';jny.maxWalk=0;jny.maxWait=60;jny.direct=true;jny.more=false;jny.useStop=null;try{localStorage.setItem('jstart','')}catch(e){}
      WALKSPD=WALKBASE;try{localStorage.setItem('bt-pace',String(WALKBASE))}catch(e){}toastMsg('Options reset to the defaults');jRun(true)};rb.onclick=doReset;panel.append(rb)}
   const w=document.createElement('div');w.className='jcardset';
   let open=!!jny.optOpen;panel.hidden=!open;
@@ -257,12 +257,13 @@ function optTools(){
   ob.onclick=()=>{open=!open;jny.optOpen=open;panel.hidden=!open;lab()};lab();
   const body=document.createElement('div');body.className='jsetbody';body.hidden=!jny.setOpen;
   {const sw=document.createElement('div');sw.className='jseg';sw.setAttribute('role','group');sw.setAttribute('aria-label','Journey type');
-   for(const [d,t] of [[false,'With changes'],[true,'Direct only']]){const b=document.createElement('button');b.type='button';b.className=!!jny.direct===d?'sel':'';b.textContent=t;b.setAttribute('aria-pressed',String(!!jny.direct===d));b.onclick=()=>{if(!!jny.direct===d)return;jny.direct=d;jRun()};sw.append(b)}
+   const mode=jny.direct?0:jny.more?2:1;
+   for(const [m,t] of [[0,'Direct only'],[1,'1 change'],[2,'More changes']]){const b=document.createElement('button');b.type='button';b.className=mode===m?'sel':'';b.textContent=t;b.setAttribute('aria-pressed',String(mode===m));b.onclick=()=>{if(mode===m)return;jny.direct=m===0;jny.more=m===2;jRun()};sw.append(b)}
    body.append(sw)}
   body.append(top);if(startRow){body.append(startRow);if(startRow._box)body.append(startRow._box)}
   body.append(ob,panel);
   const sr=document.createElement('button');sr.type='button';sr.className='jsetrow';sr.setAttribute('aria-expanded',String(!!jny.setOpen));
-  const srT=document.createElement('span');srT.className='jsetsum';srT.textContent=[jny.direct?'Direct only':'With changes',{chg:'Fewer changes',walk:'Least walk'}[jny.sort]||'Earliest',startInUse()?jny.useStop:'Nearest stop'].join(' · ');
+  const srT=document.createElement('span');srT.className='jsetsum';srT.textContent=[jny.direct?'Direct only':jny.more?'More changes':'1 change',{chg:'Fewer changes',walk:'Least walk'}[jny.sort]||'Earliest',startInUse()?jny.useStop:'Nearest stop'].join(' · ');
   const srB=document.createElement('span');srB.className='jsetbtn';
   const srL=()=>{srB.textContent='⚙ '+(jny.setOpen?'Hide':'Change')+(ch.length?' ('+ch.length+')':'')+(jny.setOpen?' ▴':' ▾')};srL();
   sr.onclick=()=>{jny.setOpen=!jny.setOpen;body.hidden=!jny.setOpen;sr.setAttribute('aria-expanded',String(!!jny.setOpen));srL()};
@@ -280,7 +281,7 @@ function startInUse(){const fo=jny.fromOpts;if(!jny.useStop||!fo||fo.lat==null||
 // Note a slow change search on the Status page (recent problems), so we can see how heavy it is on a real phone.
 function planLog(sr,nf,nt){if(sr.cut||sr.ms>800)logErr('plan',`change search took ${sr.ms} ms${sr.cut?' and stopped at the 3 s safety limit':''} (${nf} start stops, ${nt} end stops)`)}
 // Which stops to search from and to (the start and end lists, cut by the walking limit and the stop you chose to board at).
-function planPrep(T,later,arr,nowS,ov){
+function planPrep(T,later,arr,nowS,ov,more){
   const fo=ov?ov.from:jny.fromOpts,to=ov?ov.to:jny.toOpts;
   const lim=jny.maxWalk?jny.maxWalk*WALKSPD*60:1e9;
   let FL=(fo?fo.list:[{i:jny.from,d:0,o:ov?ov.f0:jny.from}]).filter(x=>x.d<=lim).slice(0,OPTCAP);const TL=(to?to.list:[{i:jny.to,d:0,o:ov?ov.t0:jny.to}]).filter(x=>x.d<=lim).slice(0,OPTCAP);
@@ -289,24 +290,28 @@ function planPrep(T,later,arr,nowS,ov){
     const L=[];TT.stops.forEach((st,i)=>{if(stopName(i)===jny.useStop){const d=distM(fo.lat,fo.lon,st[1],st[2]);if(d<=1500)L.push({i,d,o:i})}});
     if(L.length)FL=L.sort((a,b)=>a.d-b.d);
   }
-  return{fo,to,lim,FL,TL,req:{FL,TL,T,later,arr,nowS,safetyMs:3000}};
+  return{fo,to,lim,FL,TL,req:{FL,TL,T,later,arr,nowS,safetyMs:3000,more:!!more}};
 }
 // pre = a search result already made (by the worker); without it the search runs here.
-function planOptions(T,later,arr,nowS,ov,pre){
-  const {fo,lim,FL,TL,req}=planPrep(T,later,arr,nowS,ov);
+function planOptions(T,later,arr,nowS,ov,pre,more){
+  const {fo,lim,FL,TL,req}=planPrep(T,later,arr,nowS,ov,more);
   const t0=later?T:nowS,best=new Map();
   // The same bus can be caught from several stops. Keep the way that gets you there earliest, then the one with the least walking.
-  const wk=v=>v.f.d+v.t.d+(v.c&&v.walk?v.c.dd:0);
+  const wk=v=>v.f.d+v.t.d+(v.xw||0);
   const consider=x=>{const key=x.tis.join('>'),o=best.get(key);if(!o||x.there<o.there||(x.there===o.there&&(wk(x)<wk(o)||(wk(x)===wk(o)&&x.legs.length<o.legs.length))))best.set(key,x)};
   // The search itself lives in plan-core.js (pure, so it can also run in a worker); this turns its plain results back into the page's objects.
   const sr=pre||pcSearch(pcCtx(),req);
   planLog(sr,FL.length,TL.length);
   for(const x of sr.items){
     const f=FL[x.fi],t=TL[x.tix];
-    if(x.k===0){consider({f,t,legs:[{tr:TT.trips[x.ti],a:x.jf,b:x.jt}],walk:null,tis:[x.ti],ts:x.ts,arrT:x.arrT,there:x.there,sc:x.sc});continue}
+    if(x.k===0){consider({f,t,legs:[{tr:TT.trips[x.ti],a:x.jf,b:x.jt}],walk:null,xw:0,tis:[x.ti],ts:x.ts,arrT:x.arrT,there:x.there,sc:x.sc});continue}
+    if(x.k===2){
+      const legs=[{tr:TT.trips[x.rti],a:x.rjf,b:x.jx1},{tr:TT.trips[x.oti],a:x.ojx,b:x.ojb},{tr:TT.trips[x.pti],a:x.pjx,b:x.pjb}],ws=legWalks(legs);
+      consider({f,t,legs,walk:ws.find(Boolean)||null,xw:ws.reduce((s,w)=>s+(w?distM(TT.stops[w[0]][1],TT.stops[w[0]][2],TT.stops[w[1]][1],TT.stops[w[1]][2]):0),0),tis:[x.rti,x.oti,x.pti],ts:x.rts,arrT:x.arrT,there:x.there,sc:x.sc});continue;
+    }
     const rtr=TT.trips[x.rti],otr=TT.trips[x.oti];
     const c={r:{ti:x.rti,tr:rtr,ts:x.rts,jf:x.rjf,ok:false,delay:0,v:null},X:x.X,Y:x.Y,dd:x.dd,a1:x.a1,o:{ti:x.oti,tr:otr,jx:x.ojx,jb:x.ojb},d2:x.d2,arr:x.arr,jx1:x.jx1};
-    consider({f,t,c,legs:[{tr:rtr,a:x.rjf,b:x.jx1},{tr:otr,a:x.ojx,b:x.ojb}],walk:x.Y!==x.X?[x.X,x.Y]:null,tis:[x.rti,x.oti],ts:x.rts,arrT:x.arr,there:x.there,sc:x.sc});
+    consider({f,t,c,legs:[{tr:rtr,a:x.rjf,b:x.jx1},{tr:otr,a:x.ojx,b:x.ojb}],walk:x.Y!==x.X?[x.X,x.Y]:null,xw:x.Y!==x.X?x.dd:0,tis:[x.rti,x.oti],ts:x.rts,arrT:x.arr,there:x.there,sc:x.sc});
   }
   // Other stops on the same bus: read straight off its route, so they never depend on the search above reaching them.
   // Stops up to about 15 minutes' extra walk from where you start, in the order the bus calls, before the stop you get off at.
@@ -338,12 +343,16 @@ function planOptions(T,later,arr,nowS,ov,pre){
   return jny.direct?all.filter(x=>x.legs.length===1):all;
 }
 function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
+  const more=!!jny.more&&!jny.direct;
   const W=fn=>runWith(tb,fn),ov=tb?TOMO:null;
   const fo=ov?ov.from:jny.fromOpts,to=ov?ov.to:jny.toOpts;
-  let pool=planOptions(T,later,arr,nowS,ov,pre);
+  let pool=planOptions(T,later,arr,nowS,ov,pre,more);
   if(jny.sort==='chg')pool=pool.map((x,k)=>[x,k]).sort((a,b)=>a[0].legs.length-b[0].legs.length||a[1]-b[1]).map(a=>a[0]);
   else if(jny.sort==='walk')pool=pool.map((x,k)=>[x,k]).sort((a,b)=>optMetrics(a[0]).walk-optMetrics(b[0]).walk||a[1]-b[1]).map(a=>a[0]);
-  const items=pool.slice(0,6);
+  // More changes: grouped by number of changes (the sort still orders each group), so far journeys are not crowded out by short ones.
+  let items;
+  if(more){items=[];for(const n of [1,2,3]){const g=pool.filter(x=>x.legs.length===n);items.push(...g.slice(0,n===1?4:3))}}
+  else items=pool.slice(0,6);
   const mets=items.map(optMetrics),minDur=Math.min(...mets.map(m=>m.dur)),minWalk=Math.min(...mets.map(m=>m.walk));
   res.innerHTML='';
   const fl=jny.fromLabel||stopName(jny.from),tl=jny.toLabel||stopName(jny.to);
@@ -351,16 +360,17 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
   res.append(optTools(),shiftRow());
   const cur=fo&&to&&fo.label&&to.label?{kind:'route',name:(fo.label||fl)+' → '+(to.label||tl),from:{lat:fo.lat,lon:fo.lon,label:fo.label},to:{lat:to.lat,lon:to.lon,label:to.label},when:later?jny.when:null,arrive:!!(later&&jny.arrive)}:null;
   const exR=()=>cur&&savedJ.find(x=>sameRoute(x,cur)),refresh=[];
-  if(!items.length){pempty(res,'🚏',arr?'Nothing gets you there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour',jny.maxWalk||jny.direct?'Try a longer walk, or switch off Direct only.':'Try a different time, or a different place.');tomorrowBtn(res);res.append(shiftRow());return}
+  if(!items.length){pempty(res,'🚏',arr?'Nothing gets you there in time':later?(more?'No journey with up to two changes in that hour':'No bus or one-change journey in that hour'):(more?'No journey with up to two changes in the next hour':'No bus or one-change journey in the next hour'),jny.maxWalk||jny.direct?'Try a longer walk, or switch off Direct only.':'Try a different time, or a different place.');tomorrowBtn(res);res.append(shiftRow());return}
   const ends={f:fo?[fo.lat,fo.lon]:null,t:to?[to.lat,to.lon]:null};
   mapBtn(res,'Show all on map',()=>showOptionsMap(items,ends,W),'jtool');
   items.forEach((x,i)=>{
+    if(more&&(!i||x.legs.length!==items[i-1].legs.length)){const gh=document.createElement('div');gh.className='jgrp';gh.textContent={1:'Direct',2:'1 change',3:'2 changes'}[x.legs.length];res.append(gh)}
     const wf=Math.round(x.f.d/WALKSPD),card=document.createElement('div');card.className='jcard';
     const hd=document.createElement('div');hd.className='jh';
     const b=document.createElement('b'),nb=document.createElement('span');nb.className='onum';nb.textContent=i+1;nb.style.background=OPT_COLS[i%OPT_COLS.length];
     b.append(nb,document.createTextNode(`Leave ${hhmm(x.ts-wf)} · there ${hhmm(x.there)}`));
     const lv=Math.round((x.ts-wf-nowS)/60);
-    const sm=document.createElement('small');sm.textContent=(!later&&lv<=60?(lv<=0?'leaving now · ':`leaves in ${lv} min · `):'')+`${Math.max(1,Math.round((x.there-(x.ts-wf))/60))} min · ${x.legs.length>1?'1 change':'direct'}`;
+    const sm=document.createElement('small');sm.textContent=(!later&&lv<=60?(lv<=0?'leaving now · ':`leaves in ${lv} min · `):'')+`${Math.max(1,Math.round((x.there-(x.ts-wf))/60))} min · ${chgWord(x.legs.length-1)}`;
     hd.append(b,sm);card.append(hd);
     {const tg=[];if(items.length>1&&mets[i].dur===minDur)tg.push('⚡ Fastest');if(items.length>1&&mets[i].walk===minWalk&&minWalk<Math.max(...mets.map(m=>m.walk)))tg.push('🚶 Least walking');
      if(tg.length){const d=document.createElement('div');d.className='jtags';d.textContent=tg.join('  ·  ');card.append(d)}}
@@ -375,6 +385,15 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
     }
     if(x.legs.length===1){
       card.append(legRow(x.legs[0].tr,`${hhmm(x.ts)} ${stopName(x.f.i)} → ${hhmm(x.arrT)} ${stopName(x.t.i)}`));
+    }else if(x.legs.length>2){
+      // Two changes: each bus and each change worked out from the buses themselves.
+      x.legs.forEach((lg,k)=>{
+        const s=lg.tr[5],tt=lg.tr[6];
+        if(k){const pl=x.legs[k-1],a=pl.tr[5][pl.b],b=s[lg.a],wait=tt[lg.a]-pl.tr[6][pl.b];
+          if(a===b)note(`Change at ${stopName(a)} · ${Math.max(1,Math.round(wait/60))} min wait`);
+          else{const dd=distM(TT.stops[a][1],TT.stops[a][2],TT.stops[b][1],TT.stops[b][2]);note(`Change: walk ${Math.round(dd/10)*10} m to ${stopName(b)} · ${Math.max(1,Math.round((wait-dd/WALKSPD)/60))} min to spare`)}}
+        card.append(legRow(lg.tr,`${hhmm(tt[lg.a])} ${stopName(s[lg.a])} → ${hhmm(tt[lg.b])} ${stopName(s[lg.b])}`));
+      });
     }else{
       const c=x.c;
       card.append(legRow(c.r.tr,`${hhmm(c.r.ts)} ${stopName(x.f.i)} → ${hhmm(c.a1)} ${stopName(c.X)}`));
@@ -401,8 +420,8 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
       let oi=null;const offI=()=>oi||(oi=W(()=>offList(x.legs,info().date))),gl=x.legs.length>1?'alerts':'alert';   // one Get off alert per bus of this option
        choice(g,()=>{try{return offOn(offI())}catch(e){return false}},()=>toggleOff(offI(),info().date,jny.day),`✓ 🚏 Get off ${gl}`,`🚏 Get off ${gl} (before ${x.legs.length>1?'each stop':'your stop'})`);
       top('alert',()=>{let on=false;try{const i=info();on=alertOn(i,false)||alertOn(i,true)||offOn(offI())}catch(e){}return [on?'🔔 Alert on':'🔔 Alert',on]})}
-     const rp=reportBtn(()=>{const L=[`Journey: ${fl} to ${tl}`,`When asked: ${jny.day?'tomorrow ':''}${later?(arr?'arrive by ':'leave after ')+hhmm(jny.when):'now'}`,`Option ${i+1}: leave ${hhmm(x.ts-wf)}, arrive ${hhmm(x.there)}, ${x.legs.length>1?'1 change':'direct'}`,`Board: ${stopName(x.f.i)} (${walkMin(x.f.d)} min walk) at ${hhmm(x.ts)}`];
-       if(x.legs.length===1)L.push(`Bus ${x.legs[0].tr[0]} to ${stopName(x.t.i)} at ${hhmm(x.arrT)}`);else{const c=x.c;L.push(`Bus ${c.r.tr[0]} to ${stopName(c.X)} at ${hhmm(c.a1)}`,`Change to ${c.o.tr[0]} at ${stopName(c.Y)} ${hhmm(c.d2)}, arrive ${hhmm(c.arr)}`)}
+     const rp=reportBtn(()=>{const L=[`Journey: ${fl} to ${tl}`,`When asked: ${jny.day?'tomorrow ':''}${later?(arr?'arrive by ':'leave after ')+hhmm(jny.when):'now'}`,`Option ${i+1}: leave ${hhmm(x.ts-wf)}, arrive ${hhmm(x.there)}, ${chgWord(x.legs.length-1)}`,`Board: ${stopName(x.f.i)} (${walkMin(x.f.d)} min walk) at ${hhmm(x.ts)}`];
+       if(x.legs.length===1)L.push(`Bus ${x.legs[0].tr[0]} to ${stopName(x.t.i)} at ${hhmm(x.arrT)}`);else if(x.legs.length>2)x.legs.forEach((lg,k)=>L.push(`Bus ${k+1}: ${lg.tr[0]} ${stopName(lg.tr[5][lg.a])} ${hhmm(lg.tr[6][lg.a])} to ${stopName(lg.tr[5][lg.b])} ${hhmm(lg.tr[6][lg.b])}`));else{const c=x.c;L.push(`Bus ${c.r.tr[0]} to ${stopName(c.X)} at ${hhmm(c.a1)}`,`Change to ${c.o.tr[0]} at ${stopName(c.Y)} ${hhmm(c.d2)}, arrive ${hhmm(c.arr)}`)}
        L.push(`What I expected: (write here)`,`Settings: sort ${jny.sort}, walk ${jny.maxWalk||'any'}, change wait ${jny.maxWait}, start stop ${jny.useStop||'nearest'}`);return L},'⚑');rp.title='Report wrong time';rp.setAttribute('aria-label','Report wrong time');sv.append(rp);
      card.append(sv,pn)}
     {const go=document.createElement('div');go.className='jgo';const l=document.createElement('span');l.innerHTML=MAPICO(14);l.append('Route & times ›');const r=document.createElement('small');
@@ -421,7 +440,7 @@ function showOptionsMap(items,ends,W){
         const pts=lg.tr[5].slice(lg.a,lg.b+1).map(st);all.push(...pts);
         const pw=L.polyline(pts,{color:'#fff',weight:8,opacity:.9}).addTo(g),pc=L.polyline(pts,{color:col,weight:4,opacity:.9}).addTo(g);SHL.push({key:lg.tr[7],A:pts[0],B:pts[pts.length-1],pls:[pw,pc]});
       }
-      if(x.walk){const wp=L.polyline([st(x.walk[0]),st(x.walk[1])],{color:'#5f6368',weight:3,dashArray:'2 7'}).addTo(g);WLK.push({A:st(x.walk[0]),B:st(x.walk[1]),pl:wp})}
+      for(const w of (x.legs.length>2?legWalks(x.legs):[x.walk])){if(!w)continue;const wp=L.polyline([st(w[0]),st(w[1])],{color:'#5f6368',weight:3,dashArray:'2 7'}).addTo(g);WLK.push({A:st(w[0]),B:st(w[1]),pl:wp})}
       const lg0=x.legs[0],p0=st(lg0.tr[5][lg0.a]);
       L.marker(p0,{zIndexOffset:800+i,icon:L.divIcon({className:'jopt-ico',iconSize:[26,26],iconAnchor:[13,13],html:`<span style="background:${col}">${i+1}</span>`})})
         .bindTooltip(`${i+1}: ${lg0.tr[0]} from ${stopName(x.f.i)}`,{direction:'top',offset:[0,-12]}).on('click',()=>W(()=>showJourney(x.legs,x.walk,ends,optNav(items,i,ends,W)))).addTo(g);

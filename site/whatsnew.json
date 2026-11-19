@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.264",
+   "date": "2026-11-19",
+   "title": "More changes option in the planner",
+   "text": "The journey type is now Direct only, 1 change or More changes (in the planner's settings). More changes also looks for journeys with two changes when nothing shorter reaches your stop, and groups results by number of changes. Sort still works inside each group. Two-change journeys are scheduled times only and untested on real routes, so check them against the timetable before relying on them."
+  },
+  {
    "id": "2026-11-15.263",
    "date": "2026-11-19",
    "title": "Journey search runs in the background",
