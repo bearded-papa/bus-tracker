@@ -286,7 +286,7 @@ function planOptions(T,later,arr,nowS,ov){
     const L=[];TT.stops.forEach((st,i)=>{if(stopName(i)===jny.useStop){const d=distM(fo.lat,fo.lon,st[1],st[2]);if(d<=1500)L.push({i,d,o:i})}});
     if(L.length)FL=L.sort((a,b)=>a.d-b.d);
   }
-  const t0=later?T:nowS,best=new Map(),cxs=new Map(),started=performance.now();
+  const t0=later?T:nowS,best=new Map(),cxs=new Map(),started=performance.now();let cut=false;
   // The same bus can be caught from several stops. Keep the way that gets you there earliest, then the one with the least walking.
   const wk=v=>v.f.d+v.t.d+(v.c&&v.walk?v.c.dd:0);
   const consider=x=>{const key=x.tis.join('>'),o=best.get(key);if(!o||x.there<o.there||(x.there===o.there&&(wk(x)<wk(o)||(wk(x)===wk(o)&&x.legs.length<o.legs.length))))best.set(key,x)};
@@ -308,7 +308,9 @@ function planOptions(T,later,arr,nowS,ov){
           consider({f,t,legs:[{tr:r.tr,a:r.jf,b:jt}],walk:null,tis:[r.ti],ts:r.ts,arrT:r.tr[6][jt],there,sc:arr?-(r.ts-wf):there});
         }else rest.push(r);
       }
-      if(!rest.length||performance.now()-started>800)continue; // stop looking for changes if it is taking too long (nearest stops are done first)
+      if(!rest.length)continue;
+      // Every stop pair is searched, so a slow phone and a fast laptop give the same plan. Only a 3 s safety stop remains (nearest stops are done first).
+      if(performance.now()-started>3000){cut=true;continue}
       let cx=cxs.get(t.i);if(!cx)cxs.set(t.i,cx={});
       for(const c of oneChange(rest,f.i,t.i,cx)){
         const there=c.arr+wt;if(arr&&there>T)continue;
@@ -334,6 +336,7 @@ function planOptions(T,later,arr,nowS,ov){
     }
     return out.slice(0,8);
   };
+  {const ms=Math.round(performance.now()-started);if(cut||ms>800)logErr('plan',`change search took ${ms} ms${cut?' and stopped at the 3 s safety limit':''} (${FL.length} start stops, ${TL.length} end stops)`)}
   const fin=[];
   for(const [key,x0] of best){
     let x=x0;const k=(ov?'T':'')+key;

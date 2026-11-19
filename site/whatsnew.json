@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.260",
+   "date": "2026-11-19",
+   "title": "Plans no longer depend on how fast your phone is",
+   "text": "The planner used to stop looking for one-change journeys after 0.8 seconds, so a slower phone could show fewer options than a laptop. It now searches every stop pair, with only a 3 second safety stop. If a search takes over 0.8 seconds, the Status page's recent problems notes it, so we can see how slow it really is."
+  },
+  {
    "id": "2026-11-15.259",
    "date": "2026-11-19",
    "title": "More timetable tests",
