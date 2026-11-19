@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.286",
+   "date": "2026-11-19",
+   "title": "Get-off stop marked while you follow a bus",
+   "text": "When a journey is shown on the map and you follow its bus, the stop where you get off gets an orange dot with a label such as \"Get off · 2 stops\", then \"Get off here\" at the last one. The stop count is worked out from the stop nearest the bus, so it is approximate. Not tested on a real bus yet."
+  },
+  {
    "id": "2026-11-15.285",
    "date": "2026-11-19",
    "title": "Fix for \"22 min early\" on a bus that is due now",
