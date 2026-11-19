@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.278",
+   "date": "2026-11-19",
+   "title": "Disruptions has its own page",
+   "text": "The Disruptions tile and the road-works sign now open a page that shows only disruptions. The Alerts page still lists them at the bottom."
+  },
+  {
    "id": "2026-11-15.277",
    "date": "2026-11-19",
    "title": "Labels for screen readers",

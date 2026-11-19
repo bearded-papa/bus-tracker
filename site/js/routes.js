@@ -76,7 +76,7 @@ function setPageHelp(k){
   if(h){bx.append(h[0]);if(h[1]){const a=document.createElement('a');a.href='manual.html#'+h[1];a.target='_blank';a.rel='noopener';a.textContent='Read more in the manual ›';bx.append(document.createElement('br'),a)}}
   b.onclick=()=>{bx.hidden=!bx.hidden};
 }
-function openPage(k){const prevPage=pageOpen,toDis=k==='disruptions';pageBackTo=(pageOpen==='settings'&&k==='data')?'settings':null;if(k==='disruptions'){k='alerts';scrollDis=true}menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=PAGES[k][0];setPageHelp(k);renderPage();drawChips();if(k==='notes')notesSync();if(prevPage!==pageOpen&&!toDis)for(const e of document.querySelectorAll('#page,#pbody,#page>div'))e.scrollTop=0}   // a page starts at its top, so the banner and tabs sit in the same place each time
+function openPage(k){const prevPage=pageOpen,toDis=k==='disruptions';pageBackTo=(pageOpen==='settings'&&k==='data')?'settings':null;disOnly=toDis;if(toDis)k='alerts';menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=PAGES[k][0];setPageHelp(k);renderPage();drawChips();if(toDis)document.getElementById('ptitle').textContent='Disruptions';if(k==='notes')notesSync();if(prevPage!==pageOpen&&!toDis)for(const e of document.querySelectorAll('#page,#pbody,#page>div'))e.scrollTop=0}   // a page starts at its top, so the banner and tabs sit in the same place each time
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,wasOpen=menuOpen;menuOpen=false;if(k==='map'){pageFromMenu=false;near.hidden=true;closePage();drawChips();return}if(k==='near'){if(pageOpen)closePage();toggleNear();drawChips();return}if(k==='more'){near.hidden=true;if(pageOpen)closePage();menuOpen=!wasOpen;drawChips();return}near.hidden=true;if(k==='saved')openPage(savedTab);else openPage(k)});
 function navMark(){document.querySelectorAll('#nav button').forEach(b=>{const k=b.dataset.k,cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;b.classList.toggle('on',k==='map'?!pageOpen&&!menuOpen&&near.hidden:k==='more'?!pageOpen&&menuOpen:k==='near'?!pageOpen&&!near.hidden:k===cur)});}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
@@ -263,7 +263,7 @@ function drawRoutesPage(){
 }
 // Pages that belong together share a row of tabs: Saved (Places, Routes, Repeats, One-off) and Alerts (Alerts, Disruptions).
 const SAVED_TABS=[['stops','Places'],['routes','Bus routes'],['saved','Repeats'],['trips','One-off']];
-let savedTab='stops',scrollDis=false;
+let savedTab='stops',scrollDis=false,disOnly=false;
 const TAB_DESC={stops:'Stops and places you use. Press and hold the map to pin a place. ✎ renames, ✕ removes.',routes:'Tap a route to show only its buses on the map. Tap it again to show everything.',saved:'Repeats: journeys you do again and again. Each one is planned again on today\'s timetable whenever you open it (it says when no bus runs). It stays saved until you remove it. Tap a card to plan it now.',trips:'One-off trips: one exact trip with its real buses and times, for one day. It is removed automatically once it has arrived.'};
 function pdesc(d,text){const p=document.createElement('p');p.className='pdesc';p.textContent=text;d.append(p)}
 function tabsBar(d,tabs){
