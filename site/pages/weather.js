@@ -23,9 +23,9 @@ const CSS = `
 .wx-card{margin-top:8px;background:#f8f9fa;border-radius:12px;padding:10px 12px}
 .wx-card h3{margin:0 0 6px;font-size:15px;font-weight:600}
 .wx-strip{display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
-.wx-hr{flex:1 0 44px;text-align:center;font-size:12px;padding:6px 0;border-radius:8px}
+.wx-hr{flex:1 0 54px;text-align:center;font-size:12px;padding:6px 0;border-radius:8px}
 .wx-hr i{display:block;font-style:normal;font-size:18px;margin:3px 0}.wx-hr b{display:block;font-size:13px}
-.wx-hr small{display:block;color:#1a73e8;font-weight:600}.wx-hr.wet{background:#dbe8fd}
+.wx-hr small{display:block;color:#1a73e8;font-weight:600}.wx-hr small.wd{color:#5f6368;font-weight:400;font-size:11px}.wx-hr.now{box-shadow:inset 0 0 0 2px #1a73e8}.wx-hr.wet{background:#dbe8fd}
 .wx-day{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #eee;font-size:14px}.wx-day:first-of-type{border:0}
 .wx-day .d{width:44px;font-weight:600}.wx-day .i{width:26px;font-size:18px}.wx-day .r{flex:1;color:#1a73e8;font-size:12px}
 .wx-day .t{font-variant-numeric:tabular-nums}.wx-day .t span{opacity:.6}
@@ -36,7 +36,7 @@ const CSS = `
 .wxl{margin:6px 14px 0;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:600;background:#e8f0fe;color:#174ea6;cursor:pointer}
 html.dark #pbody .wx-res button{background:#252a36;border-color:#3a4150;color:#e6e8ee}html.dark .wx-find{background:#252a36;border-color:#3a4150;color:#9aa0a6}html.dark .wx-find:focus-within{background:#1b1f29;border-color:#6ea8fe}html.dark .wx-find input{color:#e6e8ee}html.dark #pbody .wx-loc-btn{background:transparent;border-color:#6ea8fe;color:#6ea8fe}html.dark #pbody .wx-loc-btn.on{background:#1a73e8;color:#fff}
 html.dark .wx-banner{background:#23402f;color:#bfe8cd}html.dark .wx-banner.rain{background:#4a3d1e;color:#f6dca0}
-html.dark .wx-card,html.dark .wx-msg{background:#252a36}html.dark .wx-hr.wet{background:#243553}html.dark .wx-hr small,html.dark .wx-day .r{color:#8ab4f8}
+html.dark .wx-card,html.dark .wx-msg{background:#252a36}html.dark .wx-hr.wet{background:#243553}html.dark .wx-hr small.wd{color:#aab0b8}html.dark .wx-hr small,html.dark .wx-day .r{color:#8ab4f8}
 html.dark .wx-day{border-color:#ffffff14}html.dark .wx-foot button,html.dark #pbody .wx-msg button{color:#8ab4f8;border-color:#6ea8fe;background:transparent}
 html.dark .wxl{background:#243553;color:#aecbfa}
 `;
@@ -135,9 +135,11 @@ export function initWeather(cx) {
     const hrs = left.length >= 4 ? left.slice(0, 12) : d.hours.slice(0, 12);   // late in the evening, show the next 12 hours instead
     const c1 = el('div', 'wx-card'); c1.append(el('h3', '', left.length >= 4 ? 'Today by the hour' : 'Next 12 hours'));
     const strip = el('div', 'wx-strip');
+    const nowKey = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).format(new Date()).replace(' ', 'T').slice(0, 13);   // this hour, UK time, like 2026-11-19T14
     for (const h of hrs) {
-      const x = el('div', 'wx-hr' + (isWet(h) ? ' wet' : ''));
-      x.append(el('b', '', h.t.slice(11, 13)), el('i', '', h.ic), document.createTextNode(`${h.temp}°`), el('small', '', `${h.pp ?? 0}%`));
+      const isNow = h.t.slice(0, 13) === nowKey;
+      const x = el('div', 'wx-hr' + (isWet(h) ? ' wet' : '') + (isNow ? ' now' : ''));
+      x.append(el('b', '', isNow ? 'Now' : h.t.slice(11, 13)), el('i', '', h.ic), document.createTextNode(`${h.temp}°`), el('small', '', `${h.pp ?? 0}%`), el('small', 'wd', h.wind == null ? '' : `${Math.round(h.wind)} mph`));
       strip.append(x);
     }
     c1.append(strip); body.append(c1);
