@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.254",
+   "date": "2026-11-19",
+   "title": "Opens on Huddersfield",
+   "text": "A phone or browser with no saved map view and no location permission now opens the map on Huddersfield instead of London. Devices that already remember a view or have location on are not affected."
+  },
+  {
    "id": "2026-11-15.253",
    "date": "2026-11-19",
    "title": "Daily alert log grouping fixed",
