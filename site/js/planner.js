@@ -541,7 +541,9 @@ function showJourney(legs,walk,ends,nav,quiet){
     }
     if(!remindBtn&&!leaveBtn&&!offBtn)alb.remove();
     alSync();
-    tile('📋','Copy',async()=>{const txt=ttl.textContent+'\n'+lines.join('\n')+'\nScheduled times, check before you travel.';
+    const canShare=!!navigator.share&&/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);   // phones open their share sheet; laptops copy
+    tile(canShare?'📤':'📋',canShare?'Share':'Copy',async()=>{const txt=ttl.textContent+'\n'+lines.join('\n')+'\nScheduled times, check before you travel.';
+      if(canShare){try{await navigator.share({title:ttl.textContent,text:txt});return}catch(e){if(e&&e.name==='AbortError')return}}
       try{await navigator.clipboard.writeText(txt);say('Journey copied')}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){say('Could not copy')}}});
     tile('◂','Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
     tile('✕','Close',()=>clearJRoute());
