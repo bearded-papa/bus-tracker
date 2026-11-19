@@ -93,7 +93,8 @@ function routeStatus(sr){
     const items=planOptions(T,true,arr,nowS,null),old=TT.date&&TT.date!==ukToday()?`⚠ Timetable is for ${dayWord(TT.date)}. `:'';
     if(!items.length)return{bad:true,text:old+(sr.when!=null?`No bus on this route ${sr.arrive?'in time':'around '+hhmm(sr.when)} today`:'No bus on this route in the next hour')};
     const x=items[0],wf=Math.round(x.f.d/WALKSPD);
-    return{bad:false,text:old+`Next bus: leave ${hhmm(x.ts-wf)} · there ${hhmm(x.there)}${x.legs.length>1?' · '+chgWord(x.legs.length-1):''}`};
+    const lv=x.ts-wf-nowS,lvT=lv<=60?'now':lv<3600?`in ${Math.round(lv/60)} min`:`in ${Math.floor(lv/3600)} h ${String(Math.round(lv%3600/60)).padStart(2,'0')} min`;   // how long until you should set off, as of drawing the card
+    return{bad:false,text:old+`Next bus: leave ${hhmm(x.ts-wf)} (${lvT}) · there ${hhmm(x.there)}${x.legs.length>1?' · '+chgWord(x.legs.length-1):''}`};
   }catch(e){return null}finally{jny.from=sv.f;jny.to=sv.t;jny.fromOpts=sv.fo;jny.toOpts=sv.to;jny.maxWalk=sv.mw;jny.direct=sv.d}
 }
 // Alerts for a saved journey: the server makes a commute rule (first bus after / before your time, on the days you pick).
