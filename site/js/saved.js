@@ -423,14 +423,14 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
 }
 function showOptionsMap(items,ends,W){
   W(()=>{
-    clearJRoute();const g=L.layerGroup(),all=[],SHL=[],st=i=>[TT.stops[i][1],TT.stops[i][2]];
+    clearJRoute();const g=L.layerGroup(),all=[],SHL=[],WLK=[],st=i=>[TT.stops[i][1],TT.stops[i][2]];
     items.forEach((x,i)=>{
       const col=OPT_COLS[i%OPT_COLS.length];
       for(const lg of x.legs){
         const pts=lg.tr[5].slice(lg.a,lg.b+1).map(st);all.push(...pts);
         const pw=L.polyline(pts,{color:'#fff',weight:8,opacity:.9}).addTo(g),pc=L.polyline(pts,{color:col,weight:4,opacity:.9}).addTo(g);SHL.push({key:lg.tr[7],A:pts[0],B:pts[pts.length-1],pls:[pw,pc]});
       }
-      if(x.walk)L.polyline([st(x.walk[0]),st(x.walk[1])],{color:'#5f6368',weight:3,dashArray:'2 7'}).addTo(g);
+      if(x.walk){const wp=L.polyline([st(x.walk[0]),st(x.walk[1])],{color:'#5f6368',weight:3,dashArray:'2 7'}).addTo(g);WLK.push({A:st(x.walk[0]),B:st(x.walk[1]),pl:wp})}
       const lg0=x.legs[0],p0=st(lg0.tr[5][lg0.a]);
       L.marker(p0,{zIndexOffset:800+i,icon:L.divIcon({className:'jopt-ico',iconSize:[26,26],iconAnchor:[13,13],html:`<span style="background:${col}">${i+1}</span>`})})
         .bindTooltip(`${i+1}: ${lg0.tr[0]} from ${stopName(x.f.i)}`,{direction:'top',offset:[0,-12]}).on('click',()=>W(()=>showJourney(x.legs,x.walk,ends,optNav(items,i,ends,W)))).addTo(g);
@@ -441,6 +441,8 @@ function showOptionsMap(items,ends,W){
     }
     g.addTo(map);jLayer=g;closePage();jbar.firstChild.textContent='Tap a numbered option';jbar.hidden=false;
     upgradeShapes(SHL,g);
+    // Change walks start as straight dotted lines and turn into the street route (pink, solid) as each one arrives.
+    for(const j of WLK)walkRoute(j.A,j.B).then(w=>{if(w&&w.line&&jLayer===g){j.pl.setLatLngs(w.line);j.pl.setStyle({color:WALKCOL,dashArray:null,weight:4})}}).catch(()=>{});
     map.fitBounds(L.latLngBounds(all),{padding:[50,50],maxZoom:16});
   });
 }
