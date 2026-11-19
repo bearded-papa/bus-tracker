@@ -503,28 +503,32 @@ def parse_time(s):
         return None
 
 
-def locate(d, trip, bus):
-    """(distance m, position along the trip in stops, scheduled seconds there) of the closest point on the route, or None."""
-    idx, tm = trip[5], trip[6]; stops = d["stops"]; best = None
+def locate(d, trip, bus, ref=None):
+    """(distance m, position along the trip in stops, scheduled seconds there) of the closest point on the route, or None.
+    A route that doubles back (a loop, or the same road twice) has several points within reach: with ref (seconds of day) the one scheduled
+    nearest that time wins, so a bus near the start of a loop is not taken for one at the end."""
+    idx, tm = trip[5], trip[6]; stops = d["stops"]; best = None; near = []
     for k in range(len(idx)):
         a = stops[idx[k]]
         if k + 1 < len(idx):
             b = stops[idx[k + 1]]; f = seg_frac(bus["lat"], bus["lon"], a, b)
             dd = dist_m(bus["lat"], bus["lon"], a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f)
-            if best is None or dd < best[0]: best = (dd, k + f, tm[k] + (tm[k + 1] - tm[k]) * f)
+            c = (dd, k + f, tm[k] + (tm[k + 1] - tm[k]) * f)
         else:
-            dd = dist_m(bus["lat"], bus["lon"], a[1], a[2])
-            if best is None or dd < best[0]: best = (dd, k, tm[k])
+            c = (dist_m(bus["lat"], bus["lon"], a[1], a[2]), k, tm[k])
+        if best is None or c[0] < best[0]: best = c
+        if c[0] <= 300: near.append(c)
+    if ref is not None and len(near) > 1: return min(near, key=lambda c: abs(c[2] - ref))
     return best
 
 
 def estimate(d, trip, bus, j):
     """Seconds late (negative = early), 'passed', or None when the bus is not on the route near here."""
-    best = locate(d, trip, bus)
-    if best is None or best[0] > 300: return None
-    if best[1] > j + 0.02: return "passed"
     rec = parse_time(bus["time"]) if bus.get("time") else None
     now = uk_secs(rec) if rec else uk_secs(datetime.datetime.now(datetime.timezone.utc))
+    best = locate(d, trip, bus, now)
+    if best is None or best[0] > 300: return None
+    if best[1] > j + 0.02: return "passed"
     return now - best[2]
 
 
@@ -783,12 +787,14 @@ def check_alerts():
         eta, ok = ts - now, False
         if bus:
             e = estimate(d, trip, bus, j)
-            if e == "passed": _alog(al, "dropped: the bus has already passed the stop"); drop.add(al["id"]); continue
+            if e == "passed":
+                lc = locate(d, trip, bus, uk_secs(datetime.datetime.now(datetime.timezone.utc)))
+                _alog(al, "dropped: the bus has already passed the stop" + (f" (bus {int(lc[0])} m from the route, at stop {lc[1]:.1f} of the trip, this stop is number {j}, scheduled {_hm(int(lc[2]))} there)" if lc else "")); drop.add(al["id"]); continue
             if e is not None: eta, ok = ts + max(e, -alert_cfg()["early"]) - now, True   # a bus parked early at the station will wait for its time, so it never counts as more than EARLY_CAP early
         al["eta"], al["ok"] = int(eta), ok
         away = None
         if bus:
-            loc = locate(d, trip, bus)
+            loc = locate(d, trip, bus, now)
             if loc and loc[0] <= 300: away = max(0, j - int(loc[1] + 0.02))
         lead = int(al.get("lead") or alert_cfg()["lead"])
         leave = al.get("leave")   # a set-off alert from a repeat: goes by the leave time at the latest

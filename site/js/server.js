@@ -81,7 +81,7 @@ setInterval(checkUpdate,300000);document.addEventListener('visibilitychange',()=
 let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}
 function persistNow(){
-  const c=map.getCenter(),z=map.getZoom(),r=lineBox.value.trim();if(!r.split(/[\s,]+/).every(t=>/^[A-Za-z0-9]{1,5}$/.test(t)))r='';
+  const c=map.getCenter(),z=map.getZoom();let r=lineBox.value.trim();if(!r.split(/[\s,]+/).every(t=>/^[A-Za-z0-9]{1,5}$/.test(t)))r='';
   try{localStorage.setItem('bt-view',JSON.stringify({z,lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5)}))}catch(e){}
   try{history.replaceState(null,'','#map='+z+'/'+c.lat.toFixed(5)+'/'+c.lng.toFixed(5)+(r?'&route='+encodeURIComponent(r):''))}catch(e){}
 }
