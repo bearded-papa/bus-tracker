@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.266",
+   "date": "2026-11-19",
+   "title": "Arrive by looks further back on More changes",
+   "text": "With More changes and Arrive by, the planner now considers first buses up to 4 hours before your arrival time (it was 2), so long journeys such as Huddersfield to Bradford can be found. Untested on the real timetable."
+  },
+  {
    "id": "2026-11-15.265",
    "date": "2026-11-19",
    "title": "Walk allowed at the second change",

@@ -97,12 +97,13 @@ function pcTwo(ctx,cand,F,B,cxs,req){
 // req = {FL, TL, T, later, arr, nowS, safetyMs}; FL and TL are the start and end stops as {i, d} (i = stop number, d = metres to walk).
 function pcSearch(ctx,req){
   const {TT,tripsAt,WALKSPD}=ctx,{FL,TL,T,later,arr,nowS}=req,safetyMs=req.safetyMs||3000;
+  // Arrive by: the first bus can leave up to 2 hours before (4 with More changes, since a far journey with changes takes longer than that).
   const t0=later?T:nowS,cxs=new Map(),started=Date.now(),items=[];let cut=false;
   FL.forEach((f,fi)=>{
     const wf=Math.round(f.d/WALKSPD),cand=[];
     for(const ti of tripsAt.get(f.i)||[]){
       const tr=TT.trips[ti],jf=tr[5].indexOf(f.i),ts=tr[6][jf];
-      if(arr?(ts<T-7200||ts>T):(ts<t0+wf||ts>t0+3600))continue;
+      if(arr?(ts<T-(req.more?14400:7200)||ts>T):(ts<t0+wf||ts>t0+3600))continue;
       cand.push({ti,tr,ts,jf,ok:false,delay:0,v:null});
     }
     if(!cand.length)return;
