@@ -32,7 +32,7 @@ function drawFavMarks(){
       const si=TT.stops.findIndex(x=>x[0]===id);if(si<0)continue;
       const st=TT.stops[si];
       const html=document.createElement('div');html.className='fm';html.append(icon);const sp=document.createElement('span');sp.textContent=' '+name;html.append(sp);
-      const m=L.marker([st[1],st[2]],{icon:L.divIcon({className:'',html:html.outerHTML,iconSize:null,iconAnchor:[8,8]})}).addTo(favLayer);
+      const m=L.marker([st[1],st[2]],{icon:L.divIcon({className:'',html:html.outerHTML,iconSize:null,iconAnchor:[8,8]}),title:'Saved stop '+st[3],alt:'Saved stop '+st[3]}).addTo(favLayer);
       sheetify(m,()=>renderBoard(si,null));
       m.on('popupopen',()=>{openStop={m,si};boardTick()});
       m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});
@@ -46,7 +46,8 @@ let API=false,pageOpen=null;
 let NOTES=[];try{NOTES=JSON.parse(localStorage.getItem('bnotes')||'[]')}catch(e){}
 const notesN=()=>NOTES.length,notesSave=()=>{try{localStorage.setItem('bnotes',JSON.stringify(NOTES))}catch(e){}};
 const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere'],status:['Status','pstatus'],settings:['Settings','psettings'],weather:['Weather','pweather']};
-const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
+const ICONLAB={'✕':'Remove','✎':'Rename'};
+const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(ICONLAB[text]){b.setAttribute('aria-label',ICONLAB[text]);b.title=ICONLAB[text]}if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 // The colour map icon from the bottom bar, for buttons, banners and the tour (replaces the 🗺 emoji).
 const MAPICO=(n=16)=>`<svg class="mapico" viewBox="0 0 24 24" width="${n}" height="${n}" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg>`;
 const mapBtn=(parent,text,fn,cls)=>{const b=pbtn(parent,'',fn,cls);b.innerHTML=MAPICO(16);b.append(text);return b};
@@ -505,7 +506,7 @@ function drawRoute(){
       const nm=document.createElement('span');nm.className='n';nm.textContent=a[3]+scode(a);
       r.append(t,nm);
       if(k>cut){
-        const si=tr[5][k],bell=document.createElement('button');bell.textContent='🔔';bell.title='Alert me when this bus is about 3 minutes from here';
+        const si=tr[5][k],bell=document.createElement('button');bell.textContent='🔔';bell.title='Alert me when this bus is about 3 minutes from here';bell.setAttribute('aria-label',bell.title);
         bell.className=isWatched(si,ti,tr)?'bell on':'bell';
         bell.onclick=async()=>{await toggleAlert(si,ti,tr);bell.className=isWatched(si,ti,tr)?'bell on':'bell'};
         r.append(bell);
@@ -710,7 +711,7 @@ function renderBoard(si,buses){
       const go=document.createElement('button');go.className='follow sm grey';go.textContent='Show buses';go.title='Show the buses on this route';
       a.onclick=go.onclick=()=>{setRoute(r.tr[0]);if(map.getZoom()>15)map.setZoom(15);say(`Showing route ${r.tr[0]} buses. This one is not live yet, so it may not be on the map.`)};d.append(go);
     }
-    const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
+    const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.setAttribute('aria-label',bell.title);bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
     bell.onclick=async()=>{
       if(API){
         try{

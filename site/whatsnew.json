@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.277",
+   "date": "2026-11-19",
+   "title": "Labels for screen readers",
+   "text": "Remove and rename buttons, the bell beside each bus, and the stop dots on the map now have names a screen reader can read. Hovering a stop dot shows its name."
+  },
+  {
    "id": "2026-11-15.276",
    "date": "2026-11-19",
    "title": "Weather: wind by the hour and a Now marker",
