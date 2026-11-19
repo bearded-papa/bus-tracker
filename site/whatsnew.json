@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.282",
+   "date": "2026-11-19",
+   "title": "Set-off alert names the connecting bus",
+   "text": "When a saved repeat with a change has a Leave alert, the message now ends with the plan, for example \"Then change at Huddersfield Bus Station for the 328 (planned, not live).\" It is the change from when you set the alert, not a live check, and needs an API redeploy."
+  },
+  {
    "id": "2026-11-15.281",
    "date": "2026-11-19",
    "title": "Warning for routes cut off at the map edge",
