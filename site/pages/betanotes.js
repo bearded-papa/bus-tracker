@@ -29,7 +29,17 @@ export function initBetaNotes(dep){
     const x=document.createElement('button');x.className='jtool';x.textContent='✕';x.setAttribute('aria-label','Delete note');
     x.onclick=()=>{const done=()=>{dep.setNotes(dep.NOTES().filter(y=>y.id!==n.id));notesSave();drawNotesPage()};if(API&&n.ok)api('DELETE','/notes/'+n.id).then(done).catch(()=>toastMsg('Could not reach the server'));else done()};
     r.append(m,x);const t=document.createElement('div');t.className='ntx';t.textContent=n.text;c.append(r,t);
-    if(n.imgs&&n.imgs.length){const g=document.createElement('div');g.className='ntimgs';for(const nm of n.imgs){const im=document.createElement('img');im.src='api/notes/img/'+nm;im.loading='lazy';im.alt='Photo on note';im.onclick=()=>window.open(im.src,'_blank');g.append(im)}c.append(g)}
+    if(n.imgs&&n.imgs.length){const g=document.createElement('div');g.className='ntimgs';for(const nm of n.imgs){
+      const w=document.createElement('div');w.className='ntimgw';
+      const im=document.createElement('img');im.src='api/notes/img/'+nm;im.loading='lazy';im.alt='Photo on note';im.onclick=()=>window.open(im.src,'_blank');w.append(im);
+      if(API&&n.ok){   // Remove: first tap asks, second tap deletes just this photo
+        const rm=document.createElement('button');rm.className='jtool jdel ntrm';rm.textContent='Remove';
+        rm.onclick=e=>{e.stopPropagation();
+          if(!rm._arm){rm._arm=1;rm.textContent='Tap again to remove';setTimeout(()=>{rm._arm=0;rm.textContent='Remove'},4000);return}
+          rm.disabled=true;
+          api('DELETE','/notes/'+n.id+'/img/'+nm).then(j=>{const sv=((j&&j.items)||[]).find(x=>x.id===n.id);n.imgs=sv?(sv.imgs||[]):n.imgs.filter(x=>x!==nm);notesSave();toastMsg('Photo removed');drawNotesPage()}).catch(()=>{rm.disabled=false;toastMsg('Could not remove the photo')})};
+        w.append(rm)}
+      g.append(w)}c.append(g)}
     if(API&&(n.imgs||[]).length<4){const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)notesPhoto(n,f)};
       const pb=document.createElement('button');pb.className='jtool';pb.textContent='📷 Add photo';pb.onclick=e=>{e.stopPropagation();fi.click()};const pr=document.createElement('div');pr.className='ntbar';pr.append(pb,fi);c.append(pr)}
     d.append(c);

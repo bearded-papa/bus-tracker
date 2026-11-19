@@ -47,6 +47,9 @@ let NOTES=[];try{NOTES=JSON.parse(localStorage.getItem('bnotes')||'[]')}catch(e)
 const notesN=()=>NOTES.length,notesSave=()=>{try{localStorage.setItem('bnotes',JSON.stringify(NOTES))}catch(e){}};
 const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere'],status:['Status','pstatus'],settings:['Settings','psettings'],weather:['Weather','pweather']};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
+// The colour map icon from the bottom bar, for buttons, banners and the tour (replaces the 🗺 emoji).
+const MAPICO=(n=16)=>`<svg class="mapico" viewBox="0 0 24 24" width="${n}" height="${n}" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg>`;
+const mapBtn=(parent,text,fn,cls)=>{const b=pbtn(parent,'',fn,cls);b.innerHTML=MAPICO(16);b.append(text);return b};
 let menuSrc=false,pageFromMenu=false,pageBackTo=null;   // pageBackTo: 'settings' when Map data was opened from Settings, so Back returns there
 const PAGEHELP={
   stops:['Saved places: stops you starred and places you pinned. Tap one to open it on the map. Unstar a stop to remove it.','map'],
@@ -111,10 +114,10 @@ function pretty(x){return String(x==null?'':x).replace(/_+/g,' ').replace(/\s+/g
 // Stop codes are only shown when they are a real platform letter or number (A, B2, adj), not a long catalogue number.
 function scode(x){const c=x&&x[4];return c&&!/^\d{5,}$/.test(String(c))?' ('+c+')':''}
 function tagCol(t){let h=0;for(const ch of String(t))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h},55%,40%)`}
-const hero=(d,icon,title,text,tone)=>{const h=document.createElement('div');h.className='hero '+tone;const i=document.createElement('span');i.className='hi';i.textContent=icon;const t=document.createElement('div');const b=document.createElement('b');b.textContent=title;const u=document.createElement('span');u.textContent=text;t.append(b,u);h.append(i,t);d.append(h)};
+const hero=(d,icon,title,text,tone)=>{const h=document.createElement('div');h.className='hero '+tone;const i=document.createElement('span');i.className='hi';if(String(icon).startsWith('<svg'))i.innerHTML=icon;else i.textContent=icon;const t=document.createElement('div');const b=document.createElement('b');b.textContent=title;const u=document.createElement('span');u.textContent=text;t.append(b,u);h.append(i,t);d.append(h)};
 const pscope=(d,kind,txt)=>{const r=document.createElement('div');r.className='pscope';const b=document.createElement('span');b.className='bdg '+(kind==='dev'?'dev':'srv');b.textContent=kind==='dev'?'This device only':'All devices';const t=document.createElement('span');t.textContent=txt;r.append(b,t);d.append(r)};
 const pintro=(d,t)=>{const e=document.createElement('div');e.className='pintro';e.textContent=t;d.append(e)};
-const pempty=(d,icon,title,t)=>{const e=document.createElement('div');e.className='pempty';const a=document.createElement('div');a.className='pei';a.textContent=icon;const b=document.createElement('b');b.textContent=title;const c=document.createElement('div');c.textContent=t;e.append(a,b,c);d.append(e)};
+const pempty=(d,icon,title,t)=>{const e=document.createElement('div');e.className='pempty';const a=document.createElement('div');a.className='pei';if(String(icon).startsWith('<svg'))a.innerHTML=icon;else a.textContent=icon;const b=document.createElement('b');b.textContent=title;const c=document.createElement('div');c.textContent=t;e.append(a,b,c);d.append(e)};
 function drawStopsPage(){
   const d=document.getElementById('pstops');d.innerHTML='';tabsBar(d,SAVED_TABS);pbtn(d,'📌 Pin a place on the map',()=>startPick('pin'),'jtool');
   const nameOf=id=>{const x=TT&&TT.stops.find(q=>q[0]===id);return x?x[3]+scode(x):id};
@@ -165,7 +168,7 @@ function drawDataPage(){
   dataWasRunning=busy;
   d.innerHTML='';
   const el=(tag,cls,txt,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;(parent||d).append(e);return e};
-  hero(d,'🗺','Map data','Timetables for the stop boards and live arrival times. Download the places you use.','t-teal');{const sc=document.createElement('div');sc.className='setscope';sc.style.cssText='display:flex;gap:10px;align-items:center;margin:8px 0 10px;font-size:13px';const bg=document.createElement('span');bg.className='bdg srv';bg.style.margin='0';bg.textContent='All devices';const tx=document.createElement('span');tx.textContent='Kept on the server, so every device uses the same timetable.';sc.append(bg,tx);d.append(sc)}
+  hero(d,MAPICO(30),'Map data','Timetables for the stop boards and live arrival times. Download the places you use.','t-teal');{const sc=document.createElement('div');sc.className='setscope';sc.style.cssText='display:flex;gap:10px;align-items:center;margin:8px 0 10px;font-size:13px';const bg=document.createElement('span');bg.className='bdg srv';bg.style.margin='0';bg.textContent='All devices';const tx=document.createElement('span');tx.textContent='Kept on the server, so every device uses the same timetable.';sc.append(bg,tx);d.append(sc)}
   // Status card: update info first.
   const ukToday=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});
   let tone='grey',head='Nothing downloaded yet';
@@ -352,7 +355,7 @@ lineBox.addEventListener('keydown',async e=>{
 });
 // ---- Service worker (lets the browser's own 'Install app' / 'Add to Home screen' menu option work) ----
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.addEventListener('offline',()=>{status.textContent='Offline: showing the saved timetable. Live buses need a signal.'});window.addEventListener('online',()=>load(true));
+window.addEventListener('offline',()=>{stOff='Offline · saved timetable';paintSt()});window.addEventListener('online',()=>load(true));
 // Keep the screen awake while following a bus.
 let wl=null;
 async function updateWake(){

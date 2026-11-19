@@ -378,6 +378,19 @@ def jlog_save(name, lst):
 IMG_DIR = os.path.join(DATA, "notes-img")
 
 
+def del_note_img(nid, name):
+    """Remove one photo from a note (its file and its entry). Returns (status, payload)."""
+    with LOCK:
+        note = next((x for x in STATE["notes"] if x["id"] == nid), None)
+        if not note: return 404, {"error": "note not found"}
+        if name not in note.get("imgs", []): return 404, {"error": "photo not found"}
+        try: os.remove(os.path.join(IMG_DIR, os.path.basename(name)))
+        except OSError: pass
+        note["imgs"] = [x for x in note["imgs"] if x != name]
+        save_state(STATE)
+        return 200, {"items": list(STATE["notes"])}
+
+
 def rm_imgs(note):
     for nm in note.get("imgs", []):
         try: os.remove(os.path.join(IMG_DIR, os.path.basename(nm)))
@@ -1325,6 +1338,10 @@ class H(BaseHTTPRequestHandler):
             except RuntimeError: return self.send(409, {"error": "A download is running, try again when it has finished"})
             except ValueError as e: return self.send(400, {"error": str(e)})
             return self.send(200, areas.status())
+        m = re.fullmatch(r"/api/notes/([A-Za-z0-9_-]{1,40})/img/([A-Za-z0-9_-]{1,40}-[0-9]\.jpg)", self.path)
+        if m:
+            code, payload = del_note_img(m.group(1), m.group(2))
+            return self.send(code, payload)
         if self.path == "/api/notes" or self.path.startswith("/api/notes/"):
             nid = self.path.rsplit("/", 1)[-1] if self.path != "/api/notes" else None
             with LOCK:

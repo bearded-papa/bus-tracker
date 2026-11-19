@@ -362,7 +362,7 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
   const exR=()=>cur&&savedJ.find(x=>sameRoute(x,cur)),refresh=[];
   if(!items.length){pempty(res,'🚏',arr?'Nothing gets you there in time':later?'No bus or one-change journey in that hour':'No bus or one-change journey in the next hour',jny.maxWalk||jny.direct?'Try a longer walk, or switch off Direct only.':'Try a different time, or a different place.');tomorrowBtn(res);res.append(shiftRow());return}
   const ends={f:fo?[fo.lat,fo.lon]:null,t:to?[to.lat,to.lon]:null};
-  pbtn(res,'🗺 Show all on map',()=>showOptionsMap(items,ends,W),'jtool');
+  mapBtn(res,'Show all on map',()=>showOptionsMap(items,ends,W),'jtool');
   items.forEach((x,i)=>{
     const wf=Math.round(x.f.d/WALKSPD),card=document.createElement('div');card.className='jcard';
     const hd=document.createElement('div');hd.className='jh';
@@ -414,7 +414,7 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK){
        if(x.legs.length===1)L.push(`Bus ${x.legs[0].tr[0]} to ${stopName(x.t.i)} at ${hhmm(x.arrT)}`);else{const c=x.c;L.push(`Bus ${c.r.tr[0]} to ${stopName(c.X)} at ${hhmm(c.a1)}`,`Change to ${c.o.tr[0]} at ${stopName(c.Y)} ${hhmm(c.d2)}, arrive ${hhmm(c.arr)}`)}
        L.push(`What I expected: (write here)`,`Settings: sort ${jny.sort}, walk ${jny.maxWalk||'any'}, change wait ${jny.maxWait}, start stop ${jny.useStop||'nearest'}`);return L},'⚑');rp.title='Report wrong time';rp.setAttribute('aria-label','Report wrong time');sv.append(rp);
      card.append(sv,pn)}
-    {const go=document.createElement('div');go.className='jgo';const l=document.createElement('span');l.textContent='🗺 Route & times ›';const r=document.createElement('small');
+    {const go=document.createElement('div');go.className='jgo';const l=document.createElement('span');l.innerHTML=MAPICO(14);l.append('Route & times ›');const r=document.createElement('small');
      const dl=LIVE.get(x.tis[0]),mn=dl==null?0:Math.round(dl/60);r.textContent=later||tb?'scheduled':dl==null?'scheduled':mn>=2?`live · ${mn} min late`:'live · on time';go.append(l,r);card.append(go)}
     card.style.cursor='pointer';card.onclick=()=>W(()=>showJourney(x.legs,x.walk,ends,optNav(items,i,ends,W)));
     res.append(card);

@@ -111,7 +111,7 @@ export function initSaved(dep){
         b.textContent='🚌 '+sv.title;hd.append(b,x);c.append(hd);
         const t=document.createElement('div');t.className='jstat';t.textContent=`${sv.date===ukToday()?'Today':sv.date===ukTomorrow()?'Tomorrow':dayWord(sv.date)} · ${hhmm(sv.leave)} → ${hhmm(sv.arrive)} · removed after it arrives`;c.append(t);
         const pre=document.createElement('div');pre.className='jlines';pre.textContent=sv.lines.join('\n');c.append(pre);
-        const go=document.createElement('div');go.className='jgo';go.textContent='🗺 Show on map ›';c.append(go);c.onclick=()=>showSavedTrip(sv);
+        const go=document.createElement('div');go.className='jgo';go.innerHTML=MAPICO(14);go.append('Show on map ›');c.append(go);c.onclick=()=>showSavedTrip(sv);
       }
       d.append(c);
     }

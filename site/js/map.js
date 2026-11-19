@@ -340,8 +340,10 @@ function alertCount(){try{return API?srv.alerts.length:wc()}catch(e){return 0}}
 const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
 // Status line with a live "Ns ago" counter for the newest bus data; any other status message replaces it.
-var stP='',stS='',stAt=0,stLast='';
+var stP='',stS='',stAt=0,stLast='',stOff='';   // stOff: set while the device is offline or the bus feed is down (the pill turns red)
 function paintSt(){
+  status.classList.toggle('off',!!stOff);
+  if(stOff){status.textContent=stOff;stLast=stOff;return}
   const ago=stAt?Math.max(0,Math.round((Date.now()-stAt)/1000)):null;
   const txt=stP+(ago!=null?` · updated ${ago<120?ago+' s':Math.round(ago/60)+' min'} ago`:' · no live data')+stS;
   stLast=txt+(routeLate?' · '+routeLate:'');
@@ -437,8 +439,8 @@ async function load(user){
     }
     relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
-    else{stP=`${seen.size} ${seen.size===1?'bus':'buses'}`;stS=`${routeNote?' · '+routeNote:''}`;stAt=newest?+newest:0;paintSt()}
-  }catch(e){if(e.name==='AbortError')return;status.textContent=e.message}
+    else{stP=`${seen.size} ${seen.size===1?'bus':'buses'}`;stS=`${routeNote?' · '+routeNote:''}`;stAt=newest?+newest:0;stOff='';paintSt()}
+  }catch(e){if(e.name==='AbortError')return;if(e instanceof TypeError||/^Feed error/.test(e.message)){stOff=navigator.onLine?'Live buses unavailable · saved timetable':'Offline · saved timetable';paintSt()}else{stOff='';status.classList.remove('off');status.textContent=e.message}}
   finally{if(ctl===mine)ctl=null}
 }
 const raiseBuses=()=>{for(const m of markers.values())m.bringToFront()};
@@ -468,6 +470,7 @@ window.addEventListener('hashchange',()=>{
   if(p.has('route')&&!p.get('repeat')){lineBox.value=p.get('route')||'';try{drawChips()}catch(e){}}
   stopFollow();wantFollow=p.get('follow')||null;followTries=0;load(true);
   if(p.get('repeat'))openRepeatJourney(p.get('repeat'),p.get('route'));
+  if(p.get('open'))openFromHash();
 });
 function stopFollow(){freeLook=false;stopFollowWatch();if(followed){if(routeM===followed&&!followed.isPopupOpen())clearRoute();followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
 const unfollowBtn=document.getElementById('unfollow'),tobus=document.getElementById('tobus');
