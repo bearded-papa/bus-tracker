@@ -83,7 +83,7 @@ function stopIcon(r,brg){
 map.on('zoomend',()=>{const r=stopR();for(const m of stopMk.values())m.setRadius(r)});
 function addStop(si){
   const st=TT.stops[si];if(stopIds.has(si))return;stopIds.add(si);
-  const brg=stopBrg(si),m=L.marker([st[1],st[2]],{icon:stopIcon(stopR(),brg)}).addTo(stopLayer);m._isStop=true;m.setRadius=r=>m.setIcon(stopIcon(r,brg));stopMk.set(si,m);
+  const brg=stopBrg(si),m=L.marker([st[1],st[2]],{icon:stopIcon(stopR(),brg),title:st[3],alt:'Bus stop '+st[3]}).addTo(stopLayer);m._isStop=true;m.setRadius=r=>m.setIcon(stopIcon(r,brg));stopMk.set(si,m);
   sheetify(m,()=>renderBoard(si,null));
   m.on('popupopen',()=>{openStop={m,si};boardTick()});
   m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});
