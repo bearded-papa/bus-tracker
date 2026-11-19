@@ -147,6 +147,7 @@ function drawStopsPage(){
   if(d.children.length<2)pempty(d,'⭐','No favourite stops yet','Zoom in, tap a stop on the map, then tap ⭐ Save. To pin a place that is not a stop, press and hold the map.');
 }
 // Map data page: which timetable areas are downloaded (tick to download, untick to delete), sizes, progress.
+const durT=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';
 let dataChecks=0,dataTimer=null,dataState=null,dataOpen=new Set(),dataWasRunning=false,dataNote='',dataErr='';
 const fmtT=iso=>{if(!iso)return '';const d=new Date(iso);if(isNaN(d))return '';const t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),n=new Date(),day=new Date(n);
   if(d.toDateString()===n.toDateString())return 'today '+t;day.setDate(n.getDate()+1);if(d.toDateString()===day.toDateString())return 'tomorrow '+t;day.setDate(n.getDate()-1);if(d.toDateString()===day.toDateString())return 'yesterday '+t;
@@ -208,7 +209,6 @@ function drawDataPage(){
   el('h4','','Areas');
   el('div','dhint','Tick a region for all its towns, or open it to choose. Unticking deletes that data.');
   const dl={};for(const g of st.regions||[])dl[g.slug]=g;
-  const durT=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';
   if(!busy&&(st.regions||[]).some(g=>!g.download&&!g.checked)&&dataChecks++<6){clearTimeout(dataTimer);dataTimer=setTimeout(loadData,2500)}
   // One collapsible group per BODS region; its tick box selects every area in it, or just open it and pick towns.
   for(const g of st.regions||[]){
