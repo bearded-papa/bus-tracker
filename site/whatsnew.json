@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.247",
+   "date": "2026-11-19",
+   "title": "Walking pace speeds are back",
+   "text": "The speeds under the walking pace choice were missing after the last update. They now read Slower 60 metres a minute (2.2 mph), Normal 75 (2.8 mph), Faster 90 (3.4 mph), in the plan's Walking and waiting panel and in Settings > This device."
+  },
+  {
    "id": "2026-11-15.246",
    "date": "2026-11-18",
    "title": "Backup message lists everything saved",
