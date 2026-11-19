@@ -5,7 +5,7 @@ function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
 function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
 function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
 function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
-function savedStart(){try{const v=localStorage.getItem('jstart');return v===null?'Fartown Bar':(v||null)}catch(e){return 'Fartown Bar'}}
+function savedStart(){try{const v=localStorage.getItem('jstart');return v||null}catch(e){return null}}
 const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,board:{},useStop:savedStart(),maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
@@ -287,9 +287,9 @@ const jsheet=document.createElement('div');jsheet.id='jsheet';jsheet.hidden=true
 function optNav(items,i,ends,W){return{i,n:items.length,go:d=>{const j=(i+d+items.length)%items.length;W(()=>showJourney(items[j].legs,items[j].walk,ends,optNav(items,j,ends,W)))},all:()=>showOptionsMap(items,ends,W)}}
 const tripSaved=info=>savedJ.find(x=>x.kind==='trip'&&x.date===info.date&&JSON.stringify(x.legs)===JSON.stringify(info.legs));
 function toggleTrip(info){const e=tripSaved(info);if(e)savedJ=savedJ.filter(x=>x!==e);else savedJ.push({...info,id:Date.now().toString(36)});saveJ();return !e}
-// Street routes for walking legs, from the Pi (OSRM, openrouteservice fallback). If both fail, the straight dotted line and the estimate stay.
+// Street routes for walking legs, from the server (OSRM, openrouteservice fallback). If both fail, the straight dotted line and the estimate stay.
 const WALKC=new Map();let walkOff=0;const WALKCOL='#e0108c';
-// ---- Real road lines for bus legs (the Pi saves them from the timetable feed; a trip's 8th item is its shape key) ----
+// ---- Real road lines for bus legs (the server saves them from the timetable feed; a trip's 8th item is its shape key) ----
 // Trips without a shape, or a failed fetch, keep the old straight stop-to-stop line.
 const SHPC=new Map(),SHPBAD=new Set();let shpOff=0;
 async function loadShapes(keys){
@@ -342,7 +342,7 @@ async function walkRoute(a,b){
 }
 // Stops are ranked by straight-line walking distance. For the nearest few stops at each end, ask for the real street distance and plan
 // again, so a stop whose street route loops round the block is not picked just because it looks close on the map. Other stops are scaled
-// by the typical difference. Needs the street routing key on the Pi; without it nothing changes.
+// by the typical difference. Needs the street routing key on the server; without it nothing changes.
 const REALN=8;
 async function streetRefine(){
   if(!API||Date.now()<walkOff)return false;
@@ -512,7 +512,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       if(leaveBtn)leaveBtn.textContent=s.lv?'🚶 Leave alert: on (tap to remove)':'🚶 Leave alert: tell me when to set off';
       if(offBtn)offBtn.textContent=s.off?'🚏 Get off alert: on (tap to remove)':legs.length>1?'🚏 Get off alerts: tell me before each stop':'🚏 Get off alert: tell me before my stop'};
     alb.addEventListener('click',alSync);
-    {const [ib,ibox]=mkInfo('Remind tells you about 3 minutes before the first bus reaches the stop. Leave alert tells you when to set off: the walk to the stop plus '+readySecs()/60+' minutes. Get off alert tells you about 3 minutes before your bus reaches the stop where you get off (one for each bus in the plan). All need the Pi and show on the Alerts page.','alerts');const hh=document.createElement('b');hh.textContent='What do these do?';hh.append(ib);alertPanel.append(hh,ibox)}
+    {const [ib,ibox]=mkInfo('Remind tells you about 3 minutes before the first bus reaches the stop. Leave alert tells you when to set off: the walk to the stop plus '+readySecs()/60+' minutes. Get off alert tells you about 3 minutes before your bus reaches the stop where you get off (one for each bus in the plan). All need the server and show on the Alerts page.','alerts');const hh=document.createElement('b');hh.textContent='What do these do?';hh.append(ib);alertPanel.append(hh,ibox)}
     const pb2=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;alertPanel.append(x);return x};
     if(!jny.day||API){
       const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a];

@@ -9,6 +9,12 @@
    "text": "The Alerts and Saved pages now have the same coloured banner as Settings, Weather and Status. The two small pill buttons, Open the planner and Set up daily alerts, are now the same 44 pixel rounded buttons as the rest of the app."
   },
   {
+   "id": "2026-11-15.248",
+   "date": "2026-11-19",
+   "title": "Clearer wording throughout",
+   "text": "Messages no longer mention the Pi or technical names. They say the server, bus data and walking router instead. Alerts now show 'min' after the time to get ready, Weather no longer shows a stop code, the page name is Bus tracker everywhere, and the planner no longer starts from Fartown Bar unless you chose it. Server text needs the bus-tracker-api redeploy."
+  },
+  {
    "id": "2026-11-15.247",
    "date": "2026-11-19",
    "title": "Walking pace speeds are back",

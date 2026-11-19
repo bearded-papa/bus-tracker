@@ -296,7 +296,7 @@ export function initSettings(dep){
       const bar=document.createElement('div');bar.className='setbar';
       const save=document.createElement('button');save.type='button';save.textContent='Save';save.className='jmain';
       const test=document.createElement('button');test.type='button';test.textContent='Send test';
-      const clr=document.createElement('button');clr.type='button';clr.textContent='Use stack values';clr.title='Forget what was typed here and go back to the stack variables';
+      const clr=document.createElement('button');clr.type='button';clr.textContent='Use server defaults';clr.title='Forget what was typed here and go back to the server defaults';
       const show=(t,ok)=>{res.hidden=false;res.textContent=t;res.className='setres '+(ok?'stok':'stbad')};
       save.onclick=async()=>{
         const out={};for(const k in inputs){const {inp,f,start}=inputs[k];const v=inp.value.trim();if(f.secret?v:v!==start)out[f.k]=v}
@@ -313,7 +313,7 @@ export function initSettings(dep){
       };
       clr.onclick=async()=>{
         clr.disabled=true;const out={};for(const f of fields)out[f.k]='';
-        try{const r=await api('POST','/settings',{conn:{[key]:out}});s=r;open[key]=true;toastMsg('Using the stack values');drawSettingsPage()}
+        try{const r=await api('POST','/settings',{conn:{[key]:out}});s=r;open[key]=true;toastMsg('Using the server defaults');drawSettingsPage()}
         catch(e){show('Not changed: '+String(e&&(e.detail||e.message)||e),false);clr.disabled=false}
       };
       bar.append(save,test,clr);box.append(bar,res);wrap.append(tg,box);card.append(wrap);
