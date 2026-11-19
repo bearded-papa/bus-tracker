@@ -154,7 +154,7 @@ export function initSettings(dep){
     const V=dep.dev,redraw=()=>drawSettingsPage();
     const card=document.createElement('div');card.className='wncard';d.append(card);
     segRow(card,'Open the site on','Where the app starts. A link from an alert still opens its own view.',[['map','Map'],['plan','Planner'],['saved','Saved']],lsGetS('bt-start','map'),'map',(v,t)=>{lsSetS('bt-start',v);toastMsg('Opens on '+t);redraw()});
-    segRow(card,'Walking pace','. Used for every walk time in plans.',[[1,'Slower'],[1.25,'Normal'],[1.5,'Faster']],V.pace(),V.paceBase,(v,t)=>{V.setPace(v);toastMsg('Walking pace: '+t.toLowerCase());redraw()});
+    segRow(card,'Walking pace','Slower 60 metres a minute (2.2 mph), Normal 75 (2.8 mph), Faster 90 (3.4 mph). Used for every walk time in plans.',[[1,'Slower'],[1.25,'Normal'],[1.5,'Faster']],V.pace(),V.paceBase,(v,t)=>{V.setPace(v);toastMsg('Walking pace: '+t.toLowerCase());redraw()});
     segRow(card,'Theme','Auto follows the phone.',[['auto','Auto'],['dark','Dark'],['light','Light']],V.theme(),'auto',(v,t)=>{V.setTheme(v);toastMsg('Theme: '+t);redraw()});
     const styleChosen=!!lsGetS('bt-style','');
     segRow(card,'Map style','Follows the theme (street map in light, dark grey in dark) until you pick one.',V.styleList(),V.style(),styleChosen?'street':V.style(),(v,t)=>{V.setStyle(v);toastMsg('Map style: '+t);redraw()});
