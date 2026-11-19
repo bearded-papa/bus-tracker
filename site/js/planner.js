@@ -216,6 +216,28 @@ const ruleWalk=c=>c.walk!=null?c.walk:Math.max(0,(c.lead||0)-LEAVE_BUFFER);   //
 let WALKSPD=(()=>{try{const v=+localStorage.getItem('bt-pace');return [1,1.25,1.5].includes(v)?v:WALKBASE}catch(e){return WALKBASE}})();
 const pcCtx=()=>({TT,tripsAt,stopGrid,WALKSPD,WALKMAX,maxWait:jny.maxWait});   // what the search in plan-core.js needs, taken from the page now
 function oneChange(cand,F=jny.from,B=jny.to,cx={}){return pcOneChange(pcCtx(),cand,F,B,cx)}
+// The search can run in a background worker (plan-worker.js): the answer then does not depend on how fast the phone is, and the screen stays smooth.
+// pwSearch gives the worker's result, or null when it can't be used (no worker, an error, no reply in 10 s), and the page then searches itself.
+let pwW=null,pwTT=null,pwId=0,pwOff=false;const pwWait=new Map();
+function pwFail(){pwOff=true;try{pwW&&pwW.terminate()}catch(e){}pwW=null;for(const f of pwWait.values())f(null);pwWait.clear()}
+function pwSearch(req){
+  if(pwOff||typeof Worker==='undefined'||!TT)return Promise.resolve(null);
+  try{
+    if(!pwW){
+      pwW=new Worker('js/plan-worker.js');pwTT=null;
+      pwW.onmessage=e=>{const m=e.data,f=pwWait.get(m.id);if(!f)return;pwWait.delete(m.id);if(m.err)logErr('plan','worker: '+m.err);f(m.r||null)};
+      pwW.onerror=()=>{logErr('plan','worker failed, searching on the page instead');pwFail()};
+    }
+    // The timetable goes over once (only what the search reads), and again if the page loads a new one.
+    if(pwTT!==TT){pwW.postMessage({t:'tt',stops:TT.stops,trips:TT.trips.map(tr=>[tr[0],0,0,0,0,tr[5],tr[6]])});pwTT=TT}
+    const id=++pwId;
+    return new Promise(res=>{
+      const to=setTimeout(()=>{if(pwWait.delete(id)){logErr('plan','worker gave no answer in 10 s, searching on the page instead');pwFail();res(null)}},10000);
+      pwWait.set(id,r=>{clearTimeout(to);res(r)});
+      pwW.postMessage({t:'s',id,walkspd:WALKSPD,walkmax:WALKMAX,maxWait:jny.maxWait,req});
+    });
+  }catch(e){pwFail();return Promise.resolve(null)}
+}
 function legRow(tr,txt){const d=document.createElement('div');d.className='jleg';const a=document.createElement('span');a.className='rt';a.textContent=tr[0];a.style.background=tagCol(tr[0]);const t=document.createElement('span');t.textContent=txt;d.append(a,t);return d}
 // Draw a journey on the map: one coloured line per bus leg, a dashed grey line for any walk.
 var jLayer=null;const jbar=document.createElement('div');jbar.id='jbar';jbar.hidden=true;jbar.innerHTML='<span>Showing your journey</span><button>Plan</button><button>Clear</button>';document.body.append(jbar);jbar.children[1].onclick=()=>openPage('journey');
@@ -606,7 +628,12 @@ async function jBody(my,res,tb){
   const later=T!=null&&(jny.day||T>nowS+300),arr=later&&jny.arrive;
   if(!tb&&!later&&jny.fromOpts)await liveFor(my);
   if(my!==jseq||pageOpen!=='journey')return;
-  if(tb?TOMO&&(TOMO.from||TOMO.to):(jny.fromOpts||jny.toOpts))return renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK);
+  if(tb?TOMO&&(TOMO.from||TOMO.to):(jny.fromOpts||jny.toOpts)){
+    // Today's plan is searched in the background worker. Tomorrow's still runs on the page: it swaps the page's timetable for the duration, which can't wait.
+    let pre=null;
+    if(!tb){pre=await pwSearch(planPrep(T,later,arr,nowS,null).req);if(my!==jseq||pageOpen!=='journey')return}
+    return renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);
+  }
   let cand=[];
   if(later){
     for(const ti of tripsAt.get(jny.from)||[]){const tr=TT.trips[ti],jf=tr[5].indexOf(jny.from),ts=tr[6][jf];if(arr?(ts>T||ts<T-7200):(ts<T||ts>T+3600))continue;cand.push({ti,tr,ts,eta:ts-nowS,ok:false,delay:0,v:null})}

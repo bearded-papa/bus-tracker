@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.263",
+   "date": "2026-11-19",
+   "title": "Journey search runs in the background",
+   "text": "Planning a journey for today now searches in a background worker, so the screen stays smooth and the result doesn't depend on how fast your phone is. If the worker can't run, the page searches as before. Tomorrow's plans still search on the page for now."
+  },
+  {
    "id": "2026-11-15.262",
    "date": "2026-11-19",
    "title": "Plans start on Direct only",
