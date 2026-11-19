@@ -5,7 +5,7 @@ build_areas() reads the zip once and makes one timetable per area (stops within 
 day's trips that call at them). merge() joins several area files into the single timetable.json the page loads.
 
 Run as a script it builds areas in a separate process, so the API container gets its memory back afterwards:
-  python3 gtfs.py build ZIP DAY OUTDIR AREAS_JSON      (AREAS_JSON: [{"id":..,"lat":..,"lon":..,"radius_km":..}])
+  python3 gtfs.py build ZIP DAY OUTDIR AREAS_JSON [DAY2 OUTDIR2]      (AREAS_JSON: [{"id":..,"lat":..,"lon":..,"radius_km":..}]; DAY2 is built from the same read of the feed)
 """
 import csv, datetime, io, json, math, os, re, sys, zipfile
 
@@ -29,6 +29,24 @@ def secs(t):
 def rows(zf, name):
     with zf.open(name) as f:
         yield from csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", newline=""))
+
+
+def fast(zf, name, *fields):
+    """Like rows(), but yields plain tuples of just the named columns (a missing column gives ""). Much quicker on the big files,
+    because no dict is built for every row."""
+    with zf.open(name) as f:
+        rd = csv.reader(io.TextIOWrapper(f, encoding="utf-8-sig", newline=""))
+        head = next(rd, None) or []
+        n = len(head)
+        ix = [head.index(x) if x in head else n for x in fields]
+        pad = [""] if any(i == n for i in ix) else None
+        for r in rd:
+            if pad:
+                r = r + pad
+            try:
+                yield tuple([r[i] for i in ix])
+            except IndexError:      # a short row: skip it, as a broken line would not have parsed into anything useful
+                continue
 
 
 def frequencies_note(zf):
@@ -71,24 +89,30 @@ def fill_times(ts):
 
 
 def build_areas(path, areas, day, log=lambda m: None, report=None, shapes_out=None, tag=""):
-    """areas: [{"id","lat","lon","radius_km"}]. Returns {id: timetable dict}."""
+    """areas: [{"id","lat","lon","radius_km"}]. Returns {id: timetable dict} for one day."""
+    return build_days(path, areas, [day], log, report, shapes_out, tag)[day]
+
+
+def build_days(path, areas, days, log=lambda m: None, report=None, shapes_out=None, tag=""):
+    """The same as build_areas for several days at once (today and tomorrow), reading the big stop_times.txt only twice in total
+    instead of twice per day. Returns {day: {id: timetable dict}}. The report is made for the first day. If a later day fails,
+    it is left out (and logged) so the first day is still returned."""
     zf = zipfile.ZipFile(path)
     near = {a["id"]: {} for a in areas}      # per area: stop_id -> index in that area's stop list
     stops = {a["id"]: [] for a in areas}
     union = {}                               # stop_id -> [area ids]
-    for r in rows(zf, "stops.txt"):
+    for sid, sla, slo, sname, splat, scode in fast(zf, "stops.txt", "stop_id", "stop_lat", "stop_lon", "stop_name", "platform_code", "stop_code"):
         try:
-            la, lo = float(r["stop_lat"]), float(r["stop_lon"])
-        except (ValueError, KeyError):
+            la, lo = float(sla), float(slo)
+        except ValueError:
             continue
         for a in areas:
             km = a["radius_km"]
             if abs(la - a["lat"]) > km / 111 or abs(lo - a["lon"]) > km / (111 * math.cos(rad(a["lat"]))): continue
             if dist_km(a["lat"], a["lon"], la, lo) > km: continue
-            near[a["id"]][r["stop_id"]] = len(stops[a["id"]])
-            stops[a["id"]].append([r["stop_id"], round(la, 5), round(lo, 5), (r.get("stop_name") or "").strip(),
-                                   (r.get("platform_code") or r.get("stop_code") or "").strip()])
-            union.setdefault(r["stop_id"], []).append(a["id"])
+            near[a["id"]][sid] = len(stops[a["id"]])
+            stops[a["id"]].append([sid, round(la, 5), round(lo, 5), (sname or "").strip(), (splat or scode or "").strip()])
+            union.setdefault(sid, []).append(a["id"])
     log("stops: " + ", ".join(f"{k} {len(v)}" for k, v in stops.items()))
     try: log(frequencies_note(zf))
     except Exception as e: log(f"frequencies check failed: {e}")
@@ -100,66 +124,88 @@ def build_areas(path, areas, day, log=lambda m: None, report=None, shapes_out=No
     route = {}
     for r in rows(zf, "routes.txt"):
         route[r["route_id"]] = ((r.get("route_short_name") or r.get("route_long_name") or "?").strip(), noc.get(r.get("agency_id", ""), ""))
-    on = active_services(zf, day)
     # Yesterday's trips that run past midnight are stored as 24:10, 25:30...: they are still on the road early today,
     # so they are added too, shifted back a day (their early stops get negative times, which the page copes with).
-    on_y = active_services(zf, day - datetime.timedelta(days=1))
-    trips = {}                               # trip_id -> (route_id, headsign, shifts): only what is needed, to keep memory low
-    tshape = {}                              # trip_id -> shape_id (only counted in the shape report; nothing is drawn from it yet)
-    for r in rows(zf, "trips.txt"):
-        if r["route_id"] not in route: continue
-        sh = ((0,) if r["service_id"] in on else ()) + ((86400,) if r["service_id"] in on_y else ())
-        if sh:
-            trips[r["trip_id"]] = (r["route_id"], (r.get("trip_headsign") or "").strip(), sh)
-            tshape[r["trip_id"]] = (r.get("shape_id") or "").strip()
-    log(f"{len(trips)} trips running on {day} (or late from the day before)")
+    on = [active_services(zf, d) for d in days]
+    on_y = [active_services(zf, d - datetime.timedelta(days=1)) for d in days]
+    tripsD = [{} for _ in days]              # per day: trip_id -> (route_id, headsign, shifts): only what is needed, to keep memory low
+    alltrips = set()                         # trips running on any of the days
+    tshape = {}                              # trip_id -> shape_id (only counted in the shape report, and used to draw)
+    for rid, svc, tid, head, shid in fast(zf, "trips.txt", "route_id", "service_id", "trip_id", "trip_headsign", "shape_id"):
+        if rid not in route: continue
+        used = False
+        for k in range(len(days)):
+            sh = ((0,) if svc in on[k] else ()) + ((86400,) if svc in on_y[k] else ())
+            if sh:
+                tripsD[k][tid] = (rid, head.strip(), sh); used = True
+        if used:
+            alltrips.add(tid); tshape[tid] = shid.strip()
+    for k, d in enumerate(days):
+        log(f"{len(tripsD[k])} trips running on {d} (or late from the day before)")
 
     hit = {}                                 # trip_id -> area ids it calls in
-    for r in rows(zf, "stop_times.txt"):
-        ar = union.get(r["stop_id"])
-        if ar is not None and r["trip_id"] in trips:
-            hit.setdefault(r["trip_id"], set()).update(ar)
+    for tid, sid in fast(zf, "stop_times.txt", "trip_id", "stop_id"):
+        ar = union.get(sid)
+        if ar is not None and tid in alltrips:
+            hit.setdefault(tid, set()).update(ar)
     shp = {}                                 # shape_id -> points in shape_pt_sequence order, only for shapes this build's trips use
     try:
         need = {tshape[t] for t in hit if tshape.get(t)}
         if need and "shapes.txt" in names: shp = load_shapes(zf, need)
     except Exception as e: log(f"shapes failed: {e}")
     if report is not None:
-        try: shape_report(areas, hit, trips, tshape, route, day, report, log, shp, "shapes.txt" in names)
+        try:
+            h0 = {t: h for t, h in hit.items() if t in tripsD[0]}
+            shape_report(areas, h0, tripsD[0], tshape, route, days[0], report, log, shp, "shapes.txt" in names)
         except Exception as e: log(f"shape report failed: {e}")
     if shapes_out is not None:               # simplified road lines, saved by the caller; trips only get a key when their shape was found
         for sid, pts in shp.items():
             shapes_out[(tag + ":" if tag else "") + sid] = simplify(pts)
     times = {}
-    for r in rows(zf, "stop_times.txt"):
-        if r["trip_id"] in hit:
-            times.setdefault(r["trip_id"], []).append((int(r["stop_sequence"]), r["stop_id"], secs(r.get("arrival_time")), secs(r.get("departure_time"))))
-
-    out = {a["id"]: [] for a in areas}
+    for tid, sq, sid, arr, dep in fast(zf, "stop_times.txt", "trip_id", "stop_sequence", "stop_id", "arrival_time", "departure_time"):
+        if tid in hit:
+            times.setdefault(tid, []).append((int(sq), sid, secs(arr), secs(dep)))
+    for lst in times.values(): lst.sort()
+    fts = {}                                 # trip_id -> its times with the gaps filled (the same for every day)
     for tid, lst in times.items():
-        lst.sort()
-        ts = fill_times([(x[3] if x[3] is not None else x[2]) for x in lst])
-        if ts is None: continue
-        rid, head, shifts = trips[tid]
-        name, op = route[rid]
-        for shift in shifts:
-            if shift and max(ts) < shift: continue      # yesterday's trip that finished before midnight
-            for aid in hit[tid]:
-                idx, tt = [], []
-                for (sq, sid, _, _), t in zip(lst, ts):
-                    if sid in near[aid]:
-                        idx.append(near[aid][sid]); tt.append(t - shift)
-                if shift and max(tt) < 0: continue      # already past this area by midnight
-                row = [name, head, op, lst[0][1], ts[0] - shift, idx, tt]
-                if tshape.get(tid) in shp: row.append((tag + ":" if tag else "") + tshape[tid])     # 8th item: shape key (optional)
-                out[aid].append(row)
+        fts[tid] = fill_times([(x[3] if x[3] is not None else x[2]) for x in lst])
     made = datetime.datetime.now().isoformat(timespec="seconds")
-    res = {}
-    for a in areas:
-        t = sorted(out[a["id"]], key=lambda x: (x[4], x[0]))
-        res[a["id"]] = {"v": 1, "made": made, "date": str(day), "centre": [a["lat"], a["lon"]], "radius_km": a["radius_km"],
-                        "stops": stops[a["id"]], "trips": t}
-    return res
+
+    def assemble(k):
+        trips = tripsD[k]
+        out = {a["id"]: [] for a in areas}
+        for tid, lst in times.items():
+            if tid not in trips: continue
+            ts = fts[tid]
+            if ts is None: continue
+            rid, head, shifts = trips[tid]
+            name, op = route[rid]
+            for shift in shifts:
+                if shift and max(ts) < shift: continue      # yesterday's trip that finished before midnight
+                for aid in hit[tid]:
+                    idx, tt = [], []
+                    for (sq, sid, _, _), t in zip(lst, ts):
+                        if sid in near[aid]:
+                            idx.append(near[aid][sid]); tt.append(t - shift)
+                    if shift and max(tt) < 0: continue      # already past this area by midnight
+                    row = [name, head, op, lst[0][1], ts[0] - shift, idx, tt]
+                    if tshape.get(tid) in shp: row.append((tag + ":" if tag else "") + tshape[tid])     # 8th item: shape key (optional)
+                    out[aid].append(row)
+        res = {}
+        for a in areas:
+            t = sorted(out[a["id"]], key=lambda x: (x[4], x[0]))
+            res[a["id"]] = {"v": 1, "made": made, "date": str(days[k]), "centre": [a["lat"], a["lon"]], "radius_km": a["radius_km"],
+                            "stops": stops[a["id"]], "trips": t}
+        return res
+
+    result = {}
+    for k, d in enumerate(days):
+        try:
+            result[d] = assemble(k)
+        except Exception as e:
+            if k == 0: raise
+            log(f"building {d} failed: {e}")
+    return result
 
 
 def load_shapes(zf, need):
@@ -284,13 +330,15 @@ def write_json(path, data):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 6 or sys.argv[1] != "build":
+    if len(sys.argv) not in (6, 8) or sys.argv[1] != "build":
         sys.exit(__doc__)
-    _, _, zpath, day, outdir, ajson = sys.argv
+    zpath, day, outdir, ajson = sys.argv[2:6]
+    jobs = [(datetime.date.fromisoformat(day), outdir)]
+    if len(sys.argv) == 8: jobs.append((datetime.date.fromisoformat(sys.argv[6]), sys.argv[7]))   # a second day (tomorrow) from the same read of the feed
     rep = {} if os.path.basename(os.path.abspath(outdir)) == "areas" else None     # only today's build reports, not the tomorrow one
     tag = re.sub(r"[^A-Za-z0-9_-]", "", os.path.splitext(os.path.basename(zpath))[0])[:24]       # the region name: keeps shape ids from different downloads apart
     shp_out = {}
-    res = build_areas(zpath, json.loads(ajson), datetime.date.fromisoformat(day), lambda m: print(m, flush=True), rep, shp_out, tag)
+    allres = build_days(zpath, json.loads(ajson), [j[0] for j in jobs], lambda m: print(m, flush=True), rep, shp_out, tag)
     if shp_out:    # DATA_DIR/shapes/<region>.json: kept between builds and added to, because today's and tomorrow's trips use different shapes
         sdir = os.path.join(os.path.dirname(os.path.abspath(outdir)) if rep is not None else os.path.dirname(os.path.dirname(os.path.abspath(outdir))), "shapes")
         spath = os.path.join(sdir, (tag or "feed") + ".json")
@@ -304,6 +352,7 @@ if __name__ == "__main__":
         except Exception: prev = {}
         prev.update(rep.get("areas", {})); rep["areas"] = prev      # keep other areas from earlier builds
         write_json(rpath, rep)
-    for aid, d in res.items():
-        write_json(os.path.join(outdir, aid + ".json"), d)
-        print(f"wrote {aid}: {len(d['stops'])} stops, {len(d['trips'])} trips", flush=True)
+    for d, od in jobs:
+        for aid, dd in (allres.get(d) or {}).items():
+            write_json(os.path.join(od, aid + ".json"), dd)
+            print(f"wrote {aid} for {d}: {len(dd['stops'])} stops, {len(dd['trips'])} trips", flush=True)

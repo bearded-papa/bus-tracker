@@ -269,28 +269,24 @@ def run_job(ids):
         for a in all_areas():
             if a["id"] in ids: by.setdefault(a["region"], []).append(a)
         names = [a["name"] for lst in by.values() for a in lst]
-        with LOCK: JOB["steps"] = 3 * len(by) + 1
+        with LOCK: JOB["steps"] = 2 * len(by) + 1
         for region, lst in by.items():
             z = os.path.join(DATA, "tmp", region + ".zip")
             try:
                 stage("Downloading " + REGIONS.get(region, region), "downloading")
                 download(region, z)
-                stage("Building today: " + ", ".join(a["name"] for a in lst), "building")
+                stage("Building today and tomorrow: " + ", ".join(a["name"] for a in lst), "building")
                 with LOCK: JOB["msg"] = ", ".join(a["name"] for a in lst)
                 spec = [{"id": a["id"], "lat": a["lat"], "lon": a["lon"], "radius_km": a["radius_km"]} for a in lst]
+                os.makedirs(os.path.join(adir(), "tomorrow"), exist_ok=True)
+                # One run builds both days from a single read of the feed. If only tomorrow's fails, the script says so and today's is kept.
                 p = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtfs.py"), "build", z,
-                                    str(today()), adir(), json.dumps(spec)], capture_output=True, text=True, timeout=3600)
+                                    str(today()), adir(), json.dumps(spec), str(today() + datetime.timedelta(days=1)), os.path.join(adir(), "tomorrow")],
+                                   capture_output=True, text=True, timeout=3600)
                 if p.returncode: raise RuntimeError((p.stderr.strip().splitlines() or ["build failed"])[-1][:200])
                 ok_any = True
-                try:  # the same download, built again for tomorrow; a failure here never spoils today's timetable
-                    stage("Building tomorrow: " + ", ".join(a["name"] for a in lst), "building")
-                    os.makedirs(os.path.join(adir(), "tomorrow"), exist_ok=True)
-                    p2 = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtfs.py"), "build", z,
-                                         str(today() + datetime.timedelta(days=1)), os.path.join(adir(), "tomorrow"), json.dumps(spec)],
-                                        capture_output=True, text=True, timeout=3600)
-                    if p2.returncode: _log("tomorrow build failed:", (p2.stderr.strip().splitlines() or ["?"])[-1][:200])
-                except Exception as e:
-                    _log("tomorrow build failed:", e)
+                for ln in (p.stdout or "").splitlines():
+                    if "failed" in ln: _log("build:", ln[:200])
             finally:
                 try: os.remove(z)
                 except OSError: pass
