@@ -485,8 +485,11 @@ function drawRoute(){
   const v=m._v,ti=[...matchLive([v]).keys()][0];if(ti==null)return;
   const tr=TT.trips[ti],pts=tr[5].map(i=>TT.stops[i]);
   // How far along the trip is the bus (index + fraction), by nearest point on the stop polyline.
-  let p=0,bd=1e12;
-  for(let k=0;k<pts.length-1;k++){const f=segFrac(v,pts[k],pts[k+1]),d=distM(v.lat,v.lon,pts[k][1]+(pts[k+1][1]-pts[k][1])*f,pts[k][2]+(pts[k+1][2]-pts[k][2])*f);if(d<bd){bd=d;p=k+f}}
+  // A route that doubles back (a loop, or the same road twice) has several points within reach of the bus: take the one the timetable
+  // says is nearest the time of the report, so a bus at the start of a loop is not taken for one at the end (it showed "22 min early").
+  let p=0,bd=1e12;const near=[],tmS=tr[6],rec0=v.time&&!isNaN(+new Date(v.time))?ukSvc(new Date(v.time)):ukSvc(new Date());
+  for(let k=0;k<pts.length-1;k++){const f=segFrac(v,pts[k],pts[k+1]),d=distM(v.lat,v.lon,pts[k][1]+(pts[k+1][1]-pts[k][1])*f,pts[k][2]+(pts[k+1][2]-pts[k][2])*f);if(d<bd){bd=d;p=k+f}if(d<=300)near.push({d,p:k+f,s:tmS[k]+(tmS[k+1]-tmS[k])*f})}
+  if(near.length>1){const c=near.reduce((a,b)=>Math.abs(b.s-rec0)<Math.abs(a.s-rec0)?b:a);p=c.p;bd=c.d}
   const cut=Math.min(pts.length-1,Math.floor(p)),ll=a=>[a[1],a[2]];
   let done=pts.slice(0,cut+1).map(ll),ahead=pts.slice(cut).map(ll);
   {const key=tr[7];   // along the road when the trip has a saved shape; otherwise the stop-to-stop line above

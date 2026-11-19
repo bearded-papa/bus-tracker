@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.285",
+   "date": "2026-11-19",
+   "title": "Fix for \"22 min early\" on a bus that is due now",
+   "text": "On a route that doubles back, the bus sheet could place the bus at the wrong end of the trip and say it was about 20 minutes early. It now uses the time of the report to pick the right spot. Not confirmed on the real 387."
+  },
+  {
    "id": "2026-11-15.283",
    "date": "2026-11-19",
    "title": "Fix for alerts dropped as 'already passed'",
