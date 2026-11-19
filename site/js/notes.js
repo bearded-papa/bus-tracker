@@ -144,7 +144,7 @@ function markRead(k){const r=readSet();if(r.has(k))return;r.add(k);lsSet('bt-rea
 const dkey=d=>'d'+(d.id||d.summary);
 function inboxUnseen(){return INBOX.filter(x=>!isRead('a'+x.id))}
 function disUnseen(){return disSaved().filter(d=>!isRead(dkey(d)))}
-async function loadInbox(){if(!API)return;try{const j=await api('GET','/outbox?since=0');INBOX=(j.items||[]).slice().sort((a,b)=>b.id-a.id);drawBell();if(!inboxp.hidden)drawInbox()}catch(e){}}
+async function loadInbox(again){if(!API)return;try{const j=await api('GET','/outbox?since=0',undefined,!again);INBOX=(j.items||[]).slice().sort((a,b)=>b.id-a.id);drawBell();if(!inboxp.hidden)drawInbox()}catch(e){if(!again&&!pageGone)setTimeout(()=>loadInbox(true),3000)}}
 function drawBell(){
   const b=document.getElementById('bell');if(!b)return;
   let n=0;try{n=inboxUnseen().length}catch(e){}

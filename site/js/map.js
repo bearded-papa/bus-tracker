@@ -345,7 +345,7 @@ function paintSt(){
   status.classList.toggle('off',!!stOff);
   if(stOff){status.textContent=stOff;stLast=stOff;return}
   const ago=stAt?Math.max(0,Math.round((Date.now()-stAt)/1000)):null;
-  const txt=stP+(ago!=null?` · updated ${ago<120?ago+' s':Math.round(ago/60)+' min'} ago`:' · no live data')+stS;
+  const txt=stP+(ago!=null?` · updated ${ago<120?ago+' s':Math.round(ago/60)+' min'} ago`:(stP.startsWith('No buses')?'':' · no live data'))+stS;
   stLast=txt+(routeLate?' · '+routeLate:'');
   status.textContent=txt;
   // the open bus sheet already says how late it is, so the pill only repeats it when the sheet is shut or small
@@ -439,7 +439,7 @@ async function load(user){
     }
     relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
     if(f.size&&!seen.size)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
-    else{stP=`${seen.size} ${seen.size===1?'bus':'buses'}`;stS=`${routeNote?' · '+routeNote:''}`;stAt=newest?+newest:0;stOff='';paintSt()}
+    else{stP=seen.size?`${seen.size} ${seen.size===1?'bus':'buses'}`:'No buses in view';stS=`${routeNote?' · '+routeNote:''}`;stAt=newest?+newest:0;stOff='';paintSt()}
   }catch(e){if(e.name==='AbortError')return;if(e instanceof TypeError||/^Feed error/.test(e.message)){stOff=navigator.onLine?'Live buses unavailable · saved timetable':'Offline · saved timetable';paintSt()}else{stOff='';status.classList.remove('off');status.textContent=e.message}}
   finally{if(ctl===mine)ctl=null}
 }

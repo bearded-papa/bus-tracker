@@ -167,7 +167,7 @@ export function initSettings(dep){
     sw.onclick=()=>{lsSetS('bt-awake',keep?'0':'1');toastMsg('Keep screen on: '+(keep?'off':'on'));redraw()};row.append(tx,sw);blk.append(row);
     const df=document.createElement('small');df.className='setnote';df.textContent='Default: on';blk.append(df);card.append(blk);
     const lb=document.createElement('div');lb.className='setblk';const lt=document.createElement('b');lt.textContent='My location';lb.append(lt);
-    const m=V.loc();const ls=document.createElement('small');ls.style.display='block';ls.textContent=m?'Using a place you chose: '+m.name:'Using this device\'s location.';lb.append(ls);
+    const m=V.loc();const ls=document.createElement('small');ls.style.display='block';ls.textContent=m?(m.name==='Picked on the map'?'Using a spot you picked on the map.':'Using a place you chose: '+m.name):'Using this device\'s location.';lb.append(ls);
     const bar=document.createElement('div');bar.className='setbar';
     if(m){const ub=document.createElement('button');ub.type='button';ub.textContent='Use this device';ub.onclick=()=>V.useDevice();bar.append(ub)}
     const ch=document.createElement('button');ch.type='button';ch.textContent=m?'Choose another place':'Choose a place';ch.onclick=()=>dep.openPage('where');bar.append(ch);lb.append(bar);card.append(lb);
