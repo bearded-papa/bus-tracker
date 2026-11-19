@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.251",
+   "date": "2026-11-19",
+   "title": "Right timetable after midnight, calmer buses",
+   "text": "Just after midnight the server now switches to the timetable it built the night before, so daily alerts are no longer skipped until 03:30. A bus that is far from where the timetable says it should be now jumps into place instead of racing there, and the bus sheet and the map's top bar no longer both say how late a bus is."
+  },
+  {
    "id": "2026-11-15.250",
    "date": "2026-11-19",
    "title": "Matching banners and buttons",

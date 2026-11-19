@@ -322,10 +322,29 @@ def add_custom(b):
     return a["id"]
 
 
+def promote_tomorrow():
+    """After midnight, today's timetable is still yesterday's until the 03:30 refresh. Tomorrow's file, built the night before, is for today by then: use it so alerts and boards are right from 00:00."""
+    try:
+        with open(TT_PATH) as f: cur = json.load(f).get("date")
+    except Exception: cur = None
+    if cur == str(today()): return False
+    try:
+        with open(tom_path()) as f: d = json.load(f)
+    except Exception: return False
+    if d.get("date") != str(today()): return False
+    tmp = TT_PATH + ".new"
+    with open(tom_path(), "rb") as a, open(tmp, "wb") as b: b.write(a.read())
+    os.replace(tmp, TT_PATH)
+    _log("timetable: switched to the build made for", d.get("date"))
+    return True
+
+
 def nightly_loop():
     """Refresh every downloaded area after 03:30 (UK) each day, retrying every 30 minutes if it fails."""
     while True:
         time.sleep(60)
+        try: promote_tomorrow()
+        except Exception as e: _log("timetable switch error:", e)
         try:
             now = datetime.datetime.now(LON)
             ids = installed_ids()
