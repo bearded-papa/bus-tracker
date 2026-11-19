@@ -54,7 +54,8 @@ PRESETS = [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": 
 DATA = "/data"; TT_PATH = "/site/data/timetable.json"; KEY = ""
 LOCK = threading.RLock()
 JOB = {"running": False, "phase": "", "done": 0, "total": 0, "region": "", "error": None, "msg": "", "finished": 0,
-       "stage": "", "step": 0, "steps": 0, "started": 0, "stepstart": 0}    # stage: what it is doing now, step n of steps; started/stepstart are epoch seconds
+       "stage": "", "step": 0, "steps": 0, "started": 0, "stepstart": 0,
+       "expect": 0, "expect_total": 0}    # expect: seconds this stage / the whole job took last time (0 = no earlier run like this one to compare with)    # stage: what it is doing now, step n of steps; started/stepstart are epoch seconds
 REMOTE = {}          # region -> {"size": bytes or None, "at": time}
 LAST_AUTO = [0.0]
 _log = print
@@ -162,7 +163,7 @@ def status():
     return {"areas": out, "regions": [{"slug": k, "name": v, "download": (REMOTE.get(k) or {}).get("size") or ln.get(k), "checked": bool((REMOTE.get(k) or {}).get("checked"))} for k, v in REGIONS.items()],
             "next": nxt, "due_now": late, "last": max([x["made"] for x in out if x["made"]], default=None),
             "merged_size": merged, "managed_size": managed, "made": mm or (mtime_iso(TT_PATH) if merged else None), "date": md,
-            "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "key": bool(KEY)}
+            "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "key": bool(KEY), "now": time.time()}
 
 
 def tom_path(): return os.path.join(os.path.dirname(TT_PATH), "timetable-tomorrow.json")
@@ -244,15 +245,30 @@ def build_history():
         return []
 
 
+def stage_key(label): return str(label).split(":")[0]
+
+
+def similar_runs(plan, hist=None):
+    """The last three successful jobs that went through the same stages as this one (so their times are comparable)."""
+    hist = build_history() if hist is None else hist
+    return [h for h in hist if h.get("ok") and [stage_key(s[0]) for s in h.get("stages", [])] == plan][-3:]
+
+
+def average(vals):
+    vals = [v for v in vals if v]
+    return round(sum(vals) / len(vals)) if vals else 0
+
+
 def run_job(ids):
     ok_any = False
-    t_job = time.time(); tm = []; cur = [None, t_job]; n = [0]; names = []
+    t_job = time.time(); tm = []; cur = [None, t_job]; n = [0]; names = []; like = []
     def stage(label, phase):
         """Start a stage: closes the one before it (its time is kept) and tells the page where we are."""
         now = time.time()
         if cur[0]: tm.append([cur[0], round(now - cur[1], 1)])
         cur[0], cur[1] = label, now; n[0] += 1
-        with LOCK: JOB.update(phase=phase, stage=label, step=n[0], stepstart=now)
+        exp = average([h["stages"][n[0] - 1][1] for h in like if len(h["stages"]) >= n[0]])
+        with LOCK: JOB.update(phase=phase, stage=label, step=n[0], stepstart=now, expect=exp)
     def record(ok, err):
         """Save how long this job took, in the log and in the history file the Status page shows."""
         try:
@@ -270,6 +286,11 @@ def run_job(ids):
             if a["id"] in ids: by.setdefault(a["region"], []).append(a)
         names = [a["name"] for lst in by.values() for a in lst]
         with LOCK: JOB["steps"] = 2 * len(by) + 1
+        plan = []
+        for region in by: plan += ["Downloading " + REGIONS.get(region, region), "Building today and tomorrow"]
+        plan.append("Joining the areas")
+        like = similar_runs(plan)
+        with LOCK: JOB["expect_total"] = average([h["total"] for h in like])
         for region, lst in by.items():
             z = os.path.join(DATA, "tmp", region + ".zip")
             try:
@@ -311,7 +332,7 @@ def start(ids):
     if not ids: raise ValueError("no such area")
     with LOCK:
         if JOB["running"]: raise RuntimeError("busy")
-        JOB.update(running=True, phase="starting", done=0, total=0, error=None, msg="", region="", stage="Starting", step=0, steps=0, started=time.time(), stepstart=time.time())
+        JOB.update(running=True, phase="starting", done=0, total=0, error=None, msg="", region="", stage="Starting", step=0, steps=0, started=time.time(), stepstart=time.time(), expect=0, expect_total=0)
     threading.Thread(target=run_job, args=(ids,), daemon=True).start()
 
 
