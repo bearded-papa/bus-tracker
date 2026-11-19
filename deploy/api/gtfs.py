@@ -31,6 +31,13 @@ def rows(zf, name):
         yield from csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", newline=""))
 
 
+def frequencies_note(zf):
+    """One line for the build log: does this feed use frequencies.txt (trips given as "every N minutes")? The builder ignores that file."""
+    if "frequencies.txt" not in zf.namelist(): return "frequencies.txt: not in this feed"
+    n = sum(1 for _ in rows(zf, "frequencies.txt"))
+    return f"frequencies.txt: {n} rows in this feed (not used by the builder)" if n else "frequencies.txt: in this feed but empty"
+
+
 def active_services(zf, day):
     ymd = day.strftime("%Y%m%d")
     wd = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"][day.weekday()]
@@ -83,6 +90,8 @@ def build_areas(path, areas, day, log=lambda m: None, report=None, shapes_out=No
                                    (r.get("platform_code") or r.get("stop_code") or "").strip()])
             union.setdefault(r["stop_id"], []).append(a["id"])
     log("stops: " + ", ".join(f"{k} {len(v)}" for k, v in stops.items()))
+    try: log(frequencies_note(zf))
+    except Exception as e: log(f"frequencies check failed: {e}")
 
     noc, names = {}, set(zf.namelist())
     if "agency.txt" in names:

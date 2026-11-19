@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.258",
+   "date": "2026-11-19",
+   "title": "Timetable build checks for frequencies",
+   "text": "The nightly timetable build now notes in its log whether the bus data uses frequencies.txt (buses listed as every N minutes), which the builder does not read. This only adds a log line; nothing changes on screen."
+  },
+  {
    "id": "2026-11-15.257",
    "date": "2026-11-19",
    "title": "Street walks on the all-options map",
