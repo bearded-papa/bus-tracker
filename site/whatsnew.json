@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.288",
+   "date": "2026-11-21",
+   "title": "Daily alert for a journey with a change, second try",
+   "text": "The first try still saved Work → Home as a direct-bus alert. It now looks at the planner's best journey from every stop near the start (the same search the Saved card uses), so a first bus that boards at another stop is found, and it counts a direct bus only within 45 minutes of the leave time, like the server. Status > Recent problems now says what a new daily alert chose. Turn the alert off and save it again. Not tested on a real timetable yet."
+  },
+  {
    "id": "2026-11-15.287",
    "date": "2026-11-21",
    "title": "Daily alerts for journeys that need a change",
