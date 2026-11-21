@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.287",
+   "date": "2026-11-21",
+   "title": "Daily alerts for journeys that need a change",
+   "text": "A daily alert for a journey with a change was sometimes saved as a plain direct-bus alert, which found nothing on days with no direct bus (Saturday evening). It now follows the first bus of the planned journey whenever the planner's best way needs a change. Save the alert again to get this; an alert saved earlier keeps its old settings. Not tested on a real timetable yet."
+  },
+  {
    "id": "2026-11-15.286",
    "date": "2026-11-19",
    "title": "Get-off stop marked while you follow a bus",

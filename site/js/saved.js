@@ -101,7 +101,7 @@ function routeStatus(sr){
 // With "Leave alert" it messages you walk-to-the-stop + 5 min before that bus instead of 3 min before. Direct buses only.
 // Which stop a daily alert watches, and (for a leave-at journey with a change) the line to follow. If the planner's remembered "Start from"
 // stop (jny.useStop, e.g. Fartown Bar) is within 1500 m of the start, use it, so the alert allows the walk you really make; else the nearest stop.
-// A direct bus from the stop to the stop nearest the end means no line is needed (the server's own test); otherwise the first bus of the planned journey from that stop.
+// If the planner's best journey from the stop needs a change, follow the first bus of it. If not, and a direct bus runs from the stop to the stop nearest the end, no line is needed (the server's own test).
 function alertStart(sv,secs){
   const sj={f:jny.from,t:jny.to,fo:jny.fromOpts,to:jny.toOpts,mw:jny.maxWalk,d:jny.direct,u:jny.useStop};
   try{
@@ -111,16 +111,18 @@ function alertStart(sv,secs){
     C.sort((p,q)=>p.d-q.d);
     const z=to[0].i,direct=a=>TT.trips.some(tr=>{const j=tr[5].indexOf(a);if(j<0||tr[5].lastIndexOf(z)<=j)return false;return secs==null||(tr[6][j]>=secs+off-60&&tr[6][j]<=secs+off+3600)});   // for a leave-at time only a direct bus within an hour of it counts, not one late in the evening
     const nowS=ukSvc(new Date()),kToday=TT.date?dayDiff(ukToday(),TT.date):0,off=86400*(kToday>=0&&kToday<=1?kToday:0);
-    const cand=[...C,fo[0]],dc=cand.find(c=>direct(c.i));
-    if(dc)return{st:dc,line:''};
-    for(const c of cand){
-      if(sv.arrive||secs==null)continue;
+    const cand=[...C,fo[0]],pl={},ok=!sv.arrive&&secs!=null;
+    // The planner's own options from a stop at that time (kept, as the search is slow). When its best option needs a change, the alert must follow the first bus: a direct-only rule finds nothing on days with no direct bus.
+    const plan=c=>pl[c.i]||(pl[c.i]=(()=>{
       jny.fromOpts={lat:sv.from.lat,lon:sv.from.lon,label:sv.from.label,list:[c,...fo.filter(x=>x.i!==c.i)]};jny.toOpts={lat:sv.to.lat,lon:sv.to.lon,label:sv.to.label,list:to};
       jny.from=c.i;jny.to=z;jny.maxWalk=0;jny.direct=false;jny.useStop=null;
-      const items=planOptions(secs+off,true,false,nowS,null).filter(x=>x.f.i===c.i&&x.legs.length>1);
-      if(items.length){const lg=items[0].legs,cs=String(stopName(lg[0].tr[5][lg[0].b])||'').replace(/[^A-Za-z0-9 ,.'&()-]/g,'').slice(0,40);   // the planned change, kept as a hint for the set-off message
-        return{st:c,line:String(lg[0].tr[0]).replace(/[^A-Za-z0-9 ,-]/g,'').slice(0,30),then:cs?`then change at ${cs} for the ${String(lg[1].tr[0]).replace(/[^A-Za-z0-9 ,-]/g,'').slice(0,12)}`:''}}
-    }
+      return planOptions(secs+off,true,false,nowS,null).filter(x=>x.f.i===c.i)})());
+    const chg=(c,it)=>{const lg=it.legs,cs=String(stopName(lg[0].tr[5][lg[0].b])||'').replace(/[^A-Za-z0-9 ,.'&()-]/g,'').slice(0,40);   // the planned change, kept as a hint for the set-off message
+      return{st:c,line:String(lg[0].tr[0]).replace(/[^A-Za-z0-9 ,-]/g,'').slice(0,30),then:cs?`then change at ${cs} for the ${String(lg[1].tr[0]).replace(/[^A-Za-z0-9 ,-]/g,'').slice(0,12)}`:''}};
+    if(ok)for(const c of cand){const it=plan(c)[0];if(it&&it.legs.length>1)return chg(c,it)}
+    const dc=cand.find(c=>direct(c.i));
+    if(dc)return{st:dc,line:''};
+    if(ok)for(const c of cand){const it=plan(c).find(x=>x.legs.length>1);if(it)return chg(c,it)}
     return{st:fo[0],line:''};
   }catch(e){return null}finally{jny.from=sj.f;jny.to=sj.t;jny.fromOpts=sj.fo;jny.toOpts=sj.to;jny.maxWalk=sj.mw;jny.direct=sj.d;jny.useStop=sj.u}
 }
