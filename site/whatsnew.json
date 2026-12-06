@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.291",
+   "date": "2026-12-06",
+   "title": "Follow knows where you are and shows the walks",
+   "text": "With location on, Follow starts from the part of the plan you are on, so starting on the second bus follows the second bus. While you walk to a stop (the first stop, or between two buses) the plan bar says where to walk, how long it takes and when the bus leaves. Not tested on a real bus yet."
+  },
+  {
    "id": "2026-11-15.290",
    "date": "2026-12-06",
    "title": "Follow a planned route from start to end",
