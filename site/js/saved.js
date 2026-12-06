@@ -457,7 +457,7 @@ function showOptionsMap(items,ends,W){
       const col=OPT_COLS[i%OPT_COLS.length];
       for(const lg of x.legs){
         const pts=lg.tr[5].slice(lg.a,lg.b+1).map(st);all.push(...pts);
-        const pw=L.polyline(pts,{color:'#fff',weight:8,opacity:.9}).addTo(g),pc=L.polyline(pts,{color:col,weight:4,opacity:.9}).addTo(g);SHL.push({key:lg.tr[7],A:pts[0],B:pts[pts.length-1],pls:[pw,pc]});
+        const pw=L.polyline(pts,{color:'#fff',weight:8,opacity:.9}).addTo(g),pc=L.polyline(pts,{color:col,weight:4,opacity:.9}).addTo(g);SHL.push({key:lg.tr[7],ln:lg.tr[0],A:pts[0],B:pts[pts.length-1],pls:[pw,pc]});
       }
       for(const w of (x.legs.length>2?legWalks(x.legs):[x.walk])){if(!w)continue;const wp=L.polyline([st(w[0]),st(w[1])],{color:'#5f6368',weight:3,dashArray:'2 7'}).addTo(g);WLK.push({A:st(w[0]),B:st(w[1]),pl:wp})}
       const lg0=x.legs[0],p0=st(lg0.tr[5][lg0.a]);

@@ -353,11 +353,22 @@ function shapeSlice(key,A,B){
   return [a.pt,...p.slice(a.i+1,b.i+1),b.pt];
 }
 // list: [{key,A,B,pls:[polyline,...]}]; once the shapes arrive each polyline is redrawn along the road, if the layer is still showing.
-function upgradeShapes(list,g){
-  const keys=list.map(x=>x.key).filter(Boolean);if(!keys.length||!API)return;
+function upgradeShapes(list,g,again){
+  const keys=list.map(x=>x.key).filter(Boolean);
+  if(!API){return}
   loadShapes(keys).then(()=>{
     if(jLayer!==g)return;
-    for(const x of list){if(!x.key)continue;const sl=shapeSlice(x.key,x.A,x.B);if(sl)for(const pl of x.pls)try{pl.setLatLngs(sl)}catch(e){}}
+    let retry=false;
+    for(const x of list){
+      const nm=x.ln||'?';
+      if(!x.key){logErr('shape',`Bus ${nm}: no road shape in the timetable (drawn straight)`);continue}
+      const sl=shapeSlice(x.key,x.A,x.B);
+      if(sl){for(const pl of x.pls)try{pl.setLatLngs(sl)}catch(e){}continue}
+      if(SHPC.has(x.key))logErr('shape',`Bus ${nm}: the road shape does not pass near the boarding or get-off stop (drawn straight)`);
+      else if(SHPBAD.has(x.key))logErr('shape',`Bus ${nm}: the server has no road shape for this trip (drawn straight)`);
+      else{retry=true;logErr('shape',`Bus ${nm}: road shape could not be fetched (drawn straight)`)}
+    }
+    if(retry&&!again)setTimeout(()=>{if(jLayer===g)upgradeShapes(list,g,true)},65000);   // the fetch failed: try once more after the pause
   });
 }
 async function walkRoute(a,b){
@@ -419,7 +430,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     const WK=legs.length>2?legWalks(legs):[walk];   // a journey with more than one change works out each walk from its buses
     legs.forEach((lg,k)=>{
       const col=LEGCOLS[k%LEGCOLS.length],ss=lg.tr[5],tt=lg.tr[6],pts=ss.slice(lg.a,lg.b+1).map(st);all.push(...pts);
-      const pw=L.polyline(pts,{color:'#fff',weight:9,opacity:.9}).addTo(g),pc=L.polyline(pts,{color:col,weight:5}).addTo(g);SHL.push({key:lg.tr[7],A:pts[0],B:pts[pts.length-1],pls:[pw,pc]});
+      const pw=L.polyline(pts,{color:'#fff',weight:9,opacity:.9}).addTo(g),pc=L.polyline(pts,{color:col,weight:5}).addTo(g);SHL.push({key:lg.tr[7],ln:lg.tr[0],A:pts[0],B:pts[pts.length-1],pls:[pw,pc]});
       for(let q=lg.a+1;q<lg.b;q++)L.circleMarker(st(ss[q]),{radius:3,weight:1.5,color:col,fillColor:'#fff',fillOpacity:1}).bindTooltip(hhmm(tt[q])+' '+stopName(ss[q])).addTo(g);
       L.circleMarker(pts[0],{radius:6,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).bindTooltip(lg.tr[0]+' from '+stopName(ss[lg.a])).addTo(g);
       L.circleMarker(pts[pts.length-1],{radius:6,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(g);
