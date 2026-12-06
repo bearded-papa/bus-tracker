@@ -287,7 +287,8 @@ function paintGetOff(){
   }catch(e){}
 }
 setInterval(paintGetOff,3000);
-function clearJRoute(){stopLegWatch();jLegs=null;paintGetOff();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
+var miniTimer=0;
+function clearJRoute(){stopLegWatch();clearInterval(miniTimer);if(typeof jsheet!=='undefined')jsheet.classList.remove('min');jLegs=null;paintGetOff();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
 jbar.lastChild.onclick=clearJRoute;
 var LEGCOLS=['#1a73e8','#e8710a','#9334e6'];
 const jsheet=document.createElement('div');jsheet.id='jsheet';jsheet.hidden=true;document.body.append(jsheet);
@@ -483,7 +484,12 @@ function showJourney(legs,walk,ends,nav,quiet){
     jsheet.innerHTML='';
     const top=document.createElement('div');top.className='jsh';
     const ttl=document.createElement('span');ttl.className='jst';ttlEl=ttl;
-    ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${chgWord(legs.length-1)}`;const pg=document.createElement('div'),tl=document.createElement('div');pg.className='jpg';tl.className='jtl';top.append(ttl,pg,tl);   // pg: the 1 of N pager row; tl: the action tiles
+    ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${chgWord(legs.length-1)}`;const pg=document.createElement('div'),tl=document.createElement('div');pg.className='jpg';tl.className='jtl';const mn=document.createElement('button');mn.type='button';mn.className='jmn';mn.textContent='▾';mn.title='Minimise the plan';mn.setAttribute('aria-label','Minimise the plan');const mini=document.createElement('div');mini.className='jmini';const jml=document.createElement('span');jml.className='jml';const mx=document.createElement('button');mx.type='button';mx.className='jmn';mx.textContent='▴';mx.title='Show the plan';mx.setAttribute('aria-label','Show the plan');mini.append(jml,mx);
+    // Minimise: the sheet shrinks to one line (the next step from the timetable) so the map shows while you follow; ▴ brings it back.
+    const miniPaint=()=>{const now=ukSvc(new Date()),td=TT.date===ukToday()&&!jny.day;let b='',t='Arrived';for(const lg of legs){const ss=lg.tr[5],t0=lg.tr[6][lg.a],t1=lg.tr[6][lg.b];if(!td||now<t0){b=String(lg.tr[0]);t=`${stopName(ss[lg.a])} ${hhmm(t0)}`+(td?` · in ${Math.max(0,Math.round((t0-now)/60))} min`:'');break}if(now<t1){b=String(lg.tr[0]);t=`get off at ${stopName(ss[lg.b])} ${hhmm(t1)} · in ${Math.max(0,Math.round((t1-now)/60))} min`;break}}jml.textContent='';if(b){const e=document.createElement('span');e.className='jmb';e.textContent=b;jml.append(e)}jml.append(t)};
+    const miniSet=on=>{jsheet.classList.toggle('min',on);if(on)miniPaint()};mn.onclick=()=>miniSet(true);mx.onclick=()=>miniSet(false);
+    clearInterval(miniTimer);miniTimer=setInterval(()=>{if(!jsheet.hidden&&jsheet.classList.contains('min'))miniPaint()},20000);jsheet.classList.remove('min');
+    top.append(ttl,mn,pg,tl);   // pg: the 1 of N pager row; tl: the action tiles
     const b=(t,fn,into)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;(into||pg).append(x);return x};
     const tileSet=(x,icon,label)=>{x.className='tile';x.textContent='';const i=document.createElement('span'),l=document.createElement('span');i.className='tic';i.textContent=icon;l.textContent=label;x.append(i,l)};
     const tile=(icon,label,fn)=>{const x=b('',fn,tl);tileSet(x,icon,label);return x};
@@ -563,7 +569,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       try{await navigator.clipboard.writeText(txt);say('Journey copied')}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){say('Could not copy')}}});
     tile('◂','Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
     tile('✕','Close',()=>clearJRoute());
-    {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
+    {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(mini,top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
     g.addTo(map);jLayer=g;jLegs=legs;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;followLegs(legs);
     map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[40,70],paddingBottomRight:[40,Math.round(innerHeight*.45)+10],maxZoom:16});
   }catch(e){logErr('sheet',e&&e.message)}
