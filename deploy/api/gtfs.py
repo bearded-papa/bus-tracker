@@ -160,7 +160,8 @@ def build_days(path, areas, days, log=lambda m: None, report=None, shapes_out=No
         except Exception as e: log(f"shape report failed: {e}")
     if shapes_out is not None:               # simplified road lines, saved by the caller; trips only get a key when their shape was found
         for sid, pts in shp.items():
-            shapes_out[(tag + ":" if tag else "") + sid] = simplify(pts)
+            shapes_out[(tag + ":" if tag else "") + sid] = simplify(pairs(pts))
+    shp = set(shp)                           # only the shape ids are needed from here on: free the points (the biggest thing held in memory)
     times = {}
     for tid, sq, sid, arr, dep in fast(zf, "stop_times.txt", "trip_id", "stop_sequence", "stop_id", "arrival_time", "departure_time"):
         if tid in hit:
@@ -209,7 +210,8 @@ def build_days(path, areas, days, log=lambda m: None, report=None, shapes_out=No
 
 
 def load_shapes(zf, need):
-    """Read shapes.txt once: {shape_id: [(lat, lon), ...]} in shape_pt_sequence order, only for the ids in `need`."""
+    """Read shapes.txt once: {shape_id: flat array [lat, lon, lat, lon...]} in shape_pt_sequence order, only for the ids in `need`.
+    Kept as arrays of doubles (16 bytes a point) rather than lists of tuples (about 100 bytes a point): the build ran the 768 MB container out of memory."""
     from array import array
     raw = {}
     for r in rows(zf, "shapes.txt"):
@@ -224,8 +226,15 @@ def load_shapes(zf, need):
     for sid in list(raw):
         sq, la, lo = raw.pop(sid)
         order = sorted(range(len(sq)), key=sq.__getitem__)
-        out[sid] = [(la[k], lo[k]) for k in order]
+        flat = array("d")
+        for k in order: flat.append(la[k]); flat.append(lo[k])
+        out[sid] = flat
     return out
+
+
+def pairs(flat):
+    """A flat [lat, lon, lat, lon...] array as a list of (lat, lon)."""
+    return [(flat[i], flat[i + 1]) for i in range(0, len(flat) - 1, 2)]
 
 
 def simplify(pts, tol_m=6.0):
@@ -264,11 +273,11 @@ def shape_report(areas, hit, trips, tshape, route, day, report, log, shp, have_f
             rr = d["routes"].setdefault(rname, [0, 0]); rr[1] += 1
             if sid: d["with_shape"] += 1; d["ids"].add(sid); rr[0] += 1
             else: d["no_shape_routes"][rname] = d["no_shape_routes"].get(rname, 0) + 1
-    km = {sid: sum(dist_km(p[0][0], p[0][1], p[1][0], p[1][1]) for p in zip(pts, pts[1:])) for sid, pts in shp.items()}
+    km = {sid: sum(dist_km(f[i], f[i + 1], f[i + 2], f[i + 3]) for i in range(0, len(f) - 3, 2)) for sid, f in shp.items()}
     out = {}
     for aid, d in per.items():
         found = [i for i in d["ids"] if i in shp]
-        tp, tk = sum(len(shp[i]) for i in found), sum(km.get(i, 0.0) for i in found)
+        tp, tk = sum(len(shp[i]) // 2 for i in found), sum(km.get(i, 0.0) for i in found)
         cover = d["with_shape"] / d["trips"] if d["trips"] else 0
         ppk = round(tp / tk, 1) if tk else 0
         out[aid] = {"trips": d["trips"], "trips_with_shape_id": d["with_shape"], "trips_without_shape_id": d["trips"] - d["with_shape"],

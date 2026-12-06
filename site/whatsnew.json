@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.296",
+   "date": "2026-12-06",
+   "title": "Map data build uses far less memory",
+   "text": "The map data build kept every road shape as a list of number pairs, about six times more memory than needed, and ran the API container out of memory (so no road shapes were saved and the API restarted). Shapes are now kept compactly and freed once saved. Needs the bus-tracker-api redeploy. Not yet seen to finish on the Pi 4."
+  },
+  {
    "id": "2026-11-15.295",
    "date": "2026-12-06",
    "title": "Map data builds say why they failed",
