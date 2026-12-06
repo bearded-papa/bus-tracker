@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.295",
+   "date": "2026-12-06",
+   "title": "Map data builds say why they failed",
+   "text": "A failed map data build now says why on the Status page: a message from the build, or that it was killed (probably out of memory). Needs the bus-tracker-api redeploy."
+  },
+  {
    "id": "2026-11-15.294",
    "date": "2026-12-06",
    "title": "Status says why a bus line is drawn straight",

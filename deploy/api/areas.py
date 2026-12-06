@@ -341,7 +341,11 @@ def run_job(ids):
                 p = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtfs.py"), "build", z,
                                     str(today()), adir(), json.dumps(spec), str(today() + datetime.timedelta(days=1)), os.path.join(adir(), "tomorrow")],
                                    capture_output=True, text=True, timeout=3600)
-                if p.returncode: raise RuntimeError((p.stderr.strip().splitlines() or ["build failed"])[-1][:200])
+                if p.returncode:
+                    # No message and a negative code means the build process was killed from outside, nearly always the system running out of memory.
+                    last = (p.stderr.strip().splitlines() or [""])[-1][:160]
+                    why = last or ("killed by signal %d (probably out of memory)" % -p.returncode if p.returncode < 0 else "exit code %d, no message" % p.returncode)
+                    raise RuntimeError("build failed: " + why)
                 ok_any = True
                 for ln in (p.stdout or "").splitlines():
                     if "failed" in ln: _log("build:", ln[:200])
