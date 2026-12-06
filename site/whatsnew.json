@@ -3,6 +3,18 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.293",
+   "date": "2026-12-06",
+   "title": "Alert plans follow you between devices",
+   "text": "When you set a one-off alert from a plan, the plan is now kept on the server (not only on that phone) for up to ten plans, so the notification can open it and start the guide on any device. A plan kept for a day later in the week is no longer dropped when you set another alert. Needs the bus-tracker-api redeploy as well as the pull."
+  },
+  {
+   "id": "2026-11-15.292",
+   "date": "2026-12-06",
+   "title": "Start: a guide for your planned route",
+   "text": "Plan a route and tap Start (on the plan sheet or a saved trip or repeat) and a guide card stays at the top of the map: what to do next (walk to a stop, ride the bus, get off at), when you arrive, and an End button. Tapping the notification for a one-off alert you set from a plan reopens that plan and starts the guide. Not tested on a real bus yet."
+  },
+  {
    "id": "2026-11-15.291",
    "date": "2026-12-06",
    "title": "Follow knows where you are and shows the walks",
