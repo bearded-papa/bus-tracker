@@ -6,7 +6,7 @@
    "id": "2026-11-15.299",
    "date": "2026-12-06",
    "title": "Cut-off routes box is one line",
-   "text": "On Settings › Map data, the box about routes that leave your downloaded area is now one line (for example 235 bus routes leave your area) that opens when tapped, so the page starts at Areas."
+   "text": "On Settings › Map data, the box about routes that leave your downloaded area is now one line (for example 235 bus routes leave your area) that opens when tapped, so the page starts at Areas. The How this works help also stays open when the page redraws."
   },
   {
    "id": "2026-11-15.298",
