@@ -448,3 +448,8 @@ html.dark #jsheet .jmn{background:#263756;color:#a8c7fa}
 #jsheet.min .jmini{display:flex}#jsheet.min>:not(.jmini){display:none}
 #jsheet .jmini .jml{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600}
 #jsheet .jmini .jmb{display:inline-block;padding:1px 8px;border-radius:6px;background:#1a73e8;color:#fff;margin-right:6px}
+
+/* Follow a planned route (saved plan cards and the plan sheet) */
+#pbody .jacts .jlbl.fol{background:#1a73e8;color:#fff}
+html.dark #pbody .jacts .jlbl.fol{background:#1a73e8;color:#fff}
+#jsheet .jtl{gap:6px}#jsheet .tile{font-size:11px}

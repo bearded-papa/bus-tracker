@@ -255,21 +255,26 @@ var jLayer=null;const jbar=document.createElement('div');jbar.id='jbar';jbar.hid
 // Done = your phone is within 100 m of its get-off stop; with no recent location fix, the scheduled arrival time passing instead.
 let legTimer=null;
 function stopLegWatch(){clearInterval(legTimer);legTimer=null}
-function followLegs(legs){
-  stopLegWatch();if(!legs||legs.length<2)return;
-  if(TT.date!==ukToday()||ukSvc(new Date())<legs[0].tr[6][legs[0].a]-1800)return;   // only for a journey that is about to run or running: a preview of a later trip leaves the search bar alone
-  let k=0,shown=String(legs[0].tr[0]);setRoute(shown);
+function followLegs(legs,force){
+  stopLegWatch();if(!legs||(!force&&legs.length<2))return false;
+  if(force){if(TT.date!==ukToday()||jny.day){toastMsg('Following works for a plan that runs today.');return false}}
+  else if(TT.date!==ukToday()||ukSvc(new Date())<legs[0].tr[6][legs[0].a]-1800)return false;   // only for a journey that is about to run or running: a preview of a later trip leaves the search bar alone
+  let k=0,shown=String(legs[0].tr[0]);setRoute(shown);const got=[];
+  // Follow (forced): once a leg is about to board, follow that leg's own bus on the map, found by its matched timetable trip.
+  const grab=()=>{if(!force||got[k])return;const lg=legs[k];if(ukSvc(new Date())<lg.tr[6][lg.a]-120)return;for(const m of markers.values())if(m._fc&&TT.trips[m._fc.ti]===lg.tr){got[k]=true;startFollow(m);return}};
   const tick=()=>{
     if(lineBox.value!==shown||!jLayer){stopLegWatch();return}   // you changed the search or closed the journey: leave it alone
+    grab();
     const lg=legs[k],s=TT.stops[lg.tr[5][lg.b]],now=ukSvc(new Date());
     if(now<lg.tr[6][lg.a]-120)return;   // not boarded yet
     const fix=lastMe&&Date.now()-liveT<60000;
     const done=fix?L.latLng(s[1],s[2]).distanceTo(lastMe)<100:now>=lg.tr[6][lg.b];
     if(!done)return;
-    k++;shown=String(legs[k].tr[0]);setRoute(shown);toastMsg('Now bus '+shown);
-    if(k>=legs.length-1)stopLegWatch();
+    if(k>=legs.length-1){stopLegWatch();toastMsg('You have arrived');return}   // only a forced follow rides the last bus to the end
+    k++;shown=String(legs[k].tr[0]);setRoute(shown);toastMsg('Now bus '+shown);grab();
+    if(!force&&k>=legs.length-1)stopLegWatch();
   };
-  legTimer=setInterval(tick,5000);
+  legTimer=setInterval(tick,5000);grab();return true;
 }
 // While you follow a bus on a journey shown on the map, the stop where you get off is marked with how many stops are left (stops to go: counted from the stop nearest the bus, so it is approximate).
 var jLegs=null,goLayer=null,goText='';
@@ -287,7 +292,10 @@ function paintGetOff(){
   }catch(e){}
 }
 setInterval(paintGetOff,3000);
-var miniTimer=0;
+var miniTimer=0,jMini=null;
+// A one-off alert made from a plan keeps that plan on this phone (today only, newest ten), so the notification can open it again with the bus followed (FT-004).
+function keepPlan(info){try{const k='bt-alertplans',key=JSON.stringify(info.legs),a=JSON.parse(localStorage.getItem(k)||'[]').filter(x=>x&&x.date===ukToday()&&JSON.stringify(x.legs)!==key);a.unshift({kind:'trip',title:info.title,date:info.date,leave:info.leave,arrive:info.arrive,lines:info.lines,legs:info.legs,walk:info.walk,ends:info.ends});localStorage.setItem(k,JSON.stringify(a.slice(0,10)))}catch(e){}}
+async function reopenKeptPlan(route){try{const a=JSON.parse(localStorage.getItem('bt-alertplans')||'[]'),sv=a.find(x=>x&&x.date===ukToday()&&x.legs.some(l=>String(l.r)===String(route)));if(!sv)return false;await showSavedTrip(sv);if(jMini)jMini(true);return true}catch(e){return false}}
 function clearJRoute(){stopLegWatch();clearInterval(miniTimer);if(typeof jsheet!=='undefined')jsheet.classList.remove('min');jLegs=null;paintGetOff();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
 jbar.lastChild.onclick=clearJRoute;
 var LEGCOLS=['#1a73e8','#e8710a','#9334e6'];
@@ -487,7 +495,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${chgWord(legs.length-1)}`;const pg=document.createElement('div'),tl=document.createElement('div');pg.className='jpg';tl.className='jtl';const mn=document.createElement('button');mn.type='button';mn.className='jmn';mn.textContent='▾';mn.title='Minimise the plan';mn.setAttribute('aria-label','Minimise the plan');const mini=document.createElement('div');mini.className='jmini';const jml=document.createElement('span');jml.className='jml';const mx=document.createElement('button');mx.type='button';mx.className='jmn';mx.textContent='▴';mx.title='Show the plan';mx.setAttribute('aria-label','Show the plan');mini.append(jml,mx);
     // Minimise: the sheet shrinks to one line (the next step from the timetable) so the map shows while you follow; ▴ brings it back.
     const miniPaint=()=>{const now=ukSvc(new Date()),td=TT.date===ukToday()&&!jny.day;let b='',t='Arrived';for(const lg of legs){const ss=lg.tr[5],t0=lg.tr[6][lg.a],t1=lg.tr[6][lg.b];if(!td||now<t0){b=String(lg.tr[0]);t=`${stopName(ss[lg.a])} ${hhmm(t0)}`+(td?` · in ${Math.max(0,Math.round((t0-now)/60))} min`:'');break}if(now<t1){b=String(lg.tr[0]);t=`get off at ${stopName(ss[lg.b])} ${hhmm(t1)} · in ${Math.max(0,Math.round((t1-now)/60))} min`;break}}jml.textContent='';if(b){const e=document.createElement('span');e.className='jmb';e.textContent=b;jml.append(e)}jml.append(t)};
-    const miniSet=on=>{jsheet.classList.toggle('min',on);if(on)miniPaint()};mn.onclick=()=>miniSet(true);mx.onclick=()=>miniSet(false);
+    const miniSet=on=>{jsheet.classList.toggle('min',on);if(on)miniPaint()};jMini=miniSet;mn.onclick=()=>miniSet(true);mx.onclick=()=>miniSet(false);
     clearInterval(miniTimer);miniTimer=setInterval(()=>{if(!jsheet.hidden&&jsheet.classList.contains('min'))miniPaint()},20000);jsheet.classList.remove('min');
     top.append(ttl,mn,pg,tl);   // pg: the 1 of N pager row; tl: the action tiles
     const b=(t,fn,into)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;(into||pg).append(x);return x};
@@ -522,7 +530,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     };
     svSet(tripSaved(info));
     const alb=tile('🔔','Alert',()=>{alertPanel.hidden=!alertPanel.hidden});
-    const alSync=()=>{const s=alertState();tileSet(alb,'🔔',s.rem||s.lv||s.off?'Alert on':'Alert');alb.setAttribute('aria-expanded',alertPanel.hidden?'false':'true');
+    const alSync=()=>{const s=alertState();if(s.rem||s.lv||s.off)keepPlan(info);tileSet(alb,'🔔',s.rem||s.lv||s.off?'Alert on':'Alert');alb.setAttribute('aria-expanded',alertPanel.hidden?'false':'true');
       if(remindBtn)remindBtn.textContent=s.rem?'🔔 Remind: on (tap to remove)':'🔔 Remind me 3 min before the bus';
       if(leaveBtn)leaveBtn.textContent=s.lv?'🚶 Leave alert: on (tap to remove)':'🚶 Leave alert: tell me when to set off';
       if(offBtn)offBtn.textContent=s.off?'🚏 Get off alert: on (tap to remove)':legs.length>1?'🚏 Get off alerts: tell me before each stop':'🚏 Get off alert: tell me before my stop'};
@@ -568,6 +576,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       if(canShare){try{await navigator.share({title:ttl.textContent,text:txt});return}catch(e){if(e&&e.name==='AbortError')return}}
       try{await navigator.clipboard.writeText(txt);say('Journey copied')}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){say('Could not copy')}}});
     tile('◂','Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
+    tile('▶','Follow',()=>{if(followLegs(legs,true)){const f=legs[0];toastMsg(`Following your plan: ${f.tr[0]} from ${stopName(f.tr[5][f.a])} at ${hhmm(f.tr[6][f.a])}`);miniSet(true)}}).classList.add('key');
     tile('✕','Close',()=>clearJRoute());
     {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(mini,top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
     g.addTo(map);jLayer=g;jLegs=legs;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;followLegs(legs);

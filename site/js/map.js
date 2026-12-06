@@ -470,7 +470,7 @@ window.addEventListener('hashchange',()=>{
   if(v.length===3&&okView({z:v[0],lat:v[1],lon:v[2]}))map.setView([v[1],v[2]],v[0],{animate:false});
   if(p.has('route')&&!p.get('repeat')){lineBox.value=p.get('route')||'';try{drawChips()}catch(e){}}
   stopFollow();wantFollow=p.get('follow')||null;followTries=0;load(true);
-  if(p.get('repeat'))openRepeatJourney(p.get('repeat'),p.get('route'));
+  if(p.get('repeat'))openRepeatJourney(p.get('repeat'),p.get('route'));else if(p.get('route')&&p.get('follow'))reopenKeptPlan(p.get('route'));
   if(p.get('open'))openFromHash();
 });
 function stopFollow(){freeLook=false;stopFollowWatch();if(followed){if(routeM===followed&&!followed.isPopupOpen())clearRoute();followed=null;unfollowBtn.hidden=true;status.textContent=`${markers.size} buses`}}
