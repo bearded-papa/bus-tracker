@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.290",
+   "date": "2026-12-06",
+   "title": "Follow a planned route from start to end",
+   "text": "A ▶ Follow button on saved repeats and one-off trips, and a Follow tile on the plan sheet, opens the plan on the map and follows it: the first bus once it is about to board, then the next bus after each change, until you arrive. Following a bus needs the bus to be live and matched to its timetable trip. Also, a notification for an alert you set from a plan now reopens that plan (on the same phone, same day) with the bus followed. Not tested on a real bus yet."
+  },
+  {
    "id": "2026-11-15.289",
    "date": "2026-12-06",
    "title": "Minimise the plan while following",

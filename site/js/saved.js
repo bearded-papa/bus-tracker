@@ -204,6 +204,16 @@ async function showSavedTrip(sv){
     });
   }catch(e){toastMsg('Could not show that trip on the map: '+(e&&e.message||'error'))}
 }
+// Follow a saved plan: open it on the map, then follow it from the start to the end (the first bus once it is about to board, then the next after a change).
+async function followSaved(sv){
+  try{
+    const before=jLegs;
+    if(sv.kind==='trip')await showSavedTrip(sv);else await openRepeatJourney(sv.id);
+    if(!jLegs||jLegs===before)return;
+    if(sv.kind==='trip'&&sv.date!==ukToday()){toastMsg('That trip is not today, so there is nothing to follow yet. It is shown on the map.');return}
+    if(followLegs(jLegs,true)){const f=jLegs[0];toastMsg(`Following your plan: ${f.tr[0]} from ${stopName(f.tr[5][f.a])} at ${hhmm(f.tr[6][f.a])}`);if(jMini)jMini(true)}
+  }catch(e){toastMsg('Could not follow that plan: '+(e&&e.message||'error'))}
+}
 // A small (i): hover for a tooltip on a mouse, tap to show or hide the note on a phone.
 function mkInfo(text,anchor){const b=document.createElement('button');b.type='button';b.className='jinfo';b.textContent='i';b.title=text;b.setAttribute('aria-label','More information: '+text);
   const box=document.createElement('div');box.className='jinfobox';box.textContent=text;box.hidden=true;b.onclick=e=>{e.stopPropagation();box.hidden=!box.hidden};

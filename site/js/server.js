@@ -158,7 +158,7 @@ map.on('locationfound',e=>{
 });
 map.on('locationerror',e=>{say('Location unavailable: '+e.message);locbar.firstChild.textContent="Couldn't find you.";locbar.hidden=false});
 if(manualLoc&&!fromLink)setTimeout(()=>locate(),0);
-{const rp=new URLSearchParams(location.hash.slice(1));if(rp.get('repeat'))setTimeout(()=>openRepeatJourney(rp.get('repeat'),rp.get('route')),600);if(rp.get('open'))setTimeout(openFromHash,600)}
+{const rp=new URLSearchParams(location.hash.slice(1));if(rp.get('repeat'))setTimeout(()=>openRepeatJourney(rp.get('repeat'),rp.get('route')),600);else if(rp.get('route')&&rp.get('follow'))setTimeout(()=>reopenKeptPlan(rp.get('route')),900);if(rp.get('open'))setTimeout(openFromHash,600)}
 // Home-screen shortcuts (long-press the app icon) open a page through #open=plan|near|saved|alerts. The word is removed from the address afterwards so a reload does not open it again.
 function openFromHash(){
   const p=new URLSearchParams(location.hash.slice(1)),k=p.get('open');if(!k)return;
