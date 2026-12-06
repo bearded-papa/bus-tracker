@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.294",
+   "date": "2026-12-06",
+   "title": "Status says why a bus line is drawn straight",
+   "text": "When a planned bus leg is not drawn along the road, Recent problems on the Status page now says why: no shape in the timetable, the shape does not pass near the stop, the server has none, or it could not be fetched (it then tries once more after a minute). This is for tracking down the straight line on the 328."
+  },
+  {
    "id": "2026-11-15.293",
    "date": "2026-12-06",
    "title": "Alert plans follow you between devices",
