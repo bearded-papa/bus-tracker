@@ -292,7 +292,7 @@ function followLegs(legs,force){
     k++;shown=String(legs[k].tr[0]);setRoute(shown);toastMsg('Now bus '+shown);grab();
     if(!force&&k>=legs.length-1)stopLegWatch();
   };
-  legTimer=setInterval(tick,5000);grab();return true;
+  legTimer=setInterval(tick,5000);grab();if(force)tick();return true;   // a forced Follow paints the guide card at once, not after the first 5 s tick
 }
 // While you follow a bus on a journey shown on the map, the stop where you get off is marked with how many stops are left (stops to go: counted from the stop nearest the bus, so it is approximate).
 var jLegs=null,goLayer=null,goText='';
