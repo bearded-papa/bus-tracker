@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.297",
+   "date": "2026-12-06",
+   "title": "One guide card, and build memory on Status",
+   "text": "While the guide runs, the bottom plan bar is hidden: the top card now also says how many minutes until the bus boards or you get off, and tapping it opens the full plan. Failed map data refreshes now wait longer between tries (30 min, 1 h, 2 h, then 4 h), and Status shows how much memory each map build peaked at. Needs the bus-tracker-api redeploy for the server part."
+  },
+  {
    "id": "2026-11-15.296",
    "date": "2026-12-06",
    "title": "Map data build uses far less memory",

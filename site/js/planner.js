@@ -256,6 +256,7 @@ var jLayer=null;const jbar=document.createElement('div');jbar.id='jbar';jbar.hid
 let legTimer=null;
 // The guide card (like a maps app): the next thing to do, when you arrive, and an End button. Shown while a forced Follow runs.
 const jnav=document.createElement('div');jnav.id='jnav';jnav.hidden=true;jnav.innerHTML='<div class="jnh"></div><div class="jns"></div><button class="jne">End</button>';document.body.append(jnav);
+jnav.querySelector('.jnh').onclick=()=>{jsheet.classList.remove('min')};   // tap the card to open the full plan
 jnav.querySelector('.jne').onclick=()=>{stopLegWatch();toastMsg('Guide ended')};
 function navPaint(head,sub){jnav.hidden=false;jnav.querySelector('.jnh').textContent=head;jnav.querySelector('.jns').textContent=sub}
 var jFollowTxt='';   // what a forced Follow is doing now (walk to a stop, or ride): shown in the minimised plan bar
@@ -277,9 +278,9 @@ function followLegs(legs,force){
     const lg=legs[k],s=TT.stops[lg.tr[5][lg.b]],now=ukSvc(new Date());
     if(force){   // say what you should be doing: walk to the stop the next bus leaves from, or ride
       const bs=lg.tr[5][lg.a],on=followed&&followed._fc&&TT.trips[followed._fc.ti]===lg.tr,ln=String(lg.tr[0]);let tx;
-      if(!on&&now<lg.tr[6][lg.b]&&fixOK()&&dStop(bs)>80)tx=`Walk to ${stopName(bs)} · ${walkMin(dStop(bs))} min · bus ${ln} at ${hhmm(lg.tr[6][lg.a])}`;
-      else if(now<lg.tr[6][lg.a]-120)tx=`Bus ${ln} from ${stopName(bs)} at ${hhmm(lg.tr[6][lg.a])}`;
-      else tx=`${ln} · get off at ${stopName(lg.tr[5][lg.b])} ${hhmm(lg.tr[6][lg.b])}`;
+      if(!on&&now<lg.tr[6][lg.b]&&fixOK()&&dStop(bs)>80)tx=`Walk to ${stopName(bs)} · ${walkMin(dStop(bs))} min · bus ${ln} at ${hhmm(lg.tr[6][lg.a])} (in ${Math.max(0,Math.round((lg.tr[6][lg.a]-now)/60))} min)`;
+      else if(now<lg.tr[6][lg.a]-120)tx=`Bus ${ln} from ${stopName(bs)} at ${hhmm(lg.tr[6][lg.a])} · in ${Math.max(0,Math.round((lg.tr[6][lg.a]-now)/60))} min`;
+      else tx=`${ln} · get off at ${stopName(lg.tr[5][lg.b])} ${hhmm(lg.tr[6][lg.b])} · in ${Math.max(0,Math.round((lg.tr[6][lg.b]-now)/60))} min`;
       {const z=legs[legs.length-1],er=Math.max(0,Math.round((z.tr[6][z.b]-now)/60));navPaint(tx,`Arrive ${hhmm(z.tr[6][z.b])} at ${stopName(z.tr[5][z.b])} · ${er} min`)}
       if(tx!==jFollowTxt){jFollowTxt=tx;if(jMini)try{jMini(jsheet.classList.contains('min'))}catch(e){}}
     }
