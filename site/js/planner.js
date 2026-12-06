@@ -254,18 +254,30 @@ var jLayer=null;const jbar=document.createElement('div');jbar.id='jbar';jbar.hid
 // A journey with a change that is about to run (opened from an alert, the planner or Saved): the search bar shows the first bus, then the next one once you are done with the first.
 // Done = your phone is within 100 m of its get-off stop; with no recent location fix, the scheduled arrival time passing instead.
 let legTimer=null;
-function stopLegWatch(){clearInterval(legTimer);legTimer=null}
+var jFollowTxt='';   // what a forced Follow is doing now (walk to a stop, or ride): shown in the minimised plan bar
+function stopLegWatch(){clearInterval(legTimer);legTimer=null;if(jFollowTxt){jFollowTxt='';if(jMini)try{jMini(jsheet.classList.contains('min'))}catch(e){}}}
 function followLegs(legs,force){
   stopLegWatch();if(!legs||(!force&&legs.length<2))return false;
   if(force){if(TT.date!==ukToday()||jny.day){toastMsg('Following works for a plan that runs today.');return false}}
   else if(TT.date!==ukToday()||ukSvc(new Date())<legs[0].tr[6][legs[0].a]-1800)return false;   // only for a journey that is about to run or running: a preview of a later trip leaves the search bar alone
-  let k=0,shown=String(legs[0].tr[0]);setRoute(shown);const got=[];
+  const fixOK=()=>!!lastMe&&Date.now()-liveT<60000,dStop=si=>{const q=TT.stops[si];return L.latLng(q[1],q[2]).distanceTo(lastMe)};
+  // Follow with a GPS fix starts from where you are: the leg whose stops you are nearest (so starting on the second bus follows the second bus)
+  const locate=()=>{let i=0,bd=1e12;legs.forEach((lg,n)=>{for(let j=lg.a;j<=lg.b;j++){const d=dStop(lg.tr[5][j]);if(d<bd-1){bd=d;i=n}}});return i};
+  let located=!!force&&fixOK(),k=located?locate():0,shown=String(legs[k].tr[0]);setRoute(shown);const got=[];
   // Follow (forced): once a leg is about to board, follow that leg's own bus on the map, found by its matched timetable trip.
   const grab=()=>{if(!force||got[k])return;const lg=legs[k];if(ukSvc(new Date())<lg.tr[6][lg.a]-120)return;for(const m of markers.values())if(m._fc&&TT.trips[m._fc.ti]===lg.tr){got[k]=true;startFollow(m);return}};
   const tick=()=>{
     if(lineBox.value!==shown||!jLayer){stopLegWatch();return}   // you changed the search or closed the journey: leave it alone
+    if(force&&!located&&fixOK()){located=true;const i=locate();if(i!==k){k=i;shown=String(legs[k].tr[0]);setRoute(shown)}}
     grab();
     const lg=legs[k],s=TT.stops[lg.tr[5][lg.b]],now=ukSvc(new Date());
+    if(force){   // say what you should be doing: walk to the stop the next bus leaves from, or ride
+      const bs=lg.tr[5][lg.a],on=followed&&followed._fc&&TT.trips[followed._fc.ti]===lg.tr,ln=String(lg.tr[0]);let tx;
+      if(!on&&now<lg.tr[6][lg.b]&&fixOK()&&dStop(bs)>80)tx=`Walk to ${stopName(bs)} · ${walkMin(dStop(bs))} min · bus ${ln} at ${hhmm(lg.tr[6][lg.a])}`;
+      else if(now<lg.tr[6][lg.a]-120)tx=`Bus ${ln} from ${stopName(bs)} at ${hhmm(lg.tr[6][lg.a])}`;
+      else tx=`${ln} · get off at ${stopName(lg.tr[5][lg.b])} ${hhmm(lg.tr[6][lg.b])}`;
+      if(tx!==jFollowTxt){jFollowTxt=tx;if(jMini)try{jMini(jsheet.classList.contains('min'))}catch(e){}}
+    }
     if(now<lg.tr[6][lg.a]-120)return;   // not boarded yet
     const fix=lastMe&&Date.now()-liveT<60000;
     const done=fix?L.latLng(s[1],s[2]).distanceTo(lastMe)<100:now>=lg.tr[6][lg.b];
@@ -494,7 +506,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     const ttl=document.createElement('span');ttl.className='jst';ttlEl=ttl;
     ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${chgWord(legs.length-1)}`;const pg=document.createElement('div'),tl=document.createElement('div');pg.className='jpg';tl.className='jtl';const mn=document.createElement('button');mn.type='button';mn.className='jmn';mn.textContent='▾';mn.title='Minimise the plan';mn.setAttribute('aria-label','Minimise the plan');const mini=document.createElement('div');mini.className='jmini';const jml=document.createElement('span');jml.className='jml';const mx=document.createElement('button');mx.type='button';mx.className='jmn';mx.textContent='▴';mx.title='Show the plan';mx.setAttribute('aria-label','Show the plan');mini.append(jml,mx);
     // Minimise: the sheet shrinks to one line (the next step from the timetable) so the map shows while you follow; ▴ brings it back.
-    const miniPaint=()=>{const now=ukSvc(new Date()),td=TT.date===ukToday()&&!jny.day;let b='',t='Arrived';for(const lg of legs){const ss=lg.tr[5],t0=lg.tr[6][lg.a],t1=lg.tr[6][lg.b];if(!td||now<t0){b=String(lg.tr[0]);t=`${stopName(ss[lg.a])} ${hhmm(t0)}`+(td?` · in ${Math.max(0,Math.round((t0-now)/60))} min`:'');break}if(now<t1){b=String(lg.tr[0]);t=`get off at ${stopName(ss[lg.b])} ${hhmm(t1)} · in ${Math.max(0,Math.round((t1-now)/60))} min`;break}}jml.textContent='';if(b){const e=document.createElement('span');e.className='jmb';e.textContent=b;jml.append(e)}jml.append(t)};
+    const miniPaint=()=>{const now=ukSvc(new Date()),td=TT.date===ukToday()&&!jny.day;let b='',t='Arrived';for(const lg of legs){const ss=lg.tr[5],t0=lg.tr[6][lg.a],t1=lg.tr[6][lg.b];if(!td||now<t0){b=String(lg.tr[0]);t=`${stopName(ss[lg.a])} ${hhmm(t0)}`+(td?` · in ${Math.max(0,Math.round((t0-now)/60))} min`:'');break}if(now<t1){b=String(lg.tr[0]);t=`get off at ${stopName(ss[lg.b])} ${hhmm(t1)} · in ${Math.max(0,Math.round((t1-now)/60))} min`;break}}if(jFollowTxt&&legTimer){jml.textContent=jFollowTxt;return}jml.textContent='';if(b){const e=document.createElement('span');e.className='jmb';e.textContent=b;jml.append(e)}jml.append(t)};
     const miniSet=on=>{jsheet.classList.toggle('min',on);if(on)miniPaint()};jMini=miniSet;mn.onclick=()=>miniSet(true);mx.onclick=()=>miniSet(false);
     clearInterval(miniTimer);miniTimer=setInterval(()=>{if(!jsheet.hidden&&jsheet.classList.contains('min'))miniPaint()},20000);jsheet.classList.remove('min');
     top.append(ttl,mn,pg,tl);   // pg: the 1 of N pager row; tl: the action tiles
