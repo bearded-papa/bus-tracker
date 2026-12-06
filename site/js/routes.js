@@ -221,11 +221,13 @@ function drawDataPage(){
   }else if(job.phase==='failed'&&job.error)el('div','dmsg err','Last download failed: '+job.error);
   if(dataErr)el('div','dmsg err',dataErr);
   if(dataNote&&!busy)el('div','dmsg',dataNote);
-  const dt=el('details','dhelp');el('summary',null,'How this works',dt);
+  const dt=el('details','dhelp');dt.open=!!window.helpOpen;dt.addEventListener('toggle',()=>{window.helpOpen=dt.open});el('summary',null,'How this works',dt);   // stays open when the page redraws during a build
+  
   const ul=el('ul',null,null,dt);
   for(const t of ['Timetables come from the Bus Open Data Service, one file per region of England.','Only the stops and trips near the towns you tick are kept, so the map stays quick.','Ticking several towns in one region downloads that region file once.','Downloaded areas refresh themselves every night after 03:30.','Live bus positions need no download.'])el('li',null,t,ul);
   {const cl=clippedRoutes();   // routes that run on past the edge of what is downloaded
-    if(cl.length){const w=el('div','dcard');el('h4','','Routes cut off at the edge',w);
+    if(cl.length){const w=el('details','dcard');w.open=!!window.edgeOpen;w.addEventListener('toggle',()=>{window.edgeOpen=w.open});   // one line until tapped; the page redraws while a build runs, so it remembers if it was open
+      el('summary',null,`${cl.length} bus route${cl.length>1?'s':''} leave${cl.length>1?'':'s'} your area · tap to see which`,w);
       el('div','dhint',`${cl.length} bus route${cl.length>1?'s':''} leave your downloaded area, so plans using the part outside may be missing. Tick the next town to fix it.`,w);
       for(const e of cl.slice(0,6))el('div','dhint',`${e.line} to ${e.to} stops at ${e.end}`,w);
       if(cl.length>6)el('div','dhint',`…and ${cl.length-6} more`,w)}}

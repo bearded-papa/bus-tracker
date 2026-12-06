@@ -465,3 +465,6 @@ html.dark #jnav{background:#174ea6}html.dark #jnav .jne{background:#202124;color
 /* While the guide card is up, the minimised plan bar is hidden: the card says the same. Tap the card to open the full plan. */
 #jnav:not([hidden])~#jsheet.min{display:none}
 #jnav .jnh{cursor:pointer}
+
+#pdata details.dcard>summary{cursor:pointer;font-weight:600;list-style:none}#pdata details.dcard>summary::-webkit-details-marker{display:none}
+#pdata details.dcard>summary::after{content:' ›';}#pdata details.dcard[open]>summary::after{content:' ⌄'}
