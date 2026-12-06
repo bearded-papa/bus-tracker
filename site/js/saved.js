@@ -1,5 +1,5 @@
 // ---- Saved places, recent places, saved routes and saved trips (kept on this device) ----
-let myPlaces=lsGet('bt-myplaces',[]),recents=lsGet('bt-recents',[]),savedJ=lsGet('bt-jsaved',[]);
+let myPlaces=lsGet('bt-myplaces',[]),recents=lsGet('bt-recents',[]),savedJ=lsGet('bt-jsaved',[]),keptPlans=lsGet('bt-alertplans',[]);
 // Pinned places: favourite spots that are not bus stops. They show on the map and are offered in the planner.
 const pinLayer=L.layerGroup().addTo(map);
 // Home and Work can be pinned anywhere (a pin with role home/work); otherwise they are the saved stops.
@@ -56,21 +56,21 @@ const samePt=(a,b)=>Math.abs(a.lat-b.lat)<.0003&&Math.abs(a.lon-b.lon)<.0005;
 let jReady=false;
 // Saved routes, trips and places: this device, and the server when there is one (so they follow you between devices).
 function saveJ(){
-  lsSet('bt-jsaved',savedJ);lsSet('bt-myplaces',myPlaces);lsSet('bt-recents',recents);
+  lsSet('bt-jsaved',savedJ);lsSet('bt-myplaces',myPlaces);lsSet('bt-recents',recents);lsSet('bt-alertplans',keptPlans);
   try{drawPins();if(pageOpen==='stops')drawStopsPage()}catch(e){}
   if(!API||!jReady)return;
-  const mk=()=>({items:savedJ,myplaces:myPlaces,recents});
+  const mk=()=>({items:savedJ,myplaces:myPlaces,recents,kept:keptPlans});
   while(JSON.stringify(mk()).length>15000&&savedJ.some(x=>x.kind==='trip'))savedJ.splice(savedJ.findIndex(x=>x.kind==='trip'),1);
   api('PUT','/journeys',mk()).catch(()=>{});
 }
 function adoptJ(sj,first){
   if(!sj)return;
-  const has=(sj.items&&sj.items.length)||(sj.myplaces&&sj.myplaces.length)||(sj.recents&&sj.recents.length);
-  if(first&&!has){jReady=true;if(savedJ.length||myPlaces.length||recents.length)saveJ();return}
+  const has=(sj.items&&sj.items.length)||(sj.myplaces&&sj.myplaces.length)||(sj.recents&&sj.recents.length)||(sj.kept&&sj.kept.length);
+  if(first&&!has){jReady=true;if(savedJ.length||myPlaces.length||recents.length||keptPlans.length)saveJ();return}
   jReady=true;if(!has)return;
-  if(JSON.stringify([sj.items||[],sj.myplaces||[],sj.recents||[]])===JSON.stringify([savedJ,myPlaces,recents]))return;
-  savedJ=sj.items||[];myPlaces=sj.myplaces||[];recents=sj.recents||[];
-  lsSet('bt-jsaved',savedJ);lsSet('bt-myplaces',myPlaces);lsSet('bt-recents',recents);
+  if(JSON.stringify([sj.items||[],sj.myplaces||[],sj.recents||[],sj.kept||[]])===JSON.stringify([savedJ,myPlaces,recents,keptPlans]))return;
+  savedJ=sj.items||[];myPlaces=sj.myplaces||[];recents=sj.recents||[];keptPlans=sj.kept||[];
+  lsSet('bt-alertplans',keptPlans);lsSet('bt-jsaved',savedJ);lsSet('bt-myplaces',myPlaces);lsSet('bt-recents',recents);
   drawPins();if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();if(pageOpen==='stops')drawStopsPage()
 }
 function addRecent(p){if(!p||p.lat==null||!p.label||p.label==='My location')return;recents=[{label:p.label,lat:p.lat,lon:p.lon},...recents.filter(x=>!samePt(x,p))].slice(0,6);saveJ()}

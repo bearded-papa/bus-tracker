@@ -311,8 +311,8 @@ function paintGetOff(){
 setInterval(paintGetOff,3000);
 var miniTimer=0,jMini=null;
 // A one-off alert made from a plan keeps that plan on this phone (today only, newest ten), so the notification can open it again with the bus followed (FT-004).
-function keepPlan(info){try{const k='bt-alertplans',key=JSON.stringify(info.legs),a=JSON.parse(localStorage.getItem(k)||'[]').filter(x=>x&&x.date===ukToday()&&JSON.stringify(x.legs)!==key);a.unshift({kind:'trip',title:info.title,date:info.date,leave:info.leave,arrive:info.arrive,lines:info.lines,legs:info.legs,walk:info.walk,ends:info.ends});localStorage.setItem(k,JSON.stringify(a.slice(0,10)))}catch(e){}}
-async function reopenKeptPlan(route){try{const a=JSON.parse(localStorage.getItem('bt-alertplans')||'[]'),sv=a.find(x=>x&&x.date===ukToday()&&x.legs.some(l=>String(l.r)===String(route)));if(!sv)return false;const before=jLegs;await showSavedTrip(sv);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true);return true}catch(e){return false}}
+function keepPlan(info){try{const key=JSON.stringify(info.legs);if(keptPlans[0]&&JSON.stringify(keptPlans[0].legs)===key)return;keptPlans=keptPlans.filter(x=>x&&x.date>=ukToday()&&JSON.stringify(x.legs)!==key);keptPlans.unshift({kind:'trip',id:Date.now().toString(36),title:info.title,date:info.date,leave:info.leave,arrive:info.arrive,lines:info.lines,legs:info.legs,walk:info.walk,ends:info.ends,expires:Date.now()+3*864e5});keptPlans=keptPlans.slice(0,10);saveJ()}catch(e){}}
+async function reopenKeptPlan(route){try{const sv=keptPlans.find(x=>x&&x.date===ukToday()&&x.legs.some(l=>String(l.r)===String(route)));if(!sv)return false;const before=jLegs;await showSavedTrip(sv);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true);return true}catch(e){return false}}
 function clearJRoute(){stopLegWatch();clearInterval(miniTimer);if(typeof jsheet!=='undefined')jsheet.classList.remove('min');jLegs=null;paintGetOff();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
 jbar.lastChild.onclick=clearJRoute;
 var LEGCOLS=['#1a73e8','#e8710a','#9334e6'];

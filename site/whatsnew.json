@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.293",
+   "date": "2026-12-06",
+   "title": "Alert plans follow you between devices",
+   "text": "When you set a one-off alert from a plan, the plan is now kept on the server (not only on that phone) for up to ten plans, so the notification can open it and start the guide on any device. A plan kept for a day later in the week is no longer dropped when you set another alert. Needs the bus-tracker-api redeploy as well as the pull."
+  },
+  {
    "id": "2026-11-15.292",
    "date": "2026-12-06",
    "title": "Start: a guide for your planned route",
