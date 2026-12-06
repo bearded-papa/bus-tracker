@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.298",
+   "date": "2026-12-06",
+   "title": "Guide card appears at once",
+   "text": "Tapping Start now shows the guide card straight away, instead of the bottom plan bar showing for a few seconds first."
+  },
+  {
    "id": "2026-11-15.297",
    "date": "2026-12-06",
    "title": "One guide card, and build memory on Status",
