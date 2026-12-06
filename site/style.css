@@ -325,7 +325,7 @@ html.dark #sheet .bell{background:#263756}
 #pjourney .jsavrow>button,#pjourney .jsavrow>.rep{background:#e8f0fe;color:#1a56b8;border:0}
 html.dark #pjourney .jsavrow>button,html.dark #pjourney .jsavrow>.rep{background:#263756;color:#a8c7fa}
 #jsheet .jsh{display:flex;flex-wrap:wrap;align-items:center;gap:0}
-#jsheet .jst{flex:1 0 100%}
+#jsheet .jst{flex:1 1 0;min-width:0}
 #jsheet .jpg{display:flex;gap:8px;align-items:center;flex:1 0 100%;margin:8px 0 0}
 #jsheet .jpg button{flex:none;min-width:44px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#e8f0fe;color:#1a56b8;font:600 14px/1 system-ui,sans-serif;cursor:pointer}
 #jsheet .jpg small{flex:1;text-align:center;font-size:14px}
@@ -440,3 +440,11 @@ html.dark .jrisk{background:#4a3a12;color:#fcd34d}
 .goflag::after{content:'';position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#D85A30;border:2px solid #fff;box-sizing:border-box}
 .goflag span{position:absolute;left:0;bottom:12px;transform:translateX(-50%);background:#FAECE7;color:#712B13;border:1px solid #993C1D;border-radius:14px;padding:3px 10px;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap}
 html.dark .goflag span{background:#4A1B0C;color:#F5C4B3;border-color:#F0997B}
+
+/* Minimise the plan sheet while following (FT-005) */
+#jsheet .jmn{flex:none;width:44px;min-height:44px;border:0;border-radius:12px;background:#e8f0fe;color:#1a56b8;font:600 18px/1 system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-left:8px}
+html.dark #jsheet .jmn{background:#263756;color:#a8c7fa}
+#jsheet .jmini{display:none;align-items:center;gap:8px}
+#jsheet.min .jmini{display:flex}#jsheet.min>:not(.jmini){display:none}
+#jsheet .jmini .jml{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600}
+#jsheet .jmini .jmb{display:inline-block;padding:1px 8px;border-radius:6px;background:#1a73e8;color:#fff;margin-right:6px}

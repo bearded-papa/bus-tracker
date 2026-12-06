@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.289",
+   "date": "2026-12-06",
+   "title": "Minimise the plan while following",
+   "text": "The plan sheet now has a ▾ button beside its title. It shrinks the sheet to one line showing the next step from the timetable (not live), so you can see the map while you follow a bus. Tap ▴ to bring the plan back. Not tested on a phone yet."
+  },
+  {
    "id": "2026-11-15.288",
    "date": "2026-11-21",
    "title": "Daily alert for a journey with a change, second try",
