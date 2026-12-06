@@ -34,7 +34,7 @@ export function initSaved(dep){
         hd.append(b);c.append(hd);
         const st=routeStatus(sv);if(st){const t=document.createElement('div');t.className='jstat'+(st.bad?' bad':'');t.textContent=st.text;c.append(t)}
         const acts=document.createElement('div');acts.className='jacts';acts.onclick=e=>e.stopPropagation();
-        const fl=document.createElement('button');fl.className='jlbl fol';fl.textContent='▶ Follow';fl.setAttribute('aria-label','Open this repeat on the map and follow it');fl.onclick=e=>{e.stopPropagation();followSaved(sv)};
+        const fl=document.createElement('button');fl.className='jlbl fol';fl.textContent='▶ Start';fl.setAttribute('aria-label','Open this repeat on the map and start the guide');fl.onclick=e=>{e.stopPropagation();followSaved(sv)};
         acts.append(fl,ed,x);c.append(acts);c.onclick=()=>openSavedRoute(sv);
         if(API){
           const ar=document.createElement('div');ar.className='jalr';ar.onclick=e=>e.stopPropagation();
@@ -113,7 +113,7 @@ export function initSaved(dep){
         const t=document.createElement('div');t.className='jstat';t.textContent=`${sv.date===ukToday()?'Today':sv.date===ukTomorrow()?'Tomorrow':dayWord(sv.date)} · ${hhmm(sv.leave)} → ${hhmm(sv.arrive)} · removed after it arrives`;c.append(t);
         const pre=document.createElement('div');pre.className='jlines';pre.textContent=sv.lines.join('\n');c.append(pre);
         const go=document.createElement('div');go.className='jgo';go.innerHTML=MAPICO(14);go.append('Show on map ›');c.append(go);c.onclick=()=>showSavedTrip(sv);
-        {const acts=document.createElement('div');acts.className='jacts';acts.onclick=e=>e.stopPropagation();const fl=document.createElement('button');fl.className='jlbl fol';fl.textContent='▶ Follow';fl.setAttribute('aria-label','Open this trip on the map and follow it');fl.onclick=()=>followSaved(sv);acts.append(fl);c.append(acts)}
+        {const acts=document.createElement('div');acts.className='jacts';acts.onclick=e=>e.stopPropagation();const fl=document.createElement('button');fl.className='jlbl fol';fl.textContent='▶ Start';fl.setAttribute('aria-label','Open this trip on the map and start the guide');fl.onclick=()=>followSaved(sv);acts.append(fl);c.append(acts)}
       }
       d.append(c);
     }

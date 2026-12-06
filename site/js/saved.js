@@ -211,7 +211,7 @@ async function followSaved(sv){
     if(sv.kind==='trip')await showSavedTrip(sv);else await openRepeatJourney(sv.id);
     if(!jLegs||jLegs===before)return;
     if(sv.kind==='trip'&&sv.date!==ukToday()){toastMsg('That trip is not today, so there is nothing to follow yet. It is shown on the map.');return}
-    if(followLegs(jLegs,true)){const f=jLegs[0];toastMsg(`Following your plan: ${f.tr[0]} from ${stopName(f.tr[5][f.a])} at ${hhmm(f.tr[6][f.a])}`);if(jMini)jMini(true)}
+    if(followLegs(jLegs,true)){const f=jLegs[0];toastMsg('Guide started');if(jMini)jMini(true)}
   }catch(e){toastMsg('Could not follow that plan: '+(e&&e.message||'error'))}
 }
 // A small (i): hover for a tooltip on a mouse, tap to show or hide the note on a phone.

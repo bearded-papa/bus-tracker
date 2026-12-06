@@ -453,3 +453,11 @@ html.dark #jsheet .jmn{background:#263756;color:#a8c7fa}
 #pbody .jacts .jlbl.fol{background:#1a73e8;color:#fff}
 html.dark #pbody .jacts .jlbl.fol{background:#1a73e8;color:#fff}
 #jsheet .jtl{gap:6px}#jsheet .tile{font-size:11px}
+
+/* Start guide card */
+#jnav{position:fixed;left:8px;right:8px;top:8px;z-index:1300;background:#1a73e8;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#jnav[hidden]{display:none}
+#jnav .jnh{flex:1 1 100%;font-size:18px;font-weight:700;line-height:1.25}
+#jnav .jns{flex:1;font-size:14px;opacity:.95}
+#jnav .jne{background:#fff;color:#c5221f;border:0;border-radius:10px;min-height:40px;padding:0 16px;font-weight:700;font-size:14px}
+html.dark #jnav{background:#174ea6}html.dark #jnav .jne{background:#202124;color:#f28b82}

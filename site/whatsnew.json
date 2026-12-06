@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.292",
+   "date": "2026-12-06",
+   "title": "Start: a guide for your planned route",
+   "text": "Plan a route and tap Start (on the plan sheet or a saved trip or repeat) and a guide card stays at the top of the map: what to do next (walk to a stop, ride the bus, get off at), when you arrive, and an End button. Tapping the notification for a one-off alert you set from a plan reopens that plan and starts the guide. Not tested on a real bus yet."
+  },
+  {
    "id": "2026-11-15.291",
    "date": "2026-12-06",
    "title": "Follow knows where you are and shows the walks",
