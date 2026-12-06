@@ -58,6 +58,8 @@ JOB = {"running": False, "phase": "", "done": 0, "total": 0, "region": "", "erro
        "expect": 0, "expect_total": 0}    # expect: seconds this stage / the whole job took last time (0 = no earlier run like this one to compare with)    # stage: what it is doing now, step n of steps; started/stepstart are epoch seconds
 REMOTE = {}          # region -> {"size": bytes or None, "at": time}
 LAST_AUTO = [0.0]
+FAILS = [0]          # automatic refreshes failed in a row: each failure waits longer before the next try (30 min, 1 h, 2 h, then 4 h)
+RETRY = [1800, 3600, 7200, 14400]
 _log = print
 
 
@@ -307,7 +309,12 @@ def run_job(ids):
         try:
             now = time.time()
             if cur[0]: tm.append([cur[0], round(now - cur[1], 1), round(cur[2], 1)]); cur[0] = None
-            rec = {"at": int(now), "ok": ok, "total": round(now - t_job, 1), "stages": tm, "areas": names, "error": err}
+            FAILS[0] = 0 if ok else FAILS[0] + 1
+            try:
+                import resource      # the biggest memory any build process has used so far (Linux gives KB): shows how close it comes to the container limit
+                peak = round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024)
+            except Exception: peak = None
+            rec = {"at": int(now), "ok": ok, "total": round(now - t_job, 1), "stages": tm, "areas": names, "error": err, "peak_mb": peak}
             _log("map data timing: %s in %.0f s (%s)" % ("done" if ok else "failed", rec["total"], ", ".join("%s %.0f s" % (x[0], x[1]) for x in tm)))
             h = (build_history() + [rec])[-10:]
             gtfs.write_json(build_file(), h)
@@ -444,7 +451,7 @@ def nightly_loop():
         try:
             now = datetime.datetime.now(LON)
             ids = installed_ids()
-            if not ids or now.hour * 60 + now.minute < 3 * 60 + 30 or time.time() - LAST_AUTO[0] < 1800: continue
+            if not ids or now.hour * 60 + now.minute < 3 * 60 + 30 or time.time() - LAST_AUTO[0] < RETRY[min(FAILS[0], len(RETRY) - 1)]: continue
             tom_ok = False
             try:
                 with open(tom_path()) as f: tom_ok = json.load(f).get("date") == str(now.date() + datetime.timedelta(days=1))
