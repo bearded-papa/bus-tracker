@@ -118,7 +118,7 @@ export function initSettings(dep){
 
   // Settings > Keys (admins): one set for the whole server. Keys are write-only: the page never gets a key back, only whether one is set and where from.
   async function drawKeys(d,msg){
-    back(d);hero(d,'🔑','Keys','The keys the server uses for live buses, timetables, place search and walking routes.','t-amber');scope(d,'srv','One set for the whole server. A key typed here wins over the same setting in the stack.');
+    back(d);hero(d,'🔑','Keys','The keys the server uses for live buses, timetables, place search and walking routes.','t-amber');scope(d,'srv','One set for the whole server. A key typed here wins over the same setting in the stack. Test checks the key you typed, or the saved one if the box is empty.');
     if(!dep.API()){note(d,'The server cannot be reached right now.');return}
     const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
     const res=mk('div','setres');res.hidden=true;const show=(t,ok)=>{res.hidden=false;res.textContent=t;res.className='setres '+(ok?'stok':'stbad')};
@@ -132,7 +132,10 @@ export function initSettings(dep){
       const bar=mk('div','setbar');const sv=mk('button','jmain','Save');sv.type='button';bar.append(sv);
       sv.onclick=async()=>{if(!i.value.trim()){show('Type something first, or use Clear.',false);return}sv.disabled=true;try{await api('POST','/keys',{[k]:i.value});i.value='';drawKeys(Object.assign(d,{innerHTML:''}),name+' saved. It is used straight away.')}catch(e){show(String(e&&(e.detail||e.message)||e),false)}sv.disabled=false};
       if(st.from==='app'){const cl=mk('button','del','Clear');cl.type='button';bar.append(cl);let arm=false;cl.onclick=async()=>{if(!arm){arm=true;cl.textContent='Tap again to clear';return}try{await api('POST','/keys',{[k]:''});drawKeys(Object.assign(d,{innerHTML:''}),name+' cleared'+(k==='public_url'?'.':'. The stack setting, if any, applies again.'))}catch(e){show(String(e&&(e.detail||e.message)||e),false)}}}
-      c.append(bar);
+      const rs=mk('div','setres');rs.hidden=true;const shw=(t,ok)=>{rs.hidden=false;rs.textContent=t;rs.className='setres '+(ok?'stok':'stbad')};
+      if(secret){const ey=mk('button','jmain','👁 Show');ey.type='button';let on=false;ey.onclick=async()=>{if(on){on=false;i.type='password';ey.textContent='👁 Show';return}if(!i.value&&st.set){try{const r=await api('POST','/keys/reveal',{k});i.value=r.value||''}catch(e){shw(String(e&&(e.detail||e.message)||e),false);return}}on=true;i.type='text';ey.textContent='🙈 Hide'};bar.append(ey)}
+      const ts=mk('button','jmain','Test');ts.type='button';ts.onclick=async()=>{ts.disabled=true;shw('Testing…',true);try{const r=await api('POST','/keys/test',{k,value:i.value});shw(r.msg,r.ok)}catch(e){shw(String(e&&(e.detail||e.message)||e),false)}ts.disabled=false};bar.append(ts);
+      c.append(bar,rs);
     }
     d.append(res);if(msg)show(msg,true);
   }
