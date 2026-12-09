@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.306",
+   "date": "2026-12-09",
+   "title": "Accounts: the server side",
+   "text": "The server now has accounts: a first-time setup that makes the first account (which keeps all your current places, alerts and settings), sign-in with a password, one account per person, and each account has its own places, alerts, settings and Gotify/ntfy details. This is the server half only: the sign-in screen comes in the next update, so do not merge this on its own."
+  },
+  {
    "id": "2026-11-15.305",
    "date": "2026-12-09",
    "title": "Warning when a late bus would miss your change",
