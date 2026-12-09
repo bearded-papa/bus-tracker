@@ -39,7 +39,24 @@ def _tok(t): return hashlib.sha256(t.encode()).hexdigest()
 def users(): return _read("users.json", {"users": []})["users"]
 def has_users(): return bool(users())
 def get(uid): return next((u for u in users() if u["id"] == uid), None)
-def public(u): return {"id": u["id"], "name": u["name"], "admin": bool(u.get("admin")), "owner": bool(u.get("owner"))}
+def public(u): return {"id": u["id"], "name": u["name"], "admin": bool(u.get("admin")), "owner": bool(u.get("owner")), "disabled": bool(u.get("disabled")), "pending": bool(u.get("pending")), "last": u.get("last", 0), "created": u.get("created", 0)}
+
+
+# ----- settings that belong to the whole server (admin): are sign-ups open? -----
+def config(): return {"signups": bool(_read("accounts-config.json", {}).get("signups"))}
+
+
+def set_signups(on):
+    with LOCK: _write("accounts-config.json", {"signups": bool(on)})
+
+
+# ----- a short record of who did what (admins read it) -----
+def audit(who, text):
+    with LOCK:
+        a = _read("accounts-audit.json", []); a.append([int(time.time()), str(who)[:30], str(text)[:140]]); _write("accounts-audit.json", a[-100:])
+
+
+def audit_log(): return _read("accounts-audit.json", [])
 
 
 def _check(name, pw):
@@ -47,13 +64,13 @@ def _check(name, pw):
     if len(pw or "") < MIN_PW: raise ValueError(f"Passwords need at least {MIN_PW} characters")
 
 
-def create(name, pw, admin=False):
+def create(name, pw, admin=False, pending=False):
     name = (name or "").strip(); _check(name, pw)
     with LOCK:
         us = users()
         if any(u["name"].lower() == name.lower() for u in us): raise ValueError("That user name is taken")
         salt = secrets.token_hex(16); first = not us
-        u = {"id": secrets.token_hex(5), "name": name, "salt": salt, "hash": _hash(pw, salt), "admin": admin or first, "owner": first, "created": int(time.time())}
+        u = {"id": secrets.token_hex(5), "name": name, "salt": salt, "hash": _hash(pw, salt), "admin": admin or first, "owner": first, "created": int(time.time()), **({"pending": True} if pending else {})}
         us.append(u); _write("users.json", {"users": us})
         return u
 
@@ -67,18 +84,25 @@ def verify(name, pw):
         u = next((x for x in users() if x["name"].lower() == key), None)
         ok = u is not None and hmac.compare_digest(_hash(pw or "", u["salt"]), u["hash"])
         if u is None: _hash(pw or "", "00" * 16)   # similar time whether or not the name exists
-        if ok: _FAILS.pop(key, None); return u
+        if ok:
+            _FAILS.pop(key, None)
+            if u.get("pending"): raise PermissionError("Your account is waiting for an admin to approve it.")
+            if u.get("disabled"): raise PermissionError("This account is switched off. Ask an admin.")
+            u["last"] = int(time.time()); us = users()
+            for x in us:
+                if x["id"] == u["id"]: x["last"] = u["last"]
+            _write("users.json", {"users": us}); return u
         c = (f[0] if f else 0) + 1
         _FAILS[key] = [c, now + 60 * 2 ** (c // 5 - 1) if c >= 5 and c % 5 == 0 else 0]
         return None
 
 
-def new_session(uid):
+def new_session(uid, days=SESSION_DAYS):
     t = secrets.token_urlsafe(32)
     with LOCK:
         s = _read("sessions.json", {}); now = time.time()
         s = {k: v for k, v in s.items() if v["exp"] > now}
-        s[_tok(t)] = {"uid": uid, "exp": now + SESSION_DAYS * 86400}
+        s[_tok(t)] = {"uid": uid, "exp": now + days * 86400}
         _write("sessions.json", s)
     return t
 
@@ -87,7 +111,8 @@ def user_for(token):
     if not token: return None
     s = _read("sessions.json", {}).get(_tok(token))
     if not s or s["exp"] < time.time(): return None
-    return get(s["uid"])
+    u = get(s["uid"])
+    return None if not u or u.get("disabled") or u.get("pending") else u
 
 
 def end_session(token):
@@ -117,3 +142,38 @@ def remove(uid):
         if not u: raise ValueError("No such user")
         if u.get("owner"): raise ValueError("The first account cannot be removed")
         _write("users.json", {"users": [x for x in us if x["id"] != uid]}); end_all(uid)
+
+
+def _update(uid, **k):
+    with LOCK:
+        us = users(); u = next((x for x in us if x["id"] == uid), None)
+        if not u: raise ValueError("No such user")
+        u.update(k); _write("users.json", {"users": us}); return u
+
+
+def set_admin(uid, on):
+    u = get(uid)
+    if not u: raise ValueError("No such user")
+    if u.get("owner") and not on: raise ValueError("The first account always stays an admin")
+    return _update(uid, admin=bool(on))
+
+
+def set_disabled(uid, on):
+    u = get(uid)
+    if not u: raise ValueError("No such user")
+    if u.get("owner") and on: raise ValueError("The first account cannot be switched off")
+    if on: end_all(uid)
+    return _update(uid, disabled=bool(on))
+
+
+def approve(uid):
+    u = get(uid)
+    if not u: raise ValueError("No such user")
+    return _update(uid, pending=False)
+
+
+def end_everyone(keep=None):
+    """Sign every account out on every device (except the session in keep): for a lost phone."""
+    with LOCK:
+        k = _tok(keep or "")
+        _write("sessions.json", {t: v for t, v in _read("sessions.json", {}).items() if t == k})

@@ -81,6 +81,53 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "brand new pass"})[0], 200)
         self.call("POST", "/api/auth/logout", {}, p); self.assertEqual(self.call("GET", "/api/state", cookie=p)[0], 401)
 
+    def make_two(self):
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
+        _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
+        return p, s, m.accounts.users()[1]["id"]
+
+    def test_signups_are_off_by_default_and_need_approval_when_on(self):
+        p, s, sam = self.make_two()
+        self.assertEqual(self.call("POST", "/api/auth/signup", {"name": "Joe", "password": "joes password"})[0], 403)
+        self.assertFalse(self.call("GET", "/api/auth/status")[1]["signups"])
+        self.assertEqual(self.call("POST", "/api/users/config", {"signups": True}, s)[0], 403)   # not an admin
+        self.assertTrue(self.call("POST", "/api/users/config", {"signups": True}, p)[1]["signups"])
+        self.assertEqual(self.call("POST", "/api/auth/signup", {"name": "Joe", "password": "joes password"})[1], {"pending": True})
+        st, d, tok, _ = self.call("POST", "/api/auth/login", {"name": "Joe", "password": "joes password"})
+        self.assertEqual(st, 429); self.assertIn("waiting", d["error"])                      # no session until approved
+        joe = [u for u in self.call("GET", "/api/users", cookie=p)[1]["users"] if u["name"] == "Joe"][0]
+        self.assertTrue(joe["pending"])
+        self.assertEqual(self.call("POST", f"/api/users/{joe['id']}/approve", {}, p)[0], 200)
+        self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Joe", "password": "joes password"})[0], 200)
+        self.call("POST", "/api/users/config", {"signups": False}, p)
+        self.assertEqual(self.call("POST", "/api/auth/signup", {"name": "Ann", "password": "anns password"})[0], 403)
+
+    def test_disable_admin_and_sign_out_everyone(self):
+        p, s, sam = self.make_two()
+        self.assertEqual(self.call("POST", f"/api/users/{sam}/admin", {"admin": True}, p)[0], 200)
+        self.assertEqual(self.call("GET", "/api/users", cookie=s)[0], 200)                    # Sam is an admin now
+        self.assertEqual(self.call("POST", f"/api/users/{sam}/admin", {"admin": False}, p)[0], 200)
+        owner = m.accounts.users()[0]["id"]
+        self.assertEqual(self.call("POST", f"/api/users/{owner}/admin", {"admin": False}, p)[0], 400)    # the owner stays admin
+        self.assertEqual(self.call("POST", f"/api/users/{owner}/disabled", {"disabled": True}, p)[0], 400)
+        self.assertEqual(self.call("POST", f"/api/users/{sam}/disabled", {"disabled": True}, p)[0], 200)
+        self.assertEqual(self.call("GET", "/api/state", cookie=s)[0], 401)                    # signed out at once
+        self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})[0], 429)
+        self.call("POST", f"/api/users/{sam}/disabled", {"disabled": False}, p)
+        _, _, s2, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
+        self.assertEqual(self.call("POST", "/api/users/signout-all", {}, p)[0], 200)
+        self.assertEqual(self.call("GET", "/api/state", cookie=s2)[0], 401); self.assertEqual(self.call("GET", "/api/state", cookie=p)[0], 200)
+        log = self.call("GET", "/api/users", cookie=p)[1]["audit"]
+        self.assertTrue(any("signed everyone out" in x[2] for x in log))
+
+    def test_status_and_logs_are_admin_only(self):
+        p, s, sam = self.make_two()
+        self.assertEqual(self.call("GET", "/api/status", cookie=s)[0], 403)
+        self.assertEqual(self.call("POST", "/api/settings", {"logs": {"clear": "all"}}, s)[0], 403)
+        self.assertEqual(self.call("POST", "/api/settings", {"send": {"gotify": False}}, s)[0], 200)   # an ordinary setting still works
+        self.assertEqual(self.call("GET", "/api/status", cookie=p)[0], 200)
+
     def test_watcher_runs_for_every_account(self):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)

@@ -4,6 +4,7 @@ export function initSettings(dep){
   const {api,bnEnable,bnOn,bnPoll,hero,toastMsg}=dep;
   const open={};   // which route's details are open, kept when the page is redrawn after a save
   const SRC={page:'saved on the server from this page',stack:'from the server settings',none:'not set'};
+  const isAdmin=()=>{const m=dep.me&&dep.me();return !m||!!m.admin};   // Status and the logs are for admins; the server enforces it
   let sub='';   // which settings page is showing: '' is the hub
   const goto=(name)=>{sub=name;drawSettingsPage();const b=document.getElementById('pbody');if(b)b.scrollTop=0};
   function bdg(k){const e=document.createElement('span');e.className='bdg '+(k==='dev'?'dev':'srv');e.textContent=k==='dev'?'This device only':'All devices';return e}
@@ -23,10 +24,10 @@ export function initSettings(dep){
     tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'),'dev');
     tile(d,'💾','t-rose','Data and backup','Back up and restore, and where to see data health',()=>goto('data'),'srv');
     tile(d,'🧩','t-teal','Map data','Which timetable areas are downloaded, sizes and progress',()=>{if(dep.openPage)dep.openPage('data')},'srv');
-    tile(d,'🗒','t-blue','Logs','Clear them and choose how many entries to keep',()=>goto('logs'),'srv');
+    if(isAdmin())tile(d,'🗒','t-blue','Logs','Clear them and choose how many entries to keep (admins only)',()=>goto('logs'),'srv');
     const h=document.createElement('div');h.className='sth';h.textContent='Elsewhere in the app';d.append(h);
     const c=document.createElement('div');c.className='wncard';d.append(c);
-    for(const [t,p] of [['Status','status'],['What\'s new','whatsnew'],['Beta notes','notes']]){
+    for(const [t,p] of [['Status','status'],['What\'s new','whatsnew'],['Beta notes','notes']].filter(x=>x[1]!=='status'||isAdmin())){
       const b=document.createElement('button');b.type='button';b.className='setlnk';const a=document.createElement('span');a.textContent=t;const g=document.createElement('i');g.textContent='›';b.append(a,g);
       b.onclick=()=>{if(dep.openPage)dep.openPage(p)};c.append(b);
     }
@@ -39,7 +40,7 @@ export function initSettings(dep){
     if(sub==='alerts')return drawAlertsSettings(d);
     if(sub==='device')return drawDeviceSettings(d);
     if(sub==='data')return drawDataSettings(d);
-    if(sub==='logs')return drawLogsSettings(d);
+    if(sub==='logs'&&isAdmin())return drawLogsSettings(d);
     drawHub(d);
   }
 
@@ -67,28 +68,43 @@ export function initSettings(dep){
     d.append(res);
     if(!me.admin)return;
     const ac=mk('div','wncard');d.append(ac);ac.append(mk('b','','People'));
+    const sg=mk('label','setnote');sg.style.cssText='display:block;margin:8px 0';const sgc=document.createElement('input');sgc.type='checkbox';sg.append(sgc,' Let people ask for an account on the sign-in screen (an admin approves each one)');ac.append(sg);
+    sgc.onchange=async()=>{try{draw(await api('POST','/users/config',{signups:sgc.checked}));show(sgc.checked?'Sign-ups are on. New people wait for you to approve them.':'Sign-ups are off. Only admins can add people.',true)}catch(e){sgc.checked=!sgc.checked;show(String(e&&(e.detail||e.message)||e),false)}};
     const list=mk('div');ac.append(list);
-    const draw=us=>{
-      list.replaceChildren();
-      for(const u of us){
-        const r=mk('div','setrow');r.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid rgba(128,128,128,.25)';
-        r.append(mk('span','',u.name+(u.owner?' · owner':u.admin?' · admin':'')));r.lastChild.style.flex='1';
-        const rp=mk('button','','Reset password');rp.type='button';
+    const ago=t=>{if(!t)return 'never';const m=Math.round((Date.now()/1000-t)/60);return m<2?'just now':m<90?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+    const act=mk('div','wncard');
+    const draw=v=>{
+      sgc.checked=!!v.signups;list.replaceChildren();
+      for(const u of v.users){
+        const r=mk('div','setrow');r.style.cssText='padding:8px 0;border-top:1px solid rgba(128,128,128,.25)';
+        const tags=[u.owner?'owner':u.admin?'admin':'',u.pending?'waiting for approval':'',u.disabled?'switched off':''].filter(Boolean).join(' · ');
+        r.append(mk('b','',u.name),mk('small','setnote',(tags?tags+' · ':'')+'last sign-in '+ago(u.last)));r.lastChild.style.display='block';
+        const bar=mk('div','setbar');
+        const btn=(txt,fn,cls)=>{const b=mk('button',cls||'',txt);b.type='button';b.onclick=async()=>{try{draw(await fn())}catch(e){show(String(e&&(e.detail||e.message)||e),false)}};bar.append(b);return b};
+        if(u.pending)btn('Approve',()=>api('POST','/users/'+u.id+'/approve',{}),'jmain');
+        if(!u.owner&&u.id!==me.id){btn(u.admin?'Remove admin':'Make admin',()=>api('POST','/users/'+u.id+'/admin',{admin:!u.admin}));btn(u.disabled?'Switch on':'Switch off',()=>api('POST','/users/'+u.id+'/disabled',{disabled:!u.disabled}))}
+        const rp=mk('button','','Reset password');rp.type='button';bar.append(rp);
         rp.onclick=()=>{const i=pin('New password for '+u.name,'new-password');const ok=mk('button','jmain','Save');ok.type='button';r.append(i,ok);rp.disabled=true;
           ok.onclick=async()=>{try{await api('POST','/users/'+u.id+'/password',{password:i.value});show('Password reset for '+u.name+'. They are signed out everywhere.',true);i.remove();ok.remove();rp.disabled=false}catch(e){show(String(e&&(e.detail||e.message)||e),false)}}};
-        r.append(rp);
-        if(!u.owner){const rm=mk('button','del','Remove');rm.type='button';let arm=false;rm.onclick=async()=>{if(!arm){arm=true;rm.textContent='Tap again to remove';return}try{draw((await api('DELETE','/users/'+u.id)).users);show(u.name+' removed. Their saved data stays on the server.',true)}catch(e){show(String(e&&(e.detail||e.message)||e),false)}};r.append(rm)}
-        list.append(r);
+        if(!u.owner){let arm=false;const rm=btn('Remove',async()=>{if(!arm){arm=true;rm.textContent='Tap again to remove';throw new Error('Tap Remove again to confirm. Their saved data stays on the server.')}return api('DELETE','/users/'+u.id)},'del')}
+        r.append(bar);list.append(r);
       }
+      act.replaceChildren(mk('b','','Recent activity'));
+      if(!v.audit.length)act.append(mk('small','setnote','Nothing yet.'));
+      for(const a of v.audit.slice().reverse().slice(0,15)){const l=mk('small','setnote',new Date(a[0]*1000).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+a[1]+' '+a[2]);l.style.display='block';act.append(l)}
     };
-    try{draw((await api('GET','/users')).users)}catch(e){list.append(mk('small','setnote','Could not load the people list.'))}
+    try{draw(await api('GET','/users'))}catch(e){list.append(mk('small','setnote','Could not load the people list.'))}
     ac.append(mk('b','','Add a person'));ac.lastChild.style.cssText='display:block;margin-top:12px';
     const nn=mk('input','jin');nn.placeholder='User name';nn.autocomplete='off';nn.setAttribute('aria-label','New user name');nn.style.marginTop='8px';
-    const np=pin('Their first password (8 or more characters)','new-password'),adm=mk('label','setnote');const cb=document.createElement('input');cb.type='checkbox';adm.append(cb,' Admin (can manage people and map data)');adm.style.cssText='display:block;margin-top:8px';
+    const np=pin('Their first password (8 or more characters)','new-password'),adm=mk('label','setnote');const cb=document.createElement('input');cb.type='checkbox';adm.append(cb,' Admin (can manage people, map data, status and logs)');adm.style.cssText='display:block;margin-top:8px';
     const add=mk('button','jmain','Add person');add.type='button';
-    add.onclick=async()=>{add.disabled=true;try{draw((await api('POST','/users',{name:nn.value,password:np.value,admin:cb.checked})).users);show(nn.value+' added. Give them the password; they can change it under Account.',true);nn.value=np.value=''}catch(e){show(String(e&&(e.detail||e.message)||e),false)}add.disabled=false};
+    add.onclick=async()=>{add.disabled=true;try{draw(await api('POST','/users',{name:nn.value,password:np.value,admin:cb.checked}));show(nn.value+' added. Give them the password; they can change it under Account.',true);nn.value=np.value=''}catch(e){show(String(e&&(e.detail||e.message)||e),false)}add.disabled=false};
     const ab=mk('div','setbar');ab.append(add);ac.append(nn,np,adm,ab);
+    const sc=mk('div','wncard');d.append(sc);sc.append(mk('b','','Lost a phone?'),mk('small','setnote','Signs every account out on every device except this one. Everyone signs in again.'));sc.lastChild.style.display='block';
+    const so=mk('button','del','Sign everyone out');so.type='button';let armed=false;so.onclick=async()=>{if(!armed){armed=true;so.textContent='Tap again to sign everyone out';return}armed=false;so.textContent='Sign everyone out';try{draw(await api('POST','/users/signout-all',{}));show('Everyone else has been signed out.',true)}catch(e){show(String(e&&(e.detail||e.message)||e),false)}};
+    const sb2=mk('div','setbar');sb2.append(so);sc.append(sb2);d.append(act);
   }
+
   // Settings > Alerts: when alerts fire and how loudly. Every setting shows its default; Reset section and Reset all put them back.
   const LV=[['quiet','Quiet'],['normal','Normal'],['loud','Loud']],LVT={quiet:'Gotify 4 · ntfy 3',normal:'Gotify 8 · ntfy 4',loud:'Gotify 10 · ntfy 4'};
   const ALSET=[
@@ -274,6 +290,7 @@ export function initSettings(dep){
       });
     };
     bar.append(dl,rsb);card.append(b,sm,bar,fi,res);
+    if(!isAdmin())return;
     const h=document.createElement('div');h.className='sth';h.textContent='Data health';d.append(h);
     const c2=document.createElement('div');c2.className='wncard';d.append(c2);
     const s2=document.createElement('small');s2.className='setnote';s2.style.display='block';s2.textContent='How old the timetable is, whether the server and the walking router answer, and when each daily alert last ran are on the Status page.';

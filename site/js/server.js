@@ -42,26 +42,40 @@ let loginUp=false;
 async function showLogin(){
   if(loginUp)return;loginUp=true;
   let st={};try{st=await (await fetch('api/auth/status',{cache:'no-store'})).json()}catch(e){}
-  const setup=!!st.setup,o=document.createElement('div');o.id='login';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
-  const c=document.createElement('form');c.className='lgcard';
-  const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e};
-  const inp=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type;i.autocomplete=ac;i.setAttribute('aria-label',ph);i.className='lgin';return i};
-  const nm=inp('User name','text','username'),pw=inp(setup?'Password (8+ characters)':'Password','password',setup?'new-password':'current-password'),pw2=inp('Repeat the password','password','new-password');
-  const err=mk('div','lgerr'),go=mk('button','lgbtn',setup?'Create account':'Sign in');go.type='submit';
-  c.append(mk('div','lgh','Bus tracker'),mk('div','lgt',setup?'Create the first account. It keeps everything already saved on this server (places, alerts and settings). You can add other people later in Settings.':'Sign in to your account.'),nm,pw);
-  if(setup)c.append(pw2);c.append(err,go);o.append(c);document.body.append(o);nm.focus();
-  c.onsubmit=async e=>{
-    e.preventDefault();err.textContent='';
-    if(setup&&pw.value!==pw2.value){err.textContent='The two passwords do not match.';return}
-    go.disabled=true;
-    try{
-      const r=await fetch('api/auth/'+(setup?'setup':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm.value,password:pw.value})});
-      const j=await r.json().catch(()=>({}));
-      if(r.ok){location.reload();return}
-      err.textContent=j.error||('Could not sign in ('+r.status+')');
-    }catch(x){err.textContent='Could not reach the server.'}
-    go.disabled=false;
-  };
+  const first=!!st.setup,canSign=!!st.signups&&!first;let tab='in';
+  const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+  const o=mk('div');o.id='login';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+  const hd=mk('div','lghd');hd.innerHTML='<svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="48" height="38" rx="9" fill="#fff"/><rect x="14" y="16" width="36" height="14" rx="3" fill="#1a73e8" opacity=".85"/><circle cx="20" cy="54" r="5" fill="#0d2d6b"/><circle cx="44" cy="54" r="5" fill="#0d2d6b"/><rect x="14" y="36" width="8" height="5" rx="2" fill="#ffd54f"/><rect x="42" y="36" width="8" height="5" rx="2" fill="#ffd54f"/></svg>';
+  hd.append(mk('div','lgh','Bus tracker'),mk('div','lgs','Live buses and journeys for your area'));
+  const sh=mk('form','lgsheet');o.append(hd,sh);document.body.append(o);
+  const field=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type;i.autocomplete=ac;i.setAttribute('aria-label',ph);i.className='lgin';return i};
+  const withShow=i=>{const w=mk('div','lgpw');const b=mk('button','lgeye','Show');b.type='button';b.onclick=()=>{const t=i.type==='password';i.type=t?'text':'password';b.textContent=t?'Hide':'Show'};w.append(i,b);return w};
+  function draw(){
+    sh.replaceChildren();const mode=first?'setup':tab==='up'?'signup':'login',err=mk('div','lgerr');
+    if(canSign){const tb=mk('div','lgtabs');for(const [k,t] of [['in','Sign in'],['up','Create account']]){const b=mk('button',k===tab?'on':'',t);b.type='button';b.onclick=()=>{tab=k;draw()};tb.append(b)}sh.append(tb)}
+    else sh.append(mk('div','lgtitle',first?'Create the first account':'Sign in'));
+    if(first)sh.append(mk('div','lgt','It keeps everything already saved on this server (places, alerts and settings). You can add other people later in Settings.'));
+    const nm=field('User name','text','username'),pw=field(mode==='login'?'Password':'Password (8+ characters)','password',mode==='login'?'current-password':'new-password'),pw2=field('Repeat the password','password','new-password');
+    sh.append(nm,withShow(pw));if(mode!=='login')sh.append(pw2);
+    let keep=null;if(mode==='login'){const l=mk('label','lgkeep');keep=document.createElement('input');keep.type='checkbox';keep.checked=true;l.append(keep,' Keep me signed in on this device');sh.append(l)}
+    const go=mk('button','lgbtn',mode==='login'?'Sign in':'Create account');go.type='submit';sh.append(err,go);
+    sh.append(mk('div','lgfoot',mode==='login'?'Forgotten your password? Ask an admin to reset it.':mode==='signup'?'An admin has to approve a new account before you can sign in.':''));
+    nm.focus();
+    sh.onsubmit=async e=>{
+      e.preventDefault();err.textContent='';
+      if(mode!=='login'&&pw.value!==pw2.value){err.textContent='The two passwords do not match.';return}
+      go.disabled=true;
+      try{
+        const r=await fetch('api/auth/'+(mode==='login'?'login':mode),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm.value,password:pw.value,remember:keep?keep.checked:true})});
+        const j=await r.json().catch(()=>({}));
+        if(r.ok&&j.pending){sh.replaceChildren(mk('div','lgtitle','Request sent'),mk('div','lgt','Thanks. An admin needs to approve your account. Come back and sign in once they have.'));return}
+        if(r.ok){location.reload();return}
+        err.textContent=j.error||('Could not sign in ('+r.status+')');
+      }catch(x){err.textContent='Could not reach the server.'}
+      go.disabled=false;
+    };
+  }
+  draw();
 }
 let pageGone=false;addEventListener('pagehide',()=>{pageGone=true});   // a request cut off by leaving or reloading the page is not a fault
 async function api(method,path,body,quiet){
