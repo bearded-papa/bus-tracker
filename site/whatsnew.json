@@ -33,6 +33,12 @@
    "text": "openrouteservice switched off its old address in September. The walking fallback and the Keys test now use the new one (api.heigit.org), so the fallback works again if the OpenStreetMap router is down."
   },
   {
+   "id": "2026-11-15.320",
+   "date": "2026-12-09",
+   "title": "New app icon",
+   "text": "The app has a new icon: a white bus on blue with an amber live dot. It shows in the browser tab, on the home screen, in the header and on notifications. If your phone still shows the old one, remove the app from the home screen and add it again."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
