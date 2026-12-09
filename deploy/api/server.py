@@ -249,7 +249,7 @@ def _walk_steps(rt):
     return out[:30]
 
 def _walk_ors(a, b, c, d):
-    url = "https://api.openrouteservice.org/v2/directions/foot-walking?" + urllib.parse.urlencode(
+    url = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking?" + urllib.parse.urlencode(
         {"api_key": ORSKEY, "start": "%.6f,%.6f" % (b, a), "end": "%.6f,%.6f" % (d, c)})
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "bus-tracker-api/1.0", "Accept": "application/geo+json"}), timeout=8) as r: data = json.load(r)
     f = data["features"][0]
@@ -605,7 +605,7 @@ def keys_test(k, val=""):
     try:
         if k == "bods": u = BODS + "?" + urllib.parse.urlencode({"api_key": val, "boundingBox": "-1.82,53.63,-1.74,53.68"})
         elif k == "os": u = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": "Huddersfield", "maxresults": 1, "key": val})
-        elif k == "ors": u = "https://api.openrouteservice.org/v2/directions/foot-walking?" + urllib.parse.urlencode({"api_key": val, "start": "-1.7800,53.6458", "end": "-1.7780,53.6470"})
+        elif k == "ors": u = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking?" + urllib.parse.urlencode({"api_key": val, "start": "-1.7800,53.6458", "end": "-1.7780,53.6470"})
         elif k == "public_url":
             if not re.fullmatch(r"https?://[^\s/]+[^\s]*", val): return False, "That is not a web address."
             u = val.rstrip("/") + "/api/health"
