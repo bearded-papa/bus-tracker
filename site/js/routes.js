@@ -78,20 +78,20 @@ function setPageHelp(k){
   if(h){bx.append(h[0]);if(h[1]){const a=document.createElement('a');a.href='manual.html#'+h[1];a.target='_blank';a.rel='noopener';a.textContent='Read more in the manual ›';bx.append(document.createElement('br'),a)}}
   b.onclick=()=>{bx.hidden=!bx.hidden};
 }
-function openPage(k){const prevPage=pageOpen,toDis=k==='disruptions';pageBackTo=((pageOpen==='settings'||pageOpen==='admin')&&(k==='data'||k==='status'))?pageOpen:null;disOnly=toDis;if(toDis)k='alerts';menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=PAGES[k][0];setPageHelp(k);renderPage();drawChips();if(toDis)document.getElementById('ptitle').textContent='Disruptions';if(k==='notes')notesSync();if(prevPage!==pageOpen&&!toDis)for(const e of document.querySelectorAll('#page,#pbody,#page>div'))e.scrollTop=0}   // a page starts at its top, so the banner and tabs sit in the same place each time
+function openPage(k){const prevPage=pageOpen,toDis=k==='disruptions';pageBackTo=((pageOpen==='settings'||pageOpen==='admin')&&(k==='data'||k==='status'||k==='notes'))?pageOpen:null;disOnly=toDis;if(toDis)k='alerts';menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=(k==='settings'&&srv.me)?'My account':PAGES[k][0];setPageHelp(k);renderPage();drawChips();if(toDis)document.getElementById('ptitle').textContent='Disruptions';if(k==='notes')notesSync();if(prevPage!==pageOpen&&!toDis)for(const e of document.querySelectorAll('#page,#pbody,#page>div'))e.scrollTop=0}   // a page starts at its top, so the banner and tabs sit in the same place each time
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,wasOpen=menuOpen;menuOpen=false;if(k==='map'){pageFromMenu=false;near.hidden=true;closePage();drawChips();return}if(k==='near'){if(pageOpen)closePage();toggleNear();drawChips();return}if(k==='more'){near.hidden=true;if(pageOpen)closePage();menuOpen=!wasOpen;drawChips();return}near.hidden=true;if(k==='saved')openPage(savedTab);else openPage(k)});
 function navMark(){document.querySelectorAll('#nav button').forEach(b=>{const k=b.dataset.k,cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;b.classList.toggle('on',k==='map'?!pageOpen&&!menuOpen&&near.hidden:k==='more'?!pageOpen&&menuOpen:k==='near'?!pageOpen&&!near.hidden:k===cur)});}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
 function renderPage(){
   document.body.classList.toggle('page-open',!!pageOpen);
   navMark();
-  {const pb=document.getElementById('pback');if(pb)pb.textContent=pageBackTo&&(pageOpen==='data'||pageOpen==='status')?(pageBackTo==='admin'?'← Admin':'← Settings'):pageFromMenu&&pageOpen?'← Menu':'← Map'}
+  {const pb=document.getElementById('pback');if(pb)pb.textContent=pageBackTo&&(pageOpen==='data'||pageOpen==='status'||pageOpen==='notes')?(pageBackTo==='admin'?'← Admin':'← Settings'):pageFromMenu&&pageOpen?'← Menu':'← Map'}
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
   if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='weather'&&window.WX){const wel=document.getElementById('pweather');window.WX.draw(wel);if(!TT)loadTT().then(()=>{if(pageOpen==='weather')window.WX.draw(wel)}).catch(()=>{})}else if(pageOpen==='status')drawStatusPage();else if((pageOpen==='settings'||pageOpen==='admin')&&window.drawSettingsPage){drawSettingsPage.mode=pageOpen;drawSettingsPage()}
 }
 // Back and close return to the menu when the page was opened from it, otherwise to the map.
-function backPage(){if(pageBackTo&&(pageOpen==='data'||pageOpen==='status')){const t=pageBackTo;openPage(t);return}const m=pageFromMenu;closePage();pageFromMenu=false;if(m){menuOpen=true;drawChips()}}
+function backPage(){if(pageBackTo&&(pageOpen==='data'||pageOpen==='status'||pageOpen==='notes')){const t=pageBackTo;openPage(t);return}const m=pageFromMenu;closePage();pageFromMenu=false;if(m){menuOpen=true;drawChips()}}
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=backPage;
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
@@ -326,17 +326,19 @@ function drawChips(){
   mkgrid('one');
   item('🧭','Plan a journey','Leave now, later or arrive by a time',()=>openPage('journey'),'','t-blue','plan');
   mkgrid();
-  item('📍','Near me','Departures at the closest stops',toggleNear,'','t-red');
-  if(places.home&&places.work)item('🚌',commuteKind()==='home'?'To work':'To home','Opens the stop for your usual journey',()=>goStop(places[commuteKind()]),'','t-green');
-  item('⭐','Saved','Places, routes and repeats',()=>openPage(savedTab),(nStops+nPins+favs.length+nJ('route')+nJ('trip'))||'','t-amber');
-  item('🔔','Alerts','Bus alerts and daily repeats',()=>openPage('alerts'),alertCount()||'','t-blue');
-  if(API)item('🚧','Disruptions',nDis?nDis+' road disruption'+(nDis>1?'s':'')+' on your saved routes':'Diversions and road works',()=>openPage('disruptions'),(API?disNow().length:0)||'','t-amber');
-  if(API)item('🌦','Weather','Now, today by the hour and 5 days',()=>openPage('weather'),'','t-blue');
-    if(API)item('⚙️','Settings','Alerts, theme, notifications, backup',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')},'','t-teal');
-  item('📖','Manual','How everything works, with pictures',()=>{location.href='manual.html'},'','t-amber',API&&places.home&&places.work?'wide':'');
-  if(API&&srv.me&&srv.me.admin){refreshPend();item('🛡️','Admin',adminPend?adminPend+(adminPend>1?' people':' person')+' waiting for approval':'People, keys, map data, status and logs',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')},adminPend||'','t-rose','wide')}
+  item('📍','Near me','Closest stops',toggleNear,'','t-red');
+  if(places.home&&places.work)item('🚌',commuteKind()==='home'?'To work':'To home','Your usual journey',()=>goStop(places[commuteKind()]),'','t-green');
+  item('⭐','Saved','Places and repeats',()=>openPage(savedTab),(nStops+nPins+favs.length+nJ('route')+nJ('trip'))||'','t-amber');
+  item('🔔','Alerts','Alerts and repeats',()=>openPage('alerts'),alertCount()||'','t-blue');
+  if(API)item('🚧','Disruptions',nDis?nDis+' on your routes':'Road works',()=>openPage('disruptions'),(API?disNow().length:0)||'','t-amber');
+  if(API)item('🌦','Weather','Now and 5 days',()=>openPage('weather'),'','t-blue');
+  item('📖','Manual','How it works',()=>{location.href='manual.html'},'','t-amber');
+  mkgrid('one');
+  if(API)item('👤',srv.me?srv.me.name+' · My account':'Settings',srv.me?'Notifications, alerts, theme, backup, password':'Alerts, theme, notifications, backup',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')},'','t-purple');
+  if(API&&srv.me&&srv.me.admin){refreshPend();item('🛡️','Admin',adminPend?adminPend+(adminPend>1?' people':' person')+' waiting for approval':'People, keys, map data, status, logs, beta notes',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')},adminPend||'','t-rose')}
   const cap=document.createElement('div');cap.className='mcap';
-  cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+String(WN.latest).replace(/-/g,'\u2011'):'')+' · ';{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent='📝 Beta notes'+(notesN()?' ('+notesN()+')':'');l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('notes')}finally{menuSrc=false}drawChips()};cap.append(l)}cap.append(' · ');{const l2=document.createElement('a');l2.href='#';l2.className='mnote';l2.textContent='🎓 Take the tour';l2.onclick=e=>{e.preventDefault();menuOpen=false;drawChips();startTour()};cap.append(l2)}if(!srv.me||srv.me.admin){cap.append(' · ');const l3=document.createElement('a');l3.href='#';l3.className='mnote';l3.textContent='🩺 Status';l3.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{openPage('status')}finally{menuSrc=false}drawChips()};cap.append(l3)}chips.append(cap);
+  cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+String(WN.latest).replace(/-/g,'\u2011'):'');cap.append(document.createElement('br'));{const link=(t,fn)=>{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent=t;l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{fn()}finally{menuSrc=false}drawChips()};return l};
+    cap.append(link('🎓 Take the tour',()=>startTour()),' · ',link('🆕 What’s new',()=>openPage('whatsnew')))}chips.append(cap);
   const ky=document.createElement('div');ky.className='mkeys';ky.textContent='Keys: / search · P plan · N near me · S saved · A alerts · M menu';chips.append(ky);
   chips.hidden=!menuOpen;
   if(pageOpen==='stops'||pageOpen==='routes')renderPage();
