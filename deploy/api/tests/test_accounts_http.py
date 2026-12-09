@@ -128,6 +128,22 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/settings", {"send": {"gotify": False}}, s)[0], 200)   # an ordinary setting still works
         self.assertEqual(self.call("GET", "/api/status", cookie=p)[0], 200)
 
+    def test_rename_limits_and_delete_data(self):
+        p, s, sam = self.make_two()
+        self.assertEqual(self.call("POST", f"/api/users/{sam}/rename", {"name": "Paul"}, p)[0], 400)      # taken
+        self.assertEqual(self.call("POST", f"/api/users/{sam}/rename", {"name": "Samantha"}, p)[0], 200)
+        self.assertEqual(self.call("GET", "/api/state", cookie=s)[0], 200)                                # still signed in
+        self.assertEqual(self.call("POST", f"/api/users/{sam}/limits", {"alerts": 0, "commutes": 1}, s)[0], 403)
+        self.assertEqual(self.call("POST", f"/api/users/{sam}/limits", {"alerts": 9999}, p)[0], 400)
+        v = self.call("POST", f"/api/users/{sam}/limits", {"alerts": 0}, p)[1]
+        self.assertEqual([u for u in v["users"] if u["id"] == sam][0]["limits"]["alerts"], 0)
+        al = {"stop": "S1", "route": "363", "origin": "S0", "start": 36000, "label": "x", "date": "2026-12-10"}
+        self.assertEqual(self.call("POST", "/api/alerts", al, s)[0], 400)                                 # Sam's cap is 0
+        d = os.path.join(m.DATA, "users", sam); os.makedirs(d, exist_ok=True); open(os.path.join(d, "state.json"), "w").write("{}")
+        self.assertEqual(self.call("DELETE", f"/api/users/{sam}?data=1", None, p)[0], 200)
+        self.assertFalse(os.path.exists(d))
+        self.assertTrue(any("deleted their data" in x[2] for x in self.call("GET", "/api/users", cookie=p)[1]["audit"]))
+
     def test_watcher_runs_for_every_account(self):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)

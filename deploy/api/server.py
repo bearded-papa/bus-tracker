@@ -57,6 +57,7 @@ _USTATES, _USECRETS = {}, {}
 
 def _udir(uid): return os.path.join(DATA, "users", uid)
 def cur_uid(): return getattr(_CTX, "uid", None)
+def lim(kind): return (getattr(_CTX, "limits", None) or accounts.DEFAULT_LIMITS)[kind]   # this account's cap on saved alerts / commutes / notes
 def cur_owner(): return getattr(_CTX, "owner", True)   # no account: the stack variables apply, as before
 
 
@@ -64,9 +65,9 @@ class as_user:
     """with as_user(account): ... runs the block for that account (account is a users.json entry)."""
     def __init__(self, u): self.u = u
     def __enter__(self):
-        self.prev = (cur_uid(), cur_owner(), getattr(_CTX, "name", ""), getattr(_CTX, "admin", False))
-        _CTX.uid, _CTX.owner, _CTX.name, _CTX.admin = self.u["id"], bool(self.u.get("owner")), self.u["name"], bool(self.u.get("admin"))
-    def __exit__(self, *a): _CTX.uid, _CTX.owner, _CTX.name, _CTX.admin = self.prev
+        self.prev = (cur_uid(), cur_owner(), getattr(_CTX, "name", ""), getattr(_CTX, "admin", False), getattr(_CTX, "limits", None))
+        _CTX.uid, _CTX.owner, _CTX.name, _CTX.admin, _CTX.limits = self.u["id"], bool(self.u.get("owner")), self.u["name"], bool(self.u.get("admin")), accounts.limits(self.u)
+    def __exit__(self, *a): _CTX.uid, _CTX.owner, _CTX.name, _CTX.admin, _CTX.limits = self.prev
 
 
 class _Proxy:
@@ -411,6 +412,16 @@ def adopt_old_data(uid):
             fd = os.open(os.path.join(_udir(uid), "secrets.json"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w") as f: f.write(raw)
         _USTATES.pop(uid, None); _USECRETS.pop(uid, None)
+
+
+def wipe_account_data(uid):
+    """Delete a removed account's saved places, alerts, notes and notification details from the server."""
+    import shutil
+    if not re.fullmatch(r"[0-9a-f]{10}", uid or "") or accounts.get(uid): return   # only a removed account, and only a real id
+    with LOCK:
+        _USTATES.pop(uid, None); _USECRETS.pop(uid, None)
+        shutil.rmtree(_udir(uid), ignore_errors=True)
+    with OUT_LOCK: OUTBOX[:] = [x for x in OUTBOX if x.get("u") != uid]
 
 
 def for_each_account(fn):
@@ -1130,7 +1141,7 @@ def check_commutes():
         if mode == "arrive" and r.get("lead"): al["walk"] = rule_walk(r)   # arrive-by: no leave time, but the message still gives the latest set-off
         if mode == "depart" and walk: al["leave"] = int(r["time"]); al["walk"] = int(walk)  # never later than the leave time; message gives the latest set-off
         with LOCK:
-            if len(STATE["alerts"]) < 20 and not any(all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")) for x in STATE["alerts"]):
+            if len(STATE["alerts"]) < lim("alerts") and not any(all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")) for x in STATE["alerts"]):
                 al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al)
             for x in STATE["commutes"]:
                 if x["id"] == r["id"]: x["last"] = today
@@ -1269,7 +1280,12 @@ class H(BaseHTTPRequestHandler):
                 parts = path.split("/")   # /api/users/<id> or /api/users/<id>/password
                 if len(parts) >= 4 and parts[1] == "api" and parts[2] == "users":
                     uid = parts[3]; tgt = accounts.get(uid); nm = tgt["name"] if tgt else uid
-                    if method == "DELETE" and len(parts) == 4: accounts.remove(uid); accounts.audit(me["name"], "removed " + nm)
+                    if method == "DELETE" and len(parts) == 4:
+                        wipe = "data=1" in self.path.partition("?")[2].split("&")
+                        accounts.remove(uid); accounts.audit(me["name"], "removed " + nm + (" and deleted their data" if wipe else ""))
+                        if wipe: wipe_account_data(uid)
+                    elif method == "POST" and len(parts) == 5 and parts[4] == "rename": new = accounts.rename(uid, str(self.body().get("name", ""))); accounts.audit(me["name"], "renamed " + nm + " to " + new["name"])
+                    elif method == "POST" and len(parts) == 5 and parts[4] == "limits": accounts.set_limits(uid, self.body()); accounts.audit(me["name"], "changed the limits for " + nm)
                     elif method == "POST" and len(parts) == 5 and parts[4] == "password": accounts.set_password(uid, str(self.body().get("password", ""))); accounts.end_all(uid); accounts.audit(me["name"], "reset the password of " + nm)
                     elif method == "POST" and len(parts) == 5 and parts[4] == "admin":
                         on = bool(self.body().get("admin"))
@@ -1439,7 +1455,7 @@ class H(BaseHTTPRequestHandler):
                     al["lead"] = max(60, min(3600, int(b["lead"])))
                 if b.get("off"): al["off"] = True   # a "get off soon" alert: the stop is where you leave the bus; fires LEAD seconds before it gets there
                 with LOCK:
-                    if len(STATE["alerts"]) >= 20: return self.send(400, {"error": "too many alerts"})
+                    if len(STATE["alerts"]) >= lim("alerts"): return self.send(400, {"error": "too many alerts"})
                     for x in STATE["alerts"]:
                         if all(x[k] == al[k] for k in ("stop", "route", "origin", "start", "date")) and bool(x.get("lead")) == bool(al.get("lead")) and bool(x.get("off")) == bool(al.get("off")):
                             return self.send(200, self.view())
@@ -1541,7 +1557,7 @@ class H(BaseHTTPRequestHandler):
                 follow = bool(b.get("follow")) and mode == "depart" and bool(route.strip())
                 then = re.sub(r"[^A-Za-z0-9 ,.'&()-]", "", _txt(b.get("then"), 80)).strip() if route.strip() else ""   # a planned change, e.g. 'then change at X for the 328': shown in the set-off message
                 with LOCK:
-                    if len(STATE["commutes"]) >= 10: return self.send(400, {"error": "too many commutes"})
+                    if len(STATE["commutes"]) >= lim("commutes"): return self.send(400, {"error": "too many commutes"})
                     STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"weeks": weeks, "anchor": anchor.isoformat()} if weeks else {}), **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"walk": walk} if walk is not None else {}), **({"follow": True} if follow else {}), **({"then": then} if then else {})}); save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
@@ -1579,6 +1595,7 @@ class H(BaseHTTPRequestHandler):
                 if not t: t = int(time.time() * 1000)
                 with LOCK:
                     old = next((n for n in STATE["notes"] if n["id"] == nid), None)
+                    if not old and len(STATE["notes"]) >= lim("notes"): return self.send(400, {"error": "too many notes"})
                     new = {"id": nid, "kind": kind, "text": txt, "t": t}
                     if old and old.get("imgs"): new["imgs"] = old["imgs"]
                     if old and old.get("num"):

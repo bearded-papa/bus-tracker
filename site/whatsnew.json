@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.309",
+   "date": "2026-12-09",
+   "title": "Rename people, limits, delete their data",
+   "text": "In Settings > Account, admins can rename a person (they stay signed in), set how many alerts, commutes and notes each person can keep, and remove someone and delete their saved data in one go."
+  },
+  {
    "id": "2026-11-15.308",
    "date": "2026-12-09",
    "title": "New sign-in screen and admin controls",

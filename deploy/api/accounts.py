@@ -39,7 +39,17 @@ def _tok(t): return hashlib.sha256(t.encode()).hexdigest()
 def users(): return _read("users.json", {"users": []})["users"]
 def has_users(): return bool(users())
 def get(uid): return next((u for u in users() if u["id"] == uid), None)
-def public(u): return {"id": u["id"], "name": u["name"], "admin": bool(u.get("admin")), "owner": bool(u.get("owner")), "disabled": bool(u.get("disabled")), "pending": bool(u.get("pending")), "last": u.get("last", 0), "created": u.get("created", 0)}
+DEFAULT_LIMITS = {"alerts": 20, "commutes": 10, "notes": 500}
+LIMIT_MAX = {"alerts": 100, "commutes": 50, "notes": 2000}
+
+
+def limits(u):
+    """How many saved alerts, commutes and notes an account may keep (the admin can change these per person)."""
+    got = (u or {}).get("limits") or {}
+    return {k: max(0, min(LIMIT_MAX[k], int(got.get(k, d)))) for k, d in DEFAULT_LIMITS.items()}
+
+
+def public(u): return {"id": u["id"], "name": u["name"], "admin": bool(u.get("admin")), "owner": bool(u.get("owner")), "disabled": bool(u.get("disabled")), "pending": bool(u.get("pending")), "last": u.get("last", 0), "created": u.get("created", 0), "limits": limits(u)}
 
 
 # ----- settings that belong to the whole server (admin): are sign-ups open? -----
@@ -177,3 +187,25 @@ def end_everyone(keep=None):
     with LOCK:
         k = _tok(keep or "")
         _write("sessions.json", {t: v for t, v in _read("sessions.json", {}).items() if t == k})
+
+
+def set_limits(uid, new):
+    if not isinstance(new, dict): raise ValueError("Limits must be numbers")
+    u = get(uid)
+    if not u: raise ValueError("No such user")
+    cur = limits(u)
+    for k in DEFAULT_LIMITS:
+        if k in new:
+            try: v = int(new[k])
+            except (TypeError, ValueError): raise ValueError("Limits must be whole numbers")
+            if not 0 <= v <= LIMIT_MAX[k]: raise ValueError(f"{k} can be 0 to {LIMIT_MAX[k]}")
+            cur[k] = v
+    return _update(uid, limits=cur)
+
+
+def rename(uid, name):
+    name = (name or "").strip()
+    if not NAME_RE.fullmatch(name): raise ValueError("User names are 2 to 30 letters, numbers, spaces, dots, dashes or underscores")
+    with LOCK:
+        if any(u["name"].lower() == name.lower() and u["id"] != uid for u in users()): raise ValueError("That user name is taken")
+        return _update(uid, name=name)
