@@ -15,6 +15,12 @@
    "text": "On Admin > Keys each key now has a Test button that checks it against the real service, and a Show button to see the saved key. Test also works on a key you have typed but not saved yet. Admins only; viewing a key is logged in Recent activity."
   },
   {
+   "id": "2026-11-15.317",
+   "date": "2026-12-09",
+   "title": "Switched-off accounts get no alerts",
+   "text": "An account that an admin has switched off, or that is still waiting for approval, no longer has its alerts checked or sent. Signing out still has no effect on alerts."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

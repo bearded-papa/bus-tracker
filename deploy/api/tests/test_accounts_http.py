@@ -162,6 +162,13 @@ class Http(unittest.TestCase):
         self.assertEqual(m.bods_feed({})[0], 400); self.assertEqual(m.bods_feed({"lineRef": "a b"})[0], 400)
         self.assertEqual(self.call("GET", "/bods?boundingBox=1,2,3,4")[0], 401)
 
+    def test_watcher_skips_switched_off_accounts(self):
+        p, s, sam = self.make_two()
+        uid = [u["id"] for u in m.accounts.users() if u["name"] == "Sam"][0]
+        self.call("POST", "/api/users/" + uid + "/disabled", {"disabled": True}, p)
+        seen = []; m.for_each_account(lambda: seen.append(m.cur_uid()))
+        self.assertNotIn(uid, seen); self.assertEqual(len(seen), 1)
+
     def test_keys_reveal_and_test(self):
         p, s, sam = self.make_two()
         self.call("POST", "/api/keys", {"os": "abcdefgh1234"}, p)

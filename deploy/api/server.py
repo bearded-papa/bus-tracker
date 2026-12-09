@@ -429,6 +429,7 @@ def for_each_account(fn):
     us = accounts.users()
     if not us: return fn()
     for u in us:
+        if u.get("disabled") or u.get("pending"): continue   # switched off or not yet approved: no alerts
         try:
             with as_user(u): fn()
         except Exception as e: log("account", u["name"], "check error:", repr(e))
