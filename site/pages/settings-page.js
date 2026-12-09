@@ -86,7 +86,18 @@ export function initSettings(dep){
         const rp=mk('button','','Reset password');rp.type='button';bar.append(rp);
         rp.onclick=()=>{const i=pin('New password for '+u.name,'new-password');const ok=mk('button','jmain','Save');ok.type='button';r.append(i,ok);rp.disabled=true;
           ok.onclick=async()=>{try{await api('POST','/users/'+u.id+'/password',{password:i.value});show('Password reset for '+u.name+'. They are signed out everywhere.',true);i.remove();ok.remove();rp.disabled=false}catch(e){show(String(e&&(e.detail||e.message)||e),false)}}};
-        if(!u.owner){let arm=false;const rm=btn('Remove',async()=>{if(!arm){arm=true;rm.textContent='Tap again to remove';throw new Error('Tap Remove again to confirm. Their saved data stays on the server.')}return api('DELETE','/users/'+u.id)},'del')}
+        const rn=mk('button','','Rename');rn.type='button';bar.append(rn);
+        rn.onclick=()=>{const i=mk('input','jin');i.value=u.name;i.setAttribute('aria-label','New name for '+u.name);const ok=mk('button','jmain','Save');ok.type='button';r.append(i,ok);rn.disabled=true;
+          ok.onclick=async()=>{try{draw(await api('POST','/users/'+u.id+'/rename',{name:i.value}));show('Renamed to '+i.value+'.',true)}catch(e){show(String(e&&(e.detail||e.message)||e),false)}}};
+        const lm=mk('button','','Limits');lm.type='button';bar.append(lm);
+        lm.onclick=()=>{lm.disabled=true;const box=mk('div');box.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center';const ins={};
+          for(const [k,t] of [['alerts','Alerts'],['commutes','Commutes'],['notes','Notes']]){const l=mk('label','setnote',t+' ');const i=document.createElement('input');i.type='number';i.min=0;i.value=u.limits[k];i.style.width='72px';i.setAttribute('aria-label',t+' limit');ins[k]=i;l.append(i);box.append(l)}
+          const ok=mk('button','jmain','Save limits');ok.type='button';box.append(ok);r.append(box);
+          ok.onclick=async()=>{try{draw(await api('POST','/users/'+u.id+'/limits',Object.fromEntries(Object.entries(ins).map(([k,i])=>[k,Number(i.value)]))));show('Limits saved for '+u.name+'.',true)}catch(e){show(String(e&&(e.detail||e.message)||e),false)}}};
+        if(!u.owner){
+          for(const [txt,q,warn] of [['Remove','',"Tap Remove again to confirm. Their saved data stays on the server."],['Remove and delete data','?data=1','Tap again to remove them and delete their saved places, alerts and notes for good.']]){
+            let arm=false;const rm=btn(txt,async()=>{if(!arm){arm=true;rm.textContent='Tap again to confirm';throw new Error(warn)}return api('DELETE','/users/'+u.id+q)},'del')}
+        }
         r.append(bar);list.append(r);
       }
       act.replaceChildren(mk('b','','Recent activity'));
