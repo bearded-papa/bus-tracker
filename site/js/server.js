@@ -108,7 +108,7 @@ function applySrv(s,first){
   drawChips();drawAlerts();
 }
 const authDone=()=>document.documentElement.classList.remove('authwait');   // the page stays hidden until we know whether to show the sign-in screen
-api('GET','/state').then(s=>{authDone();API=true;applySrv(s,true);loadDis();loadInbox();notesSync();api('GET','/auth/status',undefined,true).then(j=>{srv.me=j.user||null;drawChips()}).catch(()=>{})}).catch(()=>{if(!loginUp)authDone()});
+api('GET','/state').then(s=>{authDone();API=true;api('GET','/auth/status',undefined,true).then(j=>{srv.me=j.user||null;drawChips()}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(!loginUp)authDone()});
 setInterval(()=>{if(API)loadDis()},300000);
 setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);
 // New version prompt: when the page file on the server changes, offer a reload (never reloads by itself).

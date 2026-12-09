@@ -598,6 +598,30 @@ def keys_save(new):
 
 keys_apply()
 
+def keys_test(k, val=""):
+    """Try one key against its real service. Returns (ok, message); never echoes the key."""
+    st = keys_stored(); val = (val or "").strip() or st.get(k) or KEY_ENV.get(k, "")
+    if not val: return False, "Nothing to test: no key is set."
+    try:
+        if k == "bods": u = BODS + "?" + urllib.parse.urlencode({"api_key": val, "boundingBox": "-1.82,53.63,-1.74,53.68"})
+        elif k == "os": u = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": "Huddersfield", "maxresults": 1, "key": val})
+        elif k == "ors": u = "https://api.openrouteservice.org/v2/directions/foot-walking?" + urllib.parse.urlencode({"api_key": val, "start": "-1.7800,53.6458", "end": "-1.7780,53.6470"})
+        elif k == "public_url":
+            if not re.fullmatch(r"https?://[^\s/]+[^\s]*", val): return False, "That is not a web address."
+            u = val.rstrip("/") + "/api/health"
+        else: return False, "Unknown key."
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "bus-tracker-api/1.0"}), timeout=15) as r: code = r.status
+        except urllib.error.HTTPError as e: code = e.code
+        if k == "public_url": return (code < 500), ("Reachable (answered %d)." % code if code < 500 else "The address answered with an error (%d)." % code)
+        if code == 200: return True, "Works. The service accepted the key."
+        if code in (401, 403): return False, "Rejected. The service says this key is wrong or not active (%d)." % code
+        if code == 429: return True, "The key looks valid, but the service says too many requests right now (429)."
+        return False, "The service answered %d, so the test is inconclusive." % code
+    except Exception as e:
+        return False, "Could not reach the service (%s)." % type(e).__name__
+
+
 # The map's live buses come through here (nginx /bods proxies to it) so the key lives in the app, not in nginx.
 BODS_CACHE = {}
 
@@ -1332,7 +1356,7 @@ class H(BaseHTTPRequestHandler):
             t = accounts.new_session(u["id"], accounts.SESSION_DAYS if rem else 1); self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t, remember=rem)); return True
         if path == "/api/auth/logout" and method == "POST":
             accounts.end_session(tok); self.send_auth(200, {}, self.set_cookie("", clear=True)); return True
-        if path.startswith("/api/auth/") or path.startswith("/api/users") or path == "/api/keys":
+        if path.startswith("/api/auth/") or path.startswith("/api/users") or path.startswith("/api/keys"):
             if not me: self.send_auth(401, {"error": "login"}); return True
             try:
                 if path == "/api/auth/password" and method == "POST":
@@ -1342,6 +1366,12 @@ class H(BaseHTTPRequestHandler):
                 if not me.get("admin"): self.send_auth(403, {"error": "Only an admin can manage accounts"}); return True
                 view = lambda: {"users": [accounts.public(u) for u in accounts.users()], "signups": accounts.config()["signups"], "audit": accounts.audit_log()[-30:]}
                 if path == "/api/keys" and method == "GET": self.send_auth(200, keys_view()); return True
+                if path == "/api/keys/reveal" and method == "POST":
+                    k = str(self.body().get("k", ""))
+                    if k not in KEY_ENV: self.send_auth(400, {"error": "Unknown key"}); return True
+                    st = keys_stored(); accounts.audit(me["name"], "viewed the " + k + " key"); self.send_auth(200, {"value": st.get(k) or KEY_ENV.get(k, "")}); return True
+                if path == "/api/keys/test" and method == "POST":
+                    b = self.body(); ok, msg = keys_test(str(b.get("k", "")), str(b.get("value", ""))); self.send_auth(200, {"ok": ok, "msg": msg}); return True
                 if path == "/api/keys" and method == "POST":
                     b = self.body(); keys_save(b); accounts.audit(me["name"], "changed the keys settings"); self.send_auth(200, keys_view()); return True
                 if path == "/api/users" and method == "GET": self.send_auth(200, view()); return True
