@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.311",
+   "date": "2026-12-09",
+   "title": "Sign-in screen first",
+   "text": "When you are not signed in, the sign-in screen now shows straight away instead of the map flashing up first."
+  },
+  {
    "id": "2026-11-15.310",
    "date": "2026-12-09",
    "title": "Keys page",
