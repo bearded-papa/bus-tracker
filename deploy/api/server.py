@@ -612,12 +612,16 @@ def keys_test(k, val=""):
         else: return False, "Unknown key."
         try:
             with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "bus-tracker-api/1.0"}), timeout=15) as r: code = r.status
-        except urllib.error.HTTPError as e: code = e.code
+        except urllib.error.HTTPError as e:
+            code = e.code
+            try: why = re.sub(r"\s+", " ", e.read(400).decode("utf-8", "replace")).replace(val, "***")[:160]
+            except Exception: why = ""
+        else: why = ""
         if k == "public_url": return (code < 500), ("Reachable (answered %d)." % code if code < 500 else "The address answered with an error (%d)." % code)
         if code == 200: return True, "Works. The service accepted the key."
         if code in (401, 403): return False, "Rejected. The service says this key is wrong or not active (%d)." % code
         if code == 429: return True, "The key looks valid, but the service says too many requests right now (429)."
-        return False, "The service answered %d, so the test is inconclusive." % code
+        return False, "The service answered %d, so the test is inconclusive.%s" % (code, (" It said: " + why) if why else "")
     except Exception as e:
         return False, "Could not reach the service (%s)." % type(e).__name__
 
