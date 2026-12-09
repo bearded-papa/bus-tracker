@@ -162,6 +162,34 @@ class Http(unittest.TestCase):
         self.assertEqual(m.bods_feed({})[0], 400); self.assertEqual(m.bods_feed({"lineRef": "a b"})[0], 400)
         self.assertEqual(self.call("GET", "/bods?boundingBox=1,2,3,4")[0], 401)
 
+    def test_keys_reveal_and_test(self):
+        p, s, sam = self.make_two()
+        self.call("POST", "/api/keys", {"os": "abcdefgh1234"}, p)
+        self.assertEqual(self.call("POST", "/api/keys/reveal", {"k": "os"}, s)[0], 403)
+        self.assertEqual(self.call("POST", "/api/keys/test", {"k": "os"}, s)[0], 403)
+        st, v, _, _ = self.call("POST", "/api/keys/reveal", {"k": "os"}, p)
+        self.assertEqual((st, v["value"]), (200, "abcdefgh1234"))
+        self.assertEqual(self.call("POST", "/api/keys/reveal", {"k": "nope"}, p)[0], 400)
+        self.assertTrue(any("viewed the os key" in str(x) for x in m.accounts.audit_log()))
+        seen = []
+        class R:
+            def __init__(s, c): s.status = c
+            def __enter__(s): return s
+            def __exit__(s, *a): pass
+        real = m.urllib.request.urlopen
+        try:
+            for code, ok in ((200, True), (401, False)):
+                def fake(req, timeout=0, code=code):
+                    seen.append(req.full_url)
+                    if code == 200: return R(200)
+                    raise m.urllib.error.HTTPError(req.full_url, code, "x", {}, None)
+                m.urllib.request.urlopen = fake
+                st, v, _, _ = self.call("POST", "/api/keys/test", {"k": "os", "value": "typedkey123"}, p)
+                self.assertEqual((st, v["ok"]), (200, ok)); self.assertNotIn("typedkey123", json.dumps(v))
+        finally: m.urllib.request.urlopen = real
+        self.assertIn("key=typedkey123", seen[0])
+        self.assertFalse(self.call("POST", "/api/keys/test", {"k": "bods"}, p)[1]["ok"] and m.KEY == "")
+
     def test_health_needs_no_sign_in(self):
         self.assertEqual(self.call("GET", "/api/health")[0], 200)
         self.assertEqual(self.call("GET", "/api/state")[0], 401)

@@ -9,6 +9,12 @@
    "text": "The page now checks who is signed in straight away, so your name and the Admin tile show even if something later in start-up has a problem."
   },
   {
+   "id": "2026-11-15.316",
+   "date": "2026-12-09",
+   "title": "Test and show your keys",
+   "text": "On Admin > Keys each key now has a Test button that checks it against the real service, and a Show button to see the saved key. Test also works on a key you have typed but not saved yet. Admins only; viewing a key is logged in Recent activity."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
