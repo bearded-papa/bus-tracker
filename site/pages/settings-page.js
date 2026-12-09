@@ -24,6 +24,7 @@ export function initSettings(dep){
     tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'),'dev');
     tile(d,'💾','t-rose','Data and backup','Back up and restore, and where to see data health',()=>goto('data'),'srv');
     tile(d,'🧩','t-teal','Map data','Which timetable areas are downloaded, sizes and progress',()=>{if(dep.openPage)dep.openPage('data')},'srv');
+    if(isAdmin())tile(d,'🔑','t-amber','Keys','Bus data, place search and walking keys, and the public address (admins only)',()=>goto('keys'),'srv');
     if(isAdmin())tile(d,'🗒','t-blue','Logs','Clear them and choose how many entries to keep (admins only)',()=>goto('logs'),'srv');
     const h=document.createElement('div');h.className='sth';h.textContent='Elsewhere in the app';d.append(h);
     const c=document.createElement('div');c.className='wncard';d.append(c);
@@ -36,6 +37,7 @@ export function initSettings(dep){
   async function drawSettingsPage(){
     const d=document.getElementById('psettings');d.innerHTML='';
     if(sub==='account')return drawAccount(d);
+    if(sub==='keys'&&isAdmin())return drawKeys(d);
     if(sub==='notifications')return drawNotifications(d);
     if(sub==='alerts')return drawAlertsSettings(d);
     if(sub==='device')return drawDeviceSettings(d);
@@ -46,6 +48,27 @@ export function initSettings(dep){
 
 
   // Settings > Account: who is signed in, change the password, sign out and (admins) manage people. Each account has its own places, alerts, settings and notification details.
+  // Settings > Keys (admins): one set for the whole server. Keys are write-only: the page never gets a key back, only whether one is set and where from.
+  async function drawKeys(d,msg){
+    back(d);hero(d,'🔑','Keys','The keys the server uses for live buses, timetables, place search and walking routes.','t-amber');scope(d,'srv','One set for the whole server. A key typed here wins over the same setting in the stack.');
+    if(!dep.API()){note(d,'The server cannot be reached right now.');return}
+    const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+    const res=mk('div','setres');res.hidden=true;const show=(t,ok)=>{res.hidden=false;res.textContent=t;res.className='setres '+(ok?'stok':'stbad')};
+    let v;try{v=await api('GET','/keys')}catch(e){note(d,'Could not load the keys.');return}
+    const rows=[['bods','Bus data (BODS)','Needed for live buses, timetables and road disruptions. Free from data.bus-data.dft.gov.uk.',true],['os','Place search (OS Data Hub)','Optional. Lets the search box find streets and places.',true],['ors','Walking fallback (openrouteservice)','Optional. Only used if the OpenStreetMap walking router is down.',true],['public_url','Public address','Optional. Alerts then carry a link that opens the app, for example https://bus.example.com',false]];
+    for(const [k,name,help,secret] of rows){
+      const c=mk('div','wncard');d.append(c);c.append(mk('b','',name));
+      const st=v[k]||{};const src=st.from==='app'?'set here':st.from==='stack'?'set in the stack':'not set';
+      const sm=mk('small','setnote',help+' Now: '+(secret?src:(st.value?st.value+' ('+src+')':src))+'.');sm.style.display='block';c.append(sm);
+      const i=mk('input','jin');i.type=secret?'password':'url';i.autocomplete='off';i.placeholder=secret?(st.set?'Type a new key to replace it':'Paste the key'):'https://';i.setAttribute('aria-label',name);i.style.marginTop='8px';c.append(i);
+      const bar=mk('div','setbar');const sv=mk('button','jmain','Save');sv.type='button';bar.append(sv);
+      sv.onclick=async()=>{if(!i.value.trim()){show('Type something first, or use Clear.',false);return}sv.disabled=true;try{await api('POST','/keys',{[k]:i.value});i.value='';drawKeys(Object.assign(d,{innerHTML:''}),name+' saved. It is used straight away.')}catch(e){show(String(e&&(e.detail||e.message)||e),false)}sv.disabled=false};
+      if(st.from==='app'){const cl=mk('button','del','Clear');cl.type='button';bar.append(cl);let arm=false;cl.onclick=async()=>{if(!arm){arm=true;cl.textContent='Tap again to clear';return}try{await api('POST','/keys',{[k]:''});drawKeys(Object.assign(d,{innerHTML:''}),name+' cleared'+(k==='public_url'?'.':'. The stack setting, if any, applies again.'))}catch(e){show(String(e&&(e.detail||e.message)||e),false)}}}
+      c.append(bar);
+    }
+    d.append(res);if(msg)show(msg,true);
+  }
+
   async function drawAccount(d){
     back(d);hero(d,'👤','Account','Your sign-in. Each account has its own places, alerts, settings and notification details.','t-blue');scope(d,'srv','Kept on the server for your account, so every device you sign in on uses it.');
     if(!dep.API()){note(d,'The server cannot be reached right now.');return}

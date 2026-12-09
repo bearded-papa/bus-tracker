@@ -549,6 +549,77 @@ def journeys_view():
 areas.init(DATA, TT_PATH, KEY, log)
 disruptions.init(KEY, log)
 
+# ---------- keys typed into the app (admin, Settings > Keys): a stored value wins over the stack variable ----------
+KEYS_FILE = os.path.join(DATA, "keys.json")
+KEY_ENV = {"bods": KEY, "os": OSKEY, "ors": ORSKEY, "public_url": PUBLIC if "PUBLIC" in globals() else os.environ.get("PUBLIC_URL", "").rstrip("/")}
+
+
+def keys_stored():
+    try:
+        with open(KEYS_FILE) as f: d = json.load(f)
+        return {k: str(d.get(k) or "") for k in KEY_ENV}
+    except Exception: return {k: "" for k in KEY_ENV}
+
+
+def keys_apply():
+    global KEY, OSKEY, ORSKEY, PUBLIC
+    st = keys_stored()
+    KEY, OSKEY, ORSKEY = st["bods"] or KEY_ENV["bods"], st["os"] or KEY_ENV["os"], st["ors"] or KEY_ENV["ors"]
+    PUBLIC = (st["public_url"] or KEY_ENV["public_url"]).rstrip("/")
+    areas.KEY = KEY; disruptions.KEY = KEY
+
+
+def keys_view():
+    st = keys_stored()
+    return {k: ({"set": bool(st[k] or KEY_ENV[k]), "from": "app" if st[k] else "stack" if KEY_ENV[k] else ""} if k != "public_url" else
+                {"set": bool(st[k] or KEY_ENV[k]), "from": "app" if st[k] else "stack" if KEY_ENV[k] else "", "value": st[k] or KEY_ENV[k]}) for k in KEY_ENV}
+
+
+def keys_save(new):
+    st = keys_stored()
+    for k in KEY_ENV:
+        if k not in new: continue
+        v = new[k]
+        if v is None: v = ""
+        if not isinstance(v, str): raise ValueError("Keys are text")
+        v = v.strip()
+        if k == "public_url":
+            if v and not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._~/%-]*)?", v): raise ValueError("The public address should look like https://bus.example.com")
+        elif v and not re.fullmatch(r"[A-Za-z0-9._~+/=-]{8,200}", v): raise ValueError("That does not look like a key (letters and numbers only)")
+        st[k] = v
+    with LOCK:
+        os.makedirs(DATA, exist_ok=True)
+        fd = os.open(KEYS_FILE + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f: json.dump(st, f)
+        os.replace(KEYS_FILE + ".tmp", KEYS_FILE)
+        keys_apply()
+
+
+keys_apply()
+
+# The map's live buses come through here (nginx /bods proxies to it) so the key lives in the app, not in nginx.
+BODS_CACHE = {}
+
+
+def bods_feed(args):
+    box, line = args.get("boundingBox", ""), args.get("lineRef", "")
+    if not (box or line) or not re.fullmatch(r"[A-Za-z0-9-]{0,8}", line) or not re.fullmatch(r"[0-9.,+-]{0,80}", box) or "api_key" in args: return 400, b"bad request"
+    if not KEY: return 503, b"no BODS key set"
+    ck = (box, line); now = time.time(); hit = BODS_CACHE.get(ck)
+    if hit and now - hit[0] < 8: return 200, hit[1]
+    q = {"api_key": KEY}
+    if box: q["boundingBox"] = box
+    if line: q["lineRef"] = line
+    try:
+        with urllib.request.urlopen(urllib.request.Request(BODS + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "bus-tracker-api/1.0"}), timeout=25) as r: data = r.read()
+    except Exception as e:
+        if hit and now - hit[0] < 120: return 200, hit[1]
+        log("BODS feed failed:", e); return 502, b"feed unavailable"
+    BODS_CACHE[ck] = (now, data)
+    if len(BODS_CACHE) > 60:
+        for k in [k for k, v in BODS_CACHE.items() if now - v[0] > 120]: BODS_CACHE.pop(k, None)
+    return 200, data
+
 
 # ---------- timetable ----------
 class TT:
@@ -1260,7 +1331,7 @@ class H(BaseHTTPRequestHandler):
             t = accounts.new_session(u["id"], accounts.SESSION_DAYS if rem else 1); self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t, remember=rem)); return True
         if path == "/api/auth/logout" and method == "POST":
             accounts.end_session(tok); self.send_auth(200, {}, self.set_cookie("", clear=True)); return True
-        if path.startswith("/api/auth/") or path.startswith("/api/users"):
+        if path.startswith("/api/auth/") or path.startswith("/api/users") or path == "/api/keys":
             if not me: self.send_auth(401, {"error": "login"}); return True
             try:
                 if path == "/api/auth/password" and method == "POST":
@@ -1269,6 +1340,9 @@ class H(BaseHTTPRequestHandler):
                     accounts.set_password(me["id"], str(b.get("new", ""))); accounts.end_all(me["id"], keep=tok); self.send_auth(200, {}); return True
                 if not me.get("admin"): self.send_auth(403, {"error": "Only an admin can manage accounts"}); return True
                 view = lambda: {"users": [accounts.public(u) for u in accounts.users()], "signups": accounts.config()["signups"], "audit": accounts.audit_log()[-30:]}
+                if path == "/api/keys" and method == "GET": self.send_auth(200, keys_view()); return True
+                if path == "/api/keys" and method == "POST":
+                    b = self.body(); keys_save(b); accounts.audit(me["name"], "changed the keys settings"); self.send_auth(200, keys_view()); return True
                 if path == "/api/users" and method == "GET": self.send_auth(200, view()); return True
                 if path == "/api/users/config" and method == "POST":
                     on = bool(self.body().get("signups")); accounts.set_signups(on); accounts.audit(me["name"], "turned sign-ups " + ("on" if on else "off")); self.send_auth(200, view()); return True
@@ -1311,6 +1385,11 @@ class H(BaseHTTPRequestHandler):
 
     def guarded(self, method):
         path = self.path.split("?")[0]
+        if path == "/bods" and method == "GET":
+            if not accounts.user_for(self.cookie_token()): return self.send_auth(401, {"error": "login"})
+            code, data = bods_feed(dict(urllib.parse.parse_qsl(self.path.partition("?")[2])))
+            self.send_response(code); self.send_header("Content-Type", "application/xml" if code == 200 else "text/plain"); self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data); return
         if not path.startswith("/api/"): return getattr(self, "_do_" + method)()
         if self.auth_call(method): return
         me = accounts.user_for(self.cookie_token())

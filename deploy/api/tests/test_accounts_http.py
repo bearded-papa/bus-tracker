@@ -144,6 +144,24 @@ class Http(unittest.TestCase):
         self.assertFalse(os.path.exists(d))
         self.assertTrue(any("deleted their data" in x[2] for x in self.call("GET", "/api/users", cookie=p)[1]["audit"]))
 
+    def test_keys_page_and_bods_feed(self):
+        p, s, sam = self.make_two()
+        self.assertEqual(self.call("GET", "/api/keys", cookie=s)[0], 403)
+        self.assertEqual(self.call("POST", "/api/keys", {"os": "abcdefgh1234"}, s)[0], 403)
+        st, v, _, _ = self.call("GET", "/api/keys", cookie=p)
+        self.assertEqual(st, 200); self.assertNotIn("abcdefgh1234", json.dumps(v))
+        self.assertEqual(self.call("POST", "/api/keys", {"os": "bad key!"}, p)[0], 400)
+        self.assertEqual(self.call("POST", "/api/keys", {"public_url": "javascript:x"}, p)[0], 400)
+        st, v, _, _ = self.call("POST", "/api/keys", {"os": "abcdefgh1234", "public_url": "https://bus.example.com"}, p)
+        self.assertEqual((st, v["os"]["from"], v["public_url"]["value"]), (200, "app", "https://bus.example.com"))
+        self.assertNotIn("abcdefgh1234", json.dumps(v)); self.assertEqual(m.OSKEY, "abcdefgh1234"); self.assertEqual(m.PUBLIC, "https://bus.example.com")
+        self.assertEqual(oct(os.stat(m.KEYS_FILE).st_mode & 0o777), "0o600")
+        st, v, _, _ = self.call("POST", "/api/keys", {"os": "", "public_url": ""}, p)
+        self.assertEqual(m.OSKEY, ""); self.assertEqual(v["os"]["from"], "")
+        self.assertEqual(m.bods_feed({"boundingBox": "-1.8,53.6,-1.7,53.7", "api_key": "x"})[0], 400)
+        self.assertEqual(m.bods_feed({})[0], 400); self.assertEqual(m.bods_feed({"lineRef": "a b"})[0], 400)
+        self.assertEqual(self.call("GET", "/bods?boundingBox=1,2,3,4")[0], 401)
+
     def test_watcher_runs_for_every_account(self):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)

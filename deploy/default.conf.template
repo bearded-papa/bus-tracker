@@ -1,6 +1,4 @@
-# Rendered by the nginx image's envsubst step (only variables defined in the container
-# environment are substituted, so BODS_API_KEY must be set or nginx fails to start).
-proxy_cache_path /tmp/bods levels=1 keys_zone=bods:1m max_size=10m inactive=1m;
+# Rendered by the nginx image's envsubst step. No keys are needed here any more.
 
 server {
     listen 80;
@@ -40,40 +38,16 @@ server {
         add_header Cache-Control "no-store";
     }
 
-    # Adds the BODS key server-side, then forwards the bounding box from the browser.
+    # Live buses: the API adds the BODS key (typed into Settings > Keys, or the BODS_API_KEY stack variable), checks the request,
+    # caches each answer for 8 s and needs a signed-in session. nginx no longer holds the key.
     location = /bods {
         limit_except GET { deny all; }
-
-        # Reject callers that bring their own key or no bounding box (stops a
-        # full-country feed pull through this proxy).
-        if ($args ~* "(^|&)api_key=") { return 400; }
-        # A bounding box, or a single short route number (lineRef) for "find this route anywhere".
-        set $want "$arg_boundingBox$arg_lineRef";
-        if ($want = "") { return 400; }
-        if ($arg_lineRef !~ "^[A-Za-z0-9-]{0,8}$") { return 400; }
-
-        set $args "${args}&api_key=${BODS_API_KEY}";
-
-        proxy_pass https://data.bus-data.dft.gov.uk/api/v1/datafeed/;
-        proxy_ssl_server_name on;
-        proxy_set_header Host data.bus-data.dft.gov.uk;
-        # Ask upstream for plain XML so a cached copy works for every client.
-        proxy_set_header Accept-Encoding "";
-        gzip on;
-        gzip_types application/xml text/xml application/json;
-
-        proxy_cache bods;
-        proxy_cache_key "$arg_boundingBox|$arg_lineRef";
-        proxy_cache_valid 200 8s;
-        proxy_cache_lock on;
-        proxy_cache_use_stale error timeout updating http_502 http_503;
-        proxy_cache_background_update on;
+        resolver 127.0.0.11 valid=10s;
+        set $api http://bus-tracker-api:8000;
+        proxy_pass $api;
+        proxy_connect_timeout 2s;
         proxy_read_timeout 30s;
-        # Cache even if upstream sends no-cache/Set-Cookie headers.
-        proxy_ignore_headers Cache-Control Expires Set-Cookie;
-        proxy_hide_header Set-Cookie;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "no-store";
-        add_header X-Cache $upstream_cache_status;
     }
 }
