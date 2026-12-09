@@ -617,7 +617,9 @@ function showJourney(legs,walk,ends,nav,quiet){
       if(canShare){try{await navigator.share({title:ttl.textContent,text:txt});return}catch(e){if(e&&e.name==='AbortError')return}}
       try{await navigator.clipboard.writeText(txt);say('Journey copied')}catch(e){try{if(navigator.share)await navigator.share({text:txt})}catch(e2){say('Could not copy')}}});
     tile('◂','Plan',()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')});
-    tile('▶','Start',()=>{if(followLegs(legs,true)){const f=legs[0];toastMsg('Guide started');miniSet(true)}}).classList.add('key');
+    tile('▶','Start',()=>{if(jny.day||TT.date!==ukToday()){   // a plan for another day: keep it as a one-off trip so the Start button is waiting on the day
+      if(!tripSaved(info))toggleTrip(info);toastMsg(`Saved for ${dayWord(info.date)}. On the day, open Saved and tap Start.`);return}
+      if(followLegs(legs,true)){const f=legs[0];toastMsg('Guide started');miniSet(true)}}).classList.add('key');
     tile('✕','Close',()=>clearJRoute());
     {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(mini,top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
     g.addTo(map);jLayer=g;jLegs=legs;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;followLegs(legs);
