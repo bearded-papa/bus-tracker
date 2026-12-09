@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.302",
+   "date": "2026-12-09",
+   "title": "Commutes sheet on the map",
+   "text": "A small Commutes bar now sits at the bottom of the map. Tap it to pull up your saved repeats, nearest time first, each with the next bus, when to leave and a Start button for the guide, plus the weather at home. It hides itself behind pages, the stop sheet, the plan bar and the guide."
+  },
+  {
    "id": "2026-11-15.301",
    "date": "2026-12-09",
    "title": "Hidden errors now reach the Status log",
