@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.317",
+   "date": "2026-12-09",
+   "title": "Switched-off accounts get no alerts",
+   "text": "An account that an admin has switched off, or that is still waiting for approval, no longer has its alerts checked or sent. Signing out still has no effect on alerts."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
