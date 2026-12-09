@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.314",
+   "date": "2026-12-09",
+   "title": "Tidier menu and My account",
+   "text": "The menu is more compact. Your own settings (notifications, alerts, theme, backup, password) sit under one tile with your name, and everything that affects the whole server is on the Admin page, now including Beta notes. The Status link is gone from the menu footer. People who are not admins never see Admin, Status, Keys, Logs or Beta notes."
+  },
+  {
    "id": "2026-11-15.313",
    "date": "2026-12-09",
    "title": "Status link for admins only",

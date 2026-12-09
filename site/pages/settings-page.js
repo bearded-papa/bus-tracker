@@ -18,7 +18,7 @@ export function initSettings(dep){
     b.append(i,t,g);b.onclick=go;d.append(b);
   }
   function drawHub(d){
-    hero(d,'⚙️','Settings','Each setting is marked. All devices: kept on the server for your account, so every device you sign in on uses it. This device only: belongs to this phone or browser.','t-purple');
+    hero(d,'👤',(dep.me&&dep.me()?'My account':'Settings'),'Your own settings. Each setting is marked. All devices: kept on the server for your account, so every device you sign in on uses it. This device only: belongs to this phone or browser.','t-purple');
     tile(d,'👤','t-blue','Account',dep.me&&dep.me()?`Signed in as ${dep.me().name}. Password and sign out`:'Password and sign out',()=>goto('account'),'srv');
     tile(d,'🔔','t-green','Notifications','Your Gotify, ntfy and how to send belong to your account. Browser notifications are for this device only',()=>goto('notifications'),'srv');
     tile(d,'⏱','t-amber','Alerts','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'),'srv');
@@ -26,7 +26,7 @@ export function initSettings(dep){
     tile(d,'💾','t-rose','Data and backup','Back up and restore, and where to see data health',()=>goto('data'),'srv');
     const h=document.createElement('div');h.className='sth';h.textContent='Elsewhere in the app';d.append(h);
     const c=document.createElement('div');c.className='wncard';d.append(c);
-    for(const [t,p] of [['What\'s new','whatsnew'],['Beta notes','notes']]){
+    for(const [t,p] of [['What\'s new','whatsnew']]){
       const b=document.createElement('button');b.type='button';b.className='setlnk';const a=document.createElement('span');a.textContent=t;const g=document.createElement('i');g.textContent='›';b.append(a,g);
       b.onclick=()=>{if(dep.openPage)dep.openPage(p)};c.append(b);
     }
@@ -55,6 +55,7 @@ export function initSettings(dep){
     tile(d,'🧩','t-teal','Map data','Which timetable areas are downloaded, sizes and progress',()=>{if(dep.openPage)dep.openPage('data')});
     tile(d,'🩺','t-blue','Status','App and server health, timetable age, recent problems',()=>{if(dep.openPage)dep.openPage('status')});
     tile(d,'🗒','t-blue','Logs','Clear the logs and choose how many entries to keep',()=>goto('logs'));
+    tile(d,'📝','t-amber','Beta notes','Notes and reports to send to Claude',()=>{if(dep.openPage)dep.openPage('notes')});
   }
 
   // Admin > People: sign-ups, approvals, accounts, limits and the activity list.
