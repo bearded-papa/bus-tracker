@@ -39,6 +39,12 @@
    "text": "The app has a new icon: a white bus on blue with an amber live dot. It shows in the browser tab, on the home screen, in the header and on notifications. If your phone still shows the old one, remove the app from the home screen and add it again."
   },
   {
+   "id": "2026-11-15.321",
+   "date": "2026-12-09",
+   "title": "New icon on the sign-in screen",
+   "text": "The sign-in screen now shows the new app icon instead of the old drawing."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

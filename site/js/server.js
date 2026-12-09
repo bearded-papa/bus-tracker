@@ -45,7 +45,7 @@ async function showLogin(){
   const first=!!st.setup,canSign=!!st.signups&&!first;let tab='in';
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const o=mk('div');o.id='login';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
-  const hd=mk('div','lghd');hd.innerHTML='<svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="48" height="38" rx="9" fill="#fff"/><rect x="14" y="16" width="36" height="14" rx="3" fill="#1a73e8" opacity=".85"/><circle cx="20" cy="54" r="5" fill="#0d2d6b"/><circle cx="44" cy="54" r="5" fill="#0d2d6b"/><rect x="14" y="36" width="8" height="5" rx="2" fill="#ffd54f"/><rect x="42" y="36" width="8" height="5" rx="2" fill="#ffd54f"/></svg>';
+  const hd=mk('div','lghd');hd.innerHTML='<img class="lgico" src="assets/icon.svg" width="64" height="64" alt="">';
   hd.append(mk('div','lgh','Bus tracker'),mk('div','lgs','Live buses and journeys for your area'));
   const sh=mk('form','lgsheet');o.append(hd,sh);document.body.append(o);document.documentElement.classList.remove('authwait');
   const field=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type;i.autocomplete=ac;i.setAttribute('aria-label',ph);i.className='lgin';return i};
