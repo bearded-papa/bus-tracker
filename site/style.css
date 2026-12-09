@@ -481,6 +481,8 @@ html.guide #ctl{top:var(--jn,68px)}
 html.dark #csheet{background:#2a2f33;color:#eee}html.dark #csheet .csbody small.bad{color:#ff8a80}
 @media (min-width:820px){#csheet{left:12px;right:auto;width:400px;bottom:12px}}
 #jnav .jnm{background:#fff;color:#1a73e8;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700;font-size:14px}#jnav .jnm[hidden]{display:none}html.dark #jnav .jnm{background:#202124;color:#8ab4f8}
+html.authwait body>*:not(#login){visibility:hidden}
+html.authwait body{background:#174ea6}
 /* Sign-in screen (accounts): blue header, white sheet */
 #login{position:fixed;inset:0;z-index:5000;background:#174ea6;display:flex;flex-direction:column;overflow:auto}
 #login .lghd{flex:0 0 auto;text-align:center;color:#fff;padding:34px 24px 30px;background:linear-gradient(160deg,#1a73e8,#174ea6)}

@@ -47,7 +47,7 @@ async function showLogin(){
   const o=mk('div');o.id='login';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
   const hd=mk('div','lghd');hd.innerHTML='<svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="48" height="38" rx="9" fill="#fff"/><rect x="14" y="16" width="36" height="14" rx="3" fill="#1a73e8" opacity=".85"/><circle cx="20" cy="54" r="5" fill="#0d2d6b"/><circle cx="44" cy="54" r="5" fill="#0d2d6b"/><rect x="14" y="36" width="8" height="5" rx="2" fill="#ffd54f"/><rect x="42" y="36" width="8" height="5" rx="2" fill="#ffd54f"/></svg>';
   hd.append(mk('div','lgh','Bus tracker'),mk('div','lgs','Live buses and journeys for your area'));
-  const sh=mk('form','lgsheet');o.append(hd,sh);document.body.append(o);
+  const sh=mk('form','lgsheet');o.append(hd,sh);document.body.append(o);document.documentElement.classList.remove('authwait');
   const field=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type;i.autocomplete=ac;i.setAttribute('aria-label',ph);i.className='lgin';return i};
   const withShow=i=>{const w=mk('div','lgpw');const b=mk('button','lgeye','Show');b.type='button';b.onclick=()=>{const t=i.type==='password';i.type=t?'text':'password';b.textContent=t?'Hide':'Show'};w.append(i,b);return w};
   function draw(){
@@ -107,7 +107,8 @@ function applySrv(s,first){
   }
   drawChips();drawAlerts();
 }
-api('GET','/state').then(s=>{API=true;applySrv(s,true);loadDis();loadInbox();notesSync();api('GET','/auth/status',undefined,true).then(j=>{srv.me=j.user||null}).catch(()=>{})}).catch(()=>{});
+const authDone=()=>document.documentElement.classList.remove('authwait');   // the page stays hidden until we know whether to show the sign-in screen
+api('GET','/state').then(s=>{authDone();API=true;applySrv(s,true);loadDis();loadInbox();notesSync();api('GET','/auth/status',undefined,true).then(j=>{srv.me=j.user||null}).catch(()=>{})}).catch(()=>{if(!loginUp)authDone()});
 setInterval(()=>{if(API)loadDis()},300000);
 setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);
 // New version prompt: when the page file on the server changes, offer a reload (never reloads by itself).
