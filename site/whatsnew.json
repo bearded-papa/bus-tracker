@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.300",
+   "date": "2026-12-09",
+   "title": "Guide card tidy and an offline safety test",
+   "text": "While the Start guide is up, the map's zoom and locate buttons now sit below the card instead of under it, and the walk and bus lines are shorter so they wrap less on a narrow phone. A new test also checks the offline file list so a missing file cannot break the app offline."
+  },
+  {
    "id": "2026-11-15.299",
    "date": "2026-12-06",
    "title": "Cut-off routes box is one line",

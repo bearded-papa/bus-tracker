@@ -468,3 +468,4 @@ html.dark #jnav{background:#174ea6}html.dark #jnav .jne{background:#202124;color
 
 #pdata details.dcard>summary{cursor:pointer;font-weight:600;list-style:none}#pdata details.dcard>summary::-webkit-details-marker{display:none}
 #pdata details.dcard>summary::after{content:' ›';}#pdata details.dcard[open]>summary::after{content:' ⌄'}
+html.guide #ctl{top:var(--jn,68px)}
