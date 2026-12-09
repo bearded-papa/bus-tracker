@@ -7,7 +7,7 @@ async function loadWn(){
     const days=Math.max(1,+j.days||14),now=Date.now();
     WN.latest=(j.items||[]).map(x=>x&&x.id).filter(Boolean).sort(idCmp).pop()||WN.latest;WN.days=days;WN.items=(j.items||[]).filter(x=>x&&x.id&&x.title&&now-new Date(x.date+'T12:00:00Z')<=days*864e5).sort((a,b)=>idCmp(b.id,a.id));
     drawChips();drawBell();
-  }catch(e){}
+  }catch(e){logErr('whatsnew',e&&e.message||e)}
 }
 
 // Beta tools: version string, "report a wrong time" and the "update available" banner.

@@ -109,7 +109,7 @@ function openSheet(m){
     const pt=map.latLngToContainerPoint(m.getLatLng());
     if(wide()){const sw=sheet.offsetWidth+24;if(pt.x<sw)map.panBy([pt.x-(map.getSize().x+sw)/2,0])}
     else{const free=map.getSize().y-sheet.offsetHeight;if(pt.y>free-30||pt.y<20)map.panBy([0,pt.y-free/2])}
-  }catch(e){}
+  }catch(e){logErr('pan',e&&e.message||e)}
 }
 function closeSheet(){const m=sheetOwner;if(!m)return;sheetOwner=null;sheet.hidden=true;sheetSize();m.fire('popupclose')}
 // Gives a marker the bits of the popup API the rest of the page uses, but shows its content in the bottom panel.

@@ -309,7 +309,7 @@ function paintGetOff(){
     if(goLayer)map.removeLayer(goLayer);
     goLayer=L.marker([s[1],s[2]],{icon:L.divIcon({className:'goflag',html:'<span></span>',iconSize:[0,0]}),interactive:false,keyboard:false,zIndexOffset:900}).addTo(map);
     goLayer.getElement().firstChild.textContent=txt;goText=txt;
-  }catch(e){}
+  }catch(e){logErr('go flag',e&&e.message||e)}
 }
 setInterval(paintGetOff,3000);
 var miniTimer=0,jMini=null;
@@ -516,7 +516,7 @@ function showJourney(legs,walk,ends,nav,quiet){
             if(J.f){const tm=J.f.r.querySelector('.tm');if(tm)tm.textContent=hhmm(L2)}
             info.leave=L2;info.arrive=A2;info.expires=Date.now()+(A2-ukSvc(new Date()))*1000+dayAdd+300000;lastjSave();
           }
-        }catch(e){}
+        }catch(e){logErr('plan time',e&&e.message||e)}
       });
     }
     // Sheet: summary, option stepper, and the stop-by-stop card.
@@ -572,7 +572,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       const l0=legs[0],ti0=TT.trips.indexOf(l0.tr),si0=l0.tr[5][l0.a];
       remindBtn=pb2('',async()=>{
         const was=isWatched(si0,ti0,l0.tr,adate);remindBtn.disabled=true;
-        try{await toggleAlert(si0,ti0,l0.tr,adate)}catch(e){}
+        try{await toggleAlert(si0,ti0,l0.tr,adate)}catch(e){logErr('alert toggle',e&&e.message||e)}
         remindBtn.disabled=false;alSync();const now=isWatched(si0,ti0,l0.tr,adate),nm=(jny.day?'tomorrow ':'')+`${l0.tr[0]} at ${stopName(si0)}`;
         toastMsg(now===was?'Could not set the alert. '+(status.textContent||'Try again.'):now?`Alert set: ${nm}, about 3 min before the bus`:`Alert removed: ${nm}`);
       });

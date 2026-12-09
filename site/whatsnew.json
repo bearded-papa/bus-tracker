@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.301",
+   "date": "2026-12-09",
+   "title": "Hidden errors now reach the Status log",
+   "text": "Nine places that used to fail silently (alert pop-ups, What's new, the stop pop-up, the Go flag, plan times, alert toggles, live delays, the Alerts page note and map panning) now note the problem under Recent problems on Status, so a quiet failure can be found."
+  },
+  {
    "id": "2026-11-15.300",
    "date": "2026-12-09",
    "title": "Guide card tidy and an offline safety test",

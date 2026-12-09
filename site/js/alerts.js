@@ -6,7 +6,7 @@ async function bnShow(it){
     const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
     if(reg&&reg.showNotification)await reg.showNotification(it.title||'Bus tracker',opts);
     else{const n=new Notification(it.title||'Bus tracker',opts);n.onclick=()=>{window.focus();if(it.link)location.href=it.link}}
-  }catch(e){}
+  }catch(e){logErr('notify',e&&e.message||e)}
 }
 async function bnPoll(){
   if(!API||!bnOn())return;
