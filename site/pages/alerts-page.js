@@ -50,7 +50,7 @@ export function initAlerts(dep){
         }
         if(best)t+=` Expected today: alert about ${hhmm(Math.min(best.ts-(walk+RDY),c.time))} for the ${hhmm(best.ts)} ${best.r}, latest set-off ${hhmm(best.ts-walk-60)}.`;
       }
-    }catch(e){}
+    }catch(e){logErr('alert note',e&&e.message||e)}
     return t;
   }
   function drawCommutes(a){

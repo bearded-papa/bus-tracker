@@ -227,7 +227,7 @@ async function liveFor(my){
     const buses=await fetchBuses(L.latLngBounds([o.lat-.04,o.lon-.07],[o.lat+.04,o.lon+.07]));
     if(my!==jseq)return;const t0=performance.now();
     for(const f of o.list.slice(0,OPTCAP)){if(performance.now()-t0>600)break;for(const r of rowsFor(f.i,buses))if(r.ok)LIVE.set(r.ti,r.delay)}
-  }catch(e){}
+  }catch(e){logErr('live delays',e&&e.message||e)}
 }
 const optMetrics=x=>{const wf=Math.round(x.f.d/WALKSPD);return{dur:x.there-(x.ts-wf),walk:x.f.d+x.t.d+(x.xw||0)}};
 // Sort, walking limit and direct-only, under every list of options.

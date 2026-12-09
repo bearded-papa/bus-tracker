@@ -37,7 +37,7 @@ function drawFavMarks(){
       m.on('popupopen',()=>{openStop={m,si};boardTick()});
       m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});
     }
-  }catch(e){}
+  }catch(e){logErr('stop popup',e&&e.message||e)}
 }
 map.on('zoomend',()=>map.getContainer().classList.toggle('fm-labels',map.getZoom()>=16));
 const favStops=()=>places.stops||(places.stops=[]);
