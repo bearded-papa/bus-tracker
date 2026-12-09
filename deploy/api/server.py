@@ -1197,6 +1197,8 @@ class H(BaseHTTPRequestHandler):
         self.end_headers(); self.wfile.write(data)
 
     def body(self):
+        if getattr(self, "_peek", None) is not None:   # already read by logs_change(): use that copy once
+            raw, self._peek = self._peek, None; return json.loads(raw or b"{}")
         n = int(self.headers.get("Content-Length") or 0)
         if n > 8192: raise ValueError("too big")
         return json.loads(self.rfile.read(n) or b"{}")
@@ -1208,10 +1210,10 @@ class H(BaseHTTPRequestHandler):
             if k == "bt_sess": return v
         return ""
 
-    def set_cookie(self, token, clear=False):
+    def set_cookie(self, token, clear=False, remember=True):
         secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
-        age = 0 if clear else accounts.SESSION_DAYS * 86400
-        return f"bt_sess={'' if clear else token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={age}{secure}"
+        age = "; Max-Age=0" if clear else f"; Max-Age={accounts.SESSION_DAYS * 86400}" if remember else ""   # not remembered: a browser-session cookie
+        return f"bt_sess={'' if clear else token}; Path=/; HttpOnly; SameSite=Lax{age}{secure}"
 
     def send_auth(self, code, obj, cookie=None):
         body = json.dumps(obj).encode()
@@ -1224,8 +1226,8 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         tok = self.cookie_token(); me = accounts.user_for(tok)
         if path == "/api/auth/status" and method == "GET":
-            self.send_auth(200, {"setup": not accounts.has_users(), "user": accounts.public(me) if me else None}); return True
-        if path in ("/api/auth/setup", "/api/auth/login") and method == "POST":
+            self.send_auth(200, {"setup": not accounts.has_users(), "signups": accounts.config()["signups"], "user": accounts.public(me) if me else None}); return True
+        if path in ("/api/auth/setup", "/api/auth/login", "/api/auth/signup") and method == "POST":
             try: b = self.body()
             except ValueError: self.send_auth(400, {"error": "bad request"}); return True
             try:
@@ -1233,12 +1235,18 @@ class H(BaseHTTPRequestHandler):
                     if accounts.has_users(): self.send_auth(403, {"error": "Accounts are already set up. Sign in."}); return True
                     u = accounts.create(str(b.get("name", "")), str(b.get("password", "")))
                     adopt_old_data(u["id"])
+                elif path.endswith("signup"):
+                    if not accounts.has_users() or not accounts.config()["signups"]: self.send_auth(403, {"error": "Sign-ups are switched off. Ask an admin to make you an account."}); return True
+                    u = accounts.create(str(b.get("name", "")), str(b.get("password", "")), pending=True)
+                    accounts.audit(u["name"], "asked for an account (waiting for approval)")
+                    self.send_auth(200, {"pending": True}); return True
                 else:
                     u = accounts.verify(str(b.get("name", "")), str(b.get("password", "")))
                     if not u: self.send_auth(401, {"error": "Wrong name or password"}); return True
             except PermissionError as e: self.send_auth(429, {"error": str(e)}); return True
             except ValueError as e: self.send_auth(400, {"error": str(e)}); return True
-            t = accounts.new_session(u["id"]); self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t)); return True
+            rem = b.get("remember", True) is not False
+            t = accounts.new_session(u["id"], accounts.SESSION_DAYS if rem else 1); self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t, remember=rem)); return True
         if path == "/api/auth/logout" and method == "POST":
             accounts.end_session(tok); self.send_auth(200, {}, self.set_cookie("", clear=True)); return True
         if path.startswith("/api/auth/") or path.startswith("/api/users"):
@@ -1249,20 +1257,41 @@ class H(BaseHTTPRequestHandler):
                     if not u: self.send_auth(400, {"error": "Your current password is wrong"}); return True
                     accounts.set_password(me["id"], str(b.get("new", ""))); accounts.end_all(me["id"], keep=tok); self.send_auth(200, {}); return True
                 if not me.get("admin"): self.send_auth(403, {"error": "Only an admin can manage accounts"}); return True
-                if path == "/api/users" and method == "GET":
-                    self.send_auth(200, {"users": [accounts.public(u) for u in accounts.users()]}); return True
+                view = lambda: {"users": [accounts.public(u) for u in accounts.users()], "signups": accounts.config()["signups"], "audit": accounts.audit_log()[-30:]}
+                if path == "/api/users" and method == "GET": self.send_auth(200, view()); return True
+                if path == "/api/users/config" and method == "POST":
+                    on = bool(self.body().get("signups")); accounts.set_signups(on); accounts.audit(me["name"], "turned sign-ups " + ("on" if on else "off")); self.send_auth(200, view()); return True
+                if path == "/api/users/signout-all" and method == "POST":
+                    accounts.end_everyone(keep=tok); accounts.audit(me["name"], "signed everyone out"); self.send_auth(200, view()); return True
                 if path == "/api/users" and method == "POST":
                     b = self.body(); u = accounts.create(str(b.get("name", "")), str(b.get("password", "")), bool(b.get("admin")))
-                    self.send_auth(200, {"users": [accounts.public(x) for x in accounts.users()]}); return True
+                    accounts.audit(me["name"], "added " + u["name"]); self.send_auth(200, view()); return True
                 parts = path.split("/")   # /api/users/<id> or /api/users/<id>/password
                 if len(parts) >= 4 and parts[1] == "api" and parts[2] == "users":
-                    uid = parts[3]
-                    if method == "DELETE" and len(parts) == 4: accounts.remove(uid)
-                    elif method == "POST" and len(parts) == 5 and parts[4] == "password": accounts.set_password(uid, str(self.body().get("password", ""))); accounts.end_all(uid)
+                    uid = parts[3]; tgt = accounts.get(uid); nm = tgt["name"] if tgt else uid
+                    if method == "DELETE" and len(parts) == 4: accounts.remove(uid); accounts.audit(me["name"], "removed " + nm)
+                    elif method == "POST" and len(parts) == 5 and parts[4] == "password": accounts.set_password(uid, str(self.body().get("password", ""))); accounts.end_all(uid); accounts.audit(me["name"], "reset the password of " + nm)
+                    elif method == "POST" and len(parts) == 5 and parts[4] == "admin":
+                        on = bool(self.body().get("admin"))
+                        if tgt and tgt["id"] == me["id"] and not on: raise ValueError("You cannot take admin from yourself")
+                        accounts.set_admin(uid, on); accounts.audit(me["name"], ("made " if on else "removed admin from ") + nm)
+                    elif method == "POST" and len(parts) == 5 and parts[4] == "disabled":
+                        on = bool(self.body().get("disabled"))
+                        if tgt and tgt["id"] == me["id"] and on: raise ValueError("You cannot switch off your own account")
+                        accounts.set_disabled(uid, on); accounts.audit(me["name"], ("switched off " if on else "switched on ") + nm)
+                    elif method == "POST" and len(parts) == 5 and parts[4] == "approve": accounts.approve(uid); accounts.audit(me["name"], "approved " + nm)
                     else: self.send_auth(404, {"error": "not found"}); return True
-                    self.send_auth(200, {"users": [accounts.public(x) for x in accounts.users()]}); return True
+                    self.send_auth(200, view()); return True
             except ValueError as e: self.send_auth(400, {"error": str(e)}); return True
         return False
+
+    def logs_change(self):
+        # a Settings > Logs save: peek at the body without using it up
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 8192: return False
+            raw = self.rfile.read(n); self._peek = raw; return "logs" in json.loads(raw or b"{}")
+        except Exception: return False
 
     def guarded(self, method):
         path = self.path.split("?")[0]
@@ -1272,6 +1301,8 @@ class H(BaseHTTPRequestHandler):
         if not me: return self.send_auth(401, {"error": "login"})
         if method != "GET" and (path.startswith("/api/areas") or path == "/api/areas") and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can change the map data"})
+        if (path in ("/api/status", "/api/shape-report") or (path == "/api/settings" and method == "POST" and self.logs_change())) and not me.get("admin"):
+            return self.send_auth(403, {"error": "Only an admin can see the status and logs"})
         with as_user(me): return getattr(self, "_do_" + method)()
 
     def do_GET(self): self.guarded("GET")

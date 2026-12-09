@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.308",
+   "date": "2026-12-09",
+   "title": "New sign-in screen and admin controls",
+   "text": "The sign-in screen now has a blue header with a white sheet, a Show password button and a Keep me signed in tick. Admins can turn sign-ups on or off (off by default; new people wait for approval), approve people, switch accounts off, make or remove admins, reset passwords, sign everyone out and read a short activity list in Settings > Account. Status and the logs are now for admins only."
+  },
+  {
    "id": "2026-11-15.307",
    "date": "2026-12-09",
    "title": "Sign in and Settings > Account",
