@@ -205,6 +205,10 @@ async function showSavedTrip(sv){
   }catch(e){toastMsg('Could not show that trip on the map: '+(e&&e.message||'error'))}
 }
 // Follow a saved plan: open it on the map, then follow it from the start to the end (the first bus once it is about to board, then the next after a change).
+// The notification for a daily (repeat) alert: plan the repeat, show the alerted bus's option, then start the guide as well (as a kept plan's notification does)
+async function openRepeatAndStart(id,route){
+  try{const before=jLegs;await openRepeatJourney(id,route);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true)}catch(e){logErr('repeat start',e&&e.message||e)}
+}
 async function followSaved(sv){
   try{
     const before=jLegs;

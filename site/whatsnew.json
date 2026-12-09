@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.304",
+   "date": "2026-12-09",
+   "title": "Start works for later days, and daily alerts open the guide",
+   "text": "Tapping Start on a plan for another day now saves it as a one-off trip, so its Start button is waiting in Saved on the day. Tapping the notification for a daily (repeat) alert now opens that journey and starts the guide, the same as an alert set from a plan."
+  },
+  {
    "id": "2026-11-15.303",
    "date": "2026-12-09",
    "title": "Missed your bus? The guide offers the next one",
