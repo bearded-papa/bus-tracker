@@ -476,3 +476,43 @@ function showOptionsMap(items,ends,W){
   });
 }
 setInterval(()=>{if(pageOpen==='journey'&&jny.when==null&&jny.from>=0&&jny.to>=0)jRun(true)},C.REFRESH_SECONDS*1000);
+
+// Commutes sheet (option C, 9 Dec): a pull-up sheet over the map that lists your saved repeats, nearest time first, with the next bus and a ▶ Start button each.
+// It reuses routeStatus() (the same text as the Saved repeat cards), hides itself behind pages, the stop sheet, the plan bar and the guide, and shows the weather at home.
+var csOpen=false,csWx='',csWxT=0,csEl=null;
+function csBusy(){const q=id=>{const e=document.getElementById(id);return !!e&&!e.hidden};return !!pageOpen||q('sheet')||q('jsheet')||q('jnav')}
+async function csWeather(){
+  if(!API||Date.now()-csWxT<900000)return;csWxT=Date.now();
+  try{const p=homeWorkPt('home');if(!p)return;const d=await api('GET',`/weather?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}`);if(d&&d.now)csWx=`${d.now.ic||''} ${d.now.temp!=null?Math.round(d.now.temp)+'°C':''}`.trim()}catch(e){logErr('commute weather',e&&e.message||e)}
+}
+function drawCommute(){
+  try{
+    if(!csEl){csEl=document.createElement('div');csEl.id='csheet';csEl.hidden=true;document.body.append(csEl)}
+    const list=(typeof savedJ!=='undefined'?savedJ:[]).filter(x=>x.kind==='route'&&x.from&&x.to);
+    if(!TT||!list.length||csBusy()){csEl.hidden=true;return}
+    csWeather();
+    const nowS=ukSvc(new Date());
+    list.sort((a,b)=>(a.when==null?1e9:(a.when-nowS+86400)%86400)-(b.when==null?1e9:(b.when-nowS+86400)%86400));
+    const top=list.slice(0,3),rows=top.map(sv=>({sv,st:csOpen?routeStatus(sv):null}));   // the plans are only worked out while the sheet is open
+    csEl.replaceChildren();
+    const h=document.createElement('button');h.type='button';h.className='cshd';h.setAttribute('aria-expanded',String(csOpen));
+    const g=document.createElement('span');g.className='csgrab';
+    const t=document.createElement('span');t.className='cstt';t.textContent=csOpen?`Commutes · ${dayWord(ukToday())}`:`Commutes · ${rows[0].sv.name}`;
+    const w=document.createElement('span');w.className='csw';w.textContent=csWx;
+    h.append(g,t,w);h.onclick=()=>{csOpen=!csOpen;drawCommute()};csEl.append(h);
+    if(csOpen){
+      for(const {sv,st} of rows){
+        const r=document.createElement('div');r.className='csrow';
+        const b=document.createElement('div');b.className='csbody';
+        const n=document.createElement('b');n.textContent=sv.name+(sv.when!=null?` · ${sv.arrive?'arrive by ':'leave '}${hhmm(sv.when)}`:'');
+        const s=document.createElement('small');s.textContent=st?st.text:'Not available yet';if(st&&st.bad)s.className='bad';
+        b.append(n,s);b.onclick=()=>openSavedRoute(sv);
+        const go=document.createElement('button');go.type='button';go.className='csgo';go.textContent='▶ Start';go.setAttribute('aria-label','Start the guide for '+sv.name);go.onclick=()=>followSaved(sv);
+        r.append(b,go);csEl.append(r);
+      }
+    }
+    csEl.hidden=false;
+  }catch(e){logErr('commute sheet',e&&e.message||e)}
+}
+setInterval(drawCommute,30000);setTimeout(drawCommute,6000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(drawCommute,300)});

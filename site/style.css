@@ -469,3 +469,14 @@ html.dark #jnav{background:#174ea6}html.dark #jnav .jne{background:#202124;color
 #pdata details.dcard>summary{cursor:pointer;font-weight:600;list-style:none}#pdata details.dcard>summary::-webkit-details-marker{display:none}
 #pdata details.dcard>summary::after{content:' ›';}#pdata details.dcard[open]>summary::after{content:' ⌄'}
 html.guide #ctl{top:var(--jn,68px)}
+/* Commutes sheet (9 Dec): a pull-up sheet above the bottom bar; hidden whenever a page, stop sheet, plan bar or the guide is up */
+#csheet{position:fixed;left:8px;right:8px;bottom:calc(var(--nav,0px) + env(safe-area-inset-bottom,0px) + 8px);z-index:1150;background:#fff;color:#1a1a1a;border-radius:16px;box-shadow:0 -2px 14px rgba(0,0,0,.35);padding:0 12px 6px}
+#csheet[hidden]{display:none}
+#csheet .cshd{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;color:inherit;font:600 14px system-ui,sans-serif;padding:8px 0;cursor:pointer;text-align:left;position:relative}
+#csheet .csgrab{position:absolute;top:4px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgba(128,128,128,.5)}
+#csheet .cstt{flex:1;padding-top:6px}#csheet .csw{font-weight:500;opacity:.8;padding-top:6px}
+#csheet .csrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(128,128,128,.25)}
+#csheet .csbody{flex:1;min-width:0;cursor:pointer}#csheet .csbody b{display:block;font-size:15px}#csheet .csbody small{display:block;font-size:13px;opacity:.8}#csheet .csbody small.bad{color:#b3261e;opacity:1}
+#csheet .csgo{min-height:44px;border:0;border-radius:12px;background:#1a73e8;color:#fff;font:600 14px system-ui,sans-serif;padding:0 14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+html.dark #csheet{background:#2a2f33;color:#eee}html.dark #csheet .csbody small.bad{color:#ff8a80}
+@media (min-width:820px){#csheet{left:12px;right:auto;width:400px;bottom:12px}}
