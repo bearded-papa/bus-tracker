@@ -2,6 +2,12 @@
  "note": "Add an item per update (newest id sorts last). days = how long items are kept and shown.",
  "days": 14,
  "items": [
+ {
+   "id": "2026-11-15.315",
+   "date": "2026-12-09",
+   "title": "Menu knows who you are again",
+   "text": "The page now checks who is signed in straight away, so your name and the Admin tile show even if something later in start-up has a problem."
+  },
   {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
