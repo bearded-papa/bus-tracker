@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.310",
+   "date": "2026-12-09",
+   "title": "Keys page",
+   "text": "Admins can now type the bus data, place search and walking keys and the public address into Settings > Keys instead of stack variables. They are write-only and used straight away. Live buses now go through the server, which adds the key."
+  },
+  {
    "id": "2026-11-15.309",
    "date": "2026-12-09",
    "title": "Rename people, limits, delete their data",
