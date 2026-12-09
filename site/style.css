@@ -481,3 +481,11 @@ html.guide #ctl{top:var(--jn,68px)}
 html.dark #csheet{background:#2a2f33;color:#eee}html.dark #csheet .csbody small.bad{color:#ff8a80}
 @media (min-width:820px){#csheet{left:12px;right:auto;width:400px;bottom:12px}}
 #jnav .jnm{background:#fff;color:#1a73e8;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700;font-size:14px}#jnav .jnm[hidden]{display:none}html.dark #jnav .jnm{background:#202124;color:#8ab4f8}
+/* Sign-in screen (accounts) */
+#login{position:fixed;inset:0;z-index:5000;background:#eef1f6;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#login .lgcard{width:100%;max-width:380px;background:#fff;color:#1a1a1a;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.2);padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+#login .lgh{font:700 22px system-ui,sans-serif}#login .lgt{font-size:14px;opacity:.8;line-height:1.4}
+#login .lgin{width:100%;box-sizing:border-box;min-height:44px;border:1.5px solid #dadce0;border-radius:12px;padding:0 13px;font:inherit;font-size:16px;background:#fff;color:#1a1a1a}
+#login .lgbtn{min-height:44px;border:0;border-radius:12px;background:#1a73e8;color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer}#login .lgbtn:disabled{opacity:.6}
+#login .lgerr{color:#b3261e;font-size:14px;min-height:0}
+html.dark #login{background:#14161c}html.dark #login .lgcard{background:#242830;color:#eee}html.dark #login .lgin{background:#2d3240;color:#e8eaed;border-color:#464d5d}html.dark #login .lgerr{color:#ff8a80}

@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.307",
+   "date": "2026-12-09",
+   "title": "Sign in and Settings > Account",
+   "text": "The site now asks you to sign in. On the very first visit you create the first account, which keeps everything already saved. Settings > Account shows who you are, lets you change your password and sign out, and (for admins) add, reset and remove people. Each account has its own places, alerts, settings and Gotify/ntfy details. Pangolin's own sign-in stays in front for now."
+  },
+  {
    "id": "2026-11-15.306",
    "date": "2026-12-09",
    "title": "Accounts: the server side",
