@@ -36,10 +36,37 @@ async function nearTick(){
 }
 setInterval(()=>{if(!near.hidden)nearTick()},C.REFRESH_SECONDS*1000);
 // ---- Optional server (deploy/api): saved routes and alerts shared between devices, alerts pushed through Gotify ----
-const srv={alerts:[],commutes:[],notify:false,cfg:{}};
+const srv={alerts:[],commutes:[],notify:false,cfg:{},me:null};
+// Sign-in screen: shown when the server says nobody is signed in. The very first visit makes the first account, which keeps everything already saved.
+let loginUp=false;
+async function showLogin(){
+  if(loginUp)return;loginUp=true;
+  let st={};try{st=await (await fetch('api/auth/status',{cache:'no-store'})).json()}catch(e){}
+  const setup=!!st.setup,o=document.createElement('div');o.id='login';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+  const c=document.createElement('form');c.className='lgcard';
+  const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e};
+  const inp=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type;i.autocomplete=ac;i.setAttribute('aria-label',ph);i.className='lgin';return i};
+  const nm=inp('User name','text','username'),pw=inp(setup?'Password (8+ characters)':'Password','password',setup?'new-password':'current-password'),pw2=inp('Repeat the password','password','new-password');
+  const err=mk('div','lgerr'),go=mk('button','lgbtn',setup?'Create account':'Sign in');go.type='submit';
+  c.append(mk('div','lgh','Bus tracker'),mk('div','lgt',setup?'Create the first account. It keeps everything already saved on this server (places, alerts and settings). You can add other people later in Settings.':'Sign in to your account.'),nm,pw);
+  if(setup)c.append(pw2);c.append(err,go);o.append(c);document.body.append(o);nm.focus();
+  c.onsubmit=async e=>{
+    e.preventDefault();err.textContent='';
+    if(setup&&pw.value!==pw2.value){err.textContent='The two passwords do not match.';return}
+    go.disabled=true;
+    try{
+      const r=await fetch('api/auth/'+(setup?'setup':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm.value,password:pw.value})});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok){location.reload();return}
+      err.textContent=j.error||('Could not sign in ('+r.status+')');
+    }catch(x){err.textContent='Could not reach the server.'}
+    go.disabled=false;
+  };
+}
 let pageGone=false;addEventListener('pagehide',()=>{pageGone=true});   // a request cut off by leaving or reloading the page is not a fault
 async function api(method,path,body,quiet){
   let r;try{r=await fetch('api'+path,{method,cache:'no-store',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined})}catch(e){if(!quiet&&!pageGone)logErr('api',method+' '+path+' unreachable ('+((e&&e.name)||'error')+(e&&e.message?': '+e.message:'')+(navigator.onLine?'':', offline')+')');throw e}
+  if(r.status===401&&path.indexOf('/auth/')!==0){showLogin();const e=new Error('api 401');e.detail='Sign in first';throw e}   // not signed in: the sign-in screen, not an error
   if(!r.ok){logErr('api',method+' '+path+' '+r.status);const e=new Error('api '+r.status);try{const j=await r.json();if(j&&j.error)e.detail=String(j.error)}catch(_){}throw e}   // e.detail: the reason the server gave, for pages that can show it
   return r.json();
 }
@@ -66,7 +93,7 @@ function applySrv(s,first){
   }
   drawChips();drawAlerts();
 }
-api('GET','/state').then(s=>{API=true;applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{});
+api('GET','/state').then(s=>{API=true;applySrv(s,true);loadDis();loadInbox();notesSync();api('GET','/auth/status',undefined,true).then(j=>{srv.me=j.user||null}).catch(()=>{})}).catch(()=>{});
 setInterval(()=>{if(API)loadDis()},300000);
 setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);
 // New version prompt: when the page file on the server changes, offer a reload (never reloads by itself).
