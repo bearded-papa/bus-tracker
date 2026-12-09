@@ -480,3 +480,4 @@ html.guide #ctl{top:var(--jn,68px)}
 #csheet .csgo{min-height:44px;border:0;border-radius:12px;background:#1a73e8;color:#fff;font:600 14px system-ui,sans-serif;padding:0 14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 html.dark #csheet{background:#2a2f33;color:#eee}html.dark #csheet .csbody small.bad{color:#ff8a80}
 @media (min-width:820px){#csheet{left:12px;right:auto;width:400px;bottom:12px}}
+#jnav .jnm{background:#fff;color:#1a73e8;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700;font-size:14px}#jnav .jnm[hidden]{display:none}html.dark #jnav .jnm{background:#202124;color:#8ab4f8}

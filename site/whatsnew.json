@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.303",
+   "date": "2026-12-09",
+   "title": "Missed your bus? The guide offers the next one",
+   "text": "While the Start guide is running, if your bus has left its stop more than a minute and a half ago and you are still more than 150 metres from it, the guide says so and shows Plan next. It opens the planner with where you are now to your destination, for leaving now, and finds the buses."
+  },
+  {
    "id": "2026-11-15.302",
    "date": "2026-12-09",
    "title": "Commutes sheet on the map",

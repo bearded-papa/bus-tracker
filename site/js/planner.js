@@ -205,6 +205,7 @@ async function drawJourney(){
   reopen=()=>goStep(3);
   jPaint=paint;paint();colUpd();
   goStep(jny.from<0?0:jny.to<0?1:jny.go?3:Math.max(2,jstep));
+  if(window.jAutoFind){window.jAutoFind=false;if(jny.from>=0&&jny.to>=0&&jny.from!==jny.to){jny.day=0;jny.when=null;jny.arrive=false;paint();goStep(3);find()}}   // 'Missed it' on the guide: straight to the results for now
   const row=document.createElement('div');row.className='bacts';
   pbtn(row,'✕ Clear',()=>resetPlan(),'follow grey2');
   pbtn(row,'⇄ Swap',()=>{for(const k of ['Label','Note','Opts','']){[jny['from'+k],jny['to'+k]]=[jny['to'+k],jny['from'+k]]}
@@ -255,14 +256,15 @@ var jLayer=null;const jbar=document.createElement('div');jbar.id='jbar';jbar.hid
 // Done = your phone is within 100 m of its get-off stop; with no recent location fix, the scheduled arrival time passing instead.
 let legTimer=null;
 // The guide card (like a maps app): the next thing to do, when you arrive, and an End button. Shown while a forced Follow runs.
-const jnav=document.createElement('div');jnav.id='jnav';jnav.hidden=true;jnav.innerHTML='<div class="jnh"></div><div class="jns"></div><button class="jne">End</button>';document.body.append(jnav);
+const jnav=document.createElement('div');jnav.id='jnav';jnav.hidden=true;jnav.innerHTML='<div class="jnh"></div><div class="jns"></div><button class="jnm" hidden>Plan next</button><button class="jne">End</button>';document.body.append(jnav);
 jnav.querySelector('.jnh').onclick=()=>{jsheet.classList.remove('min')};   // tap the card to open the full plan
 jnav.querySelector('.jne').onclick=()=>{stopLegWatch();toastMsg('Guide ended')};
+function navMissed(on,fn){const b=jnav.querySelector('.jnm');b.hidden=!on;b.onclick=fn||null}
 function navPaint(head,sub){jnav.hidden=false;jnav.querySelector('.jnh').textContent=head;jnav.querySelector('.jns').textContent=sub;guideGap()}
 // Keep the map buttons (zoom, locate) below the guide card instead of under it
 function guideGap(){try{document.documentElement.style.setProperty('--jn',(jnav.hidden?0:jnav.offsetHeight+16)+'px');document.documentElement.classList.toggle('guide',!jnav.hidden)}catch(e){}}
 var jFollowTxt='';   // what a forced Follow is doing now (walk to a stop, or ride): shown in the minimised plan bar
-function stopLegWatch(){clearInterval(legTimer);legTimer=null;jnav.hidden=true;guideGap();if(jFollowTxt){jFollowTxt='';if(jMini)try{jMini(jsheet.classList.contains('min'))}catch(e){}}}
+function stopLegWatch(){clearInterval(legTimer);legTimer=null;jnav.hidden=true;navMissed(false);guideGap();if(jFollowTxt){jFollowTxt='';if(jMini)try{jMini(jsheet.classList.contains('min'))}catch(e){}}}
 function followLegs(legs,force){
   stopLegWatch();if(!legs||(!force&&legs.length<2))return false;
   if(force){if(TT.date!==ukToday()||jny.day){toastMsg('Following works for a plan that runs today.');return false}}
@@ -273,6 +275,7 @@ function followLegs(legs,force){
   let located=!!force&&fixOK(),k=located?locate():0,shown=String(legs[k].tr[0]);setRoute(shown);const got=[];
   // Follow (forced): once a leg is about to board, follow that leg's own bus on the map, found by its matched timetable trip.
   const grab=()=>{if(!force||got[k])return;const lg=legs[k];if(ukSvc(new Date())<lg.tr[6][lg.a]-120)return;for(const m of markers.values())if(m._fc&&TT.trips[m._fc.ti]===lg.tr){got[k]=true;startFollow(m);return}};
+  let missN=0;
   const tick=()=>{
     if(lineBox.value!==shown||!jLayer){stopLegWatch();return}   // you changed the search or closed the journey: leave it alone
     if(force&&!located&&fixOK()){located=true;const i=locate();if(i!==k){k=i;shown=String(legs[k].tr[0]);setRoute(shown)}}
@@ -283,6 +286,13 @@ function followLegs(legs,force){
       if(!on&&now<lg.tr[6][lg.b]&&fixOK()&&dStop(bs)>80)tx=`Walk to ${stopName(bs)} · ${walkMin(dStop(bs))} min · ${ln} at ${hhmm(lg.tr[6][lg.a])}`;
       else if(now<lg.tr[6][lg.a]-120)tx=`${ln} from ${stopName(bs)} at ${hhmm(lg.tr[6][lg.a])} · in ${Math.max(0,Math.round((lg.tr[6][lg.a]-now)/60))} min`;
       else tx=`${ln} · get off at ${stopName(lg.tr[5][lg.b])} ${hhmm(lg.tr[6][lg.b])} · in ${Math.max(0,Math.round((lg.tr[6][lg.b]-now)/60))} min`;
+      // Missed it: the bus left its boarding stop over 90 s ago, you have a fresh fix and are over 150 m from that stop, it is not the bus you are following,
+      // you are not near where the bus should be (a stop it served in the last 6 min or the next 90 s, so a late bus you are riding does not count) and this held on two checks in a row.
+      let rid=false;if(!on&&fixOK())for(let j=lg.a;j<=lg.b&&!rid;j++){const tj=lg.tr[6][j];if(tj>=now-360&&tj<=now+90&&dStop(lg.tr[5][j])<250)rid=true}
+      missN=(!on&&!rid&&fixOK()&&dStop(bs)>150&&now>lg.tr[6][lg.a]+90&&now<lg.tr[6][lg.b])?missN+1:0;const missed=missN>=2;
+      navMissed(missed,missed?()=>{const z=legs[legs.length-1],ds=jny.toOpts&&jny.toOpts.lat!=null?{lat:jny.toOpts.lat,lon:jny.toOpts.lon,label:jny.toOpts.label}:{lat:TT.stops[z.tr[5][z.b]][1],lon:TT.stops[z.tr[5][z.b]][2],label:stopName(z.tr[5][z.b])};
+        stopLegWatch();window.jAutoFind=true;planWith('to',ds.lat,ds.lon,ds.label);planWith('from',lastMe.lat,lastMe.lng,'My location');toastMsg('Planning the next bus from where you are')}:null);
+      if(missed)tx=`Missed the ${ln}? · bus left ${hhmm(lg.tr[6][lg.a])}`;
       {const z=legs[legs.length-1],er=Math.max(0,Math.round((z.tr[6][z.b]-now)/60));navPaint(tx,`Arrive ${hhmm(z.tr[6][z.b])} at ${stopName(z.tr[5][z.b])} · ${er} min`)}
       if(tx!==jFollowTxt){jFollowTxt=tx;if(jMini)try{jMini(jsheet.classList.contains('min'))}catch(e){}}
     }
