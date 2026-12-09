@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.305",
+   "date": "2026-12-09",
+   "title": "Warning when a late bus would miss your change",
+   "text": "After a set-off alert for a journey with a change, the server now watches the first bus. If it is running late enough that you would miss the planned connection, you get a Connection at risk message with the time it should reach the change, when your next bus leaves and the one after. It only watches while that first bus is live, and forgets the trip if the server restarts."
+  },
+  {
    "id": "2026-11-15.304",
    "date": "2026-12-09",
    "title": "Start works for later days, and daily alerts open the guide",

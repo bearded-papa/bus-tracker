@@ -6,7 +6,8 @@ SITE = os.path.join(os.path.dirname(__file__), "..", "..", "..", "site")
 
 class SwShell(unittest.TestCase):
     def shell(self):
-        txt = open(os.path.join(SITE, "sw.js")).read()
+        with open(os.path.join(SITE, "sw.js")) as f:
+            txt = f.read()
         m = re.search(r"const SHELL=\[(.*?)\];", txt, re.S)
         self.assertTrue(m, "SHELL list not found in sw.js")
         return set(re.findall(r"'([^']+)'", m.group(1)))
