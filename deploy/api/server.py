@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import areas, disruptions, weather, re, datetime, json, math, os, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, weather, re, datetime, json, math, os, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -40,30 +40,79 @@ SECRETS_FILE = os.path.join(DATA, "secrets.json")
 CONN_KEYS = ("gotify_url", "gotify_token", "ntfy_url", "ntfy_topic", "ntfy_token")
 
 
-def _load_secrets():
+def _load_secrets(path=None):
     try:
-        with open(SECRETS_FILE) as f: d = json.load(f)
+        with open(path or SECRETS_FILE) as f: d = json.load(f)
         return {k: str(d[k]) for k in CONN_KEYS if isinstance(d, dict) and d.get(k)}
     except (OSError, ValueError): return {}
 
 
-SECRETS = _load_secrets()
+# ---------- accounts: whose data this thread is working on ----------
+# Each account has its own state and its own notification details in DATA/users/<id>/. STATE and SECRETS below are views that read the account
+# the current thread is acting for (a web request sets it from the login cookie; the watcher sets it for each account in turn). With no account
+# set they are the old single-user data, which is what the tests use and what runs before the first account is made.
+_CTX = threading.local()
+_USTATES, _USECRETS = {}, {}
+
+
+def _udir(uid): return os.path.join(DATA, "users", uid)
+def cur_uid(): return getattr(_CTX, "uid", None)
+def cur_owner(): return getattr(_CTX, "owner", True)   # no account: the stack variables apply, as before
+
+
+class as_user:
+    """with as_user(account): ... runs the block for that account (account is a users.json entry)."""
+    def __init__(self, u): self.u = u
+    def __enter__(self):
+        self.prev = (cur_uid(), cur_owner(), getattr(_CTX, "name", ""), getattr(_CTX, "admin", False))
+        _CTX.uid, _CTX.owner, _CTX.name, _CTX.admin = self.u["id"], bool(self.u.get("owner")), self.u["name"], bool(self.u.get("admin"))
+    def __exit__(self, *a): _CTX.uid, _CTX.owner, _CTX.name, _CTX.admin = self.prev
+
+
+class _Proxy:
+    def __init__(self, get): self._get = get
+    def __getitem__(self, k): return self._get()[k]
+    def __setitem__(self, k, v): self._get()[k] = v
+    def __contains__(self, k): return k in self._get()
+    def get(self, k, d=None): return self._get().get(k, d)
+    def setdefault(self, k, d=None): return self._get().setdefault(k, d)
+    def pop(self, k, *a): return self._get().pop(k, *a)
+    def items(self): return self._get().items()
+    def keys(self): return self._get().keys()
+    def __iter__(self): return iter(self._get())
+    def __len__(self): return len(self._get())
+    def clear(self): self._get().clear()
+    def update(self, *a, **k): self._get().update(*a, **k)
+
+
+def _secrets_dict():
+    uid = cur_uid()
+    if uid is None: return _DEFAULT_SECRETS
+    with LOCK:
+        if uid not in _USECRETS: _USECRETS[uid] = _load_secrets(os.path.join(_udir(uid), "secrets.json"))
+        return _USECRETS[uid]
+
+
+_DEFAULT_SECRETS = _load_secrets()
+SECRETS = _Proxy(_secrets_dict)
 
 
 def _save_secrets():
-    os.makedirs(DATA, exist_ok=True)
-    tmp = SECRETS_FILE + ".tmp"
+    uid = cur_uid(); path = SECRETS_FILE if uid is None else os.path.join(_udir(uid), "secrets.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f: json.dump(SECRETS, f)
-    os.replace(tmp, SECRETS_FILE)
+    with os.fdopen(fd, "w") as f: json.dump(dict(SECRETS.items()), f)
+    os.replace(tmp, path)
 
 
 def conn(name):
-    """The value in use: typed into the Settings page, else the stack variable."""
-    return SECRETS.get(name) or {"gotify_url": GURL, "gotify_token": GTOK, "ntfy_url": NURL, "ntfy_topic": NTOPIC, "ntfy_token": NTOK}[name]
+    """The value in use: typed into the Settings page, else (first account only) the stack variable."""
+    env = {"gotify_url": GURL, "gotify_token": GTOK, "ntfy_url": NURL, "ntfy_topic": NTOPIC, "ntfy_token": NTOK}[name] if cur_owner() else ""
+    return SECRETS.get(name) or env
 
 
-def conn_src(name): return "page" if SECRETS.get(name) else "stack" if conn(name) else "none"
+def conn_src(name): return "page" if SECRETS.get(name) else "stack" if conn(name) else "none"   # "stack": the first account only
 def gurl(): return conn("gotify_url").rstrip("/")
 def gtok(): return conn("gotify_token")
 def nurl(): return conn("ntfy_url").rstrip("/")
@@ -313,9 +362,9 @@ def geocode(q, lat=None, lon=None):
 
 
 # ---------- state ----------
-def load_state():
+def load_state(path=None):
     try:
-        with open(STATE_FILE) as f:
+        with open(path or STATE_FILE) as f:
             s = json.load(f)
     except Exception:
         s = {}
@@ -330,13 +379,48 @@ def load_state():
 
 
 def save_state(s):
-    os.makedirs(DATA, exist_ok=True)
-    tmp = STATE_FILE + ".tmp"
+    uid = cur_uid(); path = STATE_FILE if uid is None else os.path.join(_udir(uid), "state.json")
+    if isinstance(s, _Proxy): s = s._get()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
     with open(tmp, "w") as f: json.dump(s, f)
-    os.replace(tmp, STATE_FILE)
+    os.replace(tmp, path)
 
 
-STATE = load_state()
+_DEFAULT_STATE = load_state()
+
+
+def _state_dict():
+    uid = cur_uid()
+    if uid is None: return _DEFAULT_STATE
+    with LOCK:
+        if uid not in _USTATES: _USTATES[uid] = load_state(os.path.join(_udir(uid), "state.json"))
+        return _USTATES[uid]
+
+
+STATE = _Proxy(_state_dict)
+
+
+def adopt_old_data(uid):
+    """The first account takes over everything saved before accounts existed (places, alerts, notes, settings and the typed notification details)."""
+    os.makedirs(_udir(uid), exist_ok=True)
+    with LOCK:
+        with open(os.path.join(_udir(uid), "state.json"), "w") as f: json.dump(_DEFAULT_STATE, f)
+        if os.path.exists(SECRETS_FILE):
+            with open(SECRETS_FILE) as f: raw = f.read()
+            fd = os.open(os.path.join(_udir(uid), "secrets.json"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f: f.write(raw)
+        _USTATES.pop(uid, None); _USECRETS.pop(uid, None)
+
+
+def for_each_account(fn):
+    """Run fn once for every account (once with the old single-user data before any account exists). One account's trouble never stops the others."""
+    us = accounts.users()
+    if not us: return fn()
+    for u in us:
+        try:
+            with as_user(u): fn()
+        except Exception as e: log("account", u["name"], "check error:", repr(e))
 
 # Small logs kept in DATA/logs so they survive a redeploy; shown on the Status page. Never affect an alert if the disk write fails.
 LOG_DIR = os.path.join(DATA, "logs")
@@ -581,7 +665,7 @@ def outbox_add(title, message, link):
     """Browser notifications: the page polls /api/outbox and shows what is new (works without Gotify)."""
     with OUT_LOCK:
         OUT_N[0] += 1
-        OUTBOX.append({"id": OUT_N[0], "t": int(time.time()), "title": title, "message": message, "link": link})
+        OUTBOX.append({"id": OUT_N[0], "t": int(time.time()), "title": title, "message": message, "link": link, "u": cur_uid()})
         del OUTBOX[:-50]
 
 
@@ -1079,15 +1163,19 @@ def check_timetable_age():
 
 def watcher():
     while True:
-        try: check_alerts()
+        def one_account():
+            try: check_alerts()
+            except Exception as e: log("watcher error:", repr(e))
+            try: check_connections()
+            except Exception as e: log("connection check error:", repr(e))
+            try: check_commutes()
+            except Exception as e:
+                log("commute check error:", repr(e)); COMMUTE_ERR[:] = [int(time.time()), repr(e)[:200]]
+            if cur_owner():   # the stale timetable warning is for the first account only
+                try: check_timetable_age()
+                except Exception as e: log("timetable age check error:", repr(e))
+        try: for_each_account(one_account)
         except Exception as e: log("watcher error:", repr(e))
-        try: check_connections()
-        except Exception as e: log("connection check error:", repr(e))
-        try: check_commutes()
-        except Exception as e:
-            log("commute check error:", repr(e)); COMMUTE_ERR[:] = [int(time.time()), repr(e)[:200]]
-        try: check_timetable_age()
-        except Exception as e: log("timetable age check error:", repr(e))
         time.sleep(EVERY)
 
 
@@ -1113,11 +1201,89 @@ class H(BaseHTTPRequestHandler):
         if n > 8192: raise ValueError("too big")
         return json.loads(self.rfile.read(n) or b"{}")
 
+    # ----- accounts: every /api call except the login ones needs a signed-in account -----
+    def cookie_token(self):
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == "bt_sess": return v
+        return ""
+
+    def set_cookie(self, token, clear=False):
+        secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
+        age = 0 if clear else accounts.SESSION_DAYS * 86400
+        return f"bt_sess={'' if clear else token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={age}{secure}"
+
+    def send_auth(self, code, obj, cookie=None):
+        body = json.dumps(obj).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "no-store")
+        if cookie: self.send_header("Set-Cookie", cookie)
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+
+    def auth_call(self, method):
+        """The /api/auth/* and /api/users calls. Returns True if it handled the request."""
+        path = self.path.split("?")[0]
+        tok = self.cookie_token(); me = accounts.user_for(tok)
+        if path == "/api/auth/status" and method == "GET":
+            self.send_auth(200, {"setup": not accounts.has_users(), "user": accounts.public(me) if me else None}); return True
+        if path in ("/api/auth/setup", "/api/auth/login") and method == "POST":
+            try: b = self.body()
+            except ValueError: self.send_auth(400, {"error": "bad request"}); return True
+            try:
+                if path.endswith("setup"):
+                    if accounts.has_users(): self.send_auth(403, {"error": "Accounts are already set up. Sign in."}); return True
+                    u = accounts.create(str(b.get("name", "")), str(b.get("password", "")))
+                    adopt_old_data(u["id"])
+                else:
+                    u = accounts.verify(str(b.get("name", "")), str(b.get("password", "")))
+                    if not u: self.send_auth(401, {"error": "Wrong name or password"}); return True
+            except PermissionError as e: self.send_auth(429, {"error": str(e)}); return True
+            except ValueError as e: self.send_auth(400, {"error": str(e)}); return True
+            t = accounts.new_session(u["id"]); self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t)); return True
+        if path == "/api/auth/logout" and method == "POST":
+            accounts.end_session(tok); self.send_auth(200, {}, self.set_cookie("", clear=True)); return True
+        if path.startswith("/api/auth/") or path.startswith("/api/users"):
+            if not me: self.send_auth(401, {"error": "login"}); return True
+            try:
+                if path == "/api/auth/password" and method == "POST":
+                    b = self.body(); u = accounts.verify(me["name"], str(b.get("old", "")))
+                    if not u: self.send_auth(400, {"error": "Your current password is wrong"}); return True
+                    accounts.set_password(me["id"], str(b.get("new", ""))); accounts.end_all(me["id"], keep=tok); self.send_auth(200, {}); return True
+                if not me.get("admin"): self.send_auth(403, {"error": "Only an admin can manage accounts"}); return True
+                if path == "/api/users" and method == "GET":
+                    self.send_auth(200, {"users": [accounts.public(u) for u in accounts.users()]}); return True
+                if path == "/api/users" and method == "POST":
+                    b = self.body(); u = accounts.create(str(b.get("name", "")), str(b.get("password", "")), bool(b.get("admin")))
+                    self.send_auth(200, {"users": [accounts.public(x) for x in accounts.users()]}); return True
+                parts = path.split("/")   # /api/users/<id> or /api/users/<id>/password
+                if len(parts) >= 4 and parts[1] == "api" and parts[2] == "users":
+                    uid = parts[3]
+                    if method == "DELETE" and len(parts) == 4: accounts.remove(uid)
+                    elif method == "POST" and len(parts) == 5 and parts[4] == "password": accounts.set_password(uid, str(self.body().get("password", ""))); accounts.end_all(uid)
+                    else: self.send_auth(404, {"error": "not found"}); return True
+                    self.send_auth(200, {"users": [accounts.public(x) for x in accounts.users()]}); return True
+            except ValueError as e: self.send_auth(400, {"error": str(e)}); return True
+        return False
+
+    def guarded(self, method):
+        path = self.path.split("?")[0]
+        if not path.startswith("/api/"): return getattr(self, "_do_" + method)()
+        if self.auth_call(method): return
+        me = accounts.user_for(self.cookie_token())
+        if not me: return self.send_auth(401, {"error": "login"})
+        if method != "GET" and (path.startswith("/api/areas") or path == "/api/areas") and not me.get("admin"):
+            return self.send_auth(403, {"error": "Only an admin can change the map data"})
+        with as_user(me): return getattr(self, "_do_" + method)()
+
+    def do_GET(self): self.guarded("GET")
+    def do_PUT(self): self.guarded("PUT")
+    def do_POST(self): self.guarded("POST")
+    def do_DELETE(self): self.guarded("DELETE")
+
     def view(self):
         with LOCK:
             return {"favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(gurl() and gtok()), "cfg": {"early": alert_cfg()["early"], "ready": alert_cfg()["ready"], "getoff": alert_cfg()["getoff"], "paused": paused()}}
 
-    def do_GET(self):
+    def _do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
         if self.path.split("?")[0] == "/api/areas": return self.send(200, areas.status())
         if self.path.split("?")[0] == "/api/commutes/test": return self.send(200, {"results": test_commutes()})
@@ -1149,7 +1315,7 @@ class H(BaseHTTPRequestHandler):
             except ValueError: since = -1
             with OUT_LOCK:
                 last = OUT_N[0]
-                items = [x for x in OUTBOX if x["id"] > since and time.time() - x["t"] < 86400] if since >= 0 else []
+                items = [x for x in OUTBOX if x["id"] > since and time.time() - x["t"] < 86400 and x.get("u") == cur_uid()] if since >= 0 else []
             return self.send(200, {"last": last, "items": items})
         if self.path.split("?")[0] == "/api/disruptions": return self.send(200, disruptions.view())
         if self.path.split("?")[0] == "/api/weather":
@@ -1190,7 +1356,7 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
         self.send(404, {"error": "not found"})
 
-    def do_PUT(self):
+    def _do_PUT(self):
         try:
             if self.path == "/api/places":
                 pl = self.body()
@@ -1216,7 +1382,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(400, {"error": "bad request"})
         self.send(404, {"error": "not found"})
 
-    def do_POST(self):
+    def _do_POST(self):
         try:
             if self.path.startswith("/api/areas"):
                 try:
@@ -1407,7 +1573,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(400, {"error": "bad request"})
         self.send(404, {"error": "not found"})
 
-    def do_DELETE(self):
+    def _do_DELETE(self):
         if self.path.startswith("/api/areas/"):
             try: areas.delete(self.path.rsplit("/", 1)[-1])
             except RuntimeError: return self.send(409, {"error": "A download is running, try again when it has finished"})
