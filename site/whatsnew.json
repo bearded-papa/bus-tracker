@@ -3,6 +3,12 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.313",
+   "date": "2026-12-09",
+   "title": "Status link for admins only",
+   "text": "The Status link under the menu is now only shown to admins (it is on the Admin page too)."
+  },
+  {
    "id": "2026-11-15.312",
    "date": "2026-12-09",
    "title": "Admin page",
