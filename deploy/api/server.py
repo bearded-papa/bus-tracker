@@ -835,6 +835,9 @@ def check_alerts():
                 link = None
             if notify("Get ready to leave" if al.get("walk") is not None else "Get off soon" if al.get("off") else "Time to leave" if al.get("lead") else "Bus coming", msg, link, *prio_of("leave" if al.get("walk") is not None else "off" if al.get("off") else "coming")):   # ntfy priority 4 (plays once). 5 would ring until dismissed, and the ntfy app keeps ringing after a tap on the notification
                 log("alert sent:", msg); _alog(al, f"sent ({'live' if ok else 'scheduled'}, bus due {_hm(now + eta)}): {msg}"); drop.add(al["id"])
+                if al.get("then"):
+                    try: conn_add(d, al, trip, j, link)
+                    except Exception as e: log("connection watch not started:", repr(e))
             else:
                 al["fails"] = al.get("fails", 0) + 1
                 _alog(al, f"Gotify did not accept it (try {al['fails']} of 5)")
@@ -844,6 +847,60 @@ def check_alerts():
         live = {a["id"]: a for a in alerts}
         STATE["alerts"] = [live[a["id"]] if a["id"] in live else a for a in STATE["alerts"] if a["id"] not in drop]
         save_state(STATE)
+
+
+# ---------- the connecting bus: warn if a late first bus will miss the planned change ----------
+CONNS = {}   # alert id -> a change being watched (kept in memory only: lost if the server restarts mid-trip)
+THEN_RE = re.compile(r"change at (.+?) for the (\S+)", re.I)
+
+
+def conn_add(d, al, trip, j, link):
+    """After a set-off alert for a journey with a change goes out, remember the planned change (from the alert's 'then' hint) so the first bus can be checked live."""
+    mt = THEN_RE.search(al.get("then") or "")
+    if not mt: return False
+    name, line2 = mt.group(1).strip(), mt.group(2).strip()
+    jc = next((k for k in range(j + 1, len(trip[5])) if str(d["stops"][trip[5][k]][3]).lower() == name.lower()), None)
+    if jc is None: return False
+    tsc = trip[6][jc]; deps = []
+    for t2 in d["trips"]:
+        if str(t2[0]).lower() != line2.lower(): continue
+        for k, sid in enumerate(t2[5][:-1]):
+            if str(d["stops"][sid][3]).lower() == name.lower(): deps.append(t2[6][k])
+    deps.sort()
+    dep2 = next((x for x in deps if x >= tsc + 120), None)   # the planner's own margin: leave 2 min between arriving and the next bus
+    if dep2 is None: return False
+    nxt = next((x for x in deps if x > dep2), None)
+    CONNS[al["id"]] = {"label": al.get("label", ""), "key": (str(trip[0]).lower(), trip[3], trip[4]), "jc": jc, "name": name, "line2": line2, "tsc": tsc, "dep2": dep2, "next2": nxt,
+                       "stop": trip[5][jc], "link": link, "until": tsc + 900}
+    _alog(al, f"watching the connection: {trip[0]} reaches {name} {_hm(tsc)}, then the {line2} at {_hm(dep2)}")
+    return True
+
+
+def check_connections():
+    if not CONNS: return
+    d = timetable()
+    if not d: return
+    now = uk_secs(datetime.datetime.now(datetime.timezone.utc)); cache = {}
+    for cid, c in list(CONNS.items()):
+        if now > c["until"]: CONNS.pop(cid, None); continue
+        ti = TT.trips.get(c["key"])
+        if ti is None or paused(): continue
+        trip = d["trips"][ti]; sid = c["stop"]
+        if sid not in cache:
+            st = d["stops"][sid]
+            try: cache[sid] = fetch_buses(st[1], st[2])
+            except Exception as e: log("BODS fetch failed:", e); cache[sid] = []
+        bus = match_bus(cache[sid], trip[0], trip[3], trip[4])
+        if not bus: continue
+        e = estimate(d, trip, bus, c["jc"])
+        if e == "passed": CONNS.pop(cid, None); continue
+        if not isinstance(e, (int, float)): continue
+        arrive = c["tsc"] + max(e, -alert_cfg()["early"])
+        if arrive + 60 > c["dep2"]:   # reaches the change less than a minute before the planned bus leaves, or after it
+            msg = f"The {trip[0]} is running late: it should reach {c['name']} about {_hm(arrive)}, but your {c['line2']} leaves at {_hm(c['dep2'])}."
+            if c["next2"] and c["next2"] > arrive: msg += f" The next {c['line2']} is at {_hm(c['next2'])}."
+            if notify("Connection at risk", msg, c["link"], *prio_of("leave")):
+                _alog({"label": c["label"]}, "sent: " + msg); CONNS.pop(cid, None)
 
 
 # ---------- commute rules: set an alert for the first bus after a chosen time on chosen days ----------
@@ -1024,6 +1081,8 @@ def watcher():
     while True:
         try: check_alerts()
         except Exception as e: log("watcher error:", repr(e))
+        try: check_connections()
+        except Exception as e: log("connection check error:", repr(e))
         try: check_commutes()
         except Exception as e:
             log("commute check error:", repr(e)); COMMUTE_ERR[:] = [int(time.time()), repr(e)[:200]]
