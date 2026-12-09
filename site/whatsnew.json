@@ -27,6 +27,12 @@
    "text": "The Show button on Admin > Keys is now an eye at the end of the entry box. Test also passes on the service's own reason when it refuses a request."
   },
   {
+   "id": "2026-11-15.319",
+   "date": "2026-12-09",
+   "title": "Walking fallback uses the new openrouteservice address",
+   "text": "openrouteservice switched off its old address in September. The walking fallback and the Keys test now use the new one (api.heigit.org), so the fallback works again if the OpenStreetMap router is down."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
