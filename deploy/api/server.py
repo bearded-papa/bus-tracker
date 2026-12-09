@@ -1390,7 +1390,7 @@ class H(BaseHTTPRequestHandler):
             code, data = bods_feed(dict(urllib.parse.parse_qsl(self.path.partition("?")[2])))
             self.send_response(code); self.send_header("Content-Type", "application/xml" if code == 200 else "text/plain"); self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data); return
-        if not path.startswith("/api/"): return getattr(self, "_do_" + method)()
+        if not path.startswith("/api/") or (path == "/api/health" and method == "GET"): return getattr(self, "_do_" + method)()   # health needs no sign-in (the container healthcheck has none)
         if self.auth_call(method): return
         me = accounts.user_for(self.cookie_token())
         if not me: return self.send_auth(401, {"error": "login"})

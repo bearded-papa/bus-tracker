@@ -162,6 +162,10 @@ class Http(unittest.TestCase):
         self.assertEqual(m.bods_feed({})[0], 400); self.assertEqual(m.bods_feed({"lineRef": "a b"})[0], 400)
         self.assertEqual(self.call("GET", "/bods?boundingBox=1,2,3,4")[0], 401)
 
+    def test_health_needs_no_sign_in(self):
+        self.assertEqual(self.call("GET", "/api/health")[0], 200)
+        self.assertEqual(self.call("GET", "/api/state")[0], 401)
+
     def test_watcher_runs_for_every_account(self):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
