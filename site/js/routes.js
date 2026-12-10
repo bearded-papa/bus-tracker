@@ -183,8 +183,9 @@ function pretty(x){return String(x==null?'':x).replace(/_+/g,' ').replace(/\s+/g
 // Stop codes are only shown when they are a real platform letter or number (A, B2, adj), not a long catalogue number.
 function scode(x){const c=x&&x[4];return c&&!/^\d{5,}$/.test(String(c))?' ('+c+')':''}
 function tagCol(t){let h=0;for(const ch of String(t))h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h},55%,40%)`}
-const hero=(d,icon,title,text,tone)=>{const h=document.createElement('div');h.className='hero '+tone;const i=document.createElement('span');i.className='hi';if(String(icon).startsWith('<svg'))i.innerHTML=icon;else i.textContent=icon;const t=document.createElement('div');const b=document.createElement('b');b.textContent=title;const u=document.createElement('span');u.textContent=text;t.append(b,u);h.append(i,t);d.append(h)};
-const pscope=(d,kind,txt)=>{const r=document.createElement('div');r.className='pscope';const b=document.createElement('span');b.className='bdg '+(kind==='dev'?'dev':'srv');b.textContent=kind==='dev'?'This device only':'All devices';const t=document.createElement('span');t.textContent=txt;r.append(b,t);d.append(r)};
+// A page's opening line. The coloured banner is gone: the header names the page (a Settings or Admin sub-page puts its own name there).
+const hero=(d,icon,title,text,tone)=>{if(pageOpen==='settings'||pageOpen==='admin'){const t=document.getElementById('ptitle');if(t)t.textContent=title}if(!text)return;const u=document.createElement('div');u.className='pintro';u.textContent=text;d.append(u)};
+const pscope=(d,kind,txt)=>{const r=document.createElement('div');r.className='pscope';const b=document.createElement('span');b.className='bdg '+(kind==='dev'?'dev':'srv');b.textContent=kind==='dev'?'This device only':'All devices';const [ib,ibox]=mkInfo(txt);r.append(b,ib);d.append(r,ibox)};
 const pintro=(d,t)=>{const e=document.createElement('div');e.className='pintro';e.textContent=t;d.append(e)};
 const pempty=(d,icon,title,t)=>{const e=document.createElement('div');e.className='pempty';const a=document.createElement('div');a.className='pei';if(String(icon).startsWith('<svg'))a.innerHTML=icon;else a.textContent=icon;const b=document.createElement('b');b.textContent=title;const c=document.createElement('div');c.textContent=t;e.append(a,b,c);d.append(e)};
 function drawStopsPage(){
