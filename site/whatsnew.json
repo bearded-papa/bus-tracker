@@ -75,6 +75,12 @@
    "text": "When Start finds a live bus right next to you that goes to where you are heading, it now asks 'Are you on the 328 bus?' first. Yes follows that bus; No plans the next bus, for when you have just missed it."
   },
   {
+   "id": "2026-11-15.327",
+   "date": "2026-12-10",
+   "title": "Plan bar stays up during a trip",
+   "text": "While the Start guide is running, the plan now stays at the bottom as one slim line that says what comes next (for example Change at Fartown Bar, 328 at 08:02, or your arrival time on a direct trip). Tap it to open the full plan. Stop following sits just above it. This is untested against a real trip."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
