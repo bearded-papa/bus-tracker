@@ -251,6 +251,12 @@
    "text": "When you follow a plan, the bus you are going to catch is now fetched and shown on the map even if you are looking elsewhere, and the guide bar says roughly how far away it is."
   },
   {
+   "id": "2026-11-15.358",
+   "date": "2026-12-10",
+   "title": "Stops to go moved to the top card",
+   "text": "While you ride, the number of stops left is now on the top guide card instead of a flag on the map that covered the Destination label."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
