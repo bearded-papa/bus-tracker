@@ -1307,11 +1307,11 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "private, max-age=86400"); self.send_header("Content-Length", str(len(data)))
         self.end_headers(); self.wfile.write(data)
 
-    def body(self):
+    def body(self, cap=8192):
         if getattr(self, "_peek", None) is not None:   # already read by logs_change(): use that copy once
             raw, self._peek = self._peek, None; return json.loads(raw or b"{}")
         n = int(self.headers.get("Content-Length") or 0)
-        if n > 8192: raise ValueError("too big")
+        if n > cap: raise ValueError("too big")
         return json.loads(self.rfile.read(n) or b"{}")
 
     # ----- accounts: every /api call except the login ones needs a signed-in account -----
@@ -1337,7 +1337,7 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         tok = self.cookie_token(); me = accounts.user_for(tok)
         if path == "/api/auth/status" and method == "GET":
-            self.send_auth(200, {"setup": not accounts.has_users(), "signups": accounts.config()["signups"], "user": accounts.public(me) if me else None}); return True
+            self.send_auth(200, {"setup": not accounts.has_users(), "signups": accounts.config()["signups"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
         if path in ("/api/auth/setup", "/api/auth/login", "/api/auth/signup") and method == "POST":
             try: b = self.body()
             except ValueError: self.send_auth(400, {"error": "bad request"}); return True
@@ -1367,6 +1367,8 @@ class H(BaseHTTPRequestHandler):
                     b = self.body(); u = accounts.verify(me["name"], str(b.get("old", "")))
                     if not u: self.send_auth(400, {"error": "Your current password is wrong"}); return True
                     accounts.set_password(me["id"], str(b.get("new", ""))); accounts.end_all(me["id"], keep=tok); self.send_auth(200, {}); return True
+                if path == "/api/auth/photo" and method == "POST":
+                    accounts.set_photo(me["id"], str(self.body(cap=60000).get("photo", ""))); self.send_auth(200, {"photo": accounts.get(me["id"]).get("photo", "")}); return True
                 if not me.get("admin"): self.send_auth(403, {"error": "Only an admin can manage accounts"}); return True
                 view = lambda: {"users": [accounts.public(u) for u in accounts.users()], "signups": accounts.config()["signups"], "audit": accounts.audit_log()[-30:]}
                 if path == "/api/keys" and method == "GET": self.send_auth(200, keys_view()); return True

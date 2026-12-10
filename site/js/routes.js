@@ -12,6 +12,28 @@ const isRouteTok=r=>{if(/^[a-z]{0,2}\d{1,3}[a-z]?$/i.test(r))return true;try{ret
 function isPlaceText(q){const t=parseF(q);if(/^[a-z]{1,2}\d[a-z\d]?\s+\d[a-z]{0,2}$/i.test(String(q).trim()))return true;return String(q).trim().length>=3&&t.length>0&&!t.every(isRouteTok)}
 const routeText=()=>isPlaceText(lineBox.value)?[]:parseF(lineBox.value);
 const norm=()=>routeText().join(' ');
+// Your account: a round avatar at the right end of the top bar. Tap it for My settings, Change photo and Log out.
+const avatarBtn=document.getElementById('avatar');let avatarMenu=null,avatarFile=null;
+function paintAvatar(el,me,px){el.textContent='';if(me&&me.photo){const i=document.createElement('img');i.src=me.photo;i.alt='';i.width=i.height=px;el.append(i)}else el.textContent=((me&&me.name)||'?').trim().charAt(0).toUpperCase()}
+function closeAvatarMenu(){if(avatarMenu){avatarMenu.remove();avatarMenu=null}}
+function photoFromFile(f){return new Promise((ok,bad)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=128;const m=Math.min(im.width,im.height),x=(im.width-m)/2,y=(im.height-m)/2,g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.drawImage(im,x,y,m,m,0,0,128,128);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.8))}catch(e){bad(e)}};im.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('That file is not a picture'))};im.src=u})}
+async function savePhoto(data){try{const r=await api('POST','/auth/photo',{photo:data});if(srv.me)srv.me.photo=r.photo||'';drawAvatar();toastMsg(data?'Photo changed':'Photo removed')}catch(e){toastMsg('Could not save the photo: '+String((e&&(e.detail||e.message))||e))}}
+function drawAvatar(){
+  if(!avatarBtn)return;const me=API&&srv.me;avatarBtn.hidden=!me;if(!me){closeAvatarMenu();return}
+  paintAvatar(avatarBtn,me,38);
+}
+if(avatarBtn)avatarBtn.onclick=e=>{
+  e.stopPropagation();if(avatarMenu){closeAvatarMenu();return}const me=srv.me;if(!me)return;
+  const m=document.createElement('div');m.id='amenu';
+  const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);m.append(hd);
+  const row=(t,fn,cls)=>{const x=document.createElement('button');x.type='button';x.textContent=t;if(cls)x.className=cls;x.onclick=()=>{closeAvatarMenu();fn()};m.append(x)};
+  row('My settings',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')});
+  row(me.photo?'Change photo':'Add a photo',()=>{if(!avatarFile){avatarFile=document.createElement('input');avatarFile.type='file';avatarFile.accept='image/*';avatarFile.hidden=true;document.body.append(avatarFile);avatarFile.onchange=async()=>{const f=avatarFile.files&&avatarFile.files[0];avatarFile.value='';if(!f)return;try{await savePhoto(await photoFromFile(f))}catch(e){toastMsg(String(e&&e.message||e))}}}avatarFile.click()});
+  if(me.photo)row('Remove photo',()=>savePhoto(''));
+  row('Log out',async()=>{try{await api('POST','/auth/logout',{})}catch(e){}location.reload()},'amout');
+  document.body.append(m);avatarMenu=m;
+};
+document.addEventListener('click',e=>{if(avatarMenu&&!avatarMenu.contains(e.target))closeAvatarMenu()});
 function setRoute(v){lineBox.value=v;lineBox.dispatchEvent(new Event('input'))}
 const menuBtn=document.getElementById('menu');let menuOpen=false;
 menuBtn.onclick=()=>{if(!menuOpen&&pageOpen){near.hidden=true;closePage()}menuOpen=!menuOpen;drawChips()};   // an open page sits above the menu on wide screens, so close it first (as More does on the phone)
@@ -304,6 +326,7 @@ function tabsBar(d,tabs){
   d.append(bar);if(TAB_DESC[pageOpen])pdesc(d,TAB_DESC[pageOpen]);if(TAB_DESC[pageOpen])pscope(d,'srv','Kept on the server, so every phone and browser shows the same list.');
 }
 function drawChips(){
+  try{drawAvatar()}catch(e){}
   navMark();
   const cur=norm();
   clr.hidden=!lineBox.value;fav.hidden=!cur;fav.textContent=favs.includes(cur)?'★':'☆';
@@ -334,7 +357,7 @@ function drawChips(){
   if(API)item('🌦','Weather','Now and 5 days',()=>openPage('weather'),'','t-blue');
   item('📖','Manual','How it works',()=>{location.href='manual.html'},'','t-amber');
   mkgrid('one');
-  if(API)item('👤',srv.me?srv.me.name+' · My account':'Settings',srv.me?'Notifications, alerts, theme, backup, password':'Alerts, theme, notifications, backup',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')},'','t-purple');
+  if(API&&!srv.me)item('👤','Settings','Alerts, theme, notifications, backup',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')},'','t-purple');
   if(API&&srv.me&&srv.me.admin){refreshPend();item('🛡️','Admin',adminPend?adminPend+(adminPend>1?' people':' person')+' waiting for approval':'People, keys, map data, status, logs, beta notes',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')},adminPend||'','t-rose')}
   const cap=document.createElement('div');cap.className='mcap';
   cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+String(WN.latest).replace(/-/g,'\u2011'):'');cap.append(document.createElement('br'));{const link=(t,fn)=>{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent=t;l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{fn()}finally{menuSrc=false}drawChips()};return l};
