@@ -245,6 +245,12 @@
    "text": "Tap the time on a Regular trips row, pick a new time and that row shows the next bus for it, with a ↺ usual button to go back. Your saved trip is not changed."
   },
   {
+   "id": "2026-11-15.357",
+   "date": "2026-12-10",
+   "title": "See your bus coming while following a plan",
+   "text": "When you follow a plan, the bus you are going to catch is now fetched and shown on the map even if you are looking elsewhere, and the guide bar says roughly how far away it is."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

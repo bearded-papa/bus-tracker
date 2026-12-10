@@ -367,6 +367,8 @@ async function load(user){
         box=(ext.getEast()-ext.getWest()<=MAXSPAN&&ext.getNorth()-ext.getSouth()<=MAXSPAN)?ext:L.latLngBounds([bp.lat-.04,bp.lng-.07],[bp.lat+.04,bp.lng+.07]);
       }
     }
+    // While following a plan, also fetch the area around where you board, so the bus on its way to you is on the map even if you are looking elsewhere.
+    if(window.navBox){try{const ext=L.latLngBounds(box.getSouthWest(),box.getNorthEast()).extend(window.navBox);if(ext.getEast()-ext.getWest()<=MAXSPAN&&ext.getNorth()-ext.getSouth()<=MAXSPAN)box=ext}catch(e){}}
     const d=await fetchBuses(box,mine.signal);
     lastBox=box;
     // First draw: wait for the timetable (up to 6 s) so the forecast is ready and buses do not slide to catch up right after they appear.
