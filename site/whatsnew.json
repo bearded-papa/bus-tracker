@@ -231,6 +231,12 @@
    "text": "On the Regular trips sheet the time is now a blue chip (leave 20:00 ✎). Tap it to open that trip with the time step showing, so you can leave earlier or later than usual."
   },
   {
+   "id": "2026-11-15.354",
+   "date": "2026-12-10",
+   "title": "Fix: Back and Close work again on Alerts",
+   "text": "The bigger tap area added to the small i buttons on 10 Dec covered the whole Alerts page on some pages, so Back, the cross and other buttons did nothing. Fixed."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
