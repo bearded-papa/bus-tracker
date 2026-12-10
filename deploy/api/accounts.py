@@ -12,7 +12,9 @@ SESSION_DAYS = 30
 ITER = 200_000
 NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{1,29}")
 MIN_PW = 8
-_FAILS = {}   # lower-case name -> [count, locked-until]: slows down guessing a password
+_FAILS = {}   # ("name", lower-case name, client address) or ("ip", client address) -> [wrong tries, locked-until, last wrong try]: slows down guessing a password
+FAIL_FORGET = 900   # wrong tries are forgotten after 15 quiet minutes
+IP_LIMIT = 20       # wrong tries from one address (any names) before that address is locked out
 
 
 def _path(n): return os.path.join(DATA, n)
@@ -85,25 +87,38 @@ def create(name, pw, admin=False, pending=False):
         return u
 
 
-def verify(name, pw):
-    """The user for a right name and password, else None. Five wrong tries in a row lock that name for a minute, doubling each time."""
-    key = (name or "").strip().lower(); now = time.time()
+def _locked(keys, now):
+    return any((_FAILS.get(k) or [0, 0, 0])[1] > now for k in keys)
+
+
+def _strike(key, limit, now):
+    """Count one wrong try for a key; every `limit` wrong tries in a row lock it for a minute, doubling each time."""
+    f = _FAILS.get(key)
+    c = (f[0] if f and now - f[2] < FAIL_FORGET else 0) + 1
+    _FAILS[key] = [c, now + 60 * 2 ** (c // limit - 1) if c % limit == 0 else (f[1] if f and f[1] > now else 0), now]
+
+
+def verify(name, pw, ip=""):
+    """The user for a right name and password, else None. Five wrong tries for one name from one address lock that name for that address for a
+    minute (doubling each time), and 20 wrong tries from one address lock the whole address. Someone guessing from elsewhere cannot lock the real
+    person out of their own account."""
+    name_key = ("name", (name or "").strip().lower(), ip or ""); ip_key = ("ip", ip or ""); key = name_key[1]; now = time.time()
     with LOCK:
-        f = _FAILS.get(key)
-        if f and f[1] > now: raise PermissionError("Too many tries. Wait a minute and try again.")
+        if _locked((name_key, ip_key), now): raise PermissionError("Too many tries. Wait a minute and try again.")
         u = next((x for x in users() if x["name"].lower() == key), None)
         ok = u is not None and hmac.compare_digest(_hash(pw or "", u["salt"]), u["hash"])
         if u is None: _hash(pw or "", "00" * 16)   # similar time whether or not the name exists
         if ok:
-            _FAILS.pop(key, None)
+            _FAILS.pop(name_key, None)   # the address's own count is kept: signing in to your own account must not wipe out a run of wrong guesses
             if u.get("pending"): raise PermissionError("Your account is waiting for an admin to approve it.")
             if u.get("disabled"): raise PermissionError("This account is switched off. Ask an admin.")
             u["last"] = int(time.time()); us = users()
             for x in us:
                 if x["id"] == u["id"]: x["last"] = u["last"]
             _write("users.json", {"users": us}); return u
-        c = (f[0] if f else 0) + 1
-        _FAILS[key] = [c, now + 60 * 2 ** (c // 5 - 1) if c >= 5 and c % 5 == 0 else 0]
+        _strike(name_key, 5, now); _strike(ip_key, IP_LIMIT, now)
+        if len(_FAILS) > 5000:   # never grow without limit: drop what has been forgotten
+            for k in [k for k, v in _FAILS.items() if now - v[2] >= FAIL_FORGET and v[1] <= now]: _FAILS.pop(k, None)
         return None
 
 

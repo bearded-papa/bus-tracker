@@ -339,6 +339,12 @@
    "text": "Settings has a new Clock choice. Pick 12-hour to see times like 6:30pm instead of 18:30 across plans, stop boards, alerts and notifications. Plans already on the map update the next time they are drawn."
   },
   {
+   "id": "2026-11-15.373",
+   "date": "2026-12-10",
+   "title": "Safer sign-in",
+   "text": "Wrong passwords now lock only the address that tried them, so nobody can lock you out of your own account by guessing your name, and one address trying lots of names is stopped. Changes sent from another website are blocked. Needs the bus-tracker-api redeploy in Arcane."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
