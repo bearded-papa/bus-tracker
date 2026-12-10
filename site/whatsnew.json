@@ -159,6 +159,12 @@
    "text": "The Leaflet map library (version 1.9.4) is now kept on your own server instead of being loaded from unpkg, so a new device can open the app even if unpkg is slow or down. Nothing looks different."
   },
   {
+   "id": "2026-11-15.340",
+   "date": "2026-12-10",
+   "title": "Bigger top-bar buttons, shorter More menu on phones",
+   "text": "The bell, roadworks sign and menu buttons in the top bar now have full-size tap areas. On a phone, More no longer repeats Plan, Near me and Saved, which are already along the bottom. On a PC they stay, because there is no bottom bar."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
