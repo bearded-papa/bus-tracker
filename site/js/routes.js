@@ -38,7 +38,9 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   row('Log out',async()=>{try{await api('POST','/auth/logout',{})}catch(e){}location.reload()},'amout');
   document.body.append(m);avatarMenu=m;
 };
-document.addEventListener('click',e=>{if(avatarMenu&&!avatarMenu.contains(e.target))closeAvatarMenu()});
+// Any tap or press anywhere else closes the menu. Pointer events in the capture phase, because the map swallows ordinary clicks.
+for(const ev of ['pointerdown','touchstart','mousedown'])document.addEventListener(ev,e=>{if(avatarMenu&&!avatarMenu.contains(e.target)&&e.target!==avatarBtn&&!avatarBtn.contains(e.target))closeAvatarMenu()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAvatarMenu()});
 function setRoute(v){lineBox.value=v;lineBox.dispatchEvent(new Event('input'))}
 const menuBtn=document.getElementById('menu');let menuOpen=false;
 menuBtn.onclick=()=>{if(!menuOpen&&pageOpen){near.hidden=true;closePage()}menuOpen=!menuOpen;drawChips()};   // an open page sits above the menu on wide screens, so close it first (as More does on the phone)

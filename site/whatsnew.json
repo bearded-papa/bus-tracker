@@ -135,6 +135,12 @@
    "text": "In My settings, Alerts is now called Alert settings, so it is not confused with the Alerts page in More that lists your alerts and repeats."
   },
   {
+   "id": "2026-11-15.337",
+   "date": "2026-12-10",
+   "title": "Picture menu closes when you tap elsewhere",
+   "text": "The round picture menu now closes as soon as you tap anywhere else, including on the map."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
