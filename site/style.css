@@ -673,3 +673,14 @@ html.out #menu,html.out #nav [data-k=more]{display:none}
 #sheet .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
 #sheet .tiles .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 4px;font-size:13px;line-height:1.2}
 #sheet .tiles .tile i{font-style:normal;font-size:19px}
+
+/* Saved page: the four tabs are one segmented bar */
+#pbody .ptabs.seg{gap:2px;background:#f1f3f4;border:0;border-radius:10px;padding:3px;overflow:visible}
+#pbody .ptabs.seg .ptab{flex:1 1 0;min-width:0;border:0;border-radius:8px;padding:6px 0;min-height:40px;font-size:13px;text-align:center}
+#pbody .ptabs.seg .ptab.on{background:#fff;color:#202124;box-shadow:0 1px 2px #0003}
+html.dark #pbody .ptabs.seg{background:#1f2430}html.dark #pbody .ptabs.seg .ptab.on{background:#3a4152;color:#e8eaed;box-shadow:none}
+/* Pin menus on the map: a plain list */
+.pinpop{min-width:190px}.pinpop>b{display:block;margin-bottom:4px;font-size:15px}.pinpop .pinrow{display:flex;flex-direction:column}
+.pinpop button{border-radius:0;display:flex;align-items:center;width:100%;min-height:44px;border:0;border-top:1px solid #e3e3e3;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;padding:0 4px;cursor:pointer}
+.pinpop>button:first-child,.pinpop .pinrow>button:first-child{border-top:0}
+html.dark .pinpop button{border-top-color:#3a4152}
