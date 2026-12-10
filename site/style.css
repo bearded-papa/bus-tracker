@@ -545,3 +545,8 @@ html.authwait body{background:#174ea6}
 #login .lgerr{color:#b3261e;font-size:14px}#login .lgfoot{font-size:13px;opacity:.75;text-align:center;margin-top:2px}
 html.dark #login{background:#14161c}html.dark #login .lghd{background:linear-gradient(160deg,#174ea6,#0f2f6b)}html.dark #login .lgsheet{background:#242830;color:#eee}
 html.dark #login .lgin{background:#2d3240;color:#e8eaed;border-color:#464d5d}html.dark #login .lgerr{color:#ff8a80}html.dark #login .lgtabs{background:rgba(255,255,255,.08)}html.dark #login .lgtabs .on{background:#3a4152;color:#fff}html.dark #login .lgeye{color:#8ab4f8}
+
+#rideq{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:3000;background:#1a4fa3;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 6px 24px #0007;max-width:520px;margin:0 auto}
+#rideq .rqh{font-size:18px;font-weight:700}#rideq .rqt{font-size:14px;margin:6px 0 12px;opacity:.95}
+#rideq .rqb{display:flex;gap:10px}#rideq button{flex:1;min-height:44px;border:0;border-radius:12px;font-size:15px;font-weight:600;text-align:center;cursor:pointer}
+#rideq .rqy{background:#fff;color:#174ea6}#rideq .rqn{background:#0d2d6b;color:#fff}

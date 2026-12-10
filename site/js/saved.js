@@ -210,6 +210,20 @@ async function showSavedTrip(sv){
 }
 // Follow a saved plan: open it on the map, then follow it from the start to the end (the first bus once it is about to board, then the next after a change).
 // The notification for a daily (repeat) alert: plan the repeat, show the alerted bus's option, then start the guide as well (as a kept plan's notification does)
+// A small card at the top of the map: are you on this bus? Resolves true for Yes, false for No (or a new question replacing it).
+function askRiding(line,toName){
+  return new Promise(res=>{
+    const old=document.getElementById('rideq');if(old)old.remove();
+    const q=document.createElement('div');q.id='rideq';q.setAttribute('role','dialog');q.setAttribute('aria-label','Are you on this bus?');
+    const h=document.createElement('div');h.className='rqh';h.textContent='Are you on the '+line+' bus?';
+    const t=document.createElement('div');t.className='rqt';t.textContent='A '+line+' is right next to you, going on to '+toName+'. Say No if you have just missed it and want the next one.';
+    const bar=document.createElement('div');bar.className='rqb';
+    const done=v=>{q.remove();res(v)};
+    const y=document.createElement('button');y.type='button';y.className='rqy';y.textContent='Yes, follow it';y.onclick=()=>done(true);
+    const n=document.createElement('button');n.type='button';n.className='rqn';n.textContent='No, next bus';n.onclick=()=>done(false);
+    bar.append(y,n);q.append(h,t,bar);document.body.append(q);
+  });
+}
 // Starting the guide while you are already riding: a live bus within 80 m of a fresh fix that goes on to the repeat's end (within 600 m) is followed as the only leg, from where it is now.
 async function rideLive(sv){
   try{
@@ -220,6 +234,7 @@ async function rideLive(sv){
     tr[5].forEach((si,j)=>{const q=TT.stops[si],d=distM(bp.lat,bp.lng,q[1],q[2]);if(d<ad){ad=d;a=j}});
     let b=-1,db=600;for(let j=a+1;j<tr[5].length;j++){const q=TT.stops[tr[5][j]],d=distM(q[1],q[2],sv.to.lat,sv.to.lon);if(d<db){db=d;b=j}}
     if(b<=a||lastMe.distanceTo(L.latLng(sv.to.lat,sv.to.lon))<250)return false;
+    if(!await askRiding(m._line||'bus',stopName(tr[5][b])))return false;   // not on it (you may just have missed it): plan the next bus as usual
     const legs=[{tr,a,b}];
     showJourney(legs,null,{f:[lastMe.lat,lastMe.lng],t:[sv.to.lat,sv.to.lon]});
     if(!jLegs||!followLegs(jLegs,true))return false;

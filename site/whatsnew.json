@@ -69,6 +69,12 @@
    "text": "If you press Start on a saved repeat while you are riding a live bus that goes to where the repeat ends, the guide follows that bus (get off at the stop near the end) instead of planning the next one."
   },
   {
+   "id": "2026-11-15.326",
+   "date": "2026-12-10",
+   "title": "Asks if you are on the bus",
+   "text": "When Start finds a live bus right next to you that goes to where you are heading, it now asks 'Are you on the 328 bus?' first. Yes follows that bus; No plans the next bus, for when you have just missed it."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
