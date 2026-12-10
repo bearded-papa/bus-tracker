@@ -29,6 +29,7 @@ function drawAvatar(){
 }
 if(avatarBtn)avatarBtn.onclick=e=>{
   e.stopPropagation();if(menuOpen){menuOpen=false;drawChips()}   // the More menu closes when you open the picture menu
+  if(pageOpen==='settings'||pageOpen==='admin'){pageFromMenu=false;near.hidden=true;closePage();drawChips()}   // tapping the picture closes My account, My settings or Admin
   if(avatarMenu){closeAvatarMenu();return}const me=srv.me;if(!me)return;
   const m=document.createElement('div');m.id='amenu';
   const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);m.append(hd);
