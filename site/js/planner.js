@@ -300,7 +300,7 @@ function followLegs(legs,force){
     const fix=lastMe&&Date.now()-liveT<60000;
     const done=fix?L.latLng(s[1],s[2]).distanceTo(lastMe)<100:now>=lg.tr[6][lg.b];
     if(!done)return;
-    if(k>=legs.length-1){stopLegWatch();toastMsg('You have arrived');return}   // only a forced follow rides the last bus to the end
+    if(k>=legs.length-1){stopLegWatch();toastMsg('You have arrived');const sh=shown;setTimeout(()=>{if(lineBox.value===sh)setRoute('')},120000);return}   // two minutes after arriving the bus filter clears, unless you have changed the search   // only a forced follow rides the last bus to the end
     k++;shown=String(legs[k].tr[0]);setRoute(shown);toastMsg('Now bus '+shown);grab();
     if(!force&&k>=legs.length-1)stopLegWatch();
   };

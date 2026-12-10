@@ -78,7 +78,7 @@
    "id": "2026-11-15.328",
    "date": "2026-12-10",
    "title": "End clears the bus filter",
-   "text": "Pressing End on the Start guide now also clears the line filter it set, so all buses show again. If you had typed a different line yourself it is left alone."
+   "text": "Pressing End on the Start guide now also clears the line filter it set, so all buses show again. When the guide finishes by itself on arrival, the filter clears two minutes later. If you had typed a different line yourself it is left alone."
   },
   {
    "id": "2026-11-15.314",
