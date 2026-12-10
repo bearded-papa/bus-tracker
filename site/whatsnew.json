@@ -177,6 +177,12 @@
    "text": "The bell, roadworks sign and menu buttons in the top bar now have full-size tap areas. On a phone, More no longer repeats Plan, Near me and Saved, which are already along the bottom. On a PC they stay, because there is no bottom bar."
   },
   {
+   "id": "2026-11-15.344",
+   "date": "2026-12-10",
+   "title": "Much faster start",
+   "text": "The app now opens from the copy saved on your phone straight away and checks for a newer one in the background, instead of waiting for every file to come over the connection. When a newer version has arrived, the usual bar says A new version is ready; tap Reload. Timetable, live buses and your data are still fetched fresh."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
