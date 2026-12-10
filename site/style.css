@@ -508,8 +508,9 @@ html.dark #pbody .jacts .jlbl.fol{background:#1a73e8;color:#fff}
 #jnav .jne{background:#fff;color:#c5221f;border:0;border-radius:10px;min-height:40px;padding:0 16px;font-weight:700;font-size:14px}
 html.dark #jnav{background:#174ea6}html.dark #jnav .jne{background:#202124;color:#f28b82}
 
-/* While the guide card is up, the minimised plan bar is hidden: the card says the same. Tap the card to open the full plan. */
-#jnav:not([hidden])~#jsheet.min{display:none}
+/* Tap the guide card to open the full plan. */
+/* The collapsed plan bar now stays up during the guide (10 Dec): it says what comes after, and Stop following sits just above it */
+body:has(#jsheet.min:not([hidden])) #unfollow{bottom:84px}body:has(#jsheet.min:not([hidden])) #tobus{bottom:136px}
 #jnav .jnh{cursor:pointer}
 
 #pdata details.dcard>summary{cursor:pointer;font-weight:600;list-style:none}#pdata details.dcard>summary::-webkit-details-marker{display:none}
