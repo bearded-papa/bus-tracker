@@ -148,6 +148,7 @@ function paintBack(){const pb=document.getElementById('pback');if(!pb)return;con
     pb.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';pb.append(lab);pb.setAttribute('aria-label','Back to '+(lab==='Map'?'the map':lab==='Menu'?'the menu':lab))}
 window.paintPageBack=paintBack;
 function renderPage(){
+  try{syncJMarks()}catch(e){}   // From and To labels on the map only while the Plan page is open or a journey is showing
   document.body.classList.toggle('page-open',!!pageOpen);
   navMark();
   paintBack();
