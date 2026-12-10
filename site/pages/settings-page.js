@@ -9,7 +9,7 @@ export function initSettings(dep){
   const adminMode=()=>drawSettingsPage.mode==='admin';
   const goto=(name)=>{sub=name;drawSettingsPage();const b=document.getElementById('pbody');if(b)b.scrollTop=0;if(window.paintPageBack)window.paintPageBack()};
   function bdg(k){const e=document.createElement('span');e.className='bdg '+(k==='dev'?'dev':'srv');e.textContent=k==='dev'?'This device only':'All devices';return e}
-  function scope(d,k,txt){const r=document.createElement('div');r.className='setscope';r.append(bdg(k));const t=document.createElement('span');t.textContent=txt;r.append(t);d.append(r)}
+  function scope(d,k,txt){const r=document.createElement('div');r.className='setscope';r.append(bdg(k));const [ib,ibox]=window.mkInfo(txt);r.append(ib);d.append(r,ibox)}
   function tile(d,ic,tone,title,text,go,kind){
     const b=document.createElement('button');b.type='button';b.className='settile';
     const i=document.createElement('span');i.className='seti '+tone;i.textContent=ic;
@@ -45,6 +45,7 @@ export function initSettings(dep){
   }
   async function drawSettingsPage(){
     const d=document.getElementById(adminMode()?'padmin':'psettings');d.innerHTML='';
+    {const T=document.getElementById('ptitle');if(T)T.textContent=adminMode()?'Admin':(dep.me&&dep.me()?'My settings':'Settings')}   // a sub-page's own heading line then puts its name here
     if(adminMode()){if(!isAdmin()){note(d,'Only admins can see this page.');return}
       if(sub==='people')return drawPeople(d);if(sub==='keys')return drawKeys(d);if(sub==='logs')return drawLogsSettings(d);return drawAdminHub(d)}
     if(sub==='account')return drawAccount(d);
