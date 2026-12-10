@@ -210,11 +210,28 @@ async function showSavedTrip(sv){
 }
 // Follow a saved plan: open it on the map, then follow it from the start to the end (the first bus once it is about to board, then the next after a change).
 // The notification for a daily (repeat) alert: plan the repeat, show the alerted bus's option, then start the guide as well (as a kept plan's notification does)
+// Starting the guide while you are already riding: a live bus within 80 m of a fresh fix that goes on to the repeat's end (within 600 m) is followed as the only leg, from where it is now.
+async function rideLive(sv){
+  try{
+    if(!lastMe||Date.now()-liveT>=60000||!sv.to||typeof sv.to.lat!=='number'||!await loadTT()||TT.date!==ukToday())return false;
+    let m=null,bd=80;for(const b of markers.values()){if(!b._fc||!TT.trips[b._fc.ti])continue;const d=lastMe.distanceTo(b.getLatLng());if(d<bd){bd=d;m=b}}
+    if(!m)return false;
+    const tr=TT.trips[m._fc.ti],bp=m.getLatLng();let a=0,ad=1e12;
+    tr[5].forEach((si,j)=>{const q=TT.stops[si],d=distM(bp.lat,bp.lng,q[1],q[2]);if(d<ad){ad=d;a=j}});
+    let b=-1,db=600;for(let j=a+1;j<tr[5].length;j++){const q=TT.stops[tr[5][j]],d=distM(q[1],q[2],sv.to.lat,sv.to.lon);if(d<db){db=d;b=j}}
+    if(b<=a||lastMe.distanceTo(L.latLng(sv.to.lat,sv.to.lon))<250)return false;
+    const legs=[{tr,a,b}];
+    showJourney(legs,null,{f:[lastMe.lat,lastMe.lng],t:[sv.to.lat,sv.to.lon]});
+    if(!jLegs||!followLegs(jLegs,true))return false;
+    startFollow(m);toastMsg('You are on the '+(m._line||'bus')+': following it');if(jMini)jMini(true);return true;
+  }catch(e){logErr('ride live',e&&e.message||e);return false}
+}
 async function openRepeatAndStart(id,route){
-  try{const before=jLegs;await openRepeatJourney(id,route,true);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true)}catch(e){logErr('repeat start',e&&e.message||e)}
+  try{const rsv=savedJ.find(x=>x.kind==='route'&&x.id===id);if(rsv&&await rideLive(rsv))return;const before=jLegs;await openRepeatJourney(id,route,true);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true)}catch(e){logErr('repeat start',e&&e.message||e)}
 }
 async function followSaved(sv){
   try{
+    if(sv.kind!=='trip'&&await rideLive(sv))return;
     const before=jLegs;
     if(sv.kind==='trip')await showSavedTrip(sv);else await openRepeatJourney(sv.id,undefined,true);
     if(!jLegs||jLegs===before)return;

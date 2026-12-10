@@ -63,6 +63,12 @@
    "text": "If you press Start on a saved repeat when you are already on your way (more than 1.2 km from its start and nearer the end), the plan now starts from where you are instead of telling you to go back to the beginning."
   },
   {
+   "id": "2026-11-15.325",
+   "date": "2026-12-10",
+   "title": "Start notices you are already on the bus",
+   "text": "If you press Start on a saved repeat while you are riding a live bus that goes to where the repeat ends, the guide follows that bus (get off at the stop near the end) instead of planning the next one."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
