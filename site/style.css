@@ -567,3 +567,12 @@ html #legend{bottom:calc(var(--nav,0px) + 24px + var(--cs,0px))}html #tobus{bott
 #amenu .amout{color:#c5221f;font-weight:600}
 html.dark #amenu{background:#252a36;color:#e8eaed}html.dark #amenu .amout{color:#f28b82}
 #avatar{position:relative;overflow:visible}#avatar img{border-radius:50%}#avatar.pend::after{content:'';position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#1a73e8;border:2px solid #fff}
+
+/* Status page: summary card and folded sections (10 Dec) */
+.stsum{border-radius:12px;padding:10px 12px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}.stsum b{font-size:15px}
+.stokc{background:#e6f4ea;color:#137333}.stbadc{background:#fce8e6;color:#c5221f}
+html.dark .stokc{background:#1e3a2a;color:#9fe0b4}html.dark .stbadc{background:#4a1f1c;color:#f6aea9}
+.stgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px}.stgrid>div{background:rgba(128,128,128,.14);border-radius:10px;padding:8px 10px}.stgrid b{display:block;font-size:14px}.stgrid small{opacity:.75;font-size:12px}
+details.stsec{border-top:1px solid rgba(128,128,128,.25)}details.stsec:first-of-type{border-top:0}
+details.stsec>summary.sth{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin:0}details.stsec>summary::-webkit-details-marker{display:none}
+details.stsec>summary.sth small{font-weight:400;opacity:.7;font-size:12px;text-align:right;text-transform:none;letter-spacing:0}details.stsec>summary.sth::after{content:'\203A';opacity:.6;margin-left:4px}details.stsec[open]>summary.sth::after{content:'\2304'}
