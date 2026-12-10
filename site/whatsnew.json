@@ -141,6 +141,12 @@
    "text": "The round picture menu now closes as soon as you tap anywhere else, including on the map."
   },
   {
+   "id": "2026-11-15.338",
+   "date": "2026-12-10",
+   "title": "Picture closes the More menu",
+   "text": "Tapping the round picture now closes the More menu if it is open, so only one menu shows at a time."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
