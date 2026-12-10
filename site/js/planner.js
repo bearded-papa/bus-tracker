@@ -547,7 +547,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       if(jFollowTxt&&legTimer&&td){   // while the guide card runs it says what to do now: this bar says what comes after
         for(let n=0;n<legs.length;n++){const lg=legs[n],ss=lg.tr[5],nx=legs[n+1];if(now>=lg.tr[6][lg.b])continue;
           const pill=document.createElement('span');pill.className='jmb';pill.textContent='Then';jml.append(pill);
-          jml.append(nx?`Change at ${stopName(ss[lg.b])} · ${nx.tr[0]} at ${hhmm(nx.tr[6][nx.a])}`:`Arrive ${hhmm(lg.tr[6][lg.b])} at ${stopName(ss[lg.b])}`);return}
+          jml.append(nx?`Change at ${stopName(ss[lg.b])} · ${nx.tr[0]} at ${hhmm(nx.tr[6][nx.a])}`:J.t&&J.t.plan?`Walk ${J.t.plan} min to ${jny.toLabel||'your destination'}`:`You’re there · ${jny.toLabel||stopName(ss[lg.b])}`);return}   // last leg: the guide card already gives the arrival, so say what comes after
       }if(b){const e=document.createElement('span');e.className='jmb';e.textContent=b;jml.append(e)}jml.append(t)};
     const miniSet=on=>{jsheet.classList.toggle('min',on);if(on)miniPaint()};jMini=miniSet;mn.onclick=()=>miniSet(true);mx.onclick=()=>miniSet(false);
     clearInterval(miniTimer);miniTimer=setInterval(()=>{if(!jsheet.hidden&&jsheet.classList.contains('min'))miniPaint()},20000);jsheet.classList.remove('min');

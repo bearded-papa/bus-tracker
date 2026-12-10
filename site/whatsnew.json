@@ -321,6 +321,12 @@
    "text": "The faint line above Log out only shows when the menu scrolls, and the map credit and scale bar sit a little higher now the bottom bar is gone."
   },
   {
+   "id": "2026-11-15.370",
+   "date": "2026-12-10",
+   "title": "Notifications in the menu; clearer last step",
+   "text": "The picture menu has a Notifications row with the same count as the bell (it opens the same inbox), and Alerts now has a clock icon. On the last bus of a journey the bar under the guide card says what comes next (the walk to your destination, or You are there) instead of repeating the arrival."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
