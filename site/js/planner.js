@@ -1,18 +1,11 @@
 // ---- Plan a journey: direct buses from one stop to another in the next hour ----
-function dayDiff(a,b){return Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5)}
-function ukToday(){return ukDay(new Date())}
-function ukTomorrow(){return ukDay(new Date(Date.now()+864e5))}
 function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
-function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
-function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
-function savedStart(){try{const v=localStorage.getItem('jstart');return v||null}catch(e){return null}}
 const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,more:false,board:{},useStop:savedStart(),maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 // Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
 // OpenStreetMap's Nominatim, whose usage policy forbids search-as-you-type, so that only runs when the person asks (go=true).
 // Returns null when it is waiting for the person to ask.
-const POSTCODE_RE=/^[a-z]{1,2}\d[a-z\d]?(\s*\d[a-z]{0,2})?$/i;
 // Streets, villages and landmarks come from the free OS Names API through the bus-tracker-api container (the key stays on the server).
 // If no OS key is set the API answers 501 and we use postcodes.io / OpenStreetMap only.
 let OSOK=null;
@@ -68,7 +61,6 @@ map.on('click',e=>{
 // Green and red tags on the map for the chosen stops.
 const jMarks=L.layerGroup().addTo(map);
 // Stops within a mile of a place you chose, so you can pick the one that suits (the nearest is chosen to start with).
-const MILE=1609;
 const walkMin=d=>Math.max(1,Math.round(d/(WALKSPD*60)));
 function stopsNear(lat,lon){
   const all=[];TT.stops.forEach((x,i)=>{const d=distM(lat,lon,x[1],x[2]);if(d<=MILE)all.push({i,d})});
