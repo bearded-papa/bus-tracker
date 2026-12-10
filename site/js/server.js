@@ -50,6 +50,10 @@ async function showLogin(){
   const sh=mk('form','lgsheet');o.append(hd,sh);document.body.append(o);document.documentElement.classList.remove('authwait');
   const field=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type;i.autocomplete=ac;i.setAttribute('aria-label',ph);i.className='lgin';return i};
   const withShow=i=>{const w=mk('div','lgpw');const b=mk('button','lgeye','Show');b.type='button';b.onclick=()=>{const t=i.type==='password';i.type=t?'text':'password';b.textContent=t?'Hide':'Show'};w.append(i,b);return w};
+  // Three feature cards beside a vertical route; a bus drives down it (still when reduced motion is on).
+  const feat=()=>{const w=mk('div','lgfx');w.append(mk('div','lgline'),mk('div','lgbus','🚍'));
+    for(const [e,h,t] of [['🚌','Live map','Buses in real time, tap one for its route.'],['🧭','Planner','Plan trips, save regular ones, follow them.'],['🔔','Alerts','Told when your bus is close, late or disrupted.']]){const c=mk('div','lgcard'),d=mk('div');d.append(mk('b','',h),t);c.append(mk('span','',e),d);w.append(c)}
+    return w};
   function draw(){
     sh.replaceChildren();const mode=first?'setup':tab==='up'?'signup':'login',err=mk('div','lgerr');
     if(canSign){const tb=mk('div','lgtabs');for(const [k,t] of [['in','Sign in'],['up','Create account']]){const b=mk('button',k===tab?'on':'',t);b.type='button';b.onclick=()=>{tab=k;draw()};tb.append(b)}sh.append(tb)}
@@ -60,6 +64,7 @@ async function showLogin(){
     let keep=null;if(mode==='login'){const l=mk('label','lgkeep');keep=document.createElement('input');keep.type='checkbox';keep.checked=true;l.append(keep,' Keep me signed in on this device');sh.append(l)}
     const go=mk('button','lgbtn',mode==='login'?'Sign in':'Create account');go.type='submit';sh.append(err,go);
     sh.append(mk('div','lgfoot',mode==='login'?'Forgotten your password? Ask an admin to reset it.':mode==='signup'?'An admin has to approve a new account before you can sign in.':''));
+    if(mode==='login')sh.append(feat());
     nm.focus();
     sh.onsubmit=async e=>{
       e.preventDefault();err.textContent='';
