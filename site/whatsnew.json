@@ -231,6 +231,12 @@
    "text": "On the Regular trips sheet the time is now a blue chip (leave 20:00 ✎). Tap it to open that trip with the time step showing, so you can leave earlier or later than usual."
   },
   {
+   "id": "2026-11-15.354",
+   "date": "2026-12-10",
+   "title": "Plan a journey chooses direct or changes for you",
+   "text": "The Direct only / 1 change / More changes switch is gone. The planner shows direct buses when there are any (with a button to also show journeys with a change). If there is no direct bus it shows journeys with one change, then two if needed."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

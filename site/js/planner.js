@@ -6,7 +6,7 @@ function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n
 function dayWord(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}
 function dayKind(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return w===0?'Sunday':w===6?'Saturday':'weekday'}
 function savedStart(){try{const v=localStorage.getItem('jstart');return v||null}catch(e){return null}}
-const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:true,more:false,board:{},useStop:savedStart(),maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
+const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,more:false,board:{},useStop:savedStart(),maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 // Real places (OpenStreetMap's Nominatim) turned into the nearest bus stop. Only what you type is sent, and only after you pause.
 // Place search. UK postcodes go to postcodes.io (free, built for it, fine to call as you type). Anything else goes to
@@ -726,7 +726,7 @@ async function jBody(my,res,tb){
   if(tb?TOMO&&(TOMO.from||TOMO.to):(jny.fromOpts||jny.toOpts)){
     // Today's plan is searched in the background worker. Tomorrow's still runs on the page: it swaps the page's timetable for the duration, which can't wait.
     let pre=null;
-    if(!tb){pre=await pwSearch(planPrep(T,later,arr,nowS,null,!!jny.more&&!jny.direct).req);if(my!==jseq||pageOpen!=='journey')return}
+    if(!tb){pre=await pwSearch(planPrep(T,later,arr,nowS,null,!!jny.more).req);if(my!==jseq||pageOpen!=='journey')return}
     return renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);
   }
   let cand=[];

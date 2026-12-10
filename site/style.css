@@ -593,3 +593,9 @@ details.wnmore>summary{cursor:pointer;min-height:44px;display:flex;align-items:c
 #csheet .cstime{position:relative;border:0;border-radius:8px;background:rgba(26,115,232,.12);color:#1a73e8;font:600 14px system-ui,sans-serif;padding:2px 8px;cursor:pointer}
 #csheet .cstime::after{content:'';position:absolute;inset:-9px -4px}
 html.dark #csheet .cstime{background:rgba(138,180,248,.18);color:#8ab4f8}
+
+/* Automatic direct / change choice: the note above the results and the "widen" button below */
+#pbody .jauto{background:#e8f0fe;color:#174ea6;border-radius:12px;padding:10px 12px;margin:8px 0;font:600 14px system-ui,sans-serif}
+html.dark #pbody .jauto{background:#26344d;color:#aecbfa}
+#pbody .jwiden{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:0;border-radius:12px;background:#dbe8fd;color:#1a73e8;font:600 14px system-ui,sans-serif;margin:8px 0;cursor:pointer}
+html.dark #pbody .jwiden{background:#26344d;color:#8ab4f8}
