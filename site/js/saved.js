@@ -562,7 +562,10 @@ function drawCommute(){
       for(const {sv,st} of rows){
         const r=document.createElement('div');r.className='csrow';
         const b=document.createElement('div');b.className='csbody';
-        const n=document.createElement('b');n.textContent=sv.name+(sv.when!=null?` · ${sv.arrive?'arrive by ':'leave '}${hhmm(sv.when)}`:'');
+        const n=document.createElement('b');n.append(sv.name+' · ');
+        // The time is a chip: tap it to open this trip with the time step showing, to leave earlier or later than usual.
+        const ch=document.createElement('button');ch.type='button';ch.className='cstime';ch.textContent=(sv.when!=null?`${sv.arrive?'arrive by ':'leave '}${hhmm(sv.when)}`:'leave now')+' ✎';ch.setAttribute('aria-label','Change the time for '+sv.name);
+        ch.onclick=async e=>{e.stopPropagation();csShown=false;drawCommute();if(await openSavedRoute(sv)){jcol=false;if(pageOpen==='journey')drawJourney()}};n.append(ch);
         const s=document.createElement('small');s.textContent=st?st.text:'Not available yet';if(st&&st.bad)s.className='bad';
         b.append(n,s);b.onclick=()=>openSavedRoute(sv);
         const go=document.createElement('button');go.type='button';go.className='csgo';go.textContent='▶ Start';go.setAttribute('aria-label','Start the guide for '+sv.name);go.onclick=()=>followSaved(sv);
