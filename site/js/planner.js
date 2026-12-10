@@ -292,7 +292,7 @@ function followLegs(legs,force){
         // The bus itself, if it is on the map: roughly how far away it is (straight line, about 350 m a minute in town).
         for(const m of markers.values())if(m._fc&&TT.trips[m._fc.ti]===lg.tr){const q=TT.stops[bs],dm=distM(m.getLatLng().lat,m.getLatLng().lng,q[1],q[2]);tx+=dm<150?' · bus is at the stop':` · bus ~${Math.max(1,Math.round(dm/350))} min away (${dm<1000?Math.round(dm/10)*10+' m':(dm/1000).toFixed(1)+' km'})`;break}
       }
-      else tx=`${ln} · get off at ${stopName(lg.tr[5][lg.b])} ${hhmm(lg.tr[6][lg.b])} · in ${Math.max(0,Math.round((lg.tr[6][lg.b]-now)/60))} min`;
+      else tx=`${ln} · get off at ${stopName(lg.tr[5][lg.b])} ${hhmm(lg.tr[6][lg.b])} · in ${Math.max(0,Math.round((lg.tr[6][lg.b]-now)/60))} min`+(on&&goStops>=0?(goStops===0?' · this stop':` · ${goStops} stop${goStops===1?'':'s'}`):'');
       // Missed it: the bus left its boarding stop over 90 s ago, you have a fresh fix and are over 150 m from that stop, it is not the bus you are following,
       // you are not near where the bus should be (a stop it served in the last 6 min or the next 90 s, so a late bus you are riding does not count) and this held on two checks in a row.
       let rid=false;if(!on&&fixOK())for(let j=lg.a;j<=lg.b&&!rid;j++){const tj=lg.tr[6][j];if(tj>=now-360&&tj<=now+90&&dStop(lg.tr[5][j])<250)rid=true}
@@ -314,18 +314,15 @@ function followLegs(legs,force){
   legTimer=setInterval(tick,5000);grab();if(force)tick();return true;   // a forced Follow paints the guide card at once, not after the first 5 s tick
 }
 // While you follow a bus on a journey shown on the map, the stop where you get off is marked with how many stops are left (stops to go: counted from the stop nearest the bus, so it is approximate).
-var jLegs=null,goLayer=null,goText='';
+var jLegs=null,goLayer=null,goText='',goStops=-1;
 function paintGetOff(){
   try{
     const lg=jLegs&&jLayer&&followed&&TT?jLegs.find(l=>String(l.tr[0])===String(followed._line||'')):null;
-    if(!lg){if(goLayer){map.removeLayer(goLayer);goLayer=null;goText=''}return}
+    if(!lg){if(goLayer){map.removeLayer(goLayer);goLayer=null}goText='';goStops=-1;return}
     const s=TT.stops[lg.tr[5][lg.b]],bp=followed.getLatLng();
     let bi=lg.a,bd=1e12;for(let k=lg.a;k<=lg.b;k++){const q=TT.stops[lg.tr[5][k]],d=distM(bp.lat,bp.lng,q[1],q[2]);if(d<bd){bd=d;bi=k}}
-    const n=Math.max(0,lg.b-bi),txt=n===0?'Get off here':`Get off · ${n} stop${n===1?'':'s'}`;
-    if(goLayer&&txt===goText)return;
-    if(goLayer)map.removeLayer(goLayer);
-    goLayer=L.marker([s[1],s[2]],{icon:L.divIcon({className:'goflag',html:'<span></span>',iconSize:[0,0]}),interactive:false,keyboard:false,zIndexOffset:900}).addTo(map);
-    goLayer.getElement().firstChild.textContent=txt;goText=txt;
+    // The count goes on the guide card at the top, not on the map, where the flag covered the Destination label.
+    goStops=Math.max(0,lg.b-bi);if(goLayer){map.removeLayer(goLayer);goLayer=null}
   }catch(e){logErr('go flag',e&&e.message||e)}
 }
 setInterval(paintGetOff,3000);
