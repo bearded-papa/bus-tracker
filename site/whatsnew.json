@@ -387,6 +387,12 @@
    "text": "On Alerts > Set up, the Expected today line under a daily set-off alert now picks the same bus the server will: one that actually reaches your destination (or the first bus of the line for a journey with a change), boarding at any stop of the start place."
   },
   {
+   "id": "2026-11-15.381",
+   "date": "2026-12-10",
+   "title": "Tidier Settings and Admin",
+   "text": "My settings and Admin are now grouped lists with no big banner (On all your devices, This phone only). Inside a settings page there is one Back pill at the top, and it takes you up to the list."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
