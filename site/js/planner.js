@@ -333,7 +333,7 @@ function keepPlan(info){try{const key=JSON.stringify(info.legs);if(keptPlans[0]&
 async function reopenKeptPlan(route){try{const sv=keptPlans.find(x=>x&&x.date===ukToday()&&x.legs.some(l=>String(l.r)===String(route)));if(!sv)return false;const before=jLegs;await showSavedTrip(sv);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true);return true}catch(e){return false}}
 function clearJRoute(){stopLegWatch();clearInterval(miniTimer);if(typeof jsheet!=='undefined')jsheet.classList.remove('min');jLegs=null;paintGetOff();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
 jbar.lastChild.onclick=clearJRoute;
-var LEGCOLS=['#1a73e8','#e8710a','#9334e6'];
+var LEGCOLS=['#e91e8c','#e8710a','#9334e6'];   // the first bus of a plan is magenta, so it stands out from the blue full route of the bus
 const jsheet=document.createElement('div');jsheet.id='jsheet';jsheet.hidden=true;document.body.append(jsheet);
 function optNav(items,i,ends,W){return{i,n:items.length,go:d=>{const j=(i+d+items.length)%items.length;W(()=>showJourney(items[j].legs,items[j].walk,ends,optNav(items,j,ends,W)))},all:()=>showOptionsMap(items,ends,W)}}
 const tripSaved=info=>savedJ.find(x=>x.kind==='trip'&&x.date===info.date&&JSON.stringify(x.legs)===JSON.stringify(info.legs));

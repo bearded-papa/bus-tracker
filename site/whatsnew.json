@@ -263,6 +263,10 @@
    "text": "The route line of a bus you tap or follow is now magenta, so it no longer looks like the blue line of your plan."
   },
   {
+   "id": "2026-11-15.361",
+   "date": "2026-12-10",
+   "title": "Plan part of the route is magenta",
+   "text": "A bus's full route is the usual blue again. The part your plan uses (from where you board to where you get off) is now magenta and drawn on top.",
    "id": "2026-11-15.360",
    "date": "2026-12-10",
    "title": "Map labels no longer cover each other",
