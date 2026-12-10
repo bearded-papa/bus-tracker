@@ -411,6 +411,12 @@
    "text": "The map style menu now shows a tick beside the style you are using. The list of bus companies at the bottom left is a small chip that opens when you tap it, so it no longer covers the map."
   },
   {
+   "id": "2026-11-15.385",
+   "date": "2026-12-10",
+   "title": "Tidier stop sheet buttons",
+   "text": "On a stop sheet the two Plan buttons share a row, and Save, Home and Work are three small tiles underneath. They work the same as before."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
