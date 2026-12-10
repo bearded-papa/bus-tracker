@@ -226,7 +226,7 @@ export function initSettings(dep){
       if(sec==='quiet'){
         const blk=document.createElement('div');blk.className='setblk';const row=document.createElement('div');row.className='setrow';row.style.border='0';row.style.padding='0';
         const tx=document.createElement('div');const b=document.createElement('b');b.textContent='No automatic notices overnight';if(qChanged){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';b.append(c)}
-        const sm=document.createElement('small');sm.textContent='Holds the daily alert "watching" messages and the old-timetable warning until quiet hours end. An alert for a bus is never held.';tx.append(b,sm);
+        {const [ib,ibox]=window.mkInfo('Holds the daily alert "watching" messages and the old-timetable warning until quiet hours end. An alert for a bus is never held.');b.append(ib);tx.append(b,ibox)}
         const sw=document.createElement('button');sw.type='button';sw.className='swt'+(Q.on?' on':'');sw.setAttribute('role','switch');sw.setAttribute('aria-label','Quiet hours');sw.setAttribute('aria-checked',String(!!Q.on));
         sw.onclick=()=>{sw.disabled=true;post({quiet:{on:!Q.on}},'Quiet hours '+(!Q.on?'on':'off'))};row.append(tx,sw);blk.append(row);
         if(Q.on){const tm=document.createElement('div');tm.className='settm';
@@ -239,7 +239,7 @@ export function initSettings(dep){
         const blk=document.createElement('div');blk.className='setblk';
         const row=document.createElement('div');row.className='setrow';row.style.border='0';row.style.padding='0';
         const tx=document.createElement('div');const b=document.createElement('b');b.textContent=it.label;if(changed(it)){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';b.append(c)}
-        const sm=document.createElement('small');sm.textContent=typeof it.sub==='function'?it.sub(it.get(A)):it.sub;tx.append(b,sm);row.append(tx);
+        {const stxt=typeof it.sub==='function'?it.sub(it.get(A)):it.sub;if(stxt){const [ib,ibox]=window.mkInfo(stxt);b.append(ib);tx.append(b,ibox)}else tx.append(b)}row.append(tx);
         if(it.bool){
           const sw=document.createElement('button');sw.type='button';sw.className='swt'+(it.get(A)?' on':'');sw.setAttribute('role','switch');sw.setAttribute('aria-label',it.label);sw.setAttribute('aria-checked',String(!!it.get(A)));
           sw.onclick=()=>{sw.disabled=true;post({alerts:it.set(!it.get(A))},it.label+(!it.get(A)?': on':': off'))};row.append(sw);blk.append(row);
@@ -271,7 +271,7 @@ export function initSettings(dep){
   function segRow(card,label,sub,opts,cur,dflt,pick){
     const blk=document.createElement('div');blk.className='setblk';const b=document.createElement('b');b.textContent=label;
     if(String(cur)!==String(dflt)){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';b.append(c)}
-    blk.append(b);if(sub){const sm=document.createElement('small');sm.style.display='block';sm.textContent=sub;blk.append(sm)}
+    blk.append(b);if(sub){const [ib,ibox]=window.mkInfo(sub);b.append(ib);blk.append(ibox)}
     const seg=document.createElement('div');seg.className='setseg';
     for(const [v,t] of opts){const bt=document.createElement('button');bt.type='button';bt.textContent=t;bt.className=(String(v)===String(cur)?'on':'')+(String(v)===String(dflt)?' def':'');bt.onclick=()=>{bt.disabled=true;pick(v,t)};seg.append(bt)}
     const df=document.createElement('small');df.className='setnote';df.textContent='Default: '+(opts.find(o=>String(o[0])===String(dflt))||[0,dflt])[1];
