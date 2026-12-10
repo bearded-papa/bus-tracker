@@ -540,7 +540,7 @@ function drawRoute(){
      else if(!SHPBAD.has(key))loadShapes([key]).then(()=>{if(routeM===m&&SHPC.has(key))drawRoute()});
    }}
   if(done.length>1)L.polyline(done,{color:'#888',weight:4,opacity:.7,dashArray:'6 6',interactive:false}).addTo(routeLayer);
-  L.polyline(ahead,{color:'#e91e8c',weight:5,opacity:.9,interactive:false}).addTo(routeLayer);
+  L.polyline(ahead,{color:'#1a73e8',weight:5,opacity:.8,interactive:false}).addTo(routeLayer);
   // Delay: where the timetable says the bus should be right now versus where it is.
   const tm=tr[6],k0=Math.min(cut,tm.length-2),sched=k0>=0?tm[k0]+(tm[k0+1]-tm[k0])*(p-k0):tm[0];
   const rec=v.time&&!isNaN(+new Date(v.time))?ukSvc(new Date(v.time)):ukSvc(new Date());
@@ -548,7 +548,8 @@ function drawRoute(){
   m._late=dmin==null?null:Math.abs(delay)<90?'on time':dmin>0?dmin+' min late':-dmin+' min early';
   if(m._tip&&m._late){const old=m._tip.querySelector&&m._tip.querySelector('.late');if(old)old.remove();const q=document.createElement('div');q.className='late '+(/late/.test(m._late)?'l-late':'l-ok');q.style.cssText='font-weight:600;margin-top:3px';q.textContent='Running '+m._late;m._tip.append(q);if(m.isPopupOpen())m.getPopup().update()}
   const nxk=Math.min(cut+1,pts.length-1);
-  pts.forEach((a,k)=>L.circleMarker(ll(a),{radius:k<=cut?4:6,weight:1.5,color:'#fff',fillColor:k<=cut?'#999':'#e91e8c',fillOpacity:1,interactive:false}).addTo(routeLayer));
+  pts.forEach((a,k)=>L.circleMarker(ll(a),{radius:k<=cut?4:6,weight:1.5,color:'#fff',fillColor:k<=cut?'#999':'#1a73e8',fillOpacity:1,interactive:false}).addTo(routeLayer));
+  try{if(typeof jLayer!=='undefined'&&jLayer)jLayer.eachLayer(l=>{if(l.bringToFront)l.bringToFront()})}catch(e){}   // the plan's own part of the route stays on top of the bus's full route
   // The stop list in the bottom panel: times are the timetable plus how late the bus is running.
   if(m._tip){
     const oldl=m._tip.querySelector('.stops');if(oldl)oldl.remove();
