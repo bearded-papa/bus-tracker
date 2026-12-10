@@ -111,6 +111,12 @@
    "text": "Pressing End on the Start guide now also closes the plan: the bar at the bottom and the route line go. When the guide finishes by itself on arrival, they close two minutes later."
   },
   {
+   "id": "2026-11-15.333",
+   "date": "2026-12-10",
+   "title": "Admin opens from your picture",
+   "text": "For admins, Admin now opens from the round picture at the top right instead of the More menu. A blue dot on the picture shows when someone is waiting for approval."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

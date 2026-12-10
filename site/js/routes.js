@@ -20,7 +20,7 @@ function photoFromFile(f){return new Promise((ok,bad)=>{const u=URL.createObject
 async function savePhoto(data){try{const r=await api('POST','/auth/photo',{photo:data});if(srv.me)srv.me.photo=r.photo||'';drawAvatar();toastMsg(data?'Photo changed':'Photo removed')}catch(e){toastMsg('Could not save the photo: '+String((e&&(e.detail||e.message))||e))}}
 function drawAvatar(){
   if(!avatarBtn)return;const me=API&&srv.me;avatarBtn.hidden=!me;if(!me){closeAvatarMenu();return}
-  paintAvatar(avatarBtn,me,38);
+  paintAvatar(avatarBtn,me,38);avatarBtn.classList.toggle('pend',!!(me.admin&&adminPend));
 }
 if(avatarBtn)avatarBtn.onclick=e=>{
   e.stopPropagation();if(avatarMenu){closeAvatarMenu();return}const me=srv.me;if(!me)return;
@@ -28,6 +28,7 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);m.append(hd);
   const row=(t,fn,cls)=>{const x=document.createElement('button');x.type='button';x.textContent=t;if(cls)x.className=cls;x.onclick=()=>{closeAvatarMenu();fn()};m.append(x)};
   row('My settings',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')});
+  if(me.admin)row('Admin'+(adminPend?' · '+adminPend+' waiting':''),()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
   row(me.photo?'Change photo':'Add a photo',()=>{if(!avatarFile){avatarFile=document.createElement('input');avatarFile.type='file';avatarFile.accept='image/*';avatarFile.hidden=true;document.body.append(avatarFile);avatarFile.onchange=async()=>{const f=avatarFile.files&&avatarFile.files[0];avatarFile.value='';if(!f)return;try{await savePhoto(await photoFromFile(f))}catch(e){toastMsg(String(e&&e.message||e))}}}avatarFile.click()});
   if(me.photo)row('Remove photo',()=>savePhoto(''));
   row('Log out',async()=>{try{await api('POST','/auth/logout',{})}catch(e){}location.reload()},'amout');
@@ -358,7 +359,7 @@ function drawChips(){
   item('📖','Manual','How it works',()=>{location.href='manual.html'},'','t-amber');
   mkgrid('one');
   if(API&&!srv.me)item('👤','Settings','Alerts, theme, notifications, backup',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')},'','t-purple');
-  if(API&&srv.me&&srv.me.admin){refreshPend();item('🛡️','Admin',adminPend?adminPend+(adminPend>1?' people':' person')+' waiting for approval':'People, keys, map data, status, logs, beta notes',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')},adminPend||'','t-rose')}
+  if(API&&srv.me&&srv.me.admin)refreshPend();   // Admin itself opens from the avatar menu; the waiting count is still kept up to date
   const cap=document.createElement('div');cap.className='mcap';
   cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+String(WN.latest).replace(/-/g,'\u2011'):'');cap.append(document.createElement('br'));{const link=(t,fn)=>{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent=t;l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{fn()}finally{menuSrc=false}drawChips()};return l};
     cap.append(link('🎓 Take the tour',()=>startTour()),' · ',link('🆕 What’s new',()=>openPage('whatsnew')))}chips.append(cap);
