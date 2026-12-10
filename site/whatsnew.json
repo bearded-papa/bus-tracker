@@ -153,6 +153,12 @@
    "text": "If My account, My settings or Admin is open, tapping the round picture closes it and shows the picture menu, so you are never left with a page stuck open."
   },
   {
+   "id": "2026-11-15.343",
+   "date": "2026-12-10",
+   "title": "Shorter Status page",
+   "text": "Status now opens with a card that says All good or Needs a look, four key facts, and the buttons. Each section (this device, the server, daily alert log, messages, map builds and the rest) is folded up with its latest line; tap one to open it. Save as report and Copy status still include every line."
+  },
+  {
    "id": "2026-11-15.342",
    "date": "2026-12-10",
    "title": "Map library now served from the site itself",

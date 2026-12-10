@@ -9,10 +9,13 @@ export function initStatus(dep){
   hero(d,'🩺','Status','How the app and the server are doing. Save it as a report to send everything at once.','t-teal');
   const L=['STATUS'],when=t=>t?new Date(t*1000).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'never';
   const box=document.createElement('div');box.className='wncard';d.append(box);
-  const sec=t=>{const h=document.createElement('div');h.className='sth';h.textContent=t;box.append(h);L.push('',t.toUpperCase())};
-  const row=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;if(cls)b.className=cls;r.append(a,b);box.append(r);L.push(k+': '+v)};
+  let cur=box;const bad=[];
+  // Each section is a folded <details> with a one-line summary; rows are added to the section that is current. The report text L still carries every line.
+  const sec=t=>{const dt=document.createElement('details');dt.className='stsec';const sm=document.createElement('summary');sm.className='sth';sm.textContent=t;dt.append(sm);const body=document.createElement('div');dt.append(body);box.append(dt);cur=body;L.push('',t.toUpperCase());return sm};
+  const sum=(sm,t)=>{if(!sm||!t)return;let e=sm.querySelector('small');if(!e){e=document.createElement('small');sm.append(e)}e.textContent=t};
+  const row=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;if(cls)b.className=cls;if(cls==='stbad')bad.push(k);r.append(a,b);cur.append(r);L.push(k+': '+v)};
   const tt=typeof TT!=='undefined'&&TT;
-  sec('This device');
+  const smDev=sec('This device');
   row('App version',appVer());
   row('Timetable date',(tt&&tt.date)||'not loaded',ttStale()?'stbad':'');
   if(tt&&tt.trips)row('Trips and stops',tt.trips.length+' trips, '+tt.stops.length+' stops');
@@ -22,7 +25,8 @@ export function initStatus(dep){
   row('Notifications',typeof Notification!=='undefined'?Notification.permission:'not supported');
   row('Walking pace',WALKSPD+' m/s');
   try{let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length}row('Stored on this device',Math.round(n/1024)+' KB')}catch(e){}
-  const pi=document.createElement('div');pi.className='jnote';pi.textContent='Asking the server…';box.append(pi);
+  sum(smDev,'version '+appVer());
+  const pi=document.createElement('div');pi.className='jnote';pi.textContent='Asking the server…';cur.append(pi);
   const bar=document.createElement('div');bar.className='ntbar';d.append(bar);
   const btn=(t,fn)=>{const b=document.createElement('button');b.className='jtool';b.textContent=t;b.onclick=fn;bar.append(b);return b};
   btn('Save as report',()=>reportDialog(L,{title:'Report with status',sub:'The status below is added for you. Say what looked wrong if you want to.'}));
@@ -48,17 +52,18 @@ export function initStatus(dep){
   });
   tb.classList.add('jmain');
   // server part
-  pi.remove();sec('The server');
+  pi.remove();const smSrv=sec('The server');let srvInfo='',ttInfo='',alInfo='';
   if(!API){row('Server','not reachable from this page','stbad')}
   else{
     const t0=Date.now();let s=null,err='';
     try{s=await api('GET','/status')}catch(e){err=String(e&&e.message||e)}
     if(!s){row('Server',err.includes('404')?'too old for this page: the server needs updating':'did not answer ('+err+')','stbad')}
     else{
-      row('Server','answered in '+(Date.now()-t0)+' ms','stok');
+      row('Server','answered in '+(Date.now()-t0)+' ms','stok');srvInfo='answered in '+(Date.now()-t0)+' ms';
       row('Running for',s.uptime>86400?Math.floor(s.uptime/86400)+(Math.floor(s.uptime/86400)===1?' day':' days'):s.uptime>3600?Math.floor(s.uptime/3600)+(Math.floor(s.uptime/3600)===1?' hour':' hours'):Math.floor(s.uptime/60)+' min');
       row('Timetable built',when(s.timetable_built));row('Tomorrow built',when(s.tomorrow_built));
       row('Timetable date',(s.timetable_date||'unknown')+(s.today&&s.timetable_date&&s.timetable_date!==s.today?' (not today: daily alerts are skipped)':''),s.today&&s.timetable_date&&s.timetable_date!==s.today?'stbad':'');
+      ttInfo=(s.timetable_date||'unknown')+(s.today&&s.timetable_date&&s.timetable_date!==s.today?' (not today)':'');sum(smSrv,srvInfo);
       row('Road shape files',String(s.shape_files));
       const w=s.walk||{};row('Walk routes today',(w.today||0)+' of '+w.cap_day,(w.today||0)>=w.cap_day*.8?'stbad':'');row('Saved walks',String(w.cached||0));
       for(const [k,v] of Object.entries(w.providers||{})){
@@ -68,29 +73,39 @@ export function initStatus(dep){
       {const wx=s.weather;if(wx)row('Weather forecast',(wx.ok||wx.fail?wx.ok+' worked, '+wx.fail+' failed'+(wx.fail&&wx.last_error?' (last: '+wx.last_error+', '+when(wx.last_error_t)+')':''):'not used yet'),wx.fail&&wx.last_error_t>wx.last_ok?'stbad':'')}
       const c=s.counts||{};row('Saved on the server',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
       for(const q of (s.commutes||[]))row('Daily alert: '+q.name,(q.last?'last made '+q.last:'never made yet')+(q.note?' · '+(q.note_t?when(q.note_t)+' ':'')+q.note:' · not checked yet'));
+      {const q=(s.commutes||[]).find(x=>x.last);alInfo=q?'last made '+q.last:'none made yet'}
       if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
       const k=s.keys||{};row('Set up',['Bus data '+(k.bods?'yes':'NO'),'Place search '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'Backup walking router '+(k.ors?'yes':'no')].join(' · '));
       if((s.commute_log||[]).length){
         // Repeats of the same line for the same alert (same result as that alert's previous line) are shown once with a count. The report still carries every line.
-        sec('Daily alert log');
+        const smDal=sec('Daily alert log');sum(smDal,'latest: '+when(s.commute_log[s.commute_log.length-1][0]));
         const all=s.commute_log.slice().reverse(),gs=[];
         const last={};for(const x of all){const g=last[x[1]];if(g&&g.x[2]===x[2]){g.n++;g.old=x[0]}else{const n={x,n:1,old:x[0]};last[x[1]]=n;gs.push(n)}}   // per alert: each alert's own repeats, even when two alerts log one after the other
         const mk=(k,v)=>{const r=document.createElement('div');r.className='strow';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;r.append(a,b);return r};
         const gEls=gs.map(g=>mk(when(g.x[0])+' '+g.x[1],g.x[2]+(g.n>1?' ×'+g.n+' (since '+when(g.old)+')':''))),fEls=all.map(x=>mk(when(x[0])+' '+x[1],x[2]));
-        fEls.forEach(e=>{e.style.display='none'});gEls.forEach(e=>box.append(e));fEls.forEach(e=>box.append(e));
+        fEls.forEach(e=>{e.style.display='none'});gEls.forEach(e=>cur.append(e));fEls.forEach(e=>cur.append(e));
         for(const x of all)L.push(when(x[0])+' '+x[1]+': '+x[2]);
         if(gs.length<all.length){const t=document.createElement('button');t.className='jtool';t.textContent='Show every line';let full=false;
-          t.onclick=()=>{full=!full;gEls.forEach(e=>{e.style.display=full?'none':''});fEls.forEach(e=>{e.style.display=full?'':'none'});t.textContent=full?'Show grouped lines':'Show every line'};box.append(t)}
+          t.onclick=()=>{full=!full;gEls.forEach(e=>{e.style.display=full?'none':''});fEls.forEach(e=>{e.style.display=full?'':'none'});t.textContent=full?'Show grouped lines':'Show every line'};cur.append(t)}
       }
-      if((s.alert_log||[]).length){sec('Alert log (what the watcher did)');for(const x of s.alert_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
-      if((s.notify_log||[]).length){sec('Messages sent (Gotify and ntfy)');for(const x of s.notify_log.slice().reverse())row(when(x[0])+' '+(x[1]==='ntfy'?'ntfy':'Gotify')+' · '+x[3],(x[2]?'accepted: ':'FAILED: ')+x[4],x[2]?'stok':'stbad')}
-      if((s.map_builds||[]).length){const dur=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';sec('Map data builds (how long each took)');for(const x of s.map_builds.slice().reverse())row(when(x.at)+' · '+(x.ok?'done':'FAILED'),dur(x.total)+': '+(x.stages||[]).map(g=>String(g[0]).replace(/:.*/,'')+' '+dur(g[1])+(g[2]?' ('+Math.round(g[2])+' MB)':'')).join(', ')+(x.peak_mb?' · build peak memory '+x.peak_mb+' MB':'')+(x.ok?'':' · '+(x.error||'')),x.ok?'':'stbad')}
-      if((s.tt_log||[]).length){sec('Timetable loads');for(const x of s.tt_log.slice().reverse())row(when(x[0])+' · for '+(x[2]||'?'),x[3]+' stops, '+x[4]+' trips')}
+      if((s.alert_log||[]).length){{const sm=sec('Alert log (what the watcher did)');sum(sm,'latest: '+when(s.alert_log[s.alert_log.length-1][0]))}for(const x of s.alert_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
+      if((s.notify_log||[]).length){{const l=s.notify_log[s.notify_log.length-1];const sm=sec('Messages sent (Gotify and ntfy)');sum(sm,'latest: '+when(l[0])+', '+(l[2]?'accepted':'FAILED'))}for(const x of s.notify_log.slice().reverse())row(when(x[0])+' '+(x[1]==='ntfy'?'ntfy':'Gotify')+' · '+x[3],(x[2]?'accepted: ':'FAILED: ')+x[4],x[2]?'stok':'stbad')}
+      if((s.map_builds||[]).length){const dur=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';{const l=s.map_builds[s.map_builds.length-1];const sm=sec('Map data builds (how long each took)');sum(sm,'latest: '+when(l.at)+', '+(l.ok?'done':'FAILED'))}for(const x of s.map_builds.slice().reverse())row(when(x.at)+' · '+(x.ok?'done':'FAILED'),dur(x.total)+': '+(x.stages||[]).map(g=>String(g[0]).replace(/:.*/,'')+' '+dur(g[1])+(g[2]?' ('+Math.round(g[2])+' MB)':'')).join(', ')+(x.peak_mb?' · build peak memory '+x.peak_mb+' MB':'')+(x.ok?'':' · '+(x.error||'')),x.ok?'':'stbad')}
+      if((s.tt_log||[]).length){{const sm=sec('Timetable loads');sum(sm,'latest: '+when(s.tt_log[s.tt_log.length-1][0]))}for(const x of s.tt_log.slice().reverse())row(when(x[0])+' · for '+(x[2]||'?'),x[3]+' stops, '+x[4]+' trips')}
     }
   }
-  sec('Recent problems');
+  const smPr=sec('Recent problems');sum(smPr,ERRL.length?ERRL.length+' noticed':'none noticed');if(ERRL.length)smPr.parentElement.open=true;
   if(!ERRL.length)row('None noticed','');
   else ERRL.slice(-8).reverse().forEach(x=>row(new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+' '+x.k,x.m+(x.n>1?' (x'+x.n+')':'')));
+  {  // the summary card: green when nothing needs a look, red with the first few reasons when something does
+    const prob=bad.slice(0,3).concat(ERRL.length?[ERRL.length+' recent problem'+(ERRL.length>1?'s':'')]:[]);
+    const c=document.createElement('div');c.className='stsum '+(prob.length?'stbadc':'stokc');
+    const t=document.createElement('b');t.textContent=prob.length?'Needs a look':'All good';const w=document.createElement('span');w.textContent=prob.length?prob.join(', '):'checked '+new Date().toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});c.append(t,w);
+    const g=document.createElement('div');g.className='stgrid';
+    const tile=(a,b)=>{const e=document.createElement('div');const x=document.createElement('b');x.textContent=a;const y=document.createElement('small');y.textContent=b;e.append(x,y);g.append(e)};
+    tile('Timetable',ttInfo||(tt&&tt.date)||'not loaded');tile('Server',srvInfo||'not reachable');tile('Daily alerts',alInfo||'unknown');tile('Problems',ERRL.length?String(ERRL.length):'none noticed');
+    d.insertBefore(c,box);d.insertBefore(g,box);d.insertBefore(bar,box);
+  }
   if(ERRL.length)btn('Clear problems',()=>{dep.clearErrors();drawStatusPage()}).classList.add('jdel');
   }
   return drawStatusPage;
