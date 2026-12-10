@@ -529,7 +529,7 @@ setInterval(()=>{if(pageOpen==='journey'&&jny.when==null&&jny.from>=0&&jny.to>=0
 
 // Commutes sheet (option C, 9 Dec): a pull-up sheet over the map that lists your saved repeats, nearest time first, with the next bus and a ▶ Start button each.
 // It reuses routeStatus() (the same text as the Saved repeat cards), hides itself behind pages, the stop sheet, the plan bar and the guide, and shows the weather at home.
-var csOpen=true,csShown=false,csBtn=null,csWx='',csWxT=0,csEl=null;
+var csOver={},csOpen=true,csShown=false,csBtn=null,csWx='',csWxT=0,csEl=null;
 function csButton(){   // the Regular trips button (a clock) in the right-hand stack; it opens and closes the commutes sheet
   if(csBtn)return csBtn;const lay=document.getElementById('lay');if(!lay)return null;
   csBtn=document.createElement('button');csBtn.id='trips';csBtn.type='button';csBtn.hidden=true;csBtn.title='Regular trips';csBtn.setAttribute('aria-label','Regular trips');
@@ -552,7 +552,7 @@ function drawCommute(){
     csWeather();
     const nowS=ukSvc(new Date());
     list.sort((a,b)=>(a.when==null?1e9:(a.when-nowS+86400)%86400)-(b.when==null?1e9:(b.when-nowS+86400)%86400));
-    const top=list.slice(0,3),rows=top.map(sv=>({sv,st:csOpen?routeStatus(sv):null}));   // the plans are only worked out while the sheet is open
+    const top=list.slice(0,3).map(v=>{const o=csOver[v.name+'|'+v.from.lat+'|'+v.to.lat];return o===undefined?v:Object.assign({},v,{when:o,_k:v.name+'|'+v.from.lat+'|'+v.to.lat,_chg:1})}),rows=top.map(sv=>({sv,st:csOpen?routeStatus(sv):null}));   // the plans are only worked out while the sheet is open
     csEl.replaceChildren();
     const h=document.createElement('button');h.type='button';h.className='cshd';h.setAttribute('aria-expanded',String(csOpen));
     const g=document.createElement('span');g.className='csgrab';
@@ -564,9 +564,13 @@ function drawCommute(){
         const r=document.createElement('div');r.className='csrow';
         const b=document.createElement('div');b.className='csbody';
         const n=document.createElement('b');n.append(sv.name+' · ');
-        // The time is a chip: tap it to open this trip with the time step showing, to leave earlier or later than usual.
-        const ch=document.createElement('button');ch.type='button';ch.className='cstime';ch.textContent=(sv.when!=null?`${sv.arrive?'arrive by ':'leave '}${hhmm(sv.when)}`:'leave now')+' ✎';ch.setAttribute('aria-label','Change the time for '+sv.name);
-        ch.onclick=async e=>{e.stopPropagation();csShown=false;drawCommute();if(await openSavedRoute(sv)){jcol=false;if(pageOpen==='journey')drawJourney()}};n.append(ch);
+        // The time is a chip holding a see-through time input: tap it, pick a new time and this row is worked out again for it (today only; the saved trip is unchanged).
+        const ch=document.createElement('label');ch.className='cstime';ch.append((sv.when!=null?`${sv.arrive?'arrive by ':'leave '}${hhmm(sv.when)}`:'leave now')+' ✎');
+        const ti=document.createElement('input');ti.type='time';ti.className='cstin';ti.setAttribute('aria-label','Change the time for '+sv.name);
+        if(sv.when!=null)ti.value=`${String(Math.floor(sv.when/3600)%24).padStart(2,'0')}:${String(Math.floor(sv.when%3600/60)).padStart(2,'0')}`;
+        ti.onclick=e=>e.stopPropagation();ch.onclick=e=>e.stopPropagation();
+        ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(!m)return;csOver[sv._k||sv.name+'|'+sv.from.lat+'|'+sv.to.lat]=+m[1]*3600+(+m[2])*60;drawCommute()};
+        ch.append(ti);if(sv._chg){const r=document.createElement('button');r.type='button';r.className='cstime cstreset';r.textContent='↺ usual';r.setAttribute('aria-label','Back to the usual time');r.onclick=e=>{e.stopPropagation();delete csOver[sv._k];drawCommute()};n.append(ch,' ',r)}else n.append(ch);
         const s=document.createElement('small');s.textContent=st?st.text:'Not available yet';if(st&&st.bad)s.className='bad';
         b.append(n,s);b.onclick=()=>openSavedRoute(sv);
         const go=document.createElement('button');go.type='button';go.className='csgo';go.textContent='▶ Start';go.setAttribute('aria-label','Start the guide for '+sv.name);go.onclick=()=>followSaved(sv);
