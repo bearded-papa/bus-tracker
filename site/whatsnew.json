@@ -99,6 +99,12 @@
    "text": "Your regular trips now open from a clock button in the right-hand buttons, under the map style one. The bar along the bottom is gone, so the bus key and scale are never covered. Tap the clock again, or the title in the sheet, to close it."
   },
   {
+   "id": "2026-11-15.332",
+   "date": "2026-12-10",
+   "title": "Round account picture in the top bar",
+   "text": "Your account is now a round picture at the right end of the top bar (your first letter until you add a photo). Tap it for My settings, Add or Change photo, and Log out. The My account tile has left the More menu; Admin and the other server tools stay there. The photo is shrunk on your phone and kept on your account on the server. After the update, redeploy bus-tracker-api so photos can save."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

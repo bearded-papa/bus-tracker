@@ -203,6 +203,14 @@ def set_limits(uid, new):
     return _update(uid, limits=cur)
 
 
+PHOTO_RE = re.compile(r"data:image/jpeg;base64,[A-Za-z0-9+/=]+")
+def set_photo(uid, data):
+    """A small round profile picture, kept as a JPEG data URL (the phone shrinks it first). An empty string removes it."""
+    data = data or ""
+    if data and (len(data) > 40000 or not PHOTO_RE.fullmatch(data)): raise ValueError("That photo is not usable. Try another one.")
+    return _update(uid, photo=data)
+
+
 def rename(uid, name):
     name = (name or "").strip()
     if not NAME_RE.fullmatch(name): raise ValueError("User names are 2 to 30 letters, numbers, spaces, dots, dashes or underscores")

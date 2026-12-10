@@ -81,6 +81,18 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "brand new pass"})[0], 200)
         self.call("POST", "/api/auth/logout", {}, p); self.assertEqual(self.call("GET", "/api/state", cookie=p)[0], 401)
 
+    def test_profile_photo(self):
+        p, s, sam = self.make_two()
+        ph = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+        self.assertEqual(self.call("POST", "/api/auth/photo", {"photo": ph}, s)[0], 200)             # any signed-in account, not just admins
+        self.assertEqual(self.call("GET", "/api/auth/status", cookie=s)[1]["user"]["photo"], ph)
+        self.assertEqual(self.call("GET", "/api/auth/status", cookie=p)[1]["user"]["photo"], "")      # each account has its own
+        self.assertEqual(self.call("POST", "/api/auth/photo", {"photo": "data:text/html;base64,AAAA"}, s)[0], 400)
+        self.assertEqual(self.call("POST", "/api/auth/photo", {"photo": "data:image/jpeg;base64," + "A" * 41000}, s)[0], 400)
+        self.assertEqual(self.call("POST", "/api/auth/photo", {"photo": ""}, s)[0], 200)
+        self.assertEqual(self.call("GET", "/api/auth/status", cookie=s)[1]["user"]["photo"], "")
+        self.assertNotIn("photo", self.call("GET", "/api/users", cookie=p)[1]["users"][1])           # the admin list does not carry pictures
+
     def make_two(self):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
