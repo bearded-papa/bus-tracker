@@ -239,6 +239,12 @@
    "text": "The bigger tap area added to the small i buttons on 10 Dec covered the whole Alerts page on some pages, so Back, the cross and other buttons did nothing. Fixed."
   },
   {
+   "id": "2026-11-15.356",
+   "date": "2026-12-10",
+   "title": "Change a Regular trip time right in the sheet",
+   "text": "Tap the time on a Regular trips row, pick a new time and that row shows the next bus for it, with a ↺ usual button to go back. Your saved trip is not changed."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
