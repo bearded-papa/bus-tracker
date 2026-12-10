@@ -233,8 +233,13 @@
   {
    "id": "2026-11-15.354",
    "date": "2026-12-10",
+<<<<<<< HEAD
    "title": "Plan a journey chooses direct or changes for you",
    "text": "The Direct only / 1 change / More changes switch is gone. The planner shows direct buses when there are any (with a button to also show journeys with a change). If there is no direct bus it shows journeys with one change, then two if needed."
+=======
+   "title": "Fix: Back and Close work again on Alerts",
+   "text": "The bigger tap area added to the small i buttons on 10 Dec covered the whole Alerts page on some pages, so Back, the cross and other buttons did nothing. Fixed."
+>>>>>>> origin/main
   },
   {
    "id": "2026-11-15.314",
