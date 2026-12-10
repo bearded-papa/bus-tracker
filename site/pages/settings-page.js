@@ -18,8 +18,8 @@ export function initSettings(dep){
     b.append(i,t,g);b.onclick=go;d.append(b);
   }
   function drawHub(d){
-    hero(d,'👤',(dep.me&&dep.me()?'My account':'Settings'),'Your own settings. Each setting is marked. All devices: kept on the server for your account, so every device you sign in on uses it. This device only: belongs to this phone or browser.','t-purple');
-    tile(d,'👤','t-blue','Account',dep.me&&dep.me()?`Signed in as ${dep.me().name}. Password and sign out`:'Password and sign out',()=>goto('account'),'srv');
+    hero(d,'👤',(dep.me&&dep.me()?'My settings':'Settings'),'Your own settings. Each setting is marked. All devices: kept on the server for your account, so every device you sign in on uses it. This device only: belongs to this phone or browser.','t-purple');
+    tile(d,'👤','t-blue','My account',dep.me&&dep.me()?`Signed in as ${dep.me().name}. Password and sign out`:'Password and sign out',()=>goto('account'),'srv');
     tile(d,'🔔','t-green','Notifications','Your Gotify, ntfy and how to send belong to your account. Browser notifications are for this device only',()=>goto('notifications'),'srv');
     tile(d,'⏱','t-amber','Alerts','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'),'srv');
     tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'),'dev');
@@ -149,6 +149,12 @@ export function initSettings(dep){
     const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
     const res=mk('div','setres');res.hidden=true;const show=(t,ok)=>{res.hidden=false;res.textContent=t;res.className='setres '+(ok?'stok':'stbad')};
     const pin=(ph,ac)=>{const i=mk('input','jin');i.type='password';i.placeholder=ph;i.autocomplete=ac;i.setAttribute('aria-label',ph);i.style.marginTop='8px';return i};
+    const pc0=mk('div','wncard');d.append(pc0);pc0.append(mk('b','','Photo'));
+    const row0=mk('div','setbar');row0.style.alignItems='center';const pv=mk('span','amav');pv.style.cssText='width:56px;height:56px;border-radius:50%;background:#7F77DD;color:#fff;font:600 22px system-ui;overflow:hidden;display:flex;align-items:center;justify-content:center;flex:none';
+    if(window.paintAvatar)window.paintAvatar(pv,me,56);
+    const ab=mk('button','jmain',me.photo?'Change photo':'Add a photo');ab.type='button';ab.onclick=()=>window.changePhoto&&window.changePhoto(()=>drawSettingsPage());row0.append(pv,ab);
+    if(me.photo){const rb=mk('button','jmain','Remove');rb.type='button';rb.onclick=()=>window.removePhoto&&window.removePhoto(()=>drawSettingsPage());row0.append(rb)}
+    pc0.append(row0);
     const card=mk('div','wncard');d.append(card);
     card.append(mk('b','',`Signed in as ${me.name}`),mk('small','setnote',me.owner?'Owner (first account, can manage everyone).':me.admin?'Admin (can add and remove people and change map data).':'Standard account.'));
     card.lastChild.style.display='block';
@@ -477,6 +483,7 @@ export function initSettings(dep){
       }
     }
   }
+  drawSettingsPage.open=n=>{sub=n};   // open a settings page directly (the avatar menu uses it for My account)
   drawSettingsPage.reset=()=>{sub=''};   // opening Settings from the menu always starts at the hub
   return drawSettingsPage;
 }

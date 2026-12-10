@@ -18,6 +18,11 @@ function paintAvatar(el,me,px){el.textContent='';if(me&&me.photo){const i=docume
 function closeAvatarMenu(){if(avatarMenu){avatarMenu.remove();avatarMenu=null}}
 function photoFromFile(f){return new Promise((ok,bad)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=128;const m=Math.min(im.width,im.height),x=(im.width-m)/2,y=(im.height-m)/2,g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,128,128);g.drawImage(im,x,y,m,m,0,0,128,128);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.8))}catch(e){bad(e)}};im.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('That file is not a picture'))};im.src=u})}
 async function savePhoto(data){try{const r=await api('POST','/auth/photo',{photo:data});if(srv.me)srv.me.photo=r.photo||'';drawAvatar();toastMsg(data?'Photo changed':'Photo removed')}catch(e){toastMsg('Could not save the photo: '+String((e&&(e.detail||e.message))||e))}}
+function changePhoto(done){   // opens the phone's picker; the chosen picture is shrunk, saved on the account and the avatar redrawn
+  if(!avatarFile){avatarFile=document.createElement('input');avatarFile.type='file';avatarFile.accept='image/*';avatarFile.hidden=true;document.body.append(avatarFile)}
+  avatarFile.onchange=async()=>{const f=avatarFile.files&&avatarFile.files[0];avatarFile.value='';if(!f)return;try{await savePhoto(await photoFromFile(f))}catch(e){toastMsg(String(e&&e.message||e))}if(done)done()};
+  avatarFile.click()}
+function removePhoto(done){savePhoto('').then(()=>{if(done)done()})}
 function drawAvatar(){
   if(!avatarBtn)return;const me=API&&srv.me;avatarBtn.hidden=!me;if(!me){closeAvatarMenu();return}
   paintAvatar(avatarBtn,me,38);avatarBtn.classList.toggle('pend',!!(me.admin&&adminPend));
@@ -27,10 +32,9 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   const m=document.createElement('div');m.id='amenu';
   const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);m.append(hd);
   const row=(t,fn,cls)=>{const x=document.createElement('button');x.type='button';x.textContent=t;if(cls)x.className=cls;x.onclick=()=>{closeAvatarMenu();fn()};m.append(x)};
+  row('My account',()=>{if(window.drawSettingsPage){drawSettingsPage.reset();drawSettingsPage.open('account')}openPage('settings')});
   row('My settings',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')});
   if(me.admin)row('Admin'+(adminPend?' · '+adminPend+' waiting':''),()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
-  row(me.photo?'Change photo':'Add a photo',()=>{if(!avatarFile){avatarFile=document.createElement('input');avatarFile.type='file';avatarFile.accept='image/*';avatarFile.hidden=true;document.body.append(avatarFile);avatarFile.onchange=async()=>{const f=avatarFile.files&&avatarFile.files[0];avatarFile.value='';if(!f)return;try{await savePhoto(await photoFromFile(f))}catch(e){toastMsg(String(e&&e.message||e))}}}avatarFile.click()});
-  if(me.photo)row('Remove photo',()=>savePhoto(''));
   row('Log out',async()=>{try{await api('POST','/auth/logout',{})}catch(e){}location.reload()},'amout');
   document.body.append(m);avatarMenu=m;
 };
