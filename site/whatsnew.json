@@ -57,6 +57,12 @@
    "text": "The app icon is now a white map pin with a bus inside and an amber windscreen, centred on blue. Remove the app from the home screen and add it again to see it."
   },
   {
+   "id": "2026-11-15.324",
+   "date": "2026-12-10",
+   "title": "Start works part way through a trip",
+   "text": "If you press Start on a saved repeat when you are already on your way (more than 1.2 km from its start and nearer the end), the plan now starts from where you are instead of telling you to go back to the beginning."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

@@ -149,15 +149,19 @@ async function saveJourneyAlerts(sv,o){
     return true;
   }catch(e){toastMsg('Could not set the alerts: '+(e&&e.message||'error'));return false}
 }
-async function openSavedRoute(sr){
+async function openSavedRoute(sr,useMe){
   // The timetable loads on demand, so wait for it (opening Saved straight after the page loads used to do nothing).
   // Anything that goes wrong is shown as a message, because the status line is hidden behind the Saved page.
   try{
     if(!await loadTT()){toastMsg('The timetable is not loaded. Open Settings › Map data and download your area first.');return false}
     const ns=ukSecs(new Date());let when=sr.when,arrive=!!sr.arrive;if(when!=null&&when<=ns+300){when=null;arrive=false}
     Object.assign(jny,{go:true,day:0,when,arrive});
-    const bad=[];
-    for(const [k,pl] of [['from',sr.from],['to',sr.to]]){
+    const bad=[];let fromPl=sr.from;
+    // Starting the guide part way through the trip: with a fresh GPS fix more than 1.2 km from the start, nearer the end than the start and not yet at the end, plan from where you are, not from the saved start
+    if(useMe&&lastMe&&Date.now()-liveT<60000&&sr.from&&sr.to&&typeof sr.from.lat==='number'&&typeof sr.to.lat==='number'){
+      const dF=lastMe.distanceTo(L.latLng(sr.from.lat,sr.from.lon)),dT=lastMe.distanceTo(L.latLng(sr.to.lat,sr.to.lon));
+      if(dF>1200&&dT<dF&&dT>250){fromPl={lat:lastMe.lat,lon:lastMe.lng,label:'My location'};toastMsg('You are already on your way, so the plan starts from where you are.')}}
+    for(const [k,pl] of [['from',fromPl],['to',sr.to]]){
       const nm=pl&&pl.label||(k==='from'?'The start':'The end');
       if(!pl||typeof pl.lat!=='number'||typeof pl.lon!=='number'){bad.push(nm+' has no saved location');jny.go=false;continue}
       const o=setOpts(k,pl.lat,pl.lon,pl.label);
@@ -169,11 +173,11 @@ async function openSavedRoute(sr){
   }catch(e){toastMsg('Could not open that journey: '+(e&&e.message||'error'));return false}
 }
 // An alert made from a saved repeat opens this: plan that repeat now and show the option that uses the alerted bus, with its walk, ready to follow.
-async function openRepeatJourney(id,route){
+async function openRepeatJourney(id,route,useMe){
   try{
     const sv=savedJ.find(x=>x.kind==='route'&&x.id===id);
     if(!sv){toastMsg('That saved repeat is not on this device.');return}
-    if(!await openSavedRoute(sv))return;
+    if(!await openSavedRoute(sv,useMe))return;
     if(!jny.go||jny.from<0||jny.to<0){toastMsg('Could not plan that repeat. Pick it in the planner.');return}
     const nowS=ukSecs(new Date()),fo=jny.fromOpts,to=jny.toOpts;
     const pool=planOptions(null,false,false,nowS,null);
@@ -207,12 +211,12 @@ async function showSavedTrip(sv){
 // Follow a saved plan: open it on the map, then follow it from the start to the end (the first bus once it is about to board, then the next after a change).
 // The notification for a daily (repeat) alert: plan the repeat, show the alerted bus's option, then start the guide as well (as a kept plan's notification does)
 async function openRepeatAndStart(id,route){
-  try{const before=jLegs;await openRepeatJourney(id,route);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true)}catch(e){logErr('repeat start',e&&e.message||e)}
+  try{const before=jLegs;await openRepeatJourney(id,route,true);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true)}catch(e){logErr('repeat start',e&&e.message||e)}
 }
 async function followSaved(sv){
   try{
     const before=jLegs;
-    if(sv.kind==='trip')await showSavedTrip(sv);else await openRepeatJourney(sv.id);
+    if(sv.kind==='trip')await showSavedTrip(sv);else await openRepeatJourney(sv.id,undefined,true);
     if(!jLegs||jLegs===before)return;
     if(sv.kind==='trip'&&sv.date!==ukToday()){toastMsg('That trip is not today, so there is nothing to follow yet. It is shown on the map.');return}
     if(followLegs(jLegs,true)){const f=jLegs[0];toastMsg('Guide started');if(jMini)jMini(true)}
