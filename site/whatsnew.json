@@ -129,6 +129,12 @@
    "text": "My account now opens only from the round picture menu, so it is no longer repeated as a tile inside My settings."
   },
   {
+   "id": "2026-11-15.336",
+   "date": "2026-12-10",
+   "title": "Alert settings renamed",
+   "text": "In My settings, Alerts is now called Alert settings, so it is not confused with the Alerts page in More that lists your alerts and repeats."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

@@ -21,7 +21,7 @@ export function initSettings(dep){
     hero(d,'👤',(dep.me&&dep.me()?'My settings':'Settings'),'Your own settings. Each setting is marked. All devices: kept on the server for your account, so every device you sign in on uses it. This device only: belongs to this phone or browser.','t-purple');
     if(!(dep.me&&dep.me()))tile(d,'👤','t-blue','My account','Password and sign out',()=>goto('account'),'srv');   // signed in: My account opens from the round picture menu instead
     tile(d,'🔔','t-green','Notifications','Your Gotify, ntfy and how to send belong to your account. Browser notifications are for this device only',()=>goto('notifications'),'srv');
-    tile(d,'⏱','t-amber','Alerts','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'),'srv');
+    tile(d,'⏱','t-amber','Alert settings','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'),'srv');
     tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'),'dev');
     tile(d,'💾','t-rose','Data and backup','Back up and restore, and where to see data health',()=>goto('data'),'srv');
     const h=document.createElement('div');h.className='sth';h.textContent='Elsewhere in the app';d.append(h);
@@ -181,7 +181,7 @@ export function initSettings(dep){
   ];
   const SECT={timing:'Timing',quiet:'Quiet hours',priorities:'Priorities',defaults:'Defaults for new alerts'};
   async function drawAlertsSettings(d){
-    back(d);hero(d,'⏱','Alerts','When alerts fire and how loudly.','t-amber');scope(d,'srv','Kept on the server, so every device uses these.');
+    back(d);hero(d,'⏱','Alert settings','When alerts fire and how loudly.','t-amber');scope(d,'srv','Kept on the server, so every device uses these.');
     if(!dep.API()){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the server, which this page cannot reach right now.';d.append(n);return}
     let s;try{s=await api('GET','/settings')}catch(e){const n=document.createElement('div');n.className='jnote';n.textContent='Could not reach the server: '+String(e&&e.message||e);d.append(n);return}
     if(!s.alerts){const n=document.createElement('div');n.className='jnote';n.textContent='The server is too old for this page: update and restart the server.';d.append(n);return}
