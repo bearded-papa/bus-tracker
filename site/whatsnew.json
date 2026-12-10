@@ -207,6 +207,12 @@
    "text": "Part of the server code (map grid and distance maths, and the checks on saved journeys) moved into its own files. Nothing changes in how the app works. Needs the server (API) redeployed."
   },
   {
+   "id": "2026-11-15.348",
+   "date": "2026-12-10",
+   "title": "More automatic tests",
+   "text": "The saved-copy logic that makes the app open fast now has automatic tests too. Nothing changes in the app."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
