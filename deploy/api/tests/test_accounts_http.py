@@ -34,6 +34,22 @@ class Http(unittest.TestCase):
         sc = r.getheader("Set-Cookie") or ""; tok = sc.split(";")[0].split("=", 1)[1] if sc.startswith("bt_sess=") else ""
         return r.status, data, tok, sc
 
+    def call_h(self, method, path, body, headers):
+        c = http.client.HTTPConnection("127.0.0.1", self.port); h = {"Content-Type": "application/json"}; h.update(headers)
+        c.request(method, path, json.dumps(body), h); r = c.getresponse(); r.read(); return r.status
+
+    def test_changes_from_another_site_are_blocked(self):
+        b = {"name": "Paul", "password": "correct horse"}
+        self.assertEqual(self.call_h("POST", "/api/auth/setup", b, {"Sec-Fetch-Site": "cross-site"}), 403)
+        self.assertEqual(self.call_h("POST", "/api/auth/setup", b, {"Sec-Fetch-Site": "same-site"}), 403)
+        self.assertEqual(self.call_h("POST", "/api/auth/setup", b, {"Origin": "https://evil.example", "X-Forwarded-Host": "bus.example"}), 403)
+        self.assertFalse(self.call("GET", "/api/auth/status")[1].get("user"))
+        self.assertEqual(self.call_h("POST", "/api/auth/setup", b, {"Sec-Fetch-Site": "same-origin"}), 200)
+
+    def test_changes_without_browser_labels_still_work(self):
+        self.assertEqual(self.call_h("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"}, {}), 200)
+        self.assertEqual(self.call_h("POST", "/api/auth/login", {"name": "Paul", "password": "correct horse"}, {"Origin": "https://bus.example", "X-Forwarded-Host": "bus.example"}), 200)
+
     def test_nothing_without_signing_in_and_first_account_adopts_old_data(self):
         self.assertEqual(self.call("GET", "/api/state")[0], 401)
         self.assertTrue(self.call("GET", "/api/auth/status")[1]["setup"])

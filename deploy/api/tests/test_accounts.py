@@ -31,6 +31,32 @@ class Accounts(unittest.TestCase):
         for _ in range(5): a.verify("Paul", "nope nope")
         with self.assertRaises(PermissionError): a.verify("Paul", "correct horse")
 
+    def test_a_stranger_cannot_lock_the_owner_out(self):
+        a.create("Paul", "correct horse")
+        for _ in range(5): a.verify("Paul", "nope nope", "1.2.3.4")
+        with self.assertRaises(PermissionError): a.verify("Paul", "correct horse", "1.2.3.4")   # that address is locked
+        self.assertEqual(a.verify("Paul", "correct horse", "5.6.7.8")["name"], "Paul")           # Paul, from his own address, still gets in
+
+    def test_one_address_trying_many_names_is_locked(self):
+        a.create("Paul", "correct horse")
+        for i in range(a.IP_LIMIT): a.verify("name%d" % i, "nope nope", "9.9.9.9")
+        with self.assertRaises(PermissionError): a.verify("Paul", "correct horse", "9.9.9.9")
+        self.assertEqual(a.verify("Paul", "correct horse", "5.6.7.8")["name"], "Paul")
+
+    def test_a_good_sign_in_does_not_clear_the_addresses_wrong_tries(self):
+        a.create("Sam", "another long one")
+        for i in range(a.IP_LIMIT - 1): a.verify("name%d" % i, "nope nope", "9.9.9.9")
+        self.assertEqual(a.verify("Sam", "another long one", "9.9.9.9")["name"], "Sam")   # signing in to a real account in between...
+        a.verify("name99", "nope nope", "9.9.9.9")                                          # ...does not give the guesser a fresh count
+        with self.assertRaises(PermissionError): a.verify("Sam", "another long one", "9.9.9.9")
+
+    def test_wrong_tries_are_forgotten_after_a_quiet_spell(self):
+        a.create("Paul", "correct horse")
+        for _ in range(4): a.verify("Paul", "nope nope", "1.2.3.4")
+        a._FAILS[("name", "paul", "1.2.3.4")][2] -= a.FAIL_FORGET + 1
+        a.verify("Paul", "nope nope", "1.2.3.4")   # the fifth wrong try, but the first of a new run
+        self.assertEqual(a.verify("Paul", "correct horse", "1.2.3.4")["name"], "Paul")
+
     def test_sessions(self):
         u = a.create("Paul", "correct horse"); t = a.new_session(u["id"])
         self.assertEqual(a.user_for(t)["id"], u["id"]); self.assertNotIn(t, open(a._path("sessions.json")).read())

@@ -1190,6 +1190,22 @@ class H(BaseHTTPRequestHandler):
         return json.loads(self.rfile.read(n) or b"{}")
 
     # ----- accounts: every /api call except the login ones needs a signed-in account -----
+    def client_ip(self):
+        """The visitor's address: the last one the proxy in front added to X-Forwarded-For (the first can be made up by the visitor), else the socket."""
+        xf = [x.strip() for x in (self.headers.get("X-Forwarded-For") or "").split(",") if x.strip()]
+        return (xf[-1] if xf else self.client_address[0])[:64]
+
+    def cross_site(self, method):
+        """True for a change request that a browser sent from another site (CSRF). Browsers label every request: same-origin and none (typed address)
+        are fine; same-site (a sibling address) and cross-site are not. Old browsers without the label are checked by their Origin header against the
+        address the proxy forwarded. Scripts and curl send neither and are let through: they still need the sign-in cookie."""
+        if method in ("GET", "HEAD", "OPTIONS"): return False
+        sfs = (self.headers.get("Sec-Fetch-Site") or "").lower()
+        if sfs: return sfs not in ("same-origin", "none")
+        org, fh = self.headers.get("Origin"), (self.headers.get("X-Forwarded-Host") or "").split(",")[0].strip().lower()
+        if org and fh: return urllib.parse.urlsplit(org).netloc.lower() != fh
+        return False
+
     def cookie_token(self):
         for part in (self.headers.get("Cookie") or "").split(";"):
             k, _, v = part.strip().partition("=")
@@ -1227,7 +1243,7 @@ class H(BaseHTTPRequestHandler):
                     accounts.audit(u["name"], "asked for an account (waiting for approval)")
                     self.send_auth(200, {"pending": True}); return True
                 else:
-                    u = accounts.verify(str(b.get("name", "")), str(b.get("password", "")))
+                    u = accounts.verify(str(b.get("name", "")), str(b.get("password", "")), self.client_ip())
                     if not u: self.send_auth(401, {"error": "Wrong name or password"}); return True
             except PermissionError as e: self.send_auth(429, {"error": str(e)}); return True
             except ValueError as e: self.send_auth(400, {"error": str(e)}); return True
@@ -1239,7 +1255,7 @@ class H(BaseHTTPRequestHandler):
             if not me: self.send_auth(401, {"error": "login"}); return True
             try:
                 if path == "/api/auth/password" and method == "POST":
-                    b = self.body(); u = accounts.verify(me["name"], str(b.get("old", "")))
+                    b = self.body(); u = accounts.verify(me["name"], str(b.get("old", "")), self.client_ip())
                     if not u: self.send_auth(400, {"error": "Your current password is wrong"}); return True
                     accounts.set_password(me["id"], str(b.get("new", ""))); accounts.end_all(me["id"], keep=tok); self.send_auth(200, {}); return True
                 if path == "/api/auth/photo" and method == "POST":
@@ -1303,6 +1319,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(code); self.send_header("Content-Type", "application/xml" if code == 200 else "text/plain"); self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data); return
         if not path.startswith("/api/") or (path == "/api/health" and method == "GET"): return getattr(self, "_do_" + method)()   # health needs no sign-in (the container healthcheck has none)
+        if self.cross_site(method): return self.send_auth(403, {"error": "Blocked: this request came from another site"})
         if self.auth_call(method): return
         me = accounts.user_for(self.cookie_token())
         if not me: return self.send_auth(401, {"error": "login"})
