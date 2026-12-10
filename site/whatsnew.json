@@ -75,17 +75,16 @@
    "text": "When Start finds a live bus right next to you that goes to where you are heading, it now asks 'Are you on the 328 bus?' first. Yes follows that bus; No plans the next bus, for when you have just missed it."
   },
   {
-<<<<<<< HEAD
    "id": "2026-11-15.328",
    "date": "2026-12-10",
    "title": "End clears the bus filter",
    "text": "Pressing End on the Start guide now also clears the line filter it set, so all buses show again. When the guide finishes by itself on arrival, the filter clears two minutes later. If you had typed a different line yourself it is left alone."
-=======
+  },
+  {
    "id": "2026-11-15.327",
    "date": "2026-12-10",
    "title": "Plan bar stays up during a trip",
    "text": "While the Start guide is running, the plan now stays at the bottom as one slim line that says what comes next (for example Change at Fartown Bar, 328 at 08:02, or your arrival time on a direct trip). Tap it to open the full plan. Stop following sits just above it. This is untested against a real trip."
->>>>>>> origin/main
   },
   {
    "id": "2026-11-15.314",
