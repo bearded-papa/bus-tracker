@@ -399,6 +399,12 @@
    "text": "The old bell pop-up is gone for good. The Messages tab now only lists your messages. What's new is in the Help row of the picture menu and on the My settings list."
   },
   {
+   "id": "2026-11-15.383",
+   "date": "2026-12-10",
+   "title": "No menu button when signed out",
+   "text": "When you are signed out the menu button and the More tab are hidden, as there is nothing in them you need before signing in."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
