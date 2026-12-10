@@ -173,14 +173,18 @@ async function openSavedRoute(sr,useMe){
   }catch(e){toastMsg('Could not open that journey: '+(e&&e.message||'error'));return false}
 }
 // An alert made from a saved repeat opens this: plan that repeat now and show the option that uses the alerted bus, with its walk, ready to follow.
-async function openRepeatJourney(id,route,useMe){
+async function openRepeatJourney(id,route,useMe,over){
   try{
-    const sv=savedJ.find(x=>x.kind==='route'&&x.id===id);
+    const sv=over||savedJ.find(x=>x.kind==='route'&&x.id===id);   // over: the Commutes row with a time you changed, so Start follows what the row showed
     if(!sv){toastMsg('That saved repeat is not on this device.');return}
     if(!await openSavedRoute(sv,useMe))return;
     if(!jny.go||jny.from<0||jny.to<0){toastMsg('Could not plan that repeat. Pick it in the planner.');return}
     const nowS=ukSecs(new Date()),fo=jny.fromOpts,to=jny.toOpts;
-    const pool=planOptions(null,false,false,nowS,null);
+    let pool;
+    if(over&&over.when!=null&&jny.when!=null){   // plan for the row's time (saved or changed), the same way the row does; a time already past means the next bus now
+      const kT=TT.date?dayDiff(ukToday(),TT.date):0,off=86400*(kT>=0&&kT<=1?kT:0);
+      pool=planOptions(jny.when+off,true,!!jny.arrive,nowS,null);
+    }else pool=planOptions(null,false,false,nowS,null);
     if(!pool.length){toastMsg('No bus found for that repeat right now. The planner is open.');return}
     let i=pool.findIndex(x=>String(x.legs[0].tr[0])===String(route));if(i<0)i=0;
     const items=pool.slice(0,6);if(i>=items.length){items.push(pool[i]);i=items.length-1}
@@ -248,7 +252,7 @@ async function followSaved(sv){
   try{
     if(sv.kind!=='trip'&&await rideLive(sv))return;
     const before=jLegs;
-    if(sv.kind==='trip')await showSavedTrip(sv);else await openRepeatJourney(sv.id,undefined,true);
+    if(sv.kind==='trip')await showSavedTrip(sv);else await openRepeatJourney(sv.id,undefined,true,sv);
     if(!jLegs||jLegs===before)return;
     if(sv.kind==='trip'&&sv.date!==ukToday()){toastMsg('That trip is not today, so there is nothing to follow yet. It is shown on the map.');return}
     if(followLegs(jLegs,true)){const f=jLegs[0];toastMsg('Guide started');if(jMini)jMini(true)}
