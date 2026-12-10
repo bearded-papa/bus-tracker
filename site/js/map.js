@@ -48,9 +48,10 @@ const laymenu=document.createElement('div');laymenu.id='laymenu';laymenu.hidden=
 function drawLayMenu(){
   laymenu.innerHTML='';
   for(const [k,v] of Object.entries(STYLES)){
-    const l=document.createElement('label'),r=document.createElement('input');r.type='radio';r.name='style';r.checked=k===styleKey;
-    r.onchange=()=>{styleChosen=true;map.removeLayer(STYLES[styleKey].layer);styleKey=k;STYLES[k].layer.addTo(map);try{localStorage.setItem('bt-style',k)}catch(e){}laymenu.hidden=true};
-    l.append(r,' '+v.name);laymenu.append(l);
+    const l=document.createElement('button');l.className='layrow';l.setAttribute('role','menuitemradio');l.setAttribute('aria-checked',k===styleKey?'true':'false');
+    const nm=document.createElement('span');nm.textContent=v.name;const tk=document.createElement('i');tk.textContent=k===styleKey?'✓':'';l.append(nm,tk);
+    l.onclick=e=>{e.stopPropagation();styleChosen=true;map.removeLayer(STYLES[styleKey].layer);styleKey=k;STYLES[k].layer.addTo(map);try{localStorage.setItem('bt-style',k)}catch(e2){}laymenu.hidden=true};
+    laymenu.append(l);
   }
   const cl=document.createElement('button');cl.className='laycopy';cl.style.cssText='display:block;width:100%;margin-top:6px;padding:8px 6px;border:0;border-top:1px solid #8885;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;';cl.textContent='🔗 Copy link to this view';
   cl.onclick=e=>{e.stopPropagation();laymenu.hidden=true;copyViewLink()};laymenu.append(cl);
@@ -128,7 +129,15 @@ function sheetify(m,fn){
 document.getElementById('sclose').onclick=closeSheet;
 map.on('click',()=>{if(Date.now()-lastMarkerTap>300)closeSheet()});
 function colour(op){let h=0;for(const c of op||'?')h=(h*31+c.charCodeAt(0))>>>0;return `hsl(${(h*137)%360} 70% 38%)`}
-function drawLegend(ops){legend.hidden=!ops.size;legend.innerHTML='';[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${esc(o)}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load(true)};legend.appendChild(d)})}
+let legOpen=false,legOps=new Set();   // the operator key is a small chip until you tap it
+function drawLegend(ops){
+  legOps=ops;legend.hidden=!ops.size;legend.innerHTML='';legend.className=legOpen?'':'closed';
+  const hid=[...ops].filter(o=>hidden.has(o)).length;
+  const h=document.createElement('button');h.className='lgh';h.setAttribute('aria-expanded',legOpen?'true':'false');
+  h.textContent='🚌 '+ops.size+(ops.size===1?' operator':' operators')+(hid?' · '+hid+' hidden':'')+' '+(legOpen?'⌄':'⌃');
+  h.onclick=e=>{e.stopPropagation();legOpen=!legOpen;drawLegend(legOps)};legend.appendChild(h);
+  if(legOpen)[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${esc(o)}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load(true)};legend.appendChild(d)});
+}
 // A bus drawn straight onto the map canvas: rounded body, windscreen, wheels, and the route number when zoomed in.
 // Drawn a bit smaller with a mouse; the tap area (_w, _h) is not scaled, so phones are unchanged.
 const STALEDASH=90;   // seconds without a real report before a bus gets a dashed outline

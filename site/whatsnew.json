@@ -405,6 +405,12 @@
    "text": "When you are signed out the menu button and the More tab are hidden, as there is nothing in them you need before signing in."
   },
   {
+   "id": "2026-11-15.384",
+   "date": "2026-12-10",
+   "title": "Tidier map menu and key",
+   "text": "The map style menu now shows a tick beside the style you are using. The list of bus companies at the bottom left is a small chip that opens when you tap it, so it no longer covers the map."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
