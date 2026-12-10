@@ -315,6 +315,12 @@
    "text": "Manual, Take the tour and What's new are now behind one Help row that opens when you tap it, and the Map, Near me, Plan and Saved tiles are slimmer, so the menu covers less of the map."
   },
   {
+   "id": "2026-11-15.369",
+   "date": "2026-12-10",
+   "title": "Menu and map edge tidied",
+   "text": "The faint line above Log out only shows when the menu scrolls, and the map credit and scale bar sit a little higher now the bottom bar is gone."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
