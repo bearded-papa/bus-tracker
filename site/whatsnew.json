@@ -213,6 +213,12 @@
    "text": "The saved-copy logic that makes the app open fast now has automatic tests too. Nothing changes in the app."
   },
   {
+   "id": "2026-11-15.351",
+   "date": "2026-12-10",
+   "title": "Picture upload tests",
+   "text": "The code that shrinks your profile picture now has automatic tests. Nothing changes in the app."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
