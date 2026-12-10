@@ -189,7 +189,7 @@
    "text": "The app now opens from the copy saved on your phone straight away and checks for a newer one in the background, instead of waiting for every file to come over the connection. When a newer version has arrived, the usual bar says A new version is ready; tap Reload. Timetable, live buses and your data are still fetched fresh."
   },
   {
-   "id": "2026-11-15.346",
+   "id": "2026-11-15.347",
    "date": "2026-12-10",
    "title": "Plan a journey starts from where you are",
    "text": "When your location is already on, Plan a journey fills From with your nearest stop and goes straight to Where are you going. Change it any time by tapping the From box."
