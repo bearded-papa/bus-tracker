@@ -327,6 +327,12 @@
    "text": "The picture menu has a Notifications row with the same count as the bell (it opens the same inbox), and Alerts now has a clock icon. On the last bus of a journey the bar under the guide card says what comes next (the walk to your destination, or You are there) instead of repeating the arrival."
   },
   {
+   "id": "2026-11-15.371",
+   "date": "2026-12-10",
+   "title": "Search box stays the same width",
+   "text": "The search box no longer shrinks when the roadworks sign appears in the top bar. The sign now keeps its own space, so the box and the buttons stay put."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
