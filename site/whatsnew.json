@@ -291,6 +291,12 @@
    "text": "The sign-in screen has faint route lines, a Live / Journeys / Alerts row and icons in the boxes. The numbers on the disruptions and bell icons are now round and no longer cut off at the top."
   },
   {
+   "id": "2026-11-15.365",
+   "date": "2026-12-10",
+   "title": "Sign-in screen fills the space",
+   "text": "Under the sign-in form there are now three short cards (Live map, Planner, Alerts) beside a route line with a little bus driving down it."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
