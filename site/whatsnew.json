@@ -45,6 +45,12 @@
    "text": "The sign-in screen now shows the new app icon instead of the old drawing."
   },
   {
+   "id": "2026-11-15.322",
+   "date": "2026-12-10",
+   "title": "App icon centred",
+   "text": "The app icon is redrawn so the bus is centred and the live dot sits on its corner, instead of being clipped by the round corners of the home screen. Remove the app from the home screen and add it again to see it."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
