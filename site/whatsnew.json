@@ -51,6 +51,12 @@
    "text": "The app icon is redrawn so the bus is centred and the live dot sits on its corner, instead of being clipped by the round corners of the home screen. Remove the app from the home screen and add it again to see it."
   },
   {
+   "id": "2026-11-15.323",
+   "date": "2026-12-10",
+   "title": "New app icon: bus pin",
+   "text": "The app icon is now a white map pin with a bus inside and an amber windscreen, centred on blue. Remove the app from the home screen and add it again to see it."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
