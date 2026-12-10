@@ -423,6 +423,12 @@
    "text": "The four tabs on the Saved page are now one even bar, with shorter names: Places, Routes, Repeats and One-offs. The menu you get when you press and hold the map, or tap a pin, is a plain list of big rows."
   },
   {
+   "id": "2026-11-15.387",
+   "date": "2026-12-10",
+   "title": "Alerts pages tidied",
+   "text": "The Set up tab is now My alerts. The big coloured banners are gone from Alerts, Disruptions and Saved, My alerts is shorter with the explanations behind an (i), and the notifications check sits at the bottom under This phone."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

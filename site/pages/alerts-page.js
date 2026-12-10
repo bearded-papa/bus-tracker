@@ -16,15 +16,14 @@ export function initAlerts(dep){
     const a=document.getElementById('alerts');drawChips.n!==alertCount()&&(drawChips.n=alertCount(),drawChips());
     if(a.hidden)return;
     a.innerHTML='';
-    if(dep.disOnly()){dep.hero(a,'🚧','Disruptions','Diversions and road works reported by the bus operators and councils.','t-amber');a.lastChild.classList.add('phero');dep.alertTabs(a);if(API){const ds=document.createElement('div');ds.className='dissec';ds.id='dissec';a.append(ds);drawDisPage(ds)}else pempty(a,'🚧','Needs the server','Disruptions come from the server.');return}
-    dep.hero(a,'🔔','Alerts','Messages about your buses, and daily alerts.','t-amber');a.lastChild.classList.add('phero');dep.alertTabs(a);
+    if(dep.disOnly()){dep.alertTabs(a);if(API){const ds=document.createElement('div');ds.className='dissec';ds.id='dissec';a.append(ds);drawDisPage(ds)}else pempty(a,'🚧','Needs the server','Disruptions come from the server.');return}
+    dep.alertTabs(a);
     const items=API?srv.alerts.map(x=>({label:x.off?'🚏 '+x.label:x.lead?'🚶 Leave alert: '+x.label:x.label,future:x.date>ukToday(),leave:x.lead&&x.eta!=null?Math.max(0,Math.round((x.eta-x.lead)/60)):null,sched:x.leave!=null&&x.eta!=null?(()=>{const n=ukSecs(new Date()),due=n+x.eta;return{at:Math.min(due-x.lead,x.leave),late:due-(x.walk||0)-60,due}})():null,eta:x.eta,ok:x.ok,cancel:async()=>{try{const res=await api('DELETE','/alerts/'+x.id);srv.alerts=res.alerts}catch(e){status.textContent=e.message}drawAlerts()}})):[...watches].map(([k,w])=>({label:w.label,eta:w.eta,ok:w.ok,cancel:()=>{watches.delete(k);drawAlerts();updateWake()}}));
-    {const r=document.createElement('div');r.className='pscope';const b=document.createElement('span');b.className='bdg srv';b.textContent='All devices';const t=document.createElement('span');t.textContent='Alerts and daily alerts are kept on the server. Browser notifications are set per device, in Settings.';r.append(b,t);a.append(r)}
-    pdesc(a,'A message about 3 minutes before your bus reaches a stop (for a Leave alert, in time to walk to it plus a few minutes to set off; for a Get off alert, before the stop where you leave the bus), daily alerts made from your saved repeats, and any disruptions on your routes.');
-    bnRow(a);
-    const h=document.createElement('div');h.className='phead2';
+    const h=document.createElement('div');h.className=items.length?'phead2':'pintro';
     h.textContent=items.length?`${items.length} alert${items.length>1?'s':''} set${API?(srv.notify?'. Sent to your phone through Gotify, even with this page closed.':bnOn()?'. Shown as a notification on this device while the page is open.':'. Turn on browser notifications below, or set up Gotify on the server.'):''}`:'No alerts set yet. Open a stop, then tap 🔔 beside a bus.';
-    if(items.length)a.append(h);else pempty(a,'🔔','No alerts yet','Open a stop on the map, then tap 🔔 beside a bus to get a message when it is nearly there.');
+    {const t0=document.createElement('div');t0.className='phead2';t0.textContent='Bus alerts';
+      const [ib,ibox]=mkInfo('A message about 3 minutes before your bus reaches a stop. A Leave alert comes in time to walk to the stop plus a few minutes to set off; a Get off alert comes before the stop where you leave the bus. Alerts and daily alerts are kept on the server, so every device has them. Browser notifications are set per device, in Settings.','alerts');t0.append(ib);a.append(t0,ibox)}
+    a.append(h);
     for(const it of items){
       const r=document.createElement('div');r.className='arow';
       const t=document.createElement('span');
@@ -33,7 +32,7 @@ export function initAlerts(dep){
       r.append(t,x);a.append(r);
     }
     if(API)drawCommutes(a);
-    if(API){const ds=document.createElement('div');ds.className='dissec';ds.id='dissec';a.append(ds);drawDisPage(ds)}
+    {const t1=document.createElement('div');t1.className='phead2';t1.style.marginTop='14px';t1.textContent='This phone';a.append(t1);bnRow(a)}
   }
   function setOffNote(c){
     const RDY=dep.ready(),TT=dep.TT();
