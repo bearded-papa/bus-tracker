@@ -183,6 +183,12 @@
    "text": "The journey search now has automated tests that run with the existing test suite (direct bus, one change, a bus that already left). Nothing changes in the app."
   },
   {
+   "id": "2026-11-15.345",
+   "date": "2026-12-10",
+   "title": "Small fixes from the review",
+   "text": "Update now on Map data asks first, because it downloads a big file. The settings page header says My settings. What's new shows the latest ten and folds the rest. The weather Refresh button, its search box and the small i buttons are easier to tap. Screen readers get a page heading, a map landmark and spoken messages, and animations stop if your phone is set to reduce motion."
+  },
+  {
    "id": "2026-11-15.344",
    "date": "2026-12-10",
    "title": "Much faster start",

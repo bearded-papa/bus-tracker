@@ -581,3 +581,10 @@ details.stsec>summary.sth small{font-weight:400;opacity:.7;font-size:12px;text-a
 /* Bigger tap areas for the bell, roadworks sign and menu in the top bar (10 Dec) */
 #bell,#dsign{display:inline-flex;align-items:center;justify-content:center}#bell,#dsign,#menu{min-width:44px;min-height:44px}
 >>>>>>> origin/main
+
+/* Polish (10 Dec): bigger tap areas, older What's new folded, less motion when asked */
+#pbody .jinfo,#jbar .jinfo,#sheet .jinfo,.near .jinfo,#near .jinfo{position:relative}
+#pbody .jinfo::after,#jbar .jinfo::after,#sheet .jinfo::after,.near .jinfo::after,#near .jinfo::after{content:'';position:absolute;inset:-11px}
+.wx-foot button{min-height:44px;padding:0 14px}.wx-find input{min-height:40px}
+details.wnmore>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:#1a73e8;list-style:none}details.wnmore>summary::-webkit-details-marker{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
