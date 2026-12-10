@@ -7,7 +7,7 @@ export function initSettings(dep){
   const isAdmin=()=>{const m=dep.me&&dep.me();return !m||!!m.admin};   // Status and the logs are for admins; the server enforces it
   let sub='';   // which settings page is showing: '' is the hub (Settings, or the Admin page when drawSettingsPage.mode is 'admin')
   const adminMode=()=>drawSettingsPage.mode==='admin';
-  const goto=(name)=>{sub=name;drawSettingsPage();const b=document.getElementById('pbody');if(b)b.scrollTop=0};
+  const goto=(name)=>{sub=name;drawSettingsPage();const b=document.getElementById('pbody');if(b)b.scrollTop=0;if(window.paintPageBack)window.paintPageBack()};
   function bdg(k){const e=document.createElement('span');e.className='bdg '+(k==='dev'?'dev':'srv');e.textContent=k==='dev'?'This device only':'All devices';return e}
   function scope(d,k,txt){const r=document.createElement('div');r.className='setscope';r.append(bdg(k));const t=document.createElement('span');t.textContent=txt;r.append(t);d.append(r)}
   function tile(d,ic,tone,title,text,go,kind){
@@ -17,21 +17,32 @@ export function initSettings(dep){
     const g=document.createElement('span');g.className='setgo';g.textContent='›';
     b.append(i,t,g);b.onclick=go;d.append(b);
   }
-  function drawHub(d){
-    hero(d,'👤',(dep.me&&dep.me()?'My settings':'Settings'),'Your own settings. Each setting is marked. All devices: kept on the server for your account, so every device you sign in on uses it. This device only: belongs to this phone or browser.','t-purple');
-    if(!(dep.me&&dep.me()))tile(d,'👤','t-blue','My account','Password and sign out',()=>goto('account'),'srv');   // signed in: My account opens from the round picture menu instead
-    tile(d,'🔔','t-green','Notifications','Your Gotify, ntfy and how to send belong to your account. Browser notifications are for this device only',()=>goto('notifications'),'srv');
-    tile(d,'⏱','t-amber','Alert settings','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'),'srv');
-    tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'),'dev');
-    tile(d,'💾','t-rose','Data and backup','Back up and restore, and where to see data health',()=>goto('data'),'srv');
-    const h=document.createElement('div');h.className='sth';h.textContent='Elsewhere in the app';d.append(h);
-    const c=document.createElement('div');c.className='wncard';d.append(c);
-    for(const [t,p] of [['What\'s new','whatsnew']]){
-      const b=document.createElement('button');b.type='button';b.className='setlnk';const a=document.createElement('span');a.textContent=t;const g=document.createElement('i');g.textContent='›';b.append(a,g);
-      b.onclick=()=>{if(dep.openPage)dep.openPage(p)};c.append(b);
-    }
+  // A grouped list: a heading, then rows (icon, title, optional one-line hint, optional tag, chevron) in one rounded block.
+  function group(d,head){
+    if(head){const h=document.createElement('div');h.className='sghd';h.textContent=head;d.append(h)}
+    const g=document.createElement('div');g.className='sgrp';d.append(g);
+    return (ic,tone,title,text,go,tag)=>{
+      const b=document.createElement('button');b.type='button';b.className='srow';
+      const i=document.createElement('span');i.className='seti '+tone;i.textContent=ic;
+      const t=document.createElement('span');t.className='sett';const bb=document.createElement('b');bb.textContent=title;t.append(bb);
+      if(tag){const x=document.createElement('span');x.className='sgtag';x.textContent=tag;bb.append(x)}
+      if(text){const sm=document.createElement('small');sm.textContent=text;t.append(sm)}
+      const c=document.createElement('span');c.className='setgo';c.textContent='›';
+      b.append(i,t,c);b.onclick=go;g.append(b);
+    };
   }
-  function back(d){const b=document.createElement('button');b.type='button';b.className='setback';b.textContent=adminMode()?'‹ Admin':'‹ Settings';b.onclick=()=>goto('');d.append(b)}
+  function drawHub(d){
+    const signedIn=!!(dep.me&&dep.me());
+    const all=group(d,'On all your devices');   // kept on the server for your account
+    if(!signedIn)all('👤','t-blue','My account','Password and sign out',()=>goto('account'));   // signed in: My account opens from the round picture menu instead
+    all('🔔','t-green','Notifications','Gotify, ntfy and how to send',()=>goto('notifications'));
+    all('⏱','t-amber','Alert settings','Timing, quiet hours, priorities and defaults',()=>goto('alerts'));
+    all('💾','t-rose','Data and backup','Back up, restore and data health',()=>goto('data'));
+    const dev=group(d,'This phone only');   // belongs to this phone or browser
+    dev('📱','t-purple','This device','Start page, walking pace, theme, clock, map style, screen and location',()=>goto('device'));
+    const more=group(d,'Elsewhere in the app');
+    more('🆕','t-blue',"What's new",'',()=>{if(dep.openPage)dep.openPage('whatsnew')});
+  }
   async function drawSettingsPage(){
     const d=document.getElementById(adminMode()?'padmin':'psettings');d.innerHTML='';
     if(adminMode()){if(!isAdmin()){note(d,'Only admins can see this page.');return}
@@ -48,19 +59,21 @@ export function initSettings(dep){
   // Settings > Account: who is signed in, change the password, sign out and (admins) manage people. Each account has its own places, alerts, settings and notification details.
   // The Admin page (menu > Admin, admins only): everything that affects the whole server and everyone who uses it.
   async function drawAdminHub(d){
-    hero(d,'🛡️','Admin','Only admins see this. These change things for everyone who uses the site.','t-rose');
     let pend=0;try{const v=await api('GET','/users');pend=(v.users||[]).filter(u=>u.pending).length}catch(e){}
-    tile(d,'👥','t-rose','People',pend?pend+(pend>1?' people are':' person is')+' waiting for approval':'Add, approve, switch off, make admin, limits, remove',()=>goto('people'));
-    tile(d,'🔑','t-amber','Keys','Bus data, place search and walking keys, and the public address',()=>goto('keys'));
-    tile(d,'🧩','t-teal','Map data','Which timetable areas are downloaded, sizes and progress',()=>{if(dep.openPage)dep.openPage('data')});
-    tile(d,'🩺','t-blue','Status','App and server health, timetable age, recent problems',()=>{if(dep.openPage)dep.openPage('status')});
-    tile(d,'🗒','t-blue','Logs','Clear the logs and choose how many entries to keep',()=>goto('logs'));
-    tile(d,'📝','t-amber','Beta notes','Notes and reports to send to Claude',()=>{if(dep.openPage)dep.openPage('notes')});
+    const who=group(d,'People and access');
+    who('👥','t-rose','People',pend?pend+(pend>1?' people are':' person is')+' waiting for approval':'Add, approve, switch off, limits, remove',()=>goto('people'));
+    who('🔑','t-amber','Keys','Bus data, place search and walking keys, and the public address',()=>goto('keys'));
+    const srvr=group(d,'The server');
+    srvr('🧩','t-teal','Map data','Which timetable areas are downloaded',()=>{if(dep.openPage)dep.openPage('data')});
+    srvr('🩺','t-blue','Status','Health, timetable age, recent problems',()=>{if(dep.openPage)dep.openPage('status')});
+    srvr('🗒','t-blue','Logs','Clear the logs and choose how many to keep',()=>goto('logs'));
+    const pj=group(d,'For the project');
+    pj('📝','t-amber','Beta notes','Notes and reports to send to Claude',()=>{if(dep.openPage)dep.openPage('notes')});
   }
 
   // Admin > People: sign-ups, approvals, accounts, limits and the activity list.
   async function drawPeople(d){
-    back(d);hero(d,'👥','People','Everyone who has an account on this server.','t-rose');
+    hero(d,'👥','People','Everyone who has an account on this server.','t-rose');
     if(!dep.API()){note(d,'The server cannot be reached right now.');return}
     const me=(dep.me&&dep.me())||{};
     const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -118,7 +131,7 @@ export function initSettings(dep){
 
   // Settings > Keys (admins): one set for the whole server. Keys are write-only: the page never gets a key back, only whether one is set and where from.
   async function drawKeys(d,msg){
-    back(d);hero(d,'🔑','Keys','The keys the server uses for live buses, timetables, place search and walking routes.','t-amber');scope(d,'srv','One set for the whole server. A key typed here wins over the same setting in the stack. Test checks the key you typed, or the saved one if the box is empty.');
+    hero(d,'🔑','Keys','The keys the server uses for live buses, timetables, place search and walking routes.','t-amber');scope(d,'srv','One set for the whole server. A key typed here wins over the same setting in the stack. Test checks the key you typed, or the saved one if the box is empty.');
     if(!dep.API()){note(d,'The server cannot be reached right now.');return}
     const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
     const res=mk('div','setres');res.hidden=true;const show=(t,ok)=>{res.hidden=false;res.textContent=t;res.className='setres '+(ok?'stok':'stbad')};
@@ -141,7 +154,7 @@ export function initSettings(dep){
   }
 
   async function drawAccount(d){
-    back(d);hero(d,'👤','Account','Your sign-in. Each account has its own places, alerts, settings and notification details.','t-blue');scope(d,'srv','Kept on the server for your account, so every device you sign in on uses it.');
+    hero(d,'👤','Account','Your sign-in. Each account has its own places, alerts, settings and notification details.','t-blue');scope(d,'srv','Kept on the server for your account, so every device you sign in on uses it.');
     if(!dep.API()){note(d,'The server cannot be reached right now.');return}
     let me=dep.me&&dep.me();
     if(!me){try{me=(await api('GET','/auth/status')).user}catch(e){}}
@@ -181,7 +194,7 @@ export function initSettings(dep){
   ];
   const SECT={timing:'Timing',quiet:'Quiet hours',priorities:'Priorities',defaults:'Defaults for new alerts'};
   async function drawAlertsSettings(d){
-    back(d);hero(d,'⏱','Alert settings','When alerts fire and how loudly.','t-amber');scope(d,'srv','Kept on the server, so every device uses these.');
+    hero(d,'⏱','Alert settings','When alerts fire and how loudly.','t-amber');scope(d,'srv','Kept on the server, so every device uses these.');
     if(!dep.API()){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the server, which this page cannot reach right now.';d.append(n);return}
     let s;try{s=await api('GET','/settings')}catch(e){const n=document.createElement('div');n.className='jnote';n.textContent='Could not reach the server: '+String(e&&e.message||e);d.append(n);return}
     if(!s.alerts){const n=document.createElement('div');n.className='jnote';n.textContent='The server is too old for this page: update and restart the server.';d.append(n);return}
@@ -277,7 +290,7 @@ export function initSettings(dep){
 
   // Settings > This device: belongs to this phone or browser only (kept in the browser, not on the server).
   function drawDeviceSettings(d){
-    back(d);hero(d,'📱','This device','Only this phone or browser. Other devices keep their own.','t-purple');scope(d,'dev','Not shared: other devices keep their own.');
+    hero(d,'📱','This device','Only this phone or browser. Other devices keep their own.','t-purple');scope(d,'dev','Not shared: other devices keep their own.');
     const V=dep.dev,redraw=()=>drawSettingsPage();
     const card=document.createElement('div');card.className='wncard';d.append(card);
     segRow(card,'Open the site on','Where the app starts. A link from an alert still opens its own view.',[['map','Map'],['plan','Planner'],['saved','Saved']],lsGetS('bt-start','map'),'map',(v,t)=>{lsSetS('bt-start',v);toastMsg('Opens on '+t);redraw()});
@@ -307,7 +320,7 @@ export function initSettings(dep){
   // Settings > Data and backup: a file with the saved things, never any keys or passwords.
   const BK='bus-tracker-backup';
   async function drawDataSettings(d){
-    back(d);hero(d,'💾','Data and backup','Keep your saved things safe.','t-rose');scope(d,'srv','Your saved things live on the server, so a backup covers every device.');
+    hero(d,'💾','Data and backup','Keep your saved things safe.','t-rose');scope(d,'srv','Your saved things live on the server, so a backup covers every device.');
     if(!dep.API()){note(d,'The server cannot be reached right now.');return}
     const card=document.createElement('div');card.className='wncard';d.append(card);
     const b=document.createElement('b');b.textContent='Backup file';const sm=document.createElement('small');sm.className='setnote';sm.style.display='block';
@@ -363,7 +376,7 @@ export function initSettings(dep){
 
   // Settings > Logs: what the server remembers, how much, and clearing it.
   async function drawLogsSettings(d){
-    back(d);hero(d,'🗒','Logs','What the server did. Clear one, or choose how many entries to keep.','t-blue');scope(d,'srv','Kept on the server, so every device uses these.');
+    hero(d,'🗒','Logs','What the server did. Clear one, or choose how many entries to keep.','t-blue');scope(d,'srv','Kept on the server, so every device uses these.');
     if(!dep.API()){note(d,'Settings are kept on the server, which this page cannot reach right now.');return}
     let s;try{s=await api('GET','/settings')}catch(e){note(d,'Could not reach the server: '+String(e&&e.message||e));return}
     if(!s.logs){note(d,'The server is too old for this page: update and restart the server.');return}
@@ -386,7 +399,7 @@ export function initSettings(dep){
   }
   async function drawNotifications(d){
     const API=dep.API();
-    back(d);hero(d,'🔔','Notifications','Where alerts are sent.','t-blue');scope(d,'srv','Gotify, ntfy and how to send are kept on the server. Browser notifications are marked below.');
+    hero(d,'🔔','Notifications','Where alerts are sent.','t-blue');scope(d,'srv','Gotify, ntfy and how to send are kept on the server. Browser notifications are marked below.');
     if(!API){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the server, which this page cannot reach right now.';d.append(n);return}
     const wait=document.createElement('div');wait.className='jnote';wait.textContent='Asking the server…';d.append(wait);
     let s;try{s=await api('GET','/settings')}catch(e){wait.textContent='Could not reach the server: '+String(e&&e.message||e)+(String(e&&e.message||e).includes('404')?'. It is too old for this page: update and restart the server.':'');return}
@@ -485,6 +498,8 @@ export function initSettings(dep){
     }
   }
   drawSettingsPage.open=n=>{sub=n};   // open a settings page directly (the avatar menu uses it for My account)
+  drawSettingsPage.sub=()=>sub;   // the header Back pill asks: is a sub-page showing?
+  drawSettingsPage.up=()=>{if(!sub)return false;goto('');return true};   // Back from a sub-page goes up to the hub
   drawSettingsPage.reset=()=>{sub=''};   // opening Settings from the menu always starts at the hub
   return drawSettingsPage;
 }
