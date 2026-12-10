@@ -1218,6 +1218,7 @@ def check_commutes():
     if not rules or not d: return
     nowdt = datetime.datetime.now(LON); today = nowdt.strftime("%Y-%m-%d")
     if d.get("date") != today:               # the timetable must be for today
+        if nowdt.hour == 0 and nowdt.minute < 10 and d.get("date") == (nowdt - datetime.timedelta(days=1)).strftime("%Y-%m-%d"): return   # just after midnight the new day's timetable is about to be promoted: nothing worth logging
         for r in rules: _cn_name[r["id"]] = str(r.get("name", ""))[:30]; _cn(r["id"], f"skipped: the server's timetable is dated {d.get('date')}, not today")
         return
     now = nowdt.hour * 3600 + nowdt.minute * 60 + nowdt.second
