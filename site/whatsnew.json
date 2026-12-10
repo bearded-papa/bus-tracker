@@ -177,6 +177,12 @@
    "text": "The bell, roadworks sign and menu buttons in the top bar now have full-size tap areas. On a phone, More no longer repeats Plan, Near me and Saved, which are already along the bottom. On a PC they stay, because there is no bottom bar."
   },
   {
+   "id": "2026-11-15.346",
+   "date": "2026-12-10",
+   "title": "First JavaScript tests",
+   "text": "The journey search now has automated tests that run with the existing test suite (direct bus, one change, a bus that already left). Nothing changes in the app."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
