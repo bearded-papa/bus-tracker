@@ -51,8 +51,9 @@ if(avatarBtn)avatarBtn.onclick=e=>{
    m.append(q)}
   if(places.home&&places.work)row('🚌',commuteKind()==='home'?'To work':'To home','t-green','',()=>goStop(places[commuteKind()]));
   sec('UPDATES');
+  row('🔔','Notifications','t-blue',(()=>{try{const n=inboxUnseen().length;return n>9?'9+':n||''}catch(e){return ''}})(),()=>toggleInbox());   // the same inbox as the bell
   if(API)row('🌦','Weather','t-blue','',page('weather'));
-  row('🔔','Alerts','t-blue',alertCount()||'',page('alerts'));
+  row('⏰','Alerts','t-blue',alertCount()||'',page('alerts'));
   if(API)row('🚧','Disruptions','t-amber',(disNow().length)||'',page('disruptions'));
   sec('ACCOUNT');
   row('⚙️','Settings','t-purple','',toSettings);
