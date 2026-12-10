@@ -24,7 +24,7 @@ function changePhoto(done){   // opens the phone's picker; the chosen picture is
   avatarFile.click()}
 function removePhoto(done){savePhoto('').then(()=>{if(done)done()})}
 function drawAvatar(){
-  if(!avatarBtn)return;const me=API&&srv.me;avatarBtn.hidden=!me;if(!me){closeAvatarMenu();return}
+  if(!avatarBtn)return;const me=API&&srv.me;avatarBtn.hidden=!me;document.documentElement.classList.toggle('acct',!!me);if(!me){closeAvatarMenu();return}
   paintAvatar(avatarBtn,me,38);avatarBtn.classList.toggle('pend',!!(me.admin&&adminPend));
 }
 if(avatarBtn)avatarBtn.onclick=e=>{
@@ -33,11 +33,32 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   if(avatarMenu){closeAvatarMenu();return}const me=srv.me;if(!me)return;
   const m=document.createElement('div');m.id='amenu';
   const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);m.append(hd);
-  const row=(t,fn,cls)=>{const x=document.createElement('button');x.type='button';x.textContent=t;if(cls)x.className=cls;x.onclick=()=>{closeAvatarMenu();fn()};m.append(x)};
-  row('My account',()=>{if(window.drawSettingsPage){drawSettingsPage.reset();drawSettingsPage.open('account')}openPage('settings')});
-  row('My settings',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')});
-  if(me.admin)row('Admin'+(adminPend?' · '+adminPend+' waiting':''),()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
-  row('Log out',async()=>{try{await api('POST','/auth/logout',{})}catch(e){}location.reload()},'amout');
+  // Everything lives here: travel, alerts, account and help, in groups. Each row is [icon, title, tone, badge, action].
+  const sec=t=>{const d=document.createElement('div');d.className='amsec';d.textContent=t;m.append(d)};
+  const row=(ic,t,tone,badge,fn,cls)=>{const x=document.createElement('button');x.type='button';x.className='amrow'+(cls?' '+cls:'');
+    const i=document.createElement('span');i.className='amic '+(tone||'');i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;x.append(i,l);
+    if(badge){const g=document.createElement('span');g.className='ambd';g.textContent=badge;x.append(g)}
+    x.onclick=()=>{closeAvatarMenu();fn()};m.append(x)};
+  const toSettings=()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')};
+  const page=k=>()=>{near.hidden=true;openPage(k)};
+  sec('TRAVEL');
+  if(places.home&&places.work)row('🚌',commuteKind()==='home'?'To work':'To home','t-green','',()=>goStop(places[commuteKind()]));
+  if(!window.matchMedia('(max-width:819px)').matches){   // on a phone these three are tabs along the bottom
+    row('🧭','Plan a journey','t-blue','',page('journey'));
+    row('📍','Near me','t-red','',()=>{if(pageOpen)closePage();toggleNear();drawChips()});
+    row('⭐','Saved','t-amber','',()=>{near.hidden=true;openPage(savedTab)})}
+  if(API)row('🌦','Weather','t-blue','',page('weather'));
+  sec('TELL ME');
+  row('🔔','Alerts','t-blue',alertCount()||'',page('alerts'));
+  if(API)row('🚧','Disruptions','t-amber',(disNow().length)||'',page('disruptions'));
+  sec('ACCOUNT');
+  row('⚙️','Settings','t-purple','',toSettings);
+  if(me.admin)row('🛡️','Admin','t-amber',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
+  sec('HELP');
+  row('📖','Manual','t-amber','',()=>{location.href='manual.html'});
+  row('🎓','Take the tour','t-green','',()=>startTour());
+  row('🆕','What’s new','t-blue','',page('whatsnew'));
+  row('↪️','Log out','t-red','',async()=>{try{await api('POST','/auth/logout',{})}catch(e){}location.reload()},'amout');
   document.body.append(m);avatarMenu=m;
 };
 // Any tap or press anywhere else closes the menu. Pointer events in the capture phase, because the map swallows ordinary clicks.
