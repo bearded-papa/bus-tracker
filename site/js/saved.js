@@ -168,15 +168,6 @@ async function openSavedRoute(sr,useMe){
       if(!o.list.length){bad.push(nm+' has no bus stops in your downloaded map area');jny.go=false;continue}
       jny[k]=o.list[0].i;jny[k+'Label']=pl.label;jny[k+'Note']=''}
     if(bad.length)toastMsg(bad.join('. ')+'. Pick it in the planner.');
-    // The Commutes sheet counts a journey with a change, so a trip that has no direct bus must not open on "Direct only" with nothing to show.
-    if(jny.go&&jny.direct){
-      try{
-        jny.direct=false;const nS=ukSvc(new Date()),kT=TT.date?dayDiff(ukToday(),TT.date):0,off=86400*(kT>=0&&kT<=1?kT:0);
-        let T=when!=null?when+off:null;const ar=!!arrive&&T!=null;if(!ar&&(T==null||T<=nS+300))T=nS;
-        if(planOptions(T,true,ar,nS,null).some(x=>x.legs.length===1))jny.direct=true;
-        else{jny.more=false;toastMsg('This trip needs a change, so changes are switched on.')}
-      }catch(e){jny.direct=true}
-    }
     jcol=jny.go;if(pageOpen==='journey')drawJourney();else openPage('journey');
     return true;
   }catch(e){toastMsg('Could not open that journey: '+(e&&e.message||'error'));return false}
@@ -296,7 +287,7 @@ function optTools(){
   chips(gw,'Longest walk',[[0,'Any'],[5,'5 min'],[10,'10 min'],[15,'15 min']],jny.maxWalk||0,v=>{jny.maxWalk=+v;jRun()});
   const lp=document.createElement('small');lp.textContent='Walking pace';gw.append(lp);
   chips(gw,'Walking pace',[[1,'Slower'],[1.25,'Normal'],[1.5,'Faster']],WALKSPD,setPace);{const pn=document.createElement('small');pn.textContent='Slower 60 metres a minute (2.2 mph), Normal 75 (2.8 mph), Faster 90 (3.4 mph).';gw.append(pn)}
-  const gc=grp('Changing bus','Longest wait to change is the longest you are happy to wait at a stop between two buses. The With changes / Direct only switch above the results hides any journey that needs a change.');
+  const gc=grp('Changing bus','Longest wait to change is the longest you are happy to wait at a stop between two buses. Direct buses are shown first; if there are none, journeys with a change are shown.');
   const lc=document.createElement('small');lc.textContent='Longest wait to change';gc.append(lc);
   chips(gc,'Longest wait to change bus',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[90,'90 min']],jny.maxWait||60,v=>{jny.maxWait=+v;jRun()});
   let startRow=null;
@@ -313,10 +304,10 @@ function optTools(){
    }}
   // What has been changed from the defaults (shown on the button, and enables Reset).
   const ch=[];if(jny.maxWalk)ch.push('walk ≤ '+jny.maxWalk+' min');if(WALKSPD!==WALKBASE)ch.push(WALKSPD<WALKBASE?'slower pace':'faster pace');if(jny.maxWait&&jny.maxWait!==60)ch.push('change wait ≤ '+jny.maxWait);
-  const chAll=ch.slice();if(!jny.direct)chAll.push(jny.more?'more changes':'1 change');if(jny.useStop)chAll.push('start stop');if(jny.sort&&jny.sort!=='arr')chAll.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);
+  const chAll=ch.slice();if(jny.useStop)chAll.push('start stop');if(jny.sort&&jny.sort!=='arr')chAll.push({chg:'fewest changes',walk:'least walking'}[jny.sort]);
   let doReset=null;
   {const rb=document.createElement('button');rb.type='button';rb.className='jreset';rb.textContent='Reset options to defaults';rb.disabled=!chAll.length;
-   doReset=()=>{jny.sort='arr';jny.maxWalk=0;jny.maxWait=60;jny.direct=true;jny.more=false;jny.useStop=null;try{localStorage.setItem('jstart','')}catch(e){}
+   doReset=()=>{jny.sort='arr';jny.maxWalk=0;jny.maxWait=60;jny.direct=false;jny.more=false;jny.showChg=false;jny.useStop=null;try{localStorage.setItem('jstart','')}catch(e){}
      WALKSPD=WALKBASE;try{localStorage.setItem('bt-pace',String(WALKBASE))}catch(e){}toastMsg('Options reset to the defaults');jRun(true)};rb.onclick=doReset;panel.append(rb)}
   const w=document.createElement('div');w.className='jcardset';
   let open=!!jny.optOpen;panel.hidden=!open;
@@ -324,14 +315,10 @@ function optTools(){
   const lab=()=>{ob.textContent='';const t=document.createElement('span');t.textContent='⚙ Walking and waiting';ob.append(t);if(ch.length){const n=document.createElement('span');n.className='jbadge';n.textContent=String(ch.length);ob.append(n)}const c=document.createElement('span');c.className='jcar';c.textContent=open?'▴':'▾';ob.append(c)};
   ob.onclick=()=>{open=!open;jny.optOpen=open;panel.hidden=!open;lab()};lab();
   const body=document.createElement('div');body.className='jsetbody';body.hidden=!jny.setOpen;
-  {const sw=document.createElement('div');sw.className='jseg';sw.setAttribute('role','group');sw.setAttribute('aria-label','Journey type');
-   const mode=jny.direct?0:jny.more?2:1;
-   for(const [m,t] of [[0,'Direct only'],[1,'1 change'],[2,'More changes']]){const b=document.createElement('button');b.type='button';b.className=mode===m?'sel':'';b.textContent=t;b.setAttribute('aria-pressed',String(mode===m));b.onclick=()=>{if(mode===m)return;jny.direct=m===0;jny.more=m===2;jRun()};sw.append(b)}
-   body.append(sw)}
   body.append(top);if(startRow){body.append(startRow);if(startRow._box)body.append(startRow._box)}
   body.append(ob,panel);
   const sr=document.createElement('button');sr.type='button';sr.className='jsetrow';sr.setAttribute('aria-expanded',String(!!jny.setOpen));
-  const srT=document.createElement('span');srT.className='jsetsum';srT.textContent=[jny.direct?'Direct only':jny.more?'More changes':'1 change',{chg:'Fewer changes',walk:'Least walk'}[jny.sort]||'Earliest',startInUse()?jny.useStop:'Nearest stop'].join(' · ');
+  const srT=document.createElement('span');srT.className='jsetsum';srT.textContent=['Direct if possible',{chg:'Fewer changes',walk:'Least walk'}[jny.sort]||'Earliest',startInUse()?jny.useStop:'Nearest stop'].join(' · ');
   const srB=document.createElement('span');srB.className='jsetbtn';
   const srL=()=>{srB.textContent='⚙ '+(jny.setOpen?'Hide':'Change')+(ch.length?' ('+ch.length+')':'')+(jny.setOpen?' ▴':' ▾')};srL();
   sr.onclick=()=>{jny.setOpen=!jny.setOpen;body.hidden=!jny.setOpen;sr.setAttribute('aria-expanded',String(!!jny.setOpen));srL()};
@@ -411,28 +398,40 @@ function planOptions(T,later,arr,nowS,ov,pre,more){
   return jny.direct?all.filter(x=>x.legs.length===1):all;
 }
 function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
-  const more=!!jny.more&&!jny.direct;
+  // Automatic: direct buses if there are any; if not, journeys with one change, and two changes when that finds nothing. Buttons widen it by hand.
+  {const sig=[jny.from,jny.to,jny.when,jny.day,jny.arrive,jny.useStop,jny.maxWalk,tb?1:0].join('|');
+   if(jny._sig!==sig){jny._sig=sig;jny.showChg=false;jny.more=false;jny.autoMore=false}}
+  jny.direct=false;
+  const more=!!jny.more;
   const W=fn=>runWith(tb,fn),ov=tb?TOMO:null;
   const fo=ov?ov.from:jny.fromOpts,to=ov?ov.to:jny.toOpts;
   let pool=planOptions(T,later,arr,nowS,ov,pre,more);
+  const hasDirect=pool.some(x=>x.legs.length===1),when=arr?'in time':later?'around then':'in the next hour';
+  if(!pool.length&&!more&&!jny.autoMore){jny.more=true;jny.autoMore=true;setTimeout(()=>{if(pageOpen==='journey')jRun(true)},0);return}   // nothing with one change either: look for two
+  const grouped=more||(hasDirect&&jny.showChg);   // a mix of direct and change journeys is shown in groups
+  let autoNote='';
+  if(hasDirect&&!jny.showChg&&!more)pool=pool.filter(x=>x.legs.length===1);
+  else if(!hasDirect&&pool.length)autoNote=jny.autoMore?`No direct bus or one-change journey ${when}, showing journeys with up to two changes`:`No direct bus ${when}, showing journeys with one change`;
+  else if(hasDirect&&!more)autoNote='';
   if(jny.sort==='chg')pool=pool.map((x,k)=>[x,k]).sort((a,b)=>a[0].legs.length-b[0].legs.length||a[1]-b[1]).map(a=>a[0]);
   else if(jny.sort==='walk')pool=pool.map((x,k)=>[x,k]).sort((a,b)=>optMetrics(a[0]).walk-optMetrics(b[0]).walk||a[1]-b[1]).map(a=>a[0]);
   // More changes: grouped by number of changes (the sort still orders each group), so far journeys are not crowded out by short ones.
   let items;
-  if(more){items=[];for(const n of [1,2,3]){const g=pool.filter(x=>x.legs.length===n);items.push(...g.slice(0,n===1?4:3))}}
+  if(grouped){items=[];for(const n of [1,2,3]){const g=pool.filter(x=>x.legs.length===n);items.push(...g.slice(0,n===1?4:3))}}
   else items=pool.slice(0,6);
   const mets=items.map(optMetrics),minDur=Math.min(...mets.map(m=>m.dur)),minWalk=Math.min(...mets.map(m=>m.walk));
   res.innerHTML='';
   const fl=jny.fromLabel||stopName(jny.from),tl=jny.toLabel||stopName(jny.to);
   jWarnings(res,todayUK,tomUK,later);
   res.append(optTools(),shiftRow());
+  if(autoNote){const d=document.createElement('div');d.className='jauto';d.textContent=autoNote;res.append(d)}
   const cur=fo&&to&&fo.label&&to.label?{kind:'route',name:(fo.label||fl)+' → '+(to.label||tl),from:{lat:fo.lat,lon:fo.lon,label:fo.label},to:{lat:to.lat,lon:to.lon,label:to.label},when:later?jny.when:null,arrive:!!(later&&jny.arrive)}:null;
   const exR=()=>cur&&savedJ.find(x=>sameRoute(x,cur)),refresh=[];
-  if(!items.length){pempty(res,'🚏',arr?'Nothing gets you there in time':later?(more?'No journey with up to two changes in that hour':'No bus or one-change journey in that hour'):(more?'No journey with up to two changes in the next hour':'No bus or one-change journey in the next hour'),jny.maxWalk||jny.direct?'Try a longer walk, or switch off Direct only.':'Try a different time, or a different place.');tomorrowBtn(res);res.append(shiftRow());return}
+  if(!items.length){pempty(res,'🚏',arr?'Nothing gets you there in time':later?(more?'No journey with up to two changes in that hour':'No bus or one-change journey in that hour'):(more?'No journey with up to two changes in the next hour':'No bus or one-change journey in the next hour'),jny.maxWalk?'Try a longer walk, or a different time.':'Try a different time, or a different place.');tomorrowBtn(res);res.append(shiftRow());return}
   const ends={f:fo?[fo.lat,fo.lon]:null,t:to?[to.lat,to.lon]:null};
   mapBtn(res,'Show all on map',()=>showOptionsMap(items,ends,W),'jtool');
   items.forEach((x,i)=>{
-    if(more&&(!i||x.legs.length!==items[i-1].legs.length)){const gh=document.createElement('div');gh.className='jgrp';gh.textContent={1:'Direct',2:'1 change',3:'2 changes'}[x.legs.length];res.append(gh)}
+    if(grouped&&(!i||x.legs.length!==items[i-1].legs.length)){const gh=document.createElement('div');gh.className='jgrp';gh.textContent={1:'Direct',2:'1 change',3:'2 changes'}[x.legs.length];res.append(gh)}
     const wf=Math.round(x.f.d/WALKSPD),card=document.createElement('div');card.className='jcard';
     const hd=document.createElement('div');hd.className='jh';
     const b=document.createElement('b'),nb=document.createElement('span');nb.className='onum';nb.textContent=i+1;nb.style.background=OPT_COLS[i%OPT_COLS.length];
@@ -497,6 +496,8 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
     card.style.cursor='pointer';card.onclick=()=>W(()=>showJourney(x.legs,x.walk,ends,optNav(items,i,ends,W)));
     res.append(card);
   });
+  if(hasDirect&&!jny.showChg&&!more){const b=document.createElement('button');b.type='button';b.className='jwiden';b.textContent='Show journeys with a change';b.onclick=()=>{jny.showChg=true;jRun()};res.append(b)}
+  else if(!hasDirect&&!more){const b=document.createElement('button');b.type='button';b.className='jwiden';b.textContent='Look for journeys with two changes';b.onclick=()=>{jny.more=true;jRun()};res.append(b)}
   res.append(shiftRow());
 }
 function showOptionsMap(items,ends,W){
