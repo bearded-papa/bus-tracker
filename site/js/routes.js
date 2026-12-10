@@ -852,18 +852,19 @@ function renderBoard(si,buses){
   const plr=document.createElement('div');plr.className='bacts';
   for(const [key,txt] of [['from','🧭 Plan from here'],['to','🧭 Plan to here']]){const b=document.createElement('button');b.className='follow grey2';b.textContent=txt;b.onclick=()=>planWith(key,st[1],st[2],st[3]+scode(st),si);plr.append(b)}
   box.append(plr);
-  const pr=document.createElement('div');pr.className='bacts';
-  for(const [kind,icon,name] of [['home','🏠','home'],['work','💼','work']]){
-    const hb=document.createElement('button');hb.className='follow grey2';
-    const set=()=>places[kind]===st[0],lab=()=>{hb.textContent=set()?`${icon} Your ${name} stop`:`${icon} Set as ${name} stop`};lab();
-    hb.onclick=()=>{if(set())delete places[kind];else places[kind]=st[0];savePlaces();lab();drawChips()};
-    pr.append(hb);
-  }
+  const pr=document.createElement('div');pr.className='tiles';   // Save, Home, Work: three small tiles
+  const tile=(icon,txt,full)=>{const b=document.createElement('button');b.className='follow grey2 tile';b.innerHTML='<i></i><span></span>';b.querySelector('i').textContent=icon;b.querySelector('span').textContent=txt;b.title=b.ariaLabel=full;return b};
   {
-    const fb=document.createElement('button');fb.className='follow grey2';
-    const has=()=>favStops().some(x=>x.id===st[0]),lab=()=>{fb.textContent=has()?'⭐ Saved (tap to remove)':'⭐ Save stop'};lab();
+    const fb=document.createElement('button');fb.className='follow grey2 tile';fb.innerHTML='<i></i><span></span>';
+    const has=()=>favStops().some(x=>x.id===st[0]),lab=()=>{fb.querySelector('i').textContent=has()?'⭐':'☆';fb.querySelector('span').textContent=has()?'Saved':'Save';fb.title=fb.ariaLabel=has()?'Saved. Tap to remove this stop':'Save this stop'};lab();
     fb.onclick=()=>{if(has())places.stops=favStops().filter(x=>x.id!==st[0]);else{if(favStops().length>=20){say('You can save up to 20 stops.');return}favStops().push({id:st[0],name:st[3]+scode(st)})}savePlaces();lab();drawChips()};
     pr.append(fb);
+  }
+  for(const [kind,icon,name] of [['home','🏠','Home'],['work','💼','Work']]){
+    const hb=tile(icon,name,'');
+    const set=()=>places[kind]===st[0],lab=()=>{hb.querySelector('span').textContent=set()?name+' ✓':name;hb.title=hb.ariaLabel=set()?`This is your ${name.toLowerCase()} stop. Tap to clear`:`Set as your ${name.toLowerCase()} stop`};lab();
+    hb.onclick=()=>{if(set())delete places[kind];else places[kind]=st[0];savePlaces();lab();drawChips()};
+    pr.append(hb);
   }
   box.append(pr);
   return box;
