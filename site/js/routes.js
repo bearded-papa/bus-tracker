@@ -41,19 +41,22 @@ if(avatarBtn)avatarBtn.onclick=e=>{
     x.onclick=()=>{closeAvatarMenu();fn()};m.append(x)};
   const toSettings=()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')};
   const page=k=>()=>{near.hidden=true;openPage(k)};
-  sec('TRAVEL');
+  // The four tabs that used to run along the bottom are the tiles at the top; the bottom bar is hidden when signed in.
+  {const q=document.createElement('div'),cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;q.className='amq';
+   const tile=(ic,t,on,fn)=>{const x=document.createElement('button');x.type='button';x.className='amqt'+(on?' on':'');const i=document.createElement('span');i.textContent=ic;x.append(i,t);x.onclick=()=>{closeAvatarMenu();fn()};q.append(x)};
+   tile('🗺','Map',!pageOpen&&near.hidden,()=>{pageFromMenu=false;near.hidden=true;closePage();drawChips()});
+   tile('📍','Near me',!pageOpen&&!near.hidden,()=>{if(pageOpen)closePage();toggleNear();drawChips()});
+   tile('🧭','Plan',cur==='journey',page('journey'));
+   tile('⭐','Saved',cur==='saved',()=>{near.hidden=true;openPage(savedTab)});
+   m.append(q)}
   if(places.home&&places.work)row('🚌',commuteKind()==='home'?'To work':'To home','t-green','',()=>goStop(places[commuteKind()]));
-  if(!window.matchMedia('(max-width:819px)').matches){   // on a phone these three are tabs along the bottom
-    row('🧭','Plan a journey','t-blue','',page('journey'));
-    row('📍','Near me','t-red','',()=>{if(pageOpen)closePage();toggleNear();drawChips()});
-    row('⭐','Saved','t-amber','',()=>{near.hidden=true;openPage(savedTab)})}
+  sec('UPDATES');
   if(API)row('🌦','Weather','t-blue','',page('weather'));
-  sec('TELL ME');
   row('🔔','Alerts','t-blue',alertCount()||'',page('alerts'));
   if(API)row('🚧','Disruptions','t-amber',(disNow().length)||'',page('disruptions'));
   sec('ACCOUNT');
   row('⚙️','Settings','t-purple','',toSettings);
-  if(me.admin)row('🛡️','Admin','t-amber',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
+  if(me.admin)row('🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
   sec('HELP');
   row('📖','Manual','t-amber','',()=>{location.href='manual.html'});
   row('🎓','Take the tour','t-green','',()=>startTour());

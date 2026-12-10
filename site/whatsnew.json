@@ -303,6 +303,12 @@
    "text": "Tap your picture for one menu with everything in groups: Travel, Tell me, Account and Help, with Log out at the bottom. The More button along the bottom is gone when you are signed in."
   },
   {
+   "id": "2026-11-15.367",
+   "date": "2026-12-10",
+   "title": "Bottom bar is now in the picture menu",
+   "text": "Map, Near me, Plan and Saved are now big tiles at the top of the picture menu, and the bar along the bottom is gone when you are signed in, so the map is taller. The menu is only as tall as its list, and Admin has a key icon."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
