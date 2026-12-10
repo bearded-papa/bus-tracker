@@ -281,8 +281,8 @@
   {
    "id": "2026-11-15.363",
    "date": "2026-12-10",
-   "title": "Start follows the time you set on a Regular trip",
-   "text": "If you change the time on a Regular trips row, Start now follows the bus that row showed, not the next bus from now."
+   "title": "Start follows the bus the Regular trip row shows",
+   "text": "Start on a Regular trips row now follows the bus that row shows (for its saved or changed time), not the next bus from now."
   },
   {
    "id": "2026-11-15.314",

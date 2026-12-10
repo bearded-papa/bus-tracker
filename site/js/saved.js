@@ -181,9 +181,9 @@ async function openRepeatJourney(id,route,useMe,over){
     if(!jny.go||jny.from<0||jny.to<0){toastMsg('Could not plan that repeat. Pick it in the planner.');return}
     const nowS=ukSecs(new Date()),fo=jny.fromOpts,to=jny.toOpts;
     let pool;
-    if(over&&over._chg&&over.when!=null){   // a changed time: plan for that time, the same way the row does
+    if(over&&over.when!=null&&jny.when!=null){   // plan for the row's time (saved or changed), the same way the row does; a time already past means the next bus now
       const kT=TT.date?dayDiff(ukToday(),TT.date):0,off=86400*(kT>=0&&kT<=1?kT:0);
-      pool=planOptions(over.when+off,true,!!over.arrive,nowS,null);
+      pool=planOptions(jny.when+off,true,!!jny.arrive,nowS,null);
     }else pool=planOptions(null,false,false,nowS,null);
     if(!pool.length){toastMsg('No bus found for that repeat right now. The planner is open.');return}
     let i=pool.findIndex(x=>String(x.legs[0].tr[0])===String(route));if(i<0)i=0;
