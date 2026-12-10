@@ -147,7 +147,8 @@ function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage
 function renderPage(){
   document.body.classList.toggle('page-open',!!pageOpen);
   navMark();
-  {const pb=document.getElementById('pback');if(pb)pb.textContent=pageBackTo&&(pageOpen==='data'||pageOpen==='status'||pageOpen==='notes')?(pageBackTo==='admin'?'← Admin':'← Settings'):(pageFromMenu||pageFromAvatar)&&pageOpen?'← Menu':'← Map'}
+  {const pb=document.getElementById('pback');if(pb){const lab=pageBackTo&&(pageOpen==='data'||pageOpen==='status'||pageOpen==='notes')?(pageBackTo==='admin'?'Admin':'Settings'):(pageFromMenu||pageFromAvatar)&&pageOpen?'Menu':'Map';
+    pb.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';pb.append(lab);pb.setAttribute('aria-label','Back to '+(lab==='Map'?'the map':lab==='Menu'?'the menu':lab))}}
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
   if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='weather'&&window.WX){const wel=document.getElementById('pweather');window.WX.draw(wel);if(!TT)loadTT().then(()=>{if(pageOpen==='weather')window.WX.draw(wel)}).catch(()=>{})}else if(pageOpen==='status')drawStatusPage();else if((pageOpen==='settings'||pageOpen==='admin')&&window.drawSettingsPage){drawSettingsPage.mode=pageOpen;drawSettingsPage()}
