@@ -519,7 +519,12 @@ setInterval(()=>{if(pageOpen==='journey'&&jny.when==null&&jny.from>=0&&jny.to>=0
 
 // Commutes sheet (option C, 9 Dec): a pull-up sheet over the map that lists your saved repeats, nearest time first, with the next bus and a ▶ Start button each.
 // It reuses routeStatus() (the same text as the Saved repeat cards), hides itself behind pages, the stop sheet, the plan bar and the guide, and shows the weather at home.
-var csOpen=false,csWx='',csWxT=0,csEl=null;
+var csOpen=true,csShown=false,csBtn=null,csWx='',csWxT=0,csEl=null;
+function csButton(){   // the Regular trips button (a clock) in the right-hand stack; it opens and closes the commutes sheet
+  if(csBtn)return csBtn;const lay=document.getElementById('lay');if(!lay)return null;
+  csBtn=document.createElement('button');csBtn.id='trips';csBtn.type='button';csBtn.hidden=true;csBtn.title='Regular trips';csBtn.setAttribute('aria-label','Regular trips');
+  csBtn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  csBtn.onclick=()=>{csShown=!csShown;drawCommute()};lay.after(csBtn);return csBtn}
 function csBusy(){const q=id=>{const e=document.getElementById(id);return !!e&&!e.hidden};return !!pageOpen||q('sheet')||q('jsheet')||q('jnav')}
 async function csWeather(){
   if(!API||Date.now()-csWxT<900000)return;csWxT=Date.now();
@@ -530,7 +535,10 @@ function drawCommute(){
   try{
     if(!csEl){csEl=document.createElement('div');csEl.id='csheet';csEl.hidden=true;document.body.append(csEl)}
     const list=(typeof savedJ!=='undefined'?savedJ:[]).filter(x=>x.kind==='route'&&x.from&&x.to);
-    if(!TT||!list.length||csBusy()){csEl.hidden=true;csGap();return}
+    const cb=csButton();if(cb)cb.hidden=!TT||!list.length;
+    if(csBusy())csShown=false;   // opening a plan, stop or page closes the sheet
+    if(cb)cb.classList.toggle('on',csShown);
+    if(!TT||!list.length||!csShown||csBusy()){csEl.hidden=true;csGap();return}
     csWeather();
     const nowS=ukSvc(new Date());
     list.sort((a,b)=>(a.when==null?1e9:(a.when-nowS+86400)%86400)-(b.when==null?1e9:(b.when-nowS+86400)%86400));
@@ -540,7 +548,7 @@ function drawCommute(){
     const g=document.createElement('span');g.className='csgrab';
     const t=document.createElement('span');t.className='cstt';t.textContent=csOpen?`Commutes · ${dayWord(ukToday())}`:`Commutes · ${rows[0].sv.name}`;
     const w=document.createElement('span');w.className='csw';w.textContent=csWx;
-    h.append(g,t,w);h.onclick=()=>{csOpen=!csOpen;drawCommute()};csEl.append(h);
+    h.append(g,t,w);h.onclick=()=>{csShown=false;drawCommute()};csEl.append(h);
     if(csOpen){
       for(const {sv,st} of rows){
         const r=document.createElement('div');r.className='csrow';

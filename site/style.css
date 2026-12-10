@@ -554,3 +554,4 @@ html.dark #login .lgin{background:#2d3240;color:#e8eaed;border-color:#464d5d}htm
 
 /* Commutes sheet (10 Dec): the bus key, scale and map buttons sit above it, not under it */
 html #legend{bottom:calc(var(--nav,0px) + 24px + var(--cs,0px))}html #tobus{bottom:calc(var(--nav,0px) + 76px + var(--cs,0px))}html #unfollow{bottom:calc(var(--nav,0px) + 24px + var(--cs,0px))}html .leaflet-control-scale{margin-bottom:calc(var(--nav,0px) + 26px + var(--cs,0px))!important}
+#ctl #trips.on{background:#1a73e8;color:#fff}
