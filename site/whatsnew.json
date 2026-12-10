@@ -375,6 +375,12 @@
    "text": "The Back control at the top of pages is now a pill with a proper arrow and where it goes (Menu, Map, Settings or Admin), easier to see and tap."
   },
   {
+   "id": "2026-11-15.379",
+   "date": "2026-12-10",
+   "title": "One Alerts row, three tabs",
+   "text": "The picture menu has a single Alerts row (the count is unread messages plus new disruptions). The Alerts page has three tabs: Messages (what the bell used to show), Set up (your alerts) and Disruptions. The bell in the top bar now opens the Messages tab."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
