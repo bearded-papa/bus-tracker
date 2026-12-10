@@ -57,10 +57,15 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   sec('ACCOUNT');
   row('⚙️','Settings','t-purple','',toSettings);
   if(me.admin)row('🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
-  sec('HELP');
-  row('📖','Manual','t-amber','',()=>{location.href='manual.html'});
-  row('🎓','Take the tour','t-green','',()=>startTour());
-  row('🆕','What’s new','t-blue','',page('whatsnew'));
+  // Help is one row that opens inline (Manual, Take the tour, What's new) so the menu stays short.
+  {const hb=document.createElement('button');hb.type='button';hb.className='amrow';hb.setAttribute('aria-expanded','false');
+   const hi=document.createElement('span');hi.className='amic t-amber';hi.textContent='❓';const ht=document.createElement('span');ht.className='amtx';ht.textContent='Help';const hc=document.createElement('span');hc.className='amch';hc.textContent='›';hb.append(hi,ht,hc);m.append(hb);
+   const hs=document.createElement('div');hs.className='amsub';hs.hidden=true;m.append(hs);
+   const sub=(ic,t,tone,fn)=>{const x=document.createElement('button');x.type='button';x.className='amrow';const i=document.createElement('span');i.className='amic '+tone;i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;x.append(i,l);x.onclick=()=>{closeAvatarMenu();fn()};hs.append(x)};
+   sub('📖','Manual','t-amber',()=>{location.href='manual.html'});
+   sub('🎓','Take the tour','t-green',()=>startTour());
+   sub('🆕','What’s new','t-blue',page('whatsnew'));
+   hb.onclick=()=>{hs.hidden=!hs.hidden;hb.setAttribute('aria-expanded',String(!hs.hidden));hb.classList.toggle('open',!hs.hidden);if(!hs.hidden)hs.scrollIntoView({block:'nearest'})}}
   row('↪️','Log out','t-red','',async()=>{try{await api('POST','/auth/logout',{})}catch(e){}location.reload()},'amout');
   document.body.append(m);avatarMenu=m;
 };
