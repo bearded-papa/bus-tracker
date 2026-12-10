@@ -200,7 +200,7 @@ async function drawJourney(){
   const paint=()=>{
     colUpd();const m=mode();todayB.classList.toggle('sel',!jny.day);tomB.classList.toggle('sel',!!jny.day);
     nowB.hidden=!!jny.day;nowB.classList.toggle('sel',m==='now');leaveB.classList.toggle('sel',m!=='now'&&!jny.arrive);arB.classList.toggle('sel',m!=='now'&&!!jny.arrive);
-    ti.hidden=m==='now';ti.setAttribute('aria-label',jny.arrive?'Time to arrive by':'Time to leave');if(jny.when!=null)ti.value=hhmm(jny.when);drawBar();
+    ti.hidden=m==='now';ti.setAttribute('aria-label',jny.arrive?'Time to arrive by':'Time to leave');if(jny.when!=null)ti.value=hhmm24(jny.when);drawBar();
   };
   advance=key=>{goStep(key==='from'?(jny.to>=0?3:1):2)};
   reopen=()=>goStep(3);

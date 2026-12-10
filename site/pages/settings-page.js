@@ -284,6 +284,7 @@ export function initSettings(dep){
     segRow(card,'Walking pace','Slower 60 metres a minute (2.2 mph), Normal 75 (2.8 mph), Faster 90 (3.4 mph). Used for every walk time in plans.',[[1,'Slower'],[1.25,'Normal'],[1.5,'Faster']],V.pace(),V.paceBase,(v,t)=>{V.setPace(v);toastMsg('Walking pace: '+t.toLowerCase());redraw()});
     segRow(card,'Theme','Auto follows the phone.',[['auto','Auto'],['dark','Dark'],['light','Light']],V.theme(),'auto',(v,t)=>{V.setTheme(v);toastMsg('Theme: '+t);redraw()});
     segRow(card,'Text size','Makes the writing in pages and the bus sheet smaller or larger. The map stays the same.',[['s','Small'],['n','Normal'],['l','Large']],lsGetS('bt-text','n'),'n',(v,t)=>{lsSetS('bt-text',v);document.documentElement.classList.remove('ts-s','ts-l');if(v!=='n')document.documentElement.classList.add('ts-'+v);toastMsg('Text size: '+t);redraw()});
+    segRow(card,'Clock','Shows times as 24-hour (18:30) or 12-hour (6:30pm). The time boxes follow the phone.',[['24','24-hour'],['12','12-hour']],lsGetS('bt-clock','24'),'24',(v,t)=>{lsSetS('bt-clock',v);toastMsg('Clock: '+t);redraw()});
     const styleChosen=!!lsGetS('bt-style','');
     segRow(card,'Map style','Follows the theme (street map in light, dark grey in dark) until you pick one.',V.styleList(),V.style(),styleChosen?'street':V.style(),(v,t)=>{V.setStyle(v);toastMsg('Map style: '+t);redraw()});
     const keep=lsGetS('bt-awake','1')!=='0';
@@ -298,9 +299,9 @@ export function initSettings(dep){
     const bar=document.createElement('div');bar.className='setbar';
     if(m){const ub=document.createElement('button');ub.type='button';ub.textContent='Use this device';ub.onclick=()=>V.useDevice();bar.append(ub)}
     const ch=document.createElement('button');ch.type='button';ch.textContent=m?'Choose another place':'Choose a place';ch.onclick=()=>dep.openPage('where');bar.append(ch);lb.append(bar);card.append(lb);
-    const dirty=lsGetS('bt-start','map')!=='map'||V.pace()!==V.paceBase||V.theme()!=='auto'||styleChosen||!keep||lsGetS('bt-text','n')!=='n';
+    const dirty=lsGetS('bt-start','map')!=='map'||V.pace()!==V.paceBase||V.theme()!=='auto'||styleChosen||!keep||lsGetS('bt-text','n')!=='n'||lsGetS('bt-clock','24')!=='24';
     const wrap=document.createElement('div');wrap.style.textAlign='center';
-    const rs=linkBtn(d,'Reset this page',()=>{lsSetS('bt-start','map');V.setPace(V.paceBase);V.setTheme('auto');V.resetStyle();lsSetS('bt-awake','1');lsSetS('bt-text','n');document.documentElement.classList.remove('ts-s','ts-l');toastMsg('This page reset to the defaults');redraw()});rs.disabled=!dirty;wrap.append(rs);d.append(wrap);
+    const rs=linkBtn(d,'Reset this page',()=>{lsSetS('bt-start','map');V.setPace(V.paceBase);V.setTheme('auto');V.resetStyle();lsSetS('bt-awake','1');lsSetS('bt-text','n');lsSetS('bt-clock','24');document.documentElement.classList.remove('ts-s','ts-l');toastMsg('This page reset to the defaults');redraw()});rs.disabled=!dirty;wrap.append(rs);d.append(wrap);
   }
 
   // Settings > Data and backup: a file with the saved things, never any keys or passwords.

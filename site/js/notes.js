@@ -185,8 +185,8 @@ function drawInbox(){
   sec('Alerts');
   if(!API){const e=document.createElement('div');e.className='inempty';e.textContent='Alerts that fire appear here when the tracker server is running.';inboxp.append(e)}
   else if(!INBOX.length){const e=document.createElement('div');e.className='inempty';e.textContent='No alerts in the last day. Set one with the 🔔 beside a bus on a stop board.';inboxp.append(e)}
-  for(const it of INBOX.slice(0,15))row('a'+it.id,'🔔',it.message,new Date(it.t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'}),det=>{
-    const p=document.createElement('div');p.textContent='Sent at '+new Date(it.t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})+(it.link?'.':'. Tap the row again to close.');det.append(p);
+  for(const it of INBOX.slice(0,15))row('a'+it.id,'🔔',it.message,clkT(new Date(it.t*1000)),det=>{
+    const p=document.createElement('div');p.textContent='Sent at '+clkT(new Date(it.t*1000))+(it.link?'.':'. Tap the row again to close.');det.append(p);
     if(it.link)link(det,'Show on the map',()=>{closeInbox();location.href=it.link});
   });
   // What's new sits at the bottom as an inline list

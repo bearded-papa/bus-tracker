@@ -91,7 +91,7 @@ export function initSaved(dep){
               let leave=true;const kr=document.createElement('div');kr.className='jsavrow';
               const k1=document.createElement('button'),k2=document.createElement('button');k1.textContent='🔔 3 min before the bus';k2.textContent='🚶 Leave alert (walk + '+dep.ready()/60+' min)';
               const upk=()=>{k1.classList.toggle('sel',!leave);k2.classList.toggle('sel',leave)};k1.onclick=()=>{leave=false;upk()};k2.onclick=()=>{leave=true;upk()};upk();kr.append(k1,k2);
-              const tm=document.createElement('input');tm.type='time';tm.value=hhmm(sv.when!=null?sv.when:7.5*3600).slice(0,5);
+              const tm=document.createElement('input');tm.type='time';tm.value=hhmm24(sv.when!=null?sv.when:7.5*3600).slice(0,5);
               const sb2=document.createElement('button');sb2.textContent='Save alerts';sb2.className='jtool';
               sb2.onclick=async()=>{
                 const all=mode==='rota'?wk:[wk[0]];

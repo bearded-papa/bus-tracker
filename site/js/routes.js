@@ -486,7 +486,10 @@ const ukSecs=d=>{const p={};for(const x of ukFmt.formatToParts(d))p[x.type]=+x.v
 const ukDay=d=>d.toLocaleDateString('en-CA',{timeZone:'Europe/London'});
 const ukSvc=d=>{let k=0;if(TT&&TT.date){k=Math.round((Date.parse(ukDay(d)+'T00:00:00Z')-Date.parse(TT.date+'T00:00:00Z'))/864e5);if(k<-1||k>1||isNaN(k))k=0}return ukSecs(d)+86400*k};
 const ukDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London'}).format(new Date());
-const hhmm=t=>{t=((Math.round(t/60)*60)%86400+86400)%86400;return String(Math.floor(t/3600)%24).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')};
+const hhmm24=t=>{t=((Math.round(t/60)*60)%86400+86400)%86400;return String(Math.floor(t/3600)%24).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')};
+const T12=()=>{try{return localStorage.getItem('bt-clock')==='12'}catch(e){return false}};
+const hhmm=t=>{const s=hhmm24(t);if(!T12())return s;const h=+s.slice(0,2);return (h%12||12)+':'+s.slice(3)+(h<12?'am':'pm')};   // shown times follow the Settings > Clock choice; hhmm24 is for time inputs and anything parsed
+const clkT=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London',hour12:T12()});
 const cellOf=(la,lo)=>Math.floor(la*100)+','+Math.floor(lo*100);
 let TT=null,ttP=null,stopGrid=new Map(),tripsAt=new Map();const byKey=new Map(),byRoute=new Map();
 const stopLayer=L.layerGroup().addTo(map),stopIds=new Set();

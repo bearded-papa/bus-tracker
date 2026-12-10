@@ -333,6 +333,12 @@
    "text": "The search box no longer shrinks when the roadworks sign appears in the top bar. The sign now keeps its own space, so the box and the buttons stay put."
   },
   {
+   "id": "2026-11-15.372",
+   "date": "2026-12-10",
+   "title": "12-hour or 24-hour times",
+   "text": "Settings has a new Clock choice. Pick 12-hour to see times like 6:30pm instead of 18:30 across plans, stop boards, alerts and notifications. Plans already on the map update the next time they are drawn."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
