@@ -146,7 +146,7 @@ function markRead(k){const r=readSet();if(r.has(k))return;r.add(k);lsSet('bt-rea
 const dkey=d=>'d'+(d.id||d.summary);
 function inboxUnseen(){return INBOX.filter(x=>!isRead('a'+x.id))}
 function disUnseen(){return disSaved().filter(d=>!isRead(dkey(d)))}
-async function loadInbox(again){if(!API)return;try{const j=await api('GET','/outbox?since=0',undefined,!again);INBOX=(j.items||[]).slice().sort((a,b)=>b.id-a.id);drawBell();if(!inboxp.hidden)drawInbox()}catch(e){if(!again&&!pageGone)setTimeout(()=>loadInbox(true),3000)}}
+async function loadInbox(again){if(!API)return;try{const j=await api('GET','/outbox?since=0',undefined,!again);INBOX=(j.items||[]).slice().sort((a,b)=>b.id-a.id);drawBell();if(!inboxp.hidden)drawInbox();if(pageOpen==='messages')drawMsgPage();else if(pageOpen==='alerts')drawAlerts()}catch(e){if(!again&&!pageGone)setTimeout(()=>loadInbox(true),3000)}}
 function drawBell(){
   const b=document.getElementById('bell');if(!b)return;
   let n=0;try{n=inboxUnseen().length}catch(e){}
@@ -163,13 +163,13 @@ function drawBell(){
 function disNow(){const lim=Date.now()+14*864e5;return disSaved().filter(d=>!d.planned||(d.until&&Date.parse(d.until)<=lim))}
 var inboxp=document.createElement('div');inboxp.id='inboxp';inboxp.hidden=true;document.body.append(inboxp);
 var inOpen=new Set(),inWn=false;
-function drawInbox(){
-  const keep=inboxp.scrollTop;inboxp.innerHTML='';
-  const hd=document.createElement('div');hd.className='inhd';const t=document.createElement('b');t.textContent='Notifications';hd.append(t);
+function drawInbox(box){
+  box=box||inboxp;const inPage=box!==inboxp,keep=box.scrollTop;box.innerHTML='';   // box: the bell's popover, or the Messages tab on the Alerts page
+  const hd=document.createElement('div');hd.className='inhd';const t=document.createElement('b');t.textContent='Notifications';if(!inPage)hd.append(t);
   const unread=()=>inboxUnseen().length+wnUnseen().length;
   const all=document.createElement('button');all.textContent='✓ Mark all as read';all.disabled=!unread();
-  all.onclick=()=>{for(const x of INBOX)markRead('a'+x.id);for(const x of disSaved())markRead(dkey(x));wnMark();drawInbox()};
-  const x=document.createElement('button');x.className='x';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=closeInbox;hd.append(all,x);inboxp.append(hd);
+  all.onclick=()=>{for(const x of INBOX)markRead('a'+x.id);for(const x of disSaved())markRead(dkey(x));wnMark();drawBell();drawChips();drawInbox(box)};
+  const x=document.createElement('button');x.className='x';x.textContent='✕';x.setAttribute('aria-label','Close');x.onclick=closeInbox;if(inPage)hd.append(all);else hd.append(all,x);box.append(hd);
   // one row: dot (unread), icon, title, optional time; tap to expand details and mark as read
   const row=(key,icon,title,time,build)=>{
     const wrap=document.createElement('div');wrap.className='inrow2'+(isRead(key)?'':' unread');
@@ -177,14 +177,14 @@ function drawInbox(){
     r.innerHTML='<i></i><span class="ic"></span><span class="tx"></span><time></time><span class="ch">›</span>';
     r.querySelector('.ic').textContent=icon;r.querySelector('.tx').textContent=title;r.querySelector('time').textContent=time||'';
     const det=document.createElement('div');det.className='indet';det.hidden=!inOpen.has(key);build(det);
-    r.onclick=()=>{if(inOpen.has(key))inOpen.delete(key);else inOpen.add(key);markRead(key);drawBell();drawChips();drawInbox()};
-    wrap.append(r,det);inboxp.append(wrap);
+    r.onclick=()=>{if(inOpen.has(key))inOpen.delete(key);else inOpen.add(key);markRead(key);drawBell();drawChips();drawInbox(box)};
+    wrap.append(r,det);box.append(wrap);
   };
-  const sec=t=>{const e=document.createElement('div');e.className='insec';e.textContent=t;inboxp.append(e)};
+  const sec=t=>{const e=document.createElement('div');e.className='insec';e.textContent=t;box.append(e)};
   const link=(box,label,fn)=>{const b=document.createElement('button');b.className='inbtn';b.textContent=label;b.onclick=fn;box.append(b)};
   sec('Alerts');
-  if(!API){const e=document.createElement('div');e.className='inempty';e.textContent='Alerts that fire appear here when the tracker server is running.';inboxp.append(e)}
-  else if(!INBOX.length){const e=document.createElement('div');e.className='inempty';e.textContent='No alerts in the last day. Set one with the 🔔 beside a bus on a stop board.';inboxp.append(e)}
+  if(!API){const e=document.createElement('div');e.className='inempty';e.textContent='Alerts that fire appear here when the tracker server is running.';box.append(e)}
+  else if(!INBOX.length){const e=document.createElement('div');e.className='inempty';e.textContent='No alerts in the last day. Set one with the 🔔 beside a bus on a stop board.';box.append(e)}
   for(const it of INBOX.slice(0,15))row('a'+it.id,'🔔',it.message,clkT(new Date(it.t*1000)),det=>{
     const p=document.createElement('div');p.textContent='Sent at '+clkT(new Date(it.t*1000))+(it.link?'.':'. Tap the row again to close.');det.append(p);
     if(it.link)link(det,'Show on the map',()=>{closeInbox();location.href=it.link});
@@ -192,18 +192,24 @@ function drawInbox(){
   // What's new sits at the bottom as an inline list
   const wh=document.createElement('button');wh.className='inwn';const wu=wnUnseen().length;
   wh.innerHTML='<span>✨ What\'s new</span><span class="b"></span><span class="ch"></span>';wh.querySelector('.b').textContent=wu>99?'99+':(wu?wu:'');wh.querySelector('.b').hidden=!wu;wh.querySelector('.ch').textContent=inWn?'⌃':'⌄';
-  wh.onclick=()=>{const was=inWn;inWn=!inWn;if(was)wnMark();drawInbox()};inboxp.append(wh);
+  wh.onclick=()=>{const was=inWn;inWn=!inWn;if(was)wnMark();drawInbox(box)};box.append(wh);
   if(inWn){
-    if(!WN.items.length){const e=document.createElement('div');e.className='inempty';e.textContent='Nothing new in the last '+WN.days+' days.';inboxp.append(e)}
+    if(!WN.items.length){const e=document.createElement('div');e.className='inempty';e.textContent='Nothing new in the last '+WN.days+' days.';box.append(e)}
     for(const it of WN.items)row('w'+it.id,'✨',it.title,new Date(it.date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}),det=>{const p=document.createElement('div');p.textContent=it.text||'';det.append(p)});
   }
   const ft=document.createElement('div');ft.className='inft';
-  link(ft,'⚠ All disruptions',()=>{closeInbox();openPage('disruptions')});link(ft,'📍 '+(manualLoc?'My location: '+manualLoc.name:'My location'),()=>{closeInbox();openPage('where')});inboxp.append(ft);
-  inboxp.scrollTop=keep;
+  if(!inPage)link(ft,'⚠ All disruptions',()=>{closeInbox();openPage('disruptions')});link(ft,'📍 '+(manualLoc?'My location: '+manualLoc.name:'My location'),()=>{closeInbox();openPage('where')});box.append(ft);
+  box.scrollTop=keep;
+}
+// The Messages tab of the Alerts page: what the bell used to show, on a page of its own.
+function drawMsgPage(){
+  const el=document.getElementById('pmsg');if(!el||el.hidden)return;el.innerHTML='';
+  hero(el,'🔔','Alerts','Messages about your buses, and daily alerts.','t-amber');el.lastChild.classList.add('phero');alertTabs(el);
+  const box=document.createElement('div');box.className='inpage';el.append(box);drawInbox(box);
 }
 function closeInbox(){if(!inboxp.hidden&&inWn)wnMark();inboxp.hidden=true}
 function toggleInbox(){if(!inboxp.hidden){closeInbox();return}if(sheetOwner)closeSheet();drawInbox();inboxp.hidden=false;if(API)loadInbox()}
-document.getElementById('bell').onclick=e=>{e.stopPropagation();toggleInbox()};
+document.getElementById('bell').onclick=e=>{e.stopPropagation();closeInbox();if(sheetOwner)closeSheet();if(pageOpen==='messages'){pageFromMenu=false;pageFromAvatar=false;closePage();drawChips();return}near.hidden=true;openPage('messages');if(API)loadInbox()};   // the bell opens the Messages tab of the Alerts page
 document.getElementById('dsign').onclick=e=>{e.stopPropagation();closeInbox();for(const d of disNow())markRead(dkey(d));openPage('disruptions');drawBell();drawChips()};
 document.addEventListener('click',e=>{if(!inboxp.hidden&&e.target.isConnected&&!inboxp.contains(e.target)&&e.target.id!=='bell'&&!e.target.closest('#bell'))closeInbox()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!inboxp.hidden)closeInbox()});

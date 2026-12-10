@@ -29,7 +29,7 @@ function drawAvatar(){
 }
 if(avatarBtn)avatarBtn.onclick=e=>{
   e.stopPropagation();if(menuOpen){menuOpen=false;drawChips()}   // the More menu closes when you open the picture menu
-  if(pageOpen==='settings'||pageOpen==='admin'){pageFromMenu=false;near.hidden=true;closePage();drawChips()}   // tapping the picture closes My account, My settings or Admin
+  if(pageOpen==='settings'||pageOpen==='admin'){pageFromMenu=false;pageFromAvatar=false;near.hidden=true;closePage();drawChips()}   // tapping the picture closes My account, My settings or Admin
   if(avatarMenu){closeAvatarMenu();return}const me=srv.me;if(!me)return;
   const m=document.createElement('div');m.id='amenu';
   const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);m.append(hd);
@@ -38,23 +38,22 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   const row=(ic,t,tone,badge,fn,cls)=>{const x=document.createElement('button');x.type='button';x.className='amrow'+(cls?' '+cls:'');
     const i=document.createElement('span');i.className='amic '+(tone||'');i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;x.append(i,l);
     if(badge){const g=document.createElement('span');g.className='ambd';g.textContent=badge;x.append(g)}
-    x.onclick=()=>{closeAvatarMenu();fn()};m.append(x)};
+    x.onclick=()=>{closeAvatarMenu();viaAvatar(fn)};m.append(x)};
   const toSettings=()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')};
   const page=k=>()=>{near.hidden=true;openPage(k)};
   // The four tabs that used to run along the bottom are the tiles at the top; the bottom bar is hidden when signed in.
   {const q=document.createElement('div'),cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;q.className='amq';
-   const tile=(ic,t,on,fn)=>{const x=document.createElement('button');x.type='button';x.className='amqt'+(on?' on':'');const i=document.createElement('span');i.textContent=ic;x.append(i,t);x.onclick=()=>{closeAvatarMenu();fn()};q.append(x)};
-   tile('🗺','Map',!pageOpen&&near.hidden,()=>{pageFromMenu=false;near.hidden=true;closePage();drawChips()});
+   const tile=(ic,t,on,fn)=>{const x=document.createElement('button');x.type='button';x.className='amqt'+(on?' on':'');const i=document.createElement('span');i.textContent=ic;x.append(i,t);x.onclick=()=>{closeAvatarMenu();viaAvatar(fn)};q.append(x)};
+   tile('🗺','Map',!pageOpen&&near.hidden,()=>{pageFromMenu=false;pageFromAvatar=false;near.hidden=true;closePage();drawChips()});
    tile('📍','Near me',!pageOpen&&!near.hidden,()=>{if(pageOpen)closePage();toggleNear();drawChips()});
    tile('🧭','Plan',cur==='journey',page('journey'));
    tile('⭐','Saved',cur==='saved',()=>{near.hidden=true;openPage(savedTab)});
    m.append(q)}
   if(places.home&&places.work)row('🚌',commuteKind()==='home'?'To work':'To home','t-green','',()=>goStop(places[commuteKind()]));
   sec('UPDATES');
-  row('🔔','Notifications','t-blue',(()=>{try{const n=inboxUnseen().length;return n>9?'9+':n||''}catch(e){return ''}})(),()=>toggleInbox());   // the same inbox as the bell
   if(API)row('🌦','Weather','t-blue','',page('weather'));
-  row('⏰','Alerts','t-blue',alertCount()||'',page('alerts'));
-  if(API)row('🚧','Disruptions','t-amber',(disNow().length)||'',page('disruptions'));
+  row('🔔','Alerts','t-amber',(()=>{try{const n=inboxUnseen().length+disNow().filter(d=>!isRead(dkey(d))).length;return n>9?'9+':n||''}catch(e){return ''}})(),()=>{near.hidden=true;let un=0;try{un=inboxUnseen().length}catch(e){}openPage(un?'messages':'alerts');if(API)loadInbox()});
+  
   sec('ACCOUNT');
   row('⚙️','Settings','t-purple','',toSettings);
   if(me.admin)row('🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
@@ -62,7 +61,7 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   {const hb=document.createElement('button');hb.type='button';hb.className='amrow';hb.setAttribute('aria-expanded','false');
    const hi=document.createElement('span');hi.className='amic t-amber';hi.textContent='❓';const ht=document.createElement('span');ht.className='amtx';ht.textContent='Help';const hc=document.createElement('span');hc.className='amch';hc.textContent='›';hb.append(hi,ht,hc);m.append(hb);
    const hs=document.createElement('div');hs.className='amsub';hs.hidden=true;m.append(hs);
-   const sub=(ic,t,tone,fn)=>{const x=document.createElement('button');x.type='button';x.className='amrow';const i=document.createElement('span');i.className='amic '+tone;i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;x.append(i,l);x.onclick=()=>{closeAvatarMenu();fn()};hs.append(x)};
+   const sub=(ic,t,tone,fn)=>{const x=document.createElement('button');x.type='button';x.className='amrow';const i=document.createElement('span');i.className='amic '+tone;i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;x.append(i,l);x.onclick=()=>{closeAvatarMenu();viaAvatar(fn)};hs.append(x)};
    sub('📖','Manual','t-amber',()=>{location.href='manual.html'});
    sub('🎓','Take the tour','t-green',()=>startTour());
    sub('🆕','What’s new','t-blue',page('whatsnew'));
@@ -106,13 +105,14 @@ const favStops=()=>places.stops||(places.stops=[]);
 let API=false,pageOpen=null;
 let NOTES=[];try{NOTES=JSON.parse(localStorage.getItem('bnotes')||'[]')}catch(e){}
 const notesN=()=>NOTES.length,notesSave=()=>{try{localStorage.setItem('bnotes',JSON.stringify(NOTES))}catch(e){}};
-const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere'],status:['Status','pstatus'],settings:['Settings','psettings'],weather:['Weather','pweather'],admin:['Admin','padmin']};
+const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],messages:['Alerts','pmsg'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere'],status:['Status','pstatus'],settings:['Settings','psettings'],weather:['Weather','pweather'],admin:['Admin','padmin']};
 const ICONLAB={'✕':'Remove','✎':'Rename'};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(ICONLAB[text]){b.setAttribute('aria-label',ICONLAB[text]);b.title=ICONLAB[text]}if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 // The colour map icon from the bottom bar, for buttons, banners and the tour (replaces the 🗺 emoji).
 const MAPICO=(n=16)=>`<svg class="mapico" viewBox="0 0 24 24" width="${n}" height="${n}" stroke="#0f766e" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6.5l6-2.5v13.5l-6 2.5z" fill="#7dd49a"/><path d="M9 4l6 2.5V20l-6-2.5z" fill="#35b8a8"/><path d="M15 6.5l6-2.5v13.5l-6 2.5z" fill="#a6e4d6"/><circle cx="15.5" cy="10.5" r="2.6" fill="#e53935" stroke="#fff" stroke-width="1"/></svg>`;
 const mapBtn=(parent,text,fn,cls)=>{const b=pbtn(parent,'',fn,cls);b.innerHTML=MAPICO(16);b.append(text);return b};
-let menuSrc=false,pageFromMenu=false,pageBackTo=null;   // pageBackTo: 'settings' or 'admin' when Map data or Status was opened from there, so Back returns there
+let menuSrc=false,pageFromMenu=false,pageBackTo=null,pageFromAvatar=false,avSrc=false;   // pageFromAvatar: the page was opened from the picture menu, so Back reopens that menu
+const viaAvatar=fn=>{avSrc=true;try{fn()}finally{avSrc=false}};   // pageBackTo: 'settings' or 'admin' when Map data or Status was opened from there, so Back returns there
 let adminPend=0,adminPendT=0;   // people waiting for approval, shown on the Admin tile (admins only)
 function refreshPend(){if(!API||!srv.me||!srv.me.admin||Date.now()-adminPendT<60000)return;adminPendT=Date.now();api('GET','/users').then(v=>{const n=(v.users||[]).filter(u=>u.pending).length;if(n!==adminPend){adminPend=n;drawChips()}}).catch(()=>{})}
 const PAGEHELP={
@@ -139,20 +139,21 @@ function setPageHelp(k){
   if(h){bx.append(h[0]);if(h[1]){const a=document.createElement('a');a.href='manual.html#'+h[1];a.target='_blank';a.rel='noopener';a.textContent='Read more in the manual ›';bx.append(document.createElement('br'),a)}}
   b.onclick=()=>{bx.hidden=!bx.hidden};
 }
-function openPage(k){const prevPage=pageOpen,toDis=k==='disruptions';pageBackTo=((pageOpen==='settings'||pageOpen==='admin')&&(k==='data'||k==='status'||k==='notes'))?pageOpen:null;disOnly=toDis;if(toDis)k='alerts';menuOpen=false;if(!pageOpen)pageFromMenu=menuSrc;pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=(k==='settings'&&srv.me)?'My settings':PAGES[k][0];setPageHelp(k);renderPage();drawChips();if(toDis)document.getElementById('ptitle').textContent='Disruptions';if(k==='notes')notesSync();if(prevPage!==pageOpen&&!toDis)for(const e of document.querySelectorAll('#page,#pbody,#page>div'))e.scrollTop=0}   // a page starts at its top, so the banner and tabs sit in the same place each time
+function openPage(k){const prevPage=pageOpen,toDis=k==='disruptions';pageBackTo=((pageOpen==='settings'||pageOpen==='admin')&&(k==='data'||k==='status'||k==='notes'))?pageOpen:null;disOnly=toDis;if(toDis)k='alerts';menuOpen=false;if(!pageOpen){pageFromMenu=menuSrc;pageFromAvatar=avSrc}pageOpen=k;if(SAVED_TABS.some(t=>t[0]===k))savedTab=k;document.getElementById('ptitle').textContent=(k==='settings'&&srv.me)?'My settings':PAGES[k][0];setPageHelp(k);renderPage();drawChips();if(toDis)document.getElementById('ptitle').textContent='Disruptions';if(k==='notes')notesSync();if(prevPage!==pageOpen&&!toDis)for(const e of document.querySelectorAll('#page,#pbody,#page>div'))e.scrollTop=0}   // a page starts at its top, so the banner and tabs sit in the same place each time
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{const k=b.dataset.k,wasOpen=menuOpen;menuOpen=false;if(k==='map'){pageFromMenu=false;near.hidden=true;closePage();drawChips();return}if(k==='near'){if(pageOpen)closePage();toggleNear();drawChips();return}if(k==='more'){near.hidden=true;if(pageOpen)closePage();menuOpen=!wasOpen;drawChips();return}near.hidden=true;if(k==='saved')openPage(savedTab);else openPage(k)});
 function navMark(){document.querySelectorAll('#nav button').forEach(b=>{const k=b.dataset.k,cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;b.classList.toggle('on',k==='map'?!pageOpen&&!menuOpen&&near.hidden:k==='more'?!pageOpen&&menuOpen:k==='near'?!pageOpen&&!near.hidden:k===cur)});}
 function closePage(){pageOpen=null;dataTimer&&clearTimeout(dataTimer);renderPage()}
 function renderPage(){
   document.body.classList.toggle('page-open',!!pageOpen);
   navMark();
-  {const pb=document.getElementById('pback');if(pb)pb.textContent=pageBackTo&&(pageOpen==='data'||pageOpen==='status'||pageOpen==='notes')?(pageBackTo==='admin'?'← Admin':'← Settings'):pageFromMenu&&pageOpen?'← Menu':'← Map'}
+  {const pb=document.getElementById('pback');if(pb){const lab=pageBackTo&&(pageOpen==='data'||pageOpen==='status'||pageOpen==='notes')?(pageBackTo==='admin'?'Admin':'Settings'):(pageFromMenu||pageFromAvatar)&&pageOpen?'Menu':'Map';
+    pb.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';pb.append(lab);pb.setAttribute('aria-label','Back to '+(lab==='Map'?'the map':lab==='Menu'?'the menu':lab))}}
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
-  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='weather'&&window.WX){const wel=document.getElementById('pweather');window.WX.draw(wel);if(!TT)loadTT().then(()=>{if(pageOpen==='weather')window.WX.draw(wel)}).catch(()=>{})}else if(pageOpen==='status')drawStatusPage();else if((pageOpen==='settings'||pageOpen==='admin')&&window.drawSettingsPage){drawSettingsPage.mode=pageOpen;drawSettingsPage()}
+  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='messages')drawMsgPage();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='weather'&&window.WX){const wel=document.getElementById('pweather');window.WX.draw(wel);if(!TT)loadTT().then(()=>{if(pageOpen==='weather')window.WX.draw(wel)}).catch(()=>{})}else if(pageOpen==='status')drawStatusPage();else if((pageOpen==='settings'||pageOpen==='admin')&&window.drawSettingsPage){drawSettingsPage.mode=pageOpen;drawSettingsPage()}
 }
 // Back and close return to the menu when the page was opened from it, otherwise to the map.
-function backPage(){if(pageBackTo&&(pageOpen==='data'||pageOpen==='status'||pageOpen==='notes')){const t=pageBackTo;openPage(t);return}const m=pageFromMenu;closePage();pageFromMenu=false;if(m){menuOpen=true;drawChips()}}
+function backPage(){if(pageBackTo&&(pageOpen==='data'||pageOpen==='status'||pageOpen==='notes')){const t=pageBackTo;openPage(t);return}const m=pageFromMenu,av=pageFromAvatar;closePage();pageFromMenu=false;pageFromAvatar=false;if(av&&avatarBtn){avatarBtn.click();return}if(m){menuOpen=true;drawChips()}}
 document.getElementById('pback').onclick=document.getElementById('pclose').onclick=backPage;
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
@@ -353,6 +354,17 @@ const SAVED_TABS=[['stops','Places'],['routes','Bus routes'],['saved','Repeats']
 let savedTab='stops',scrollDis=false,disOnly=false;
 const TAB_DESC={stops:'Stops and places you use. Press and hold the map to pin a place. ✎ renames, ✕ removes.',routes:'Tap a route to show only its buses on the map. Tap it again to show everything.',saved:'Repeats: journeys you do again and again. Each one is planned again on today\'s timetable whenever you open it (it says when no bus runs). It stays saved until you remove it. Tap a card to plan it now.',trips:'One-off trips: one exact trip with its real buses and times, for one day. It is removed automatically once it has arrived.'};
 function pdesc(d,text){const p=document.createElement('p');p.className='pdesc';p.textContent=text;d.append(p)}
+// Messages | Set up | Disruptions: the three tabs of the Alerts page.
+function alertTabs(d){
+  const cur=pageOpen==='messages'?'messages':disOnly?'disruptions':'alerts',c={};
+  try{c.messages=inboxUnseen().length;c.disruptions=disNow().length}catch(e){}
+  const bar=document.createElement('div');bar.className='ptabs';bar.setAttribute('role','tablist');
+  for(const [k,l] of [['messages','Messages'],['alerts','Set up'],['disruptions','Disruptions']]){
+    const b=pbtn(bar,l,()=>openPage(k),'ptab'+(k===cur?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',k===cur?'true':'false');
+    if(c[k]){const n=document.createElement('span');n.className='tn';n.textContent=c[k];b.append(n)}
+  }
+  d.append(bar);
+}
 function tabsBar(d,tabs){
   const nJ=k=>{try{return savedJ.filter(x=>x.kind===k).length}catch(e){return 0}},c={};
   try{c.stops=favStops().length+(places.home?1:0)+(places.work?1:0)+myPlaces.length;c.routes=favs.length;c.saved=nJ('route');c.trips=nJ('trip')}catch(e){}

@@ -363,6 +363,24 @@
    "text": "No change to how anything looks or works. The code that asks the server for street walking routes moved into its own file. If walking lines or walk times look wrong after this, tell me."
   },
   {
+   "id": "2026-11-15.377",
+   "date": "2026-12-10",
+   "title": "Back returns to the picture menu",
+   "text": "When you open a page from the picture menu (My settings, Alerts, Plan and so on), Back now says Menu and takes you back to the menu instead of the map."
+  },
+  {
+   "id": "2026-11-15.378",
+   "date": "2026-12-10",
+   "title": "Clearer Back button",
+   "text": "The Back control at the top of pages is now a pill with a proper arrow and where it goes (Menu, Map, Settings or Admin), easier to see and tap."
+  },
+  {
+   "id": "2026-11-15.379",
+   "date": "2026-12-10",
+   "title": "One Alerts row, three tabs",
+   "text": "The picture menu has a single Alerts row (the count is unread messages plus new disruptions). The Alerts page has three tabs: Messages (what the bell used to show), Set up (your alerts) and Disruptions. The bell in the top bar now opens the Messages tab."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
