@@ -24,7 +24,7 @@ function changePhoto(done){   // opens the phone's picker; the chosen picture is
   avatarFile.click()}
 function removePhoto(done){savePhoto('').then(()=>{if(done)done()})}
 function drawAvatar(){
-  if(!avatarBtn)return;const me=API&&srv.me;avatarBtn.hidden=!me;document.documentElement.classList.toggle('acct',!!me);if(!me){closeAvatarMenu();return}
+  if(!avatarBtn)return;const me=API&&srv.me;avatarBtn.hidden=!me;document.documentElement.classList.toggle('acct',!!me);document.documentElement.classList.toggle('out',!!API&&!me);if(!me){closeAvatarMenu();return}
   paintAvatar(avatarBtn,me,38);avatarBtn.classList.toggle('pend',!!(me.admin&&adminPend));
 }
 if(avatarBtn)avatarBtn.onclick=e=>{
@@ -419,7 +419,7 @@ function drawChips(){
   cap.textContent=(markers.size?markers.size+' bus'+(markers.size>1?'es':'')+' live on the map':'No live buses in view')+(ttDate()?' · timetable '+ttDate():'')+(ttStale()?' · ⚠ '+ttStale()+' days old':'')+(WN.latest?' · version '+String(WN.latest).replace(/-/g,'\u2011'):'');cap.append(document.createElement('br'));{const link=(t,fn)=>{const l=document.createElement('a');l.href='#';l.className='mnote';l.textContent=t;l.onclick=e=>{e.preventDefault();menuOpen=false;menuSrc=true;try{fn()}finally{menuSrc=false}drawChips()};return l};
     cap.append(link('🎓 Take the tour',()=>startTour()),' · ',link('🆕 What’s new',()=>openPage('whatsnew')))}chips.append(cap);
   const ky=document.createElement('div');ky.className='mkeys';ky.textContent='Keys: / search · P plan · N near me · S saved · A alerts · M menu';chips.append(ky);
-  chips.hidden=!menuOpen;
+  chips.hidden=!menuOpen||document.documentElement.classList.contains('out');
   if(pageOpen==='stops'||pageOpen==='routes')renderPage();
   drawFavMarks();
   const n=alertCount();menuBtn.innerHTML='☰'+(n?`<span class="dot">${n}</span>`:'');{const mb=document.querySelector('#nav [data-k=more]');if(mb){mb.querySelectorAll('.dot').forEach(x=>x.remove());if(n){const d=document.createElement('span');d.className='dot';d.textContent=n;mb.append(d)}}}

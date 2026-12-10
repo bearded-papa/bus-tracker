@@ -659,3 +659,6 @@ html.dark #psettings .sgrp,html.dark #padmin .sgrp{background:#252a36;border-col
 html.dark #psettings .srow,html.dark #padmin .srow{color:#e8eaed;border-top-color:#343b4b}
 html.dark #psettings .sgtag,html.dark #padmin .sgtag{background:#3a2c5a;color:#c9b3f7}
 
+
+/* Signed out: no menu button or More tab (the picture menu has everything once you sign in) */
+html.out #menu,html.out #nav [data-k=more]{display:none}
