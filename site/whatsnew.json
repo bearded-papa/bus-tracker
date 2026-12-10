@@ -441,6 +441,12 @@
    "text": "On the Settings and Admin pages each section is one tidy card. Choices sit in an even bar with the current one highlighted, and the explanation for each setting is behind a small (i). Nothing works differently."
   },
   {
+   "id": "2026-11-15.390",
+   "date": "2026-12-10",
+   "title": "Plan labels no longer left on the map",
+   "text": "If you picked a From or To stop in Plan and then closed it, the green From and red To labels used to stay on the map. They now go when you leave Plan, and come back when you open it again. Your choices are kept."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

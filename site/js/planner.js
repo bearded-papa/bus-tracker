@@ -77,6 +77,8 @@ function planWith(key,lat,lon,label,si){
   jny.go=false;jny[key]=it.i;jny[key+'Label']=label||null;jny[key+'Note']='';try{closeSheet()}catch(e){}openPage('journey');
 }
 function setOpts(key,lat,lon,label){return jny[key+'Opts']={lat,lon,label:label||'',list:stopsNear(lat,lon)}}
+// The From and To labels belong to the Plan page: with it closed and no journey on the map they are removed (the choices themselves are kept).
+function syncJMarks(){if(pageOpen!=='journey'&&!(typeof jLayer!=='undefined'&&jLayer))jMarks.clearLayers()}
 function setJMarks(){
   jMarks.clearLayers();
   for(const [k,col,txt] of [['from','#1e8e3e','From'],['to','#d93025','To']]){
@@ -326,7 +328,7 @@ var miniTimer=0,jMini=null;
 // A one-off alert made from a plan keeps that plan on this phone (today only, newest ten), so the notification can open it again with the bus followed (FT-004).
 function keepPlan(info){try{const key=JSON.stringify(info.legs);if(keptPlans[0]&&JSON.stringify(keptPlans[0].legs)===key)return;keptPlans=keptPlans.filter(x=>x&&x.date>=ukToday()&&JSON.stringify(x.legs)!==key);keptPlans.unshift({kind:'trip',id:Date.now().toString(36),title:info.title,date:info.date,leave:info.leave,arrive:info.arrive,lines:info.lines,legs:info.legs,walk:info.walk,ends:info.ends,expires:Date.now()+3*864e5});keptPlans=keptPlans.slice(0,10);saveJ()}catch(e){}}
 async function reopenKeptPlan(route){try{const sv=keptPlans.find(x=>x&&x.date===ukToday()&&x.legs.some(l=>String(l.r)===String(route)));if(!sv)return false;const before=jLegs;await showSavedTrip(sv);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true);return true}catch(e){return false}}
-function clearJRoute(){stopLegWatch();clearInterval(miniTimer);if(typeof jsheet!=='undefined')jsheet.classList.remove('min');jLegs=null;paintGetOff();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true}
+function clearJRoute(){stopLegWatch();clearInterval(miniTimer);if(typeof jsheet!=='undefined')jsheet.classList.remove('min');jLegs=null;paintGetOff();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true;try{syncJMarks()}catch(e){}}
 jbar.lastChild.onclick=clearJRoute;
 var LEGCOLS=['#e91e8c','#e8710a','#9334e6'];   // the first bus of a plan is magenta, so it stands out from the blue full route of the bus
 const jsheet=document.createElement('div');jsheet.id='jsheet';jsheet.hidden=true;document.body.append(jsheet);
