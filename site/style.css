@@ -588,3 +588,8 @@ details.stsec>summary.sth small{font-weight:400;opacity:.7;font-size:12px;text-a
 .wx-foot button{min-height:44px;padding:0 14px}.wx-find input{min-height:40px}
 details.wnmore>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:#1a73e8;list-style:none}details.wnmore>summary::-webkit-details-marker{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* Regular trips sheet: the time is a tappable chip (bigger hit area than it looks) */
+#csheet .cstime{position:relative;border:0;border-radius:8px;background:rgba(26,115,232,.12);color:#1a73e8;font:600 14px system-ui,sans-serif;padding:2px 8px;cursor:pointer}
+#csheet .cstime::after{content:'';position:absolute;inset:-9px -4px}
+html.dark #csheet .cstime{background:rgba(138,180,248,.18);color:#8ab4f8}

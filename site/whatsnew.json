@@ -225,6 +225,12 @@
    "text": "Tapping a regular trip that needs a change (like Work to Home) used to open the planner on Direct only with no buses, even though the sheet showed a bus with a change. It now switches changes on for those trips, so you can use Earlier or Later or change the time."
   },
   {
+   "id": "2026-11-15.353",
+   "date": "2026-12-10",
+   "title": "Change the time of a regular trip",
+   "text": "On the Regular trips sheet the time is now a blue chip (leave 20:00 ✎). Tap it to open that trip with the time step showing, so you can leave earlier or later than usual."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
