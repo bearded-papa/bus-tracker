@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'js', 'plan-util.js'), 'utf8');
 const store = {};
-const make = () => new Function('ukDay', 'localStorage', src + '\nreturn {dayDiff,ukToday,ukTomorrow,dayWord,dayKind,savedStart,POSTCODE_RE,MILE};')(
+const make = () => new Function('ukDay', 'localStorage', src + '\nreturn {dayDiff,ukToday,ukTomorrow,dayWord,dayKind,savedStart,POSTCODE_RE,MILE,nextBusFor};')(
   d => d.toISOString().slice(0, 10), { getItem: k => (k in store ? store[k] : null) });
 
 test('dayDiff counts whole days', () => {
@@ -37,4 +37,35 @@ test('postcode pattern and mile', () => {
   const u = make();
   assert.ok(u.POSTCODE_RE.test('HD4 5AA')); assert.ok(u.POSTCODE_RE.test('hd4')); assert.ok(!u.POSTCODE_RE.test('Huddersfield'));
   assert.equal(u.MILE, 1609);
+});
+
+// stops: [code, lat, lon, name]. A (0) and B (1) are 1 km apart; C (2) is another stop of the place A, across the road; D (3) is far away.
+const TT = {
+  stops: [['a', 53.650, -1.780, 'Church'], ['b', 53.659, -1.780, 'Town'], ['c', 53.6501, -1.7801, 'Church'], ['d', 53.700, -1.700, 'Far']],
+  trips: [
+    ['10', 0, 0, 0, 0, [0, 3], [30000, 31000]],     // 08:20 from Church, goes to Far only
+    ['20', 0, 0, 0, 0, [0, 1], [30600, 31200]],     // 08:30 from Church to Town
+    ['20', 0, 0, 0, 0, [2, 1], [32400, 33000]],     // 09:00 from the other Church stop to Town
+  ],
+};
+test('nextBusFor skips a bus that does not reach the destination', () => {
+  const u = make();
+  const r = u.nextBusFor(TT, { stop: 'a', to: 'b', route: '', time: 30000, follow: false }, 300, 0);
+  assert.equal(r.r, '20'); assert.equal(r.ts, 30600); assert.equal(r.arr, 31200);
+});
+test('nextBusFor: a journey with a change follows the first bus of its line and ignores where it ends', () => {
+  const u = make();
+  const r = u.nextBusFor(TT, { stop: 'a', to: 'b', route: '10', time: 30000, follow: true }, 0, 0);
+  assert.equal(r.r, '10'); assert.equal(r.ts, 30000);   // no walk, so the 08:20 is in time (it goes nowhere near Town)
+});
+test('nextBusFor boards at another stop of the same place, and waits out the walk', () => {
+  const u = make();
+  const r = u.nextBusFor(TT, { stop: 'a', to: 'b', route: '20', time: 31000, follow: false }, 300, 0);
+  assert.equal(r.ts, 32400);   // the 08:30 has gone by the time you could walk there
+});
+test('nextBusFor gives null when no bus fits or a stop is unknown', () => {
+  const u = make();
+  assert.equal(u.nextBusFor(TT, { stop: 'd', to: 'a', route: '', time: 30000 }, 0, 0), null);
+  assert.equal(u.nextBusFor(TT, { stop: 'zz', to: 'a', route: '', time: 30000 }, 0, 0), null);
+  assert.equal(u.nextBusFor(TT, { stop: 'a', to: 'b', route: '', time: 60000 }, 0, 0), null);
 });

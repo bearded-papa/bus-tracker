@@ -40,14 +40,8 @@ export function initAlerts(dep){
     const walk=dep.ruleWalk(c),wm=Math.round(walk/60);
     let t=`Looks from ${hhmm(c.time-900)} for a bus you can reach (${wm} min walk + ${RDY/60} min to get ready). Sent by ${hhmm(c.time)} at the latest.`;
     try{
-      const si=TT&&TT.stops.findIndex(x=>String(x[0])===String(c.stop));
-      if(TT&&si>=0&&TT.date===ukToday()){
-        const want=new Set(String(c.route||'').toLowerCase().split(/[ ,]+/).filter(Boolean));let best=null;
-        for(const tr of TT.trips){
-          if(want.size&&!want.has(String(tr[0]).toLowerCase()))continue;
-          const j=tr[5].indexOf(si);if(j<0)continue;
-          const ts=tr[6][j];if(ts>=c.time+walk-60&&(!best||ts<best.ts))best={ts,r:tr[0]};
-        }
+      if(TT&&TT.date===ukToday()){
+        const best=nextBusFor(TT,c,walk,ukSecs(new Date()));
         if(best)t+=` Expected today: alert about ${hhmm(Math.min(best.ts-(walk+RDY),c.time))} for the ${hhmm(best.ts)} ${best.r}, latest set-off ${hhmm(best.ts-walk-60)}.`;
       }
     }catch(e){logErr('alert note',e&&e.message||e)}

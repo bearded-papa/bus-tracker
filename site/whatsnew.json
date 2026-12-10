@@ -381,6 +381,12 @@
    "text": "The picture menu has a single Alerts row (the count is unread messages plus new disruptions). The Alerts page has three tabs: Messages (what the bell used to show), Set up (your alerts) and Disruptions. The bell in the top bar now opens the Messages tab."
   },
   {
+   "id": "2026-11-15.380",
+   "date": "2026-12-10",
+   "title": "Daily alert note names the right bus",
+   "text": "On Alerts > Set up, the Expected today line under a daily set-off alert now picks the same bus the server will: one that actually reaches your destination (or the first bus of the line for a journey with a change), boarding at any stop of the start place."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
