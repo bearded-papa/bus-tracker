@@ -257,6 +257,12 @@
    "text": "While you ride, the number of stops left is now on the top guide card instead of a flag on the map that covered the Destination label."
   },
   {
+   "id": "2026-11-15.359",
+   "date": "2026-12-10",
+   "title": "Bus route line is teal and dashed",
+   "text": "The route line of a bus you tap or follow is now teal and dashed, so it no longer looks like the blue line of your plan."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
