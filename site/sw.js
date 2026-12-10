@@ -1,7 +1,7 @@
 // Keeps the app and the last timetable on the phone so it opens instantly and still opens with no signal.
 // Pages and the timetable are fetched fresh first and the saved copy is only used when the network fails.
 // Live buses, the API and map tiles are never cached here.
-const CACHE='bt-v5';
+const CACHE='bt-v6';
 const SHELL=['./','style.css','js/map.js','js/routes.js','js/alerts.js','js/notes.js','js/plan-core.js','js/plan-worker.js','js/planner.js','js/saved.js','js/server.js','js/start.js','pages/weather.js','pages/status.js','pages/settings-page.js','pages/betanotes.js','pages/alerts-page.js','pages/saved-page.js','config.js','vendor/leaflet/leaflet.js','vendor/leaflet/leaflet.css','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png','manifest.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable-192.png','assets/icon-maskable-512.png'];
 const LIB=/^https:\/\/unpkg\.com\/leaflet@/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).catch(()=>{}).then(()=>self.skipWaiting()))});
@@ -18,6 +18,23 @@ async function networkFirst(req){
     throw err;
   }
 }
+// The app's own files (the SHELL list) open from the saved copy at once and are refreshed in the background, so a start does not wait on the network
+// for a dozen files. When the refreshed copy differs, the page is told so it can show the "new version" bar.
+const SHELL_PATHS=new Set(SHELL.map(f=>new URL(f,self.registration.scope).pathname));
+async function shellFirst(req,e){
+  const c=await caches.open(CACHE),hit=await c.match(req,{ignoreSearch:true})||(req.mode==='navigate'?await c.match('./'):null);
+  const net=fetch(req).then(async res=>{
+    if(res&&res.ok&&res.type==='basic'){
+      const tag=r=>r&&(r.headers.get('etag')||r.headers.get('last-modified')||'');
+      const changed=hit&&tag(hit)&&tag(res)&&tag(hit)!==tag(res);
+      await c.put(req,res.clone());
+      if(changed)self.clients.matchAll({type:'window'}).then(cs=>cs.forEach(x=>x.postMessage({type:'shell-updated'})));
+    }
+    return res;
+  });
+  if(hit){e.waitUntil(net.catch(()=>{}));return hit}
+  return net;
+}
 async function staleWhileRevalidate(req){
   const c=await caches.open(CACHE),hit=await c.match(req);
   const net=fetch(req).then(res=>{if(res&&res.ok)c.put(req,res.clone());return res}).catch(()=>hit);
@@ -29,6 +46,7 @@ self.addEventListener('fetch',e=>{
   if(LIB.test(req.url)){e.respondWith(staleWhileRevalidate(req));return}
   if(u.origin!==location.origin)return;
   if(/\/api\//.test(u.pathname)||u.pathname.endsWith('/state.json'))return;
+  if(SHELL_PATHS.has(u.pathname)||req.mode==='navigate'){e.respondWith(shellFirst(req,e));return}
   e.respondWith(networkFirst(req));
 });
 

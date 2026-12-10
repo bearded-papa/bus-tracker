@@ -183,6 +183,12 @@
    "text": "Update now on Map data asks first, because it downloads a big file. The settings page header says My settings. What's new shows the latest ten and folds the rest. The weather Refresh button, its search box and the small i buttons are easier to tap. Screen readers get a page heading, a map landmark and spoken messages, and animations stop if your phone is set to reduce motion."
   },
   {
+   "id": "2026-11-15.344",
+   "date": "2026-12-10",
+   "title": "Much faster start",
+   "text": "The app now opens from the copy saved on your phone straight away and checks for a newer one in the background, instead of waiting for every file to come over the connection. When a newer version has arrived, the usual bar says A new version is ready; tap Reload. Timetable, live buses and your data are still fetched fresh."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
