@@ -191,7 +191,7 @@ function drawInbox(box){   // the Messages tab of the Alerts page
 // The Messages tab of the Alerts page: what the bell used to show, on a page of its own.
 function drawMsgPage(){
   const el=document.getElementById('pmsg');if(!el||el.hidden)return;el.innerHTML='';
-  hero(el,'🔔','Alerts','Messages about your buses, and daily alerts.','t-amber');el.lastChild.classList.add('phero');alertTabs(el);
+  alertTabs(el);
   const box=document.createElement('div');box.className='inpage';el.append(box);drawInbox(box);
 }
 document.getElementById('bell').onclick=e=>{e.stopPropagation();if(sheetOwner)closeSheet();if(pageOpen==='messages'){pageFromMenu=false;pageFromAvatar=false;closePage();drawChips();return}near.hidden=true;openPage('messages');if(API)loadInbox()};   // the bell opens the Messages tab of the Alerts page
@@ -222,7 +222,7 @@ function disHere(){
 }
 function drawDisPage(d){
   d.innerHTML='';
-  const h0=document.createElement('div');h0.className='phead2';h0.textContent='Disruptions';d.append(h0);pdesc(d,'Diversions and closures reported by the bus operators and councils (Bus Open Data Service).');
+  pdesc(d,'Diversions and closures reported by the bus operators and councils (Bus Open Data Service).');
   if(!API){pempty(d,'🔌','Needs the tracker server','Disruptions come through the bus-tracker API container.');return}
   if(disErr&&!DIS.length){pempty(d,'📡','Could not load disruptions',disErr);return}
   const saved=disSaved(),here=disUnion(disHere()).filter(x=>!saved.includes(x));
