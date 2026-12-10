@@ -93,6 +93,12 @@
    "text": "The bus company key, the scale and the follow buttons now sit above the Commutes bar instead of underneath it."
   },
   {
+   "id": "2026-11-15.330",
+   "date": "2026-12-10",
+   "title": "Regular trips button",
+   "text": "Your regular trips now open from a clock button in the right-hand buttons, under the map style one. The bar along the bottom is gone, so the bus key and scale are never covered. Tap the clock again, or the title in the sheet, to close it."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
