@@ -363,6 +363,12 @@
    "text": "No change to how anything looks or works. The code that asks the server for street walking routes moved into its own file. If walking lines or walk times look wrong after this, tell me."
   },
   {
+   "id": "2026-11-15.377",
+   "date": "2026-12-10",
+   "title": "Back returns to the picture menu",
+   "text": "When you open a page from the picture menu (My settings, Alerts, Plan and so on), Back now says Menu and takes you back to the menu instead of the map."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
