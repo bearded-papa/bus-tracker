@@ -117,6 +117,12 @@
    "text": "For admins, Admin now opens from the round picture at the top right instead of the More menu. A blue dot on the picture shows when someone is waiting for approval."
   },
   {
+   "id": "2026-11-15.334",
+   "date": "2026-12-10",
+   "title": "Picture menu: My account, My settings, Admin, Log out",
+   "text": "The round picture menu now reads My account, My settings, Admin (admins only) and Log out. Add, change or remove your photo is on the My account page. The settings page is now called My settings."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
