@@ -75,6 +75,12 @@
    "text": "When Start finds a live bus right next to you that goes to where you are heading, it now asks 'Are you on the 328 bus?' first. Yes follows that bus; No plans the next bus, for when you have just missed it."
   },
   {
+   "id": "2026-11-15.328",
+   "date": "2026-12-10",
+   "title": "End clears the bus filter",
+   "text": "Pressing End on the Start guide now also clears the line filter it set, so all buses show again. If you had typed a different line yourself it is left alone."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

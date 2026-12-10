@@ -258,7 +258,7 @@ let legTimer=null;
 // The guide card (like a maps app): the next thing to do, when you arrive, and an End button. Shown while a forced Follow runs.
 const jnav=document.createElement('div');jnav.id='jnav';jnav.hidden=true;jnav.innerHTML='<div class="jnh"></div><div class="jns"></div><button class="jnm" hidden>Plan next</button><button class="jne">End</button>';document.body.append(jnav);
 jnav.querySelector('.jnh').onclick=()=>{jsheet.classList.remove('min')};   // tap the card to open the full plan
-jnav.querySelector('.jne').onclick=()=>{stopLegWatch();toastMsg('Guide ended')};
+jnav.querySelector('.jne').onclick=()=>{const ln=lineBox.value,mine=jLegs&&ln&&jLegs.some(l=>String(l.tr[0])===ln);stopLegWatch();if(mine)setRoute('');toastMsg('Guide ended')};   // End also drops the bus filter the guide set
 function navMissed(on,fn){const b=jnav.querySelector('.jnm');b.hidden=!on;b.onclick=fn||null}
 function navPaint(head,sub){jnav.hidden=false;jnav.querySelector('.jnh').textContent=head;jnav.querySelector('.jns').textContent=sub;guideGap()}
 // Keep the map buttons (zoom, locate) below the guide card instead of under it
