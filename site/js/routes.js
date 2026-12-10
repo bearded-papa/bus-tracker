@@ -354,7 +354,7 @@ function drawRoutesPage(){
   if(!favs.length)pempty(d,'★','No saved routes yet','Type a route number at the top, then tap ☆ beside it to save it here.');
 }
 // Pages that belong together share a row of tabs: Saved (Places, Routes, Repeats, One-off) and Alerts (Alerts, Disruptions).
-const SAVED_TABS=[['stops','Places'],['routes','Bus routes'],['saved','Repeats'],['trips','One-off']];
+const SAVED_TABS=[['stops','Places'],['routes','Routes'],['saved','Repeats'],['trips','One-offs']];
 let savedTab='stops',scrollDis=false,disOnly=false;
 const TAB_DESC={stops:'Stops and places you use. Press and hold the map to pin a place. ✎ renames, ✕ removes.',routes:'Tap a route to show only its buses on the map. Tap it again to show everything.',saved:'Repeats: journeys you do again and again. Each one is planned again on today\'s timetable whenever you open it (it says when no bus runs). It stays saved until you remove it. Tap a card to plan it now.',trips:'One-off trips: one exact trip with its real buses and times, for one day. It is removed automatically once it has arrived.'};
 function pdesc(d,text){const p=document.createElement('p');p.className='pdesc';p.textContent=text;d.append(p)}
@@ -373,7 +373,7 @@ function tabsBar(d,tabs){
   const nJ=k=>{try{return savedJ.filter(x=>x.kind===k).length}catch(e){return 0}},c={};
   try{c.stops=favStops().length+(places.home?1:0)+(places.work?1:0)+myPlaces.length;c.routes=favs.length;c.saved=nJ('route');c.trips=nJ('trip')}catch(e){}
   hero(d,'⭐','Saved','Your places, routes and journeys.','t-rose');d.lastChild.classList.add('phero');
-  const bar=document.createElement('div');bar.className='ptabs';bar.setAttribute('role','tablist');
+  const bar=document.createElement('div');bar.className='ptabs seg';bar.setAttribute('role','tablist');
   for(const [k,l] of tabs){
     const b=pbtn(bar,l,()=>openPage(k),'ptab t-'+k+(k===pageOpen?' on':''));b.setAttribute('role','tab');b.setAttribute('aria-selected',k===pageOpen?'true':'false');
     if(c[k]){const n=document.createElement('span');n.className='tn';n.textContent=c[k];b.append(n)}

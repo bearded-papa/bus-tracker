@@ -417,6 +417,12 @@
    "text": "On a stop sheet the two Plan buttons share a row, and Save, Home and Work are three small tiles underneath. They work the same as before."
   },
   {
+   "id": "2026-11-15.386",
+   "date": "2026-12-10",
+   "title": "Saved tabs and pin menu tidied",
+   "text": "The four tabs on the Saved page are now one even bar, with shorter names: Places, Routes, Repeats and One-offs. The menu you get when you press and hold the map, or tap a pin, is a plain list of big rows."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
