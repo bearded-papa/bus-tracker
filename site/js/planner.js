@@ -89,7 +89,8 @@ function setJMarks(){
   jMarks.clearLayers();
   for(const [k,col,txt] of [['from','#1e8e3e','From'],['to','#d93025','To']]){
     if(jny[k]<0)continue;const x=TT.stops[jny[k]];
-    L.circleMarker([x[1],x[2]],{radius:9,weight:3,color:'#fff',fillColor:col,fillOpacity:1,interactive:false}).bindTooltip(txt,{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(jMarks);
+    L.circleMarker([x[1],x[2]],{radius:9,weight:3,color:'#fff',fillColor:col,fillOpacity:1,interactive:false}).addTo(jMarks).bindTooltip(txt,{permanent:true,direction:'top',offset:[0,-8],className:'jtip'});
+    if(typeof jLayer!=='undefined'&&jLayer)jMarks.getLayers().slice(-1)[0].unbindTooltip();   // a journey on the map has its own Start and Destination labels: these would sit on top of them
   }
 }
 const stopName=si=>{const x=TT.stops[si];return x[3]+scode(x)};
@@ -631,7 +632,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       if(followLegs(legs,true)){const f=legs[0];toastMsg('Guide started');miniSet(true)}}).classList.add('key');
     tile('✕','Close',()=>clearJRoute());
     {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(mini,top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
-    g.addTo(map);jLayer=g;jLegs=legs;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;followLegs(legs);
+    g.addTo(map);jLayer=g;jLegs=legs;try{setJMarks()}catch(e){}closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;followLegs(legs);
     map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[40,70],paddingBottomRight:[40,Math.round(innerHeight*.45)+10],maxZoom:16});
   }catch(e){logErr('sheet',e&&e.message)}
 }

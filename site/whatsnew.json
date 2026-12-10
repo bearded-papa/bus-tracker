@@ -263,6 +263,12 @@
    "text": "The route line of a bus you tap or follow is now magenta, so it no longer looks like the blue line of your plan."
   },
   {
+   "id": "2026-11-15.360",
+   "date": "2026-12-10",
+   "title": "Map labels no longer cover each other",
+   "text": "With a journey on the map, the green From and red To stop labels are hidden, because they sat on top of the Start and Destination labels."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
