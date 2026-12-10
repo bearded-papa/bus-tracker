@@ -153,6 +153,12 @@
    "text": "If My account, My settings or Admin is open, tapping the round picture closes it and shows the picture menu, so you are never left with a page stuck open."
   },
   {
+   "id": "2026-11-15.340",
+   "date": "2026-12-10",
+   "title": "Bigger top-bar buttons, shorter More menu on phones",
+   "text": "The bell, roadworks sign and menu buttons in the top bar now have full-size tap areas. On a phone, More no longer repeats Plan, Near me and Saved, which are already along the bottom. On a PC they stay, because there is no bottom bar."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

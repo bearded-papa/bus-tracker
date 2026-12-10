@@ -355,12 +355,13 @@ function drawChips(){
   const nPins=(()=>{try{return myPlaces.length}catch(e){return 0}})(),nJ=k=>{try{return savedJ.filter(x=>x.kind===k).length}catch(e){return 0}};
   const nStops=favStops().length+(places.home?1:0)+(places.work?1:0);
   const nDis=API?disSaved().length:0;
-  mkgrid('one');
-  item('🧭','Plan a journey','Leave now, later or arrive by a time',()=>openPage('journey'),'','t-blue','plan');
+  const phone=window.matchMedia('(max-width:819px)').matches;   // on a phone Plan, Near me and Saved are tabs along the bottom, so More does not repeat them
+  if(!phone){mkgrid('one');
+  item('🧭','Plan a journey','Leave now, later or arrive by a time',()=>openPage('journey'),'','t-blue','plan')}
   mkgrid();
-  item('📍','Near me','Closest stops',toggleNear,'','t-red');
+  if(!phone)item('📍','Near me','Closest stops',toggleNear,'','t-red');
   if(places.home&&places.work)item('🚌',commuteKind()==='home'?'To work':'To home','Your usual journey',()=>goStop(places[commuteKind()]),'','t-green');
-  item('⭐','Saved','Places and repeats',()=>openPage(savedTab),(nStops+nPins+favs.length+nJ('route')+nJ('trip'))||'','t-amber');
+  if(!phone)item('⭐','Saved','Places and repeats',()=>openPage(savedTab),(nStops+nPins+favs.length+nJ('route')+nJ('trip'))||'','t-amber');
   item('🔔','Alerts','Alerts and repeats',()=>openPage('alerts'),alertCount()||'','t-blue');
   if(API)item('🚧','Disruptions',nDis?nDis+' on your routes':'Road works',()=>openPage('disruptions'),(API?disNow().length:0)||'','t-amber');
   if(API)item('🌦','Weather','Now and 5 days',()=>openPage('weather'),'','t-blue');
