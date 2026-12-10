@@ -87,6 +87,12 @@
    "text": "While the Start guide is running, the plan now stays at the bottom as one slim line that says what comes next (for example Change at Fartown Bar, 328 at 08:02, or your arrival time on a direct trip). Tap it to open the full plan. Stop following sits just above it. This is untested against a real trip."
   },
   {
+   "id": "2026-11-15.329",
+   "date": "2026-12-10",
+   "title": "Bus key no longer hidden by Commutes",
+   "text": "The bus company key, the scale and the follow buttons now sit above the Commutes bar instead of underneath it."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

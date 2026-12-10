@@ -551,3 +551,6 @@ html.dark #login .lgin{background:#2d3240;color:#e8eaed;border-color:#464d5d}htm
 #rideq .rqh{font-size:18px;font-weight:700}#rideq .rqt{font-size:14px;margin:6px 0 12px;opacity:.95}
 #rideq .rqb{display:flex;gap:10px}#rideq button{flex:1;min-height:44px;border:0;border-radius:12px;font-size:15px;font-weight:600;text-align:center;cursor:pointer}
 #rideq .rqy{background:#fff;color:#174ea6}#rideq .rqn{background:#0d2d6b;color:#fff}
+
+/* Commutes sheet (10 Dec): the bus key, scale and map buttons sit above it, not under it */
+html #legend{bottom:calc(var(--nav,0px) + 24px + var(--cs,0px))}html #tobus{bottom:calc(var(--nav,0px) + 76px + var(--cs,0px))}html #unfollow{bottom:calc(var(--nav,0px) + 24px + var(--cs,0px))}html .leaflet-control-scale{margin-bottom:calc(var(--nav,0px) + 26px + var(--cs,0px))!important}
