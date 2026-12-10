@@ -219,6 +219,12 @@
    "text": "The code that shrinks your profile picture now has automatic tests. Nothing changes in the app."
   },
   {
+   "id": "2026-11-15.352",
+   "date": "2026-12-10",
+   "title": "Regular trips open with changes allowed",
+   "text": "Tapping a regular trip that needs a change (like Work to Home) used to open the planner on Direct only with no buses, even though the sheet showed a bus with a change. It now switches changes on for those trips, so you can use Earlier or Later or change the time."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

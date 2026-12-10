@@ -168,6 +168,15 @@ async function openSavedRoute(sr,useMe){
       if(!o.list.length){bad.push(nm+' has no bus stops in your downloaded map area');jny.go=false;continue}
       jny[k]=o.list[0].i;jny[k+'Label']=pl.label;jny[k+'Note']=''}
     if(bad.length)toastMsg(bad.join('. ')+'. Pick it in the planner.');
+    // The Commutes sheet counts a journey with a change, so a trip that has no direct bus must not open on "Direct only" with nothing to show.
+    if(jny.go&&jny.direct){
+      try{
+        jny.direct=false;const nS=ukSvc(new Date()),kT=TT.date?dayDiff(ukToday(),TT.date):0,off=86400*(kT>=0&&kT<=1?kT:0);
+        let T=when!=null?when+off:null;const ar=!!arrive&&T!=null;if(!ar&&(T==null||T<=nS+300))T=nS;
+        if(planOptions(T,true,ar,nS,null).some(x=>x.legs.length===1))jny.direct=true;
+        else{jny.more=false;toastMsg('This trip needs a change, so changes are switched on.')}
+      }catch(e){jny.direct=true}
+    }
     jcol=jny.go;if(pageOpen==='journey')drawJourney();else openPage('journey');
     return true;
   }catch(e){toastMsg('Could not open that journey: '+(e&&e.message||'error'));return false}
