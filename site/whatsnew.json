@@ -147,6 +147,12 @@
    "text": "Tapping the round picture now closes the More menu if it is open, so only one menu shows at a time."
   },
   {
+   "id": "2026-11-15.339",
+   "date": "2026-12-10",
+   "title": "Picture closes My account, My settings and Admin",
+   "text": "If My account, My settings or Admin is open, tapping the round picture closes it and shows the picture menu, so you are never left with a page stuck open."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
