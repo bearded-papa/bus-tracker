@@ -525,11 +525,12 @@ async function csWeather(){
   if(!API||Date.now()-csWxT<900000)return;csWxT=Date.now();
   try{const p=homeWorkPt('home');if(!p)return;const d=await api('GET',`/weather?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}`);if(d&&d.now)csWx=`${d.now.ic||''} ${d.now.temp!=null?Math.round(d.now.temp)+'°C':''}`.trim()}catch(e){logErr('commute weather',e&&e.message||e)}
 }
+function csGap(){try{document.documentElement.style.setProperty('--cs',(csEl&&!csEl.hidden?csEl.offsetHeight+8:0)+'px')}catch(e){}}   // lifts the map's own bottom controls (bus key, scale) above this sheet
 function drawCommute(){
   try{
     if(!csEl){csEl=document.createElement('div');csEl.id='csheet';csEl.hidden=true;document.body.append(csEl)}
     const list=(typeof savedJ!=='undefined'?savedJ:[]).filter(x=>x.kind==='route'&&x.from&&x.to);
-    if(!TT||!list.length||csBusy()){csEl.hidden=true;return}
+    if(!TT||!list.length||csBusy()){csEl.hidden=true;csGap();return}
     csWeather();
     const nowS=ukSvc(new Date());
     list.sort((a,b)=>(a.when==null?1e9:(a.when-nowS+86400)%86400)-(b.when==null?1e9:(b.when-nowS+86400)%86400));
@@ -551,7 +552,7 @@ function drawCommute(){
         r.append(b,go);csEl.append(r);
       }
     }
-    csEl.hidden=false;
+    csEl.hidden=false;csGap();
   }catch(e){logErr('commute sheet',e&&e.message||e)}
 }
 setInterval(drawCommute,30000);setTimeout(drawCommute,6000);
