@@ -159,6 +159,12 @@
    "text": "Status now opens with a card that says All good or Needs a look, four key facts, and the buttons. Each section (this device, the server, daily alert log, messages, map builds and the rest) is folded up with its latest line; tap one to open it. Save as report and Copy status still include every line."
   },
   {
+   "id": "2026-11-15.341",
+   "date": "2026-12-10",
+   "title": "Safer page headers, bigger photos, quieter midnight log",
+   "text": "The web server now sends nosniff, same-origin framing and referrer headers on every page. Account photos are allowed through the server (they were capped at 16 kB). The daily-alert log no longer records a skipped check in the first ten minutes after midnight while the new timetable is being switched in. Needs the nginx and API containers redeployed."
+  },
+  {
    "id": "2026-11-15.340",
    "date": "2026-12-10",
    "title": "Bigger top-bar buttons, shorter More menu on phones",
