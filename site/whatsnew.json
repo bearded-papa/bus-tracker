@@ -177,6 +177,12 @@
    "text": "The bell, roadworks sign and menu buttons in the top bar now have full-size tap areas. On a phone, More no longer repeats Plan, Near me and Saved, which are already along the bottom. On a PC they stay, because there is no bottom bar."
   },
   {
+   "id": "2026-11-15.345",
+   "date": "2026-12-10",
+   "title": "Small fixes from the review",
+   "text": "Update now on Map data asks first, because it downloads a big file. The settings page header says My settings. What's new shows the latest ten and folds the rest. The weather Refresh button, its search box and the small i buttons are easier to tap. Screen readers get a page heading, a map landmark and spoken messages, and animations stop if your phone is set to reduce motion."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

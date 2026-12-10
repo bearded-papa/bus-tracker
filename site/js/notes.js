@@ -14,7 +14,7 @@ async function loadWn(){
 const appVer=()=>WN.latest||'?',idCmp=(a,b)=>a.localeCompare(b,'en',{numeric:true});
 // Messages from buttons and forms: set the status line (map view) and also show a pop-up, because the status line is hidden behind pages and sheets.
 function say(m){status.textContent=m;toastMsg(m)}
-function toastMsg(t,ms){let e=document.getElementById('toastm');if(!e){e=document.createElement('div');e.id='toastm';document.body.append(e)}e.textContent=t;e.className='show';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',ms||3500)}
+function toastMsg(t,ms){let e=document.getElementById('toastm');if(!e){e=document.createElement('div');e.id='toastm';e.setAttribute('role','status');e.setAttribute('aria-live','polite');document.body.append(e)}e.textContent=t;e.className='show';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',ms||3500)}
 // ---- Beta notes: reports and free notes, kept on the server (api /notes) and cached on this device until they reach it ----
 let noteDraft='';
 const notesSig=()=>NOTES.map(n=>n.id+(n.ok?1:0)).join(),notesTyping=()=>{const a=document.activeElement;return !!(a&&a.id==='notetext')};
@@ -127,11 +127,13 @@ function reportBtn(getLines,label){const b=document.createElement('button');b.cl
 function drawWnPage(){
   const d=document.getElementById('pwn');d.innerHTML='';
   hero(d,'✨',"What's new",`Changes to the bus tracker from the last ${WN.days} days.`,'t-purple');
-  for(const x of WN.items){
+  let into=d;
+  WN.items.forEach((x,i)=>{
+    if(i===10){const dt=document.createElement('details');dt.className='wnmore';const sm=document.createElement('summary');sm.textContent='Show '+(WN.items.length-10)+' older updates';dt.append(sm);d.append(dt);into=dt}
     const c=document.createElement('div');c.className='wncard'+(isRead('w'+x.id)?'':' new');
     const t=document.createElement('b');t.textContent=x.title;const m=document.createElement('small');m.textContent=new Date(x.date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
-    c.append(t,m);if(x.text){const p=document.createElement('div');p.className='wntx';p.textContent=x.text;c.append(p)}d.append(c);
-  }
+    c.append(t,m);if(x.text){const p=document.createElement('div');p.className='wntx';p.textContent=x.text;c.append(p)}into.append(c);
+  });
   if(!WN.items.length)pempty(d,'✨','Nothing new','No updates in the last '+WN.days+' days.');
   wnMark();
 }
