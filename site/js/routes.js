@@ -28,7 +28,8 @@ function drawAvatar(){
   paintAvatar(avatarBtn,me,38);avatarBtn.classList.toggle('pend',!!(me.admin&&adminPend));
 }
 if(avatarBtn)avatarBtn.onclick=e=>{
-  e.stopPropagation();if(avatarMenu){closeAvatarMenu();return}const me=srv.me;if(!me)return;
+  e.stopPropagation();if(menuOpen){menuOpen=false;drawChips()}   // the More menu closes when you open the picture menu
+  if(avatarMenu){closeAvatarMenu();return}const me=srv.me;if(!me)return;
   const m=document.createElement('div');m.id='amenu';
   const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);m.append(hd);
   const row=(t,fn,cls)=>{const x=document.createElement('button');x.type='button';x.textContent=t;if(cls)x.className=cls;x.onclick=()=>{closeAvatarMenu();fn()};m.append(x)};
