@@ -201,7 +201,7 @@
    "text": "When your location is already on, Plan a journey fills From with your nearest stop and goes straight to Where are you going. Change it any time by tapping the From box."
   },
   {
-   "id": "2026-11-15.348",
+   "id": "2026-11-15.349",
    "date": "2026-12-10",
    "title": "Server code tidied",
    "text": "Part of the server code (map grid and distance maths, and the checks on saved journeys) moved into its own files. Nothing changes in how the app works. Needs the server (API) redeployed."
