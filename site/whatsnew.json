@@ -357,6 +357,12 @@
    "text": "No change to how anything looks or works. The code that fetches and cuts the road lines for bus legs moved out of the Planner code into its own file. If bus lines on the map or in plans look wrong after this, tell me."
   },
   {
+   "id": "2026-11-15.376",
+   "date": "2026-12-10",
+   "title": "Behind the scenes: planner tidy-up, stage 3",
+   "text": "No change to how anything looks or works. The code that asks the server for street walking routes moved into its own file. If walking lines or walk times look wrong after this, tell me."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
