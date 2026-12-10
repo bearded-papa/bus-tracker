@@ -567,3 +567,6 @@ html #legend{bottom:calc(var(--nav,0px) + 24px + var(--cs,0px))}html #tobus{bott
 #amenu .amout{color:#c5221f;font-weight:600}
 html.dark #amenu{background:#252a36;color:#e8eaed}html.dark #amenu .amout{color:#f28b82}
 #avatar{position:relative;overflow:visible}#avatar img{border-radius:50%}#avatar.pend::after{content:'';position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#1a73e8;border:2px solid #fff}
+
+/* Bigger tap areas for the bell, roadworks sign and menu in the top bar (10 Dec) */
+#bell,#dsign{display:inline-flex;align-items:center;justify-content:center}#bell,#dsign,#menu{min-width:44px;min-height:44px}

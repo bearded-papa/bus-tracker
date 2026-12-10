@@ -159,6 +159,12 @@
    "text": "The web server now sends nosniff, same-origin framing and referrer headers on every page. Account photos are allowed through the server (they were capped at 16 kB). The daily-alert log no longer records a skipped check in the first ten minutes after midnight while the new timetable is being switched in. Needs the nginx and API containers redeployed."
   },
   {
+   "id": "2026-11-15.340",
+   "date": "2026-12-10",
+   "title": "Bigger top-bar buttons, shorter More menu on phones",
+   "text": "The bell, roadworks sign and menu buttons in the top bar now have full-size tap areas. On a phone, More no longer repeats Plan, Near me and Saved, which are already along the bottom. On a PC they stay, because there is no bottom bar."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
