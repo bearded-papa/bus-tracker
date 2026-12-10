@@ -105,6 +105,12 @@
    "text": "Your account is now a round picture at the right end of the top bar (your first letter until you add a photo). Tap it for My settings, Add or Change photo, and Log out. The My account tile has left the More menu; Admin and the other server tools stay there. The photo is shrunk on your phone and kept on your account on the server. After the update, redeploy bus-tracker-api so photos can save."
   },
   {
+   "id": "2026-11-15.331",
+   "date": "2026-12-10",
+   "title": "Ending a trip closes the plan",
+   "text": "Pressing End on the Start guide now also closes the plan: the bar at the bottom and the route line go. When the guide finishes by itself on arrival, they close two minutes later."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
