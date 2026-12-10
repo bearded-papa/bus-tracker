@@ -123,6 +123,12 @@
    "text": "The round picture menu now reads My account, My settings, Admin (admins only) and Log out. Add, change or remove your photo is on the My account page. The settings page is now called My settings."
   },
   {
+   "id": "2026-11-15.335",
+   "date": "2026-12-10",
+   "title": "My account tile removed from My settings",
+   "text": "My account now opens only from the round picture menu, so it is no longer repeated as a tile inside My settings."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

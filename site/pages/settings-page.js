@@ -19,7 +19,7 @@ export function initSettings(dep){
   }
   function drawHub(d){
     hero(d,'👤',(dep.me&&dep.me()?'My settings':'Settings'),'Your own settings. Each setting is marked. All devices: kept on the server for your account, so every device you sign in on uses it. This device only: belongs to this phone or browser.','t-purple');
-    tile(d,'👤','t-blue','My account',dep.me&&dep.me()?`Signed in as ${dep.me().name}. Password and sign out`:'Password and sign out',()=>goto('account'),'srv');
+    if(!(dep.me&&dep.me()))tile(d,'👤','t-blue','My account','Password and sign out',()=>goto('account'),'srv');   // signed in: My account opens from the round picture menu instead
     tile(d,'🔔','t-green','Notifications','Your Gotify, ntfy and how to send belong to your account. Browser notifications are for this device only',()=>goto('notifications'),'srv');
     tile(d,'⏱','t-amber','Alerts','Pause all, timing, quiet hours, priorities and defaults',()=>goto('alerts'),'srv');
     tile(d,'📱','t-purple','This device','Start page, walking pace, theme, map style, screen and location',()=>goto('device'),'dev');
