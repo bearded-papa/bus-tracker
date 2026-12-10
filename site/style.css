@@ -635,7 +635,10 @@ html.acct #nav [data-k=more]{display:none}
 /* Signed in: the bottom bar is gone (its four tabs are tiles at the top of the picture menu) */
 html.acct{--nav:0px}html.acct #nav{display:none}
 #amenu .amq{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 6px}
-#amenu .amqt{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;justify-content:center;background:#f1f3f4;border-radius:12px;padding:8px 4px;font-size:13px;font-weight:600}
-#amenu .amqt span{font-size:24px;line-height:1.1}
+#amenu .amqt{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:44px;justify-content:center;background:#f1f3f4;border-radius:12px;padding:8px 4px;font-size:13px;font-weight:600}
+#amenu .amqt span{font-size:20px;line-height:1.1}
 #amenu .amqt.on{background:#d2e3fc;color:#174ea6}
 html.dark #amenu .amqt{background:#2d3240}html.dark #amenu .amqt.on{background:#23407a;color:#e8eaed}
+
+#amenu .amch{margin-left:auto;opacity:.6;font-size:18px;transition:transform .15s}#amenu .amrow.open .amch{transform:rotate(90deg)}
+#amenu .amsub{padding-left:14px}#amenu .amsub[hidden]{display:none}

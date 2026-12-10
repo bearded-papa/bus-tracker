@@ -309,6 +309,12 @@
    "text": "Map, Near me, Plan and Saved are now big tiles at the top of the picture menu, and the bar along the bottom is gone when you are signed in, so the map is taller. The menu is only as tall as its list, and Admin has a key icon."
   },
   {
+   "id": "2026-11-15.368",
+   "date": "2026-12-10",
+   "title": "Shorter picture menu",
+   "text": "Manual, Take the tour and What's new are now behind one Help row that opens when you tap it, and the Map, Near me, Plan and Saved tiles are slimmer, so the menu covers less of the map."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
