@@ -285,6 +285,12 @@
    "text": "Start on a Regular trips row now follows the bus that row shows (for its saved or changed time), not the next bus from now."
   },
   {
+   "id": "2026-11-15.364",
+   "date": "2026-12-10",
+   "title": "Nicer sign-in screen and top bar counts",
+   "text": "The sign-in screen has faint route lines, a Live / Journeys / Alerts row and icons in the boxes. The numbers on the disruptions and bell icons are now round and no longer cut off at the top."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

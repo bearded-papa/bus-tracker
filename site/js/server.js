@@ -46,7 +46,7 @@ async function showLogin(){
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const o=mk('div');o.id='login';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
   const hd=mk('div','lghd');hd.innerHTML='<img class="lgico" src="assets/icon.svg" width="64" height="64" alt="">';
-  hd.append(mk('div','lgh','Bus tracker'),mk('div','lgs','Live buses and journeys for your area'));
+  hd.append(mk('div','lgh','Bus tracker'),mk('div','lgs','Live buses and journeys'),(()=>{const f=mk('div','lgfeat');for(const t of ['🚌 Live','🧭 Journeys','🔔 Alerts'])f.append(mk('span','',t));return f})());
   const sh=mk('form','lgsheet');o.append(hd,sh);document.body.append(o);document.documentElement.classList.remove('authwait');
   const field=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type;i.autocomplete=ac;i.setAttribute('aria-label',ph);i.className='lgin';return i};
   const withShow=i=>{const w=mk('div','lgpw');const b=mk('button','lgeye','Show');b.type='button';b.onclick=()=>{const t=i.type==='password';i.type=t?'text':'password';b.textContent=t?'Hide':'Show'};w.append(i,b);return w};
