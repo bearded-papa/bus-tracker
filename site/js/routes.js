@@ -163,7 +163,7 @@ document.getElementById('pback').onclick=()=>{if((pageOpen==='settings'||pageOpe
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
     const t=e.target;if(!(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))){
-      const go={p:()=>openPage('journey'),s:()=>openPage(savedTab),a:()=>openPage('alerts'),n:()=>toggleNear(),m:()=>{if(!menuOpen&&pageOpen){near.hidden=true;closePage()}menuOpen=!menuOpen;drawChips()},'/':()=>lineBox.focus()}[e.key.toLowerCase()];
+      const go={p:()=>openPage('journey'),s:()=>openPage(savedTab),a:()=>openPage('alerts'),n:()=>toggleNear(),m:()=>{if(avatarBtn&&!avatarBtn.hidden){avatarBtn.click();return}if(!menuOpen&&pageOpen){near.hidden=true;closePage()}menuOpen=!menuOpen;drawChips()},'/':()=>lineBox.focus()}[e.key.toLowerCase()];
       if(go){e.preventDefault();go();return}
     }
   }
