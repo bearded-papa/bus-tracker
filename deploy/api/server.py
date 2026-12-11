@@ -318,7 +318,7 @@ def load_state(path=None):
             s = json.load(f)
     except Exception:
         s = {}
-    s.setdefault("favs", []); s.setdefault("alerts", []); s.setdefault("places", {}); s.setdefault("commutes", []); s.setdefault("journeys", {"items": [], "myplaces": [], "recents": []}); s.setdefault("notes", []); s.setdefault("settings", {})
+    s.setdefault("prefs", {}); s.setdefault("favs", []); s.setdefault("alerts", []); s.setdefault("places", {}); s.setdefault("commutes", []); s.setdefault("journeys", {"items": [], "myplaces": [], "recents": []}); s.setdefault("notes", []); s.setdefault("settings", {})
     # Beta note numbers are permanent, never reused after a delete or Clear all. The first beta used BT-001... (counter "seq");
     # from 16 Nov new notes are numbered FT-001... (counter "fseq", prefix "pfx") so they never clash with the BT numbers on record.
     s["seq"] = max(int(s.get("seq", 0) or 0), max([n.get("num", 0) for n in s["notes"] if n.get("pfx") != "FT"] or [0]))
@@ -1368,7 +1368,7 @@ class H(BaseHTTPRequestHandler):
 
     def view(self):
         with LOCK:
-            return {"uid": cur_uid() or "", "owner": bool((accounts.get(cur_uid()) or {}).get("owner")) if cur_uid() else False, "demo": bool((accounts.get(cur_uid()) or {}).get("demo")) if cur_uid() else False, "favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(gurl() and gtok()), "cfg": {"early": alert_cfg()["early"], "ready": alert_cfg()["ready"], "getoff": alert_cfg()["getoff"], "paused": paused()}}
+            return {"prefs": STATE.get("prefs") or {}, "uid": cur_uid() or "", "owner": bool((accounts.get(cur_uid()) or {}).get("owner")) if cur_uid() else False, "demo": bool((accounts.get(cur_uid()) or {}).get("demo")) if cur_uid() else False, "favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(gurl() and gtok()), "cfg": {"early": alert_cfg()["early"], "ready": alert_cfg()["ready"], "getoff": alert_cfg()["getoff"], "paused": paused()}}
 
     def _do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
@@ -1459,6 +1459,12 @@ class H(BaseHTTPRequestHandler):
                 j = clean_journeys(self.body())
                 with LOCK: STATE["journeys"] = j; save_state(STATE)
                 return self.send(200, self.view())
+            if self.path == "/api/prefs":   # this account's device settings and read messages, so a new device starts with them (only the keys below; the whole set is replaced)
+                pr = self.body()
+                if not isinstance(pr, dict): raise ValueError
+                clean = {k: v for k, v in pr.items() if k in PREF_KEYS and isinstance(v, str) and len(v) <= (20000 if k == "bt-read" else 40)}
+                with LOCK: STATE["prefs"] = clean; save_state(STATE)
+                return self.send(200, {"prefs": clean})
             if self.path == "/api/favs":
                 favs = self.body()
                 if not isinstance(favs, list): raise ValueError
@@ -1692,6 +1698,7 @@ class H(BaseHTTPRequestHandler):
 
 
 # ----- the demo account: read-only apart from its own saved places, trips and stops; wiped every 24 hours -----
+PREF_KEYS = ("bt-theme", "bt-style", "bt-pace", "bt-clock", "bt-start", "bt-text", "bt-pinshw", "bt-awake", "bt-read")
 DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/walk")
 DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs")
 

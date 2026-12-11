@@ -188,6 +188,20 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/state", cookie=tok2)[0], 401)                      # switching it off signs the demo out
         self.assertEqual(self.call("POST", "/api/auth/demo", {})[0], 403)
 
+    def test_prefs_are_kept_on_the_account(self):
+        p, s, sam = self.make_two()
+        self.assertEqual(self.call("GET", "/api/state", cookie=p)[1]["prefs"], {})
+        st, d, _, _ = self.call("PUT", "/api/prefs", {"bt-theme": "dark", "bt-clock": "12", "bt-read": '["a"]', "bt-places": "{}", "bt-pace": 5}, p)
+        self.assertEqual(st, 200); self.assertEqual(d["prefs"], {"bt-theme": "dark", "bt-clock": "12", "bt-read": '["a"]'})   # only known keys, only text
+        self.assertEqual(self.call("GET", "/api/state", cookie=p)[1]["prefs"]["bt-theme"], "dark")
+        self.assertEqual(self.call("GET", "/api/state", cookie=s)[1]["prefs"], {})                        # each account has its own
+        self.call("PUT", "/api/prefs", {"bt-theme": "light"}, p)
+        self.assertEqual(self.call("GET", "/api/state", cookie=p)[1]["prefs"], {"bt-theme": "light"})   # the whole set is replaced
+        self.assertEqual(self.call("PUT", "/api/prefs", {"bt-theme": "x" * 200}, p)[1]["prefs"], {})
+        self.call("POST", "/api/users/config", {"demo": True}, p)
+        tok = self.call("POST", "/api/auth/demo", {})[2]
+        self.assertEqual(self.call("PUT", "/api/prefs", {"bt-theme": "dark"}, tok)[0], 403)              # the demo keeps its settings in the browser only
+
     def test_disable_admin_and_sign_out_everyone(self):
         p, s, sam = self.make_two()
         self.assertEqual(self.call("POST", f"/api/users/{sam}/admin", {"admin": True}, p)[0], 200)

@@ -178,7 +178,7 @@ export function initSettings(dep){
     card.append(mk('b','',`Signed in as ${me.name}`),mk('small','setnote',me.owner?'Owner (first account, can manage everyone).':me.admin?'Admin (can add and remove people and change map data).':'Standard account.'));
     card.lastChild.style.display='block';
     const out=mk('button','jmain','Sign out');out.type='button';
-    out.onclick=async()=>{try{await api('POST','/auth/logout',{})}catch(e){}location.reload()};
+    out.onclick=()=>{if(typeof signOut==='function')signOut();else api('POST','/auth/logout',{}).catch(()=>{}).then(()=>location.reload())};
     const bar=mk('div','setbar');bar.append(out);card.append(bar);
     const pc=mk('div','wncard');d.append(pc);pc.append(mk('b','','Change password'));
     const o=pin('Current password','current-password'),n=pin('New password (8 or more characters)','new-password'),ch=mk('button','jmain','Change password');ch.type='button';
