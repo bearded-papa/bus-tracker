@@ -121,7 +121,7 @@ Front-end changes show up on the next page load, and the page offers a "new vers
 - Run the Python tests with `python3 -m unittest discover -s deploy/api/tests -v`, and the browser-side tests with `node --test deploy/js-tests/<file>.test.js`.
 - A new script under `site/js/` must be added to `index.html`, to the `SHELL` list in `sw.js` and to `pageTagNow` in `js/server.js`, and the cache name in `sw.js` bumped.
 
-Work is tracked with GitHub milestones: Beta testing (current), After beta: Docker image and Keys page, and Backlog.
+Work is tracked with GitHub milestones: Beta testing (current), After beta: Docker image, and Backlog.
 
 ## Stops and live arrival times
 
