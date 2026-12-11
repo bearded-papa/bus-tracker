@@ -93,7 +93,7 @@ The compose file above has been checked for syntax only; the installation steps 
 ### First run
 
 1. Open the page. It asks you to create the first account. That account is the owner and is always an admin.
-2. Open the menu, then **Map data**, and tick the areas you want. The API downloads the timetable from BODS and builds it. This takes about ten minutes on a Pi 4. Each ticked area then refreshes itself every night after 03:30.
+2. Open the menu, then Settings, then **Map data**, and tick the areas you want. The API downloads the timetable from BODS and builds it. This takes about ten minutes on a Pi 4. Each ticked area then refreshes itself every night after 03:30.
 3. Open **Settings**, then **Keys**, to add the optional keys and your public address. Open **Notifications** to add Gotify or ntfy details and press Send test.
 4. Set the map's start position in `site/config.js` if you are not in Huddersfield.
 
@@ -111,6 +111,98 @@ git pull
 
 Front-end changes show up on the next page load, and the page offers a "new version" bar. If anything under `deploy/api/` changed, restart the API container (`docker compose restart bus-tracker-api`). If `deploy/default.conf.template` changed, restart the nginx container too. The reference setup uses a systemd unit, `bus-tracker-pull.service`, that runs the pull.
 
+## Timetable data
+
+The stop boards and the planner need `site/data/timetable.json`, which holds one day of trips from the BODS GTFS feed. The app builds it for you.
+
+Open the menu, then Settings, then **Map data**. Tick an area to download its timetable from BODS and untick it to delete it. The page shows how much space each area uses and lets you add your own area with a name, BODS region, centre and radius. Areas are grouped by BODS region, and a region's tick box selects all its areas. Downloaded areas are kept in `DATA_DIR/areas/` and joined into `site/data/timetable.json`. Each downloaded area refreshes itself every night after 03:30, and a "Update now" button runs the build on demand.
+
+The API container needs `site/data` mounted read-write and enough memory to build a regional timetable. A Yorkshire build with shapes took about 10 to 12 minutes on a Pi 4 and peaked at about 730 MB. Only the `yorkshire` region file name has been used so far; the other regions follow the same pattern. `GTFS_URL_TEMPLATE` can point the download somewhere else, which is useful for tests.
+
+If the timetable file is missing or more than 36 hours old, the stop boards show a warning and the API sends one notification a day until it is refreshed.
+
+You can also build the file outside the app. `deploy/make-timetable.py` uses only the standard library:
+
+```sh
+BODS_API_KEY=... python3 deploy/make-timetable.py --lat 53.639 --lon=-1.807 --radius-km 12
+```
+
+If the download is refused, fetch the regional GTFS zip from the BODS website (Timetables data, then Download regional and national data sets in GTFS format) and pass it with `--zip FILE`. A nightly systemd timer (`OnCalendar=*-*-* 03:30:00`, `Persistent=true`) can run it, but you do not need one if you use the Map data page.
+
+## Alerts
+
+The API keeps saved routes and alerts on the server and sends a notification about three minutes before the bus, even with the page closed. Daily alerts for saved repeat journeys look for a bus in a window you set and tell you when to leave. Notifications go to Gotify, ntfy or the browser. Browser notifications need the page open, though a background tab is fine.
+
+nginx proxies `/api/` to the container, so alerts sit behind the same login as the page. If the API container is not running, the page falls back to storing everything on the device.
+
+Set up Gotify or ntfy under Settings, then Notifications, and press Send test. From the command line you can also check Gotify with:
+
+```sh
+docker exec bus-tracker-api python3 -c "import urllib.request as u;print(u.urlopen(u.Request('http://127.0.0.1:8000/api/notify-test',method='POST')).read())"
+```
+
+Lead time and polling can be changed with `ALERT_LEAD_SECONDS` (default 180) and `POLL_SECONDS` (default 10).
+
+## Backup and restore
+
+**In the app.** Settings, then Data and backup, has a Download backup button. The file holds your saved journeys, favourites, places and daily alerts. It never contains keys or passwords. The same page restores a backup and reports on the health of the saved data.
+
+**Whole server.** Everything the API stores lives in `deploy/api-data/` (mounted as `/data`):
+
+| Path | Holds |
+|---|---|
+| `users.json`, `sessions.json`, `accounts-config.json` | Accounts. Passwords are salted hashes and session tokens are stored as hashes. |
+| `users/<id>/` | Each account's saved state and its own notification and key details (`secrets.json`, mode 0600). |
+| `secrets.json` | Keys and notification details typed into the Keys and Notifications pages. |
+| `areas/`, `shapes/` | Downloaded timetable areas and bus road shapes. They can be rebuilt. |
+| `walk-cache.json` | Cached street routes. It can be rebuilt. |
+| `notes-img/` | Photos attached to beta notes. |
+| `logs/` | Alert and error logs. |
+
+To back up, copy the folder while the API is idle, or stop the container first. To restore, put the folder back and start the container. The timetable is not part of the backup; it is rebuilt from the Map data page. Treat the backup as private: it contains your keys.
+
+### Forgotten password
+
+Another admin can set a new password from the People page. If nobody can sign in, set one from the command line, replacing `paul` and the new password:
+
+```sh
+docker exec bus-tracker-api python3 -c "import accounts as a; u=next(x for x in a.users() if x['name']=='paul'); a.set_password(u['id'], 'a-new-password')"
+```
+
+Sign in with it and change it straight away, as it will be in your shell history. After several wrong guesses an account or address is locked for a while, and the count is forgotten after 15 quiet minutes.
+
+## Privacy and external services
+
+The site loads no analytics and no third-party scripts, and Leaflet is served from `site/vendor/`. Your saved data stays on your own server. These outside services are used:
+
+| Service | Used for | Sent by | What it receives |
+|---|---|---|---|
+| BODS (`data.bus-data.dft.gov.uk`) | Timetables, live buses, disruptions | API container | Your BODS key and the region or area asked for. The key is added on the server and never reaches the browser. |
+| Map tiles (`tile.openstreetmap.org`, `server.arcgisonline.com`) | Street, grey and satellite map styles | Browser | The visitor's address and the part of the map being viewed. |
+| OSRM (`routing.openstreetmap.de`) | Walking routes | API container | Start and end coordinates of a walk. Results are cached in `walk-cache.json`. |
+| openrouteservice (`api.heigit.org`) | Fallback walking routes, only if you add a key | API container | The same coordinates, with your key. |
+| OS Names (`api.os.uk`) | Street, village and landmark search, only if you add a key | API container | The text typed in the search box, with your key. |
+| Nominatim (`nominatim.openstreetmap.org`) and postcodes.io | Place and postcode search | Browser | The text typed in the search box, after you pause typing. |
+| Open-Meteo (`api.open-meteo.com`) | Weather forecast | API container | A UK location. No key. |
+| Gotify and ntfy | Notifications to your phone | API container | The notification text, to the server you configure. |
+
+If your own Gotify or ntfy server is private, notification text never leaves your network.
+
+## Troubleshooting
+
+The Status page (menu, then Settings, then Status) shows the server's health, the last timetable build, recent problems and the alert log. It is the first place to look.
+
+| Symptom | What to check |
+|---|---|
+| Grey map with no tiles | The browser cannot reach the tile servers. Check the connection and any content blocker. |
+| "Live buses unavailable" | The BODS key is missing or wrong (Settings, Keys, or `BODS_API_KEY`), or the BODS feed is down. Status shows which. |
+| Stop boards warn the timetable is not from today | The nightly build failed or the API was down. Open Map data and press Update now, then read `docker logs bus-tracker-api`. |
+| The API is killed during a build | Not enough memory. Raise `mem_limit` on `bus-tracker-api` (1536m is a safe size) and watch `docker stats`. |
+| No alerts on the phone | Use Send test under Settings, Notifications. Browser notifications need the page open. For Gotify or ntfy, check the address and token, and that the phone app is subscribed to the right topic. The Status page lists each message sent and the reply. |
+| Walks drawn as straight grey lines | OSRM is unreachable or the daily limit was reached (about 1500 a day and 30 a minute). The log shows "walk: osrm returned NNN" or "walk: osrm failed". |
+| The page looks out of date | Hard-refresh. The page checks for a new version every 5 minutes and shows a "new version" bar. |
+| Locked out of an account | Wait 15 minutes, or reset the password as above. |
+
 ## Development
 
 - Only `site/` and `deploy/` are edited as part of the app. There is no build step.
@@ -122,48 +214,6 @@ Front-end changes show up on the next page load, and the page offers a "new vers
 - A new script under `site/js/` must be added to `index.html`, to the `SHELL` list in `sw.js` and to `pageTagNow` in `js/server.js`, and the cache name in `sw.js` bumped.
 
 Work is tracked with GitHub milestones: Beta testing (current), After beta: Docker image, and Backlog.
-
-## Stops and live arrival times
-
-The stop boards need `site/data/timetable.json`, made from the Bus Open Data Service GTFS timetable by
-`deploy/make-timetable.py` (python3 standard library only; the file is not committed). Run it in the repo
-folder on the Pi 4:
-
-    BODS_API_KEY=... python3 deploy/make-timetable.py --lat 53.639 --lon=-1.807 --radius-km 12
-
-If the download is refused, download the regional GTFS zip from the BODS website
-(Timetables data > Download regional and national data sets in GTFS format) and use `--zip FILE`.
-
-The file holds one day of trips, so refresh it nightly with a systemd timer, for example
-`bus-tracker-timetable.timer` (OnCalendar=*-*-* 03:30:00, Persistent=true) running the command above.
-The stop board shows a warning if the file is not from today.
-
-Zoom in to street level and tap a stop. Each bus shows its scheduled time and, when the live feed identifies
-the trip, a live time: the scheduled time plus how late or early the bus is running now.
-
-## Map data page (menu > Map data)
-
-With the API container running, the menu has a **Map data** page: tick an area to download its timetable from BODS,
-untick it to delete it, see how much space each area uses, and add your own area (name, BODS region, centre, radius).
-Areas are grouped by BODS region (England); a region's tick box selects all its areas, or open it to pick towns.
-Downloaded areas are kept in `DATA_DIR/areas/` and joined into `site/data/timetable.json`; every downloaded area
-refreshes itself nightly after 03:30, so the systemd timer is no longer needed once you use this page. The API
-container needs `site/data` mounted read-write and enough memory to build a regional timetable (768 MB is plenty).
-The region files are downloaded with `BODS_API_KEY` and deleted after each build. Only the `yorkshire` file name has been
-used so far; the other regions follow the same pattern. `GTFS_URL_TEMPLATE` can point the download somewhere else (for tests).
-
-## Saved routes and alerts on the server (optional)
-
-`deploy/api/server.py` (python3 standard library only) keeps your ★ saved routes and bus alerts on the server and
-sends alerts through Gotify about 3 minutes before the bus, even with the page closed. nginx proxies `/api/` to it
-(container `bus-tracker-api`, port 8000), so it sits behind the same Pangolin login as the page. If the container is
-not running the page falls back to storing everything on the device. Saved journeys (routes, trips, places) go through `PUT /api/journeys` and live in the same state file; saved trips are dropped once they have arrived.
-
-Environment: `BODS_API_KEY`, optional `OS_API_KEY` (a free OS Data Hub key on the OpenData plan with OS Names API added; lets the search box find streets, villages and landmarks, held only in this container), `GOTIFY_URL`, `GOTIFY_TOKEN`, `DATA_DIR` (state.json), `TIMETABLE`
-(the timetable.json from make-timetable.py), optional `ALERT_LEAD_SECONDS` (180) and `POLL_SECONDS` (10).
-To check Gotify: `docker exec bus-tracker-api python3 -c "import urllib.request as u;print(u.urlopen(u.Request('http://127.0.0.1:8000/api/notify-test',method='POST')).read())"`
-
-If `timetable.json` is missing or more than 36 hours old, the API sends one Gotify message a day until it is refreshed.
 
 ## Technical notes
 
@@ -197,7 +247,7 @@ The page draws a bus leg along the road when a shape is found and both stops are
 
 `/api/alerts`, `/api/commutes` (daily alerts for saved repeats), `/api/journeys`, `/api/notes` (beta notes), `/api/walk` (street routes, cached in `walk-cache.json`, about 1500 a day and 30 a minute, UK only, up to 3 km), `/api/weather?lat=&lon=` (forecast from Open-Meteo, UK only, kept 15 minutes, optional `&at=2026-11-18T07:02` for the weather on a walk; code in `deploy/api/weather.py`, page code in `site/weather.js`), `/api/status` (health and counts for the app's Status page: uptime, timetable build times, walk calls today, OSRM and ORS success and failure counts, yes/no flags for which keys are set; no keys or personal data), `/api/notify-test`.
 
-### Updating and troubleshooting
+### Maintenance
 
 - The page checks its own ETag every 5 minutes and shows "A new version is ready"; to test it, `touch site/index.html` on the Pi.
 - API logs: `docker logs bus-tracker-api`. Walk problems appear as "walk: osrm returned NNN" or "walk: osrm failed" (then openrouteservice is tried if a key is set).
