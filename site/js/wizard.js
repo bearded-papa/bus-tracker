@@ -25,7 +25,8 @@ const wizInstalled=()=>(wizAreas&&wizAreas.areas||[]).filter(a=>a.installed);
 const wizKeySet=k=>!!(wizKeys&&wizKeys[k]&&wizKeys[k].set);
 const wizJob=()=>(wizAdmin()&&wizAreas&&wizAreas.job&&wizAreas.job.running)?wizAreas.job:null;
 
-function wizPlan(all){   // all: a re-run, so every key card shows even when its key is already saved
+function wizPlan(all){
+  if(srv.me&&srv.me.demo)return['look','you','tour'];   // the demo: only what stays on this device   // all: a re-run, so every key card shows even when its key is already saved
   if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),'tour'];
   return['welcome','look','you','places','alerts','tour'];
 }
@@ -246,7 +247,7 @@ function wizList(){
   const lt=wizEl('button','whide','Later');lt.type='button';lt.onclick=()=>{try{sessionStorage.setItem('bt-wizlater','1')}catch(e){}c.hidden=true};c.append(lt);
 }
 async function wizReplay(){
-  if(wizAdmin()){try{wizKeys=await api('GET','/keys',undefined,true)}catch(e){}}
+  if(wizAdmin()&&!(srv.me&&srv.me.demo)){try{wizKeys=await api('GET','/keys',undefined,true)}catch(e){}}
   wizDevice=false;wizSteps=wizPlan(true);wizI=0;wizDraw();wizBg(true);
 }
 function wizOpenSheet(k){const t=wizBox();t.innerHTML='';const c=wizEl('div','tcard wiz');t.append(c);const b=wizEl('div','wbody');c.append(b);

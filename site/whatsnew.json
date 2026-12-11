@@ -528,7 +528,7 @@
    "id": "2026-11-15.405",
    "date": "2026-12-11",
    "title": "Demo: greyed-out options and a lower quota",
-   "text": "In the demo the menu shows Settings and Set-up guide greyed out with Not available in the demo, and the alert, repeat and report buttons are greyed out too. There is no Admin row. All demo visitors together can make only a limited number of place searches, walking routes and weather requests an hour."
+   "text": "The demo can open Settings, but only This device (look, clock, walking pace, map style), What's new and a short Set-up guide are open; everything else is greyed out with Not available in the demo, as are the alert, repeat and report buttons. There is no Admin row. All demo visitors together can make only a limited number of place searches, walking routes and weather requests an hour."
   },
   {
    "id": "2026-11-15.314",
