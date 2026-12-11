@@ -113,12 +113,12 @@ function applySrv(s,first){
   drawChips();drawAlerts();
 }
 const authDone=()=>document.documentElement.classList.remove('authwait');   // the page stays hidden until we know whether to show the sign-in screen
-api('GET','/state').then(s=>{authDone();API=true;api('GET','/auth/status',undefined,true).then(j=>{srv.me=j.user||null;drawChips()}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(!loginUp)authDone()});
+api('GET','/state').then(s=>{authDone();API=true;api('GET','/auth/status',undefined,true).then(j=>{srv.me=j.user||null;drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe()}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(!loginUp)authDone()});
 setInterval(()=>{if(API)loadDis()},300000);
 setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);
 // New version prompt: when the page file on the server changes, offer a reload (never reloads by itself).
 let pageTag='';
-const pageTagNow=async()=>{try{const t=[];for(const f of ['index.html', 'style.css', 'js/map.js', 'js/routes.js', 'js/alerts.js', 'js/notes.js', 'js/plan-core.js', 'js/plan-worker.js', 'js/plan-util.js', 'js/plan-shapes.js', 'js/plan-walk.js', 'js/planner.js', 'js/saved.js', 'js/server.js','js/start.js','pages/weather.js','pages/status.js','pages/settings-page.js','pages/betanotes.js','pages/alerts-page.js','pages/saved-page.js']){const r=await fetch(f,{method:'HEAD',cache:'no-store'});if(!r.ok)return '';t.push(r.headers.get('etag')||r.headers.get('last-modified')||'')}return t.join('|')}catch(e){return ''}};   // the page and its split files: a change to any of them offers the update bar
+const pageTagNow=async()=>{try{const t=[];for(const f of ['index.html', 'style.css', 'js/map.js', 'js/routes.js', 'js/alerts.js', 'js/notes.js', 'js/plan-core.js', 'js/plan-worker.js', 'js/plan-util.js', 'js/plan-shapes.js', 'js/plan-walk.js', 'js/planner.js', 'js/saved.js', 'js/server.js','js/wizard.js','js/start.js','pages/weather.js','pages/status.js','pages/settings-page.js','pages/betanotes.js','pages/alerts-page.js','pages/saved-page.js']){const r=await fetch(f,{method:'HEAD',cache:'no-store'});if(!r.ok)return '';t.push(r.headers.get('etag')||r.headers.get('last-modified')||'')}return t.join('|')}catch(e){return ''}};   // the page and its split files: a change to any of them offers the update bar
 const updbar=document.createElement('div');updbar.id='updbar';updbar.hidden=true;updbar.innerHTML='<span>A new version is ready</span><button>Reload</button><button class="x" aria-label="Dismiss">✕</button>';document.body.append(updbar);
 updbar.children[1].onclick=()=>location.reload();updbar.children[2].onclick=()=>{updbar.hidden=true};
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='shell-updated')updbar.hidden=false})}catch(e){}   // the service worker opens from its saved copy, refreshes in the background and says when a file changed
@@ -245,5 +245,5 @@ function drawTour(){
   bt.append(sk,bk,nx);c.append(bt);t.append(c);
 }
 {let seen=false;try{seen=localStorage.getItem('bt-tour')==='1'}catch(e){seen=true}
- if(!seen&&!fromLink)setTimeout(()=>{if(!document.getElementById('tour')||document.getElementById('tour').hidden)startTour()},1500)}
+ if(!seen&&!fromLink)setTimeout(()=>{if(srv.me&&srv.me.setup&&!srv.me.setup.done)return;if(!document.getElementById('tour')||document.getElementById('tour').hidden)startTour()},1500)}
 persistNow();load(true);loadStops();setInterval(load,C.REFRESH_SECONDS*1000);

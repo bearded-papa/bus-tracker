@@ -1258,6 +1258,8 @@ class H(BaseHTTPRequestHandler):
                     b = self.body(); u = accounts.verify(me["name"], str(b.get("old", "")), self.client_ip())
                     if not u: self.send_auth(400, {"error": "Your current password is wrong"}); return True
                     accounts.set_password(me["id"], str(b.get("new", ""))); accounts.end_all(me["id"], keep=tok); self.send_auth(200, {}); return True
+                if path == "/api/auth/setup-progress" and method == "POST":
+                    u = accounts.set_setup(me["id"], self.body()); self.send_auth(200, {"setup": u.get("setup") or {}}); return True
                 if path == "/api/auth/photo" and method == "POST":
                     accounts.set_photo(me["id"], str(self.body(cap=60000).get("photo", ""))); self.send_auth(200, {"photo": accounts.get(me["id"]).get("photo", "")}); return True
                 if not me.get("admin"): self.send_auth(403, {"error": "Only an admin can manage accounts"}); return True
@@ -1678,6 +1680,7 @@ def warm_shapes():
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
+    accounts.mark_existing_set_up()
     threading.Thread(target=watcher, daemon=True).start()
     threading.Thread(target=areas.nightly_loop, daemon=True).start()
     threading.Thread(target=disruptions.loop, daemon=True).start()

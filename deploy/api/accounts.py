@@ -51,7 +51,7 @@ def limits(u):
     return {k: max(0, min(LIMIT_MAX[k], int(got.get(k, d)))) for k, d in DEFAULT_LIMITS.items()}
 
 
-def public(u): return {"id": u["id"], "name": u["name"], "admin": bool(u.get("admin")), "owner": bool(u.get("owner")), "disabled": bool(u.get("disabled")), "pending": bool(u.get("pending")), "last": u.get("last", 0), "created": u.get("created", 0), "limits": limits(u)}
+def public(u): return {"id": u["id"], "name": u["name"], "admin": bool(u.get("admin")), "owner": bool(u.get("owner")), "disabled": bool(u.get("disabled")), "pending": bool(u.get("pending")), "last": u.get("last", 0), "created": u.get("created", 0), "limits": limits(u), "setup": u.get("setup") or {}}
 
 
 # ----- settings that belong to the whole server (admin): are sign-ups open? -----
@@ -219,6 +219,31 @@ def set_limits(uid, new):
 
 
 PHOTO_RE = re.compile(r"data:image/jpeg;base64,[A-Za-z0-9+/=]+")
+def mark_existing_set_up():
+    """Once, when this version first starts: accounts that already exist skip the first-run wizard (only accounts made later see it)."""
+    with LOCK:
+        if _read("setup-migrated.json", None) is not None: return
+        us = users()
+        for u in us:
+            if "setup" not in u: u["setup"] = {"done": True, "steps": ["hide"]}
+        if us: _write("users.json", {"users": us})
+        _write("setup-migrated.json", {"at": int(time.time())})
+
+
+def set_setup(uid, new):
+    """First-run progress for one account: {"done": bool, "steps": ["areas", "bods", ...]} (steps the person has finished or skipped)."""
+    if not isinstance(new, dict): raise ValueError("Bad setup record")
+    u = get(uid)
+    if not u: raise ValueError("No such user")
+    cur = dict(u.get("setup") or {})
+    if "done" in new: cur["done"] = bool(new["done"])
+    if "steps" in new:
+        st = new["steps"]
+        if not isinstance(st, list) or len(st) > 20 or not all(isinstance(x, str) and re.fullmatch(r"[a-z][a-z-]{1,15}", x) for x in st): raise ValueError("Bad setup steps")
+        cur["steps"] = sorted(set(st))
+    return _update(uid, setup=cur)
+
+
 def set_photo(uid, data):
     """A small round profile picture, kept as a JPEG data URL (the phone shrinks it first). An empty string removes it."""
     data = data or ""
