@@ -69,7 +69,7 @@ if(avatarBtn)avatarBtn.onclick=e=>{
    sub('🎓','Take the tour','t-green',()=>startTour());
    sub('🆕','What’s new','t-blue',page('whatsnew'));
    hb.onclick=()=>{hs.hidden=!hs.hidden;hb.setAttribute('aria-expanded',String(!hs.hidden));hb.classList.toggle('open',!hs.hidden);if(!hs.hidden)hs.scrollIntoView({block:'nearest'})}}
-  row('↪️','Log out','t-red','',async()=>{try{await api('POST','/auth/logout',{})}catch(e){}location.reload()},'amout');
+  row('↪️','Log out','t-red','',signOut,'amout');
   document.body.append(m);avatarMenu=m;m.classList.toggle('scr',m.scrollHeight>m.clientHeight+1);   // the shadow above Log out only shows when the list scrolls
 };
 // Any tap or press anywhere else closes the menu. Pointer events in the capture phase, because the map swallows ordinary clicks.

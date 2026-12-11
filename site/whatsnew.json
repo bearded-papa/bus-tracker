@@ -549,6 +549,12 @@
    "text": "Fixed: a new account could pick up the saved stops, places and trips another account had left in the same browser. The browser's copy now belongs to one account; a different account starts from what the server holds for it."
   },
   {
+   "id": "2026-11-15.409",
+   "date": "2026-12-11",
+   "title": "Your settings follow your account",
+   "text": "Look, clock, walking pace, map style, start page, text size and read messages are now saved on your account, so a new phone or laptop starts with them. Logging out wipes this browser's copy of your saved stops, places, trips and settings."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

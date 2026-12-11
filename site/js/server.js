@@ -118,10 +118,45 @@ function claimLocalData(s){
   else if(!ow&&!s.owner)clearLocalData();        // untagged: it can only be the first account's
   try{localStorage.setItem('bt-owner',s.uid)}catch(e){}
 }
+// Device settings (look, clock, pace, map style, start page, text size, read messages) are kept on the account too, so a new device starts with them.
+// Any change to one of these keys in this browser is sent to the server a moment later; at start the server's copy is applied (reload once if it differs).
+const PREFKEYS=['bt-theme','bt-style','bt-pace','bt-clock','bt-start','bt-text','bt-pinshw','bt-awake','bt-read'];
+let prefApplying=false,prefTimer=null;
+const prefsLocal=()=>{const o={};for(const k of PREFKEYS){try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}}return o};
+function prefsPush(){clearTimeout(prefTimer);prefTimer=setTimeout(()=>{if(!API||!srv.me||window.DEMO)return;api('PUT','/prefs',prefsLocal(),true).catch(()=>{})},1500)}
+{const st=Storage.prototype,set=st.setItem,rem=st.removeItem;
+ st.setItem=function(k,v){const r=set.call(this,k,v);if(this===window.localStorage&&!prefApplying&&PREFKEYS.includes(k))prefsPush();return r};
+ st.removeItem=function(k){const r=rem.call(this,k);if(this===window.localStorage&&!prefApplying&&PREFKEYS.includes(k))prefsPush();return r}}
+function applyPrefs(s){   // true when the page is reloading to show the server's settings
+  const sp=s.prefs||{},loc=prefsLocal();let diff=false,missing=false;
+  prefApplying=true;
+  for(const k of PREFKEYS){
+    let v=sp[k];const cur=loc[k];
+    if(k==='bt-read'&&v!=null&&cur!=null&&v!==cur){try{v=JSON.stringify([...new Set([...JSON.parse(v),...JSON.parse(cur)])].slice(-500));if(v!==sp[k])missing=true}catch(e){}}   // read messages: both lists together
+    if(v!=null&&v!==cur){try{localStorage.setItem(k,v);diff=true}catch(e){}}
+    else if(v==null&&cur!=null)missing=true;
+  }
+  prefApplying=false;
+  if(missing)prefsPush();
+  let again=false;try{again=sessionStorage.getItem('bt-prefreload')==='1'}catch(e){}
+  if(diff&&!again){try{sessionStorage.setItem('bt-prefreload','1')}catch(e){}location.reload();return true}
+  try{sessionStorage.removeItem('bt-prefreload')}catch(e){}
+  return false;
+}
+// Log out: send the latest settings, end the session, then wipe this browser's copy (saved stops, places, trips, settings) so the next person on it sees none of it.
+const CLEARKEYS=[...LOCALKEYS,...PREFKEYS,'bt-owner','bt-view','bt-jwhen'];
+async function signOut(){
+  try{if(!window.DEMO&&srv.me){clearTimeout(prefTimer);await api('PUT','/prefs',prefsLocal(),true)}}catch(e){}
+  try{await api('POST','/auth/logout',{})}catch(e){}
+  prefApplying=true;const rm=(window.__lsRaw&&window.__lsRaw.remove)||Storage.prototype.removeItem;
+  for(const k of CLEARKEYS){try{rm.call(localStorage,k)}catch(e){}}
+  location.reload();
+}
 function demoIsolate(){
   if(window.DEMO)return;window.DEMO=true;
   const keys=['bt-fav','bt-places','bt-home','bt-jsaved','bt-myplaces','bt-recents','bt-alertplans','bt-outcomes','bt-lastj','bt-loc'];
   const st=Storage.prototype,set=st.setItem,rem=st.removeItem,get=st.getItem;
+  window.__lsRaw={remove:rem};
   st.setItem=function(k,v){if(this===window.localStorage&&keys.includes(k))return;return set.call(this,k,v)};
   st.removeItem=function(k){if(this===window.localStorage&&keys.includes(k))return;return rem.call(this,k)};
   st.getItem=function(k){if(this===window.localStorage&&keys.includes(k))return null;return get.call(this,k)};
@@ -129,7 +164,7 @@ function demoIsolate(){
 }
 function applySrv(s,first){
   if(s&&s.demo)demoIsolate();
-  else if(first&&s&&s.uid)claimLocalData(s);
+  else if(first&&s&&s.uid){claimLocalData(s);if(applyPrefs(s))return}
   srv.alerts=s.alerts||[];srv.commutes=s.commutes||[];srv.notify=!!s.notify;srv.cfg=s.cfg||{};
   adoptJ(s.journeys,first);
   if(first){
