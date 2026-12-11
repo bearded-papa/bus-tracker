@@ -409,7 +409,7 @@ function drawChips(){
   if(!phone){mkgrid('one');
   item('🧭','Plan a journey','Leave now, later or arrive by a time',()=>openPage('journey'),'','t-blue','plan')}
   mkgrid();
-  if(!phone)item('📍','Near me','Closest stops',toggleNear,'','t-red');
+  if(!phone)item('📍','Near me','Closest stops',()=>toggleNear(),'','t-red');
   if(places.home&&places.work)item('🚌',commuteKind()==='home'?'To work':'To home','Your usual journey',()=>goStop(places[commuteKind()]),'','t-green');
   if(!phone)item('⭐','Saved','Places and repeats',()=>openPage(savedTab),(nStops+nPins+favs.length+nJ('route')+nJ('trip'))||'','t-amber');
   item('🔔','Alerts','Alerts and repeats',()=>openPage('alerts'),alertCount()||'','t-blue');
