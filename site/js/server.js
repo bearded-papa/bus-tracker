@@ -67,6 +67,13 @@ async function showLogin(){
     if(mode==='login'&&st.demo){const db=mk('button','lgdemo','Try the demo');db.type='button';db.onclick=async()=>{db.disabled=true;err.textContent='';try{const r=await fetch('api/auth/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const j=await r.json().catch(()=>({}));if(r.ok){location.reload();return}err.textContent=j.error||('Could not start the demo ('+r.status+')')}catch(x){err.textContent='Could not reach the server.'}db.disabled=false};sh.append(mk('div','lgfoot','No account? See how it works. The demo is read-only and resets every day.'),db)}
     if(mode==='login')sh.append(feat());
     nm.focus();
+    const lockCount=n=>{   // "Too many tries. Try again in 1 min 05 s." counting down; the Sign in button comes back at zero
+      go.disabled=true;const end=Date.now()+n*1000,t=setInterval(()=>{
+        const s=Math.ceil((end-Date.now())/1000);
+        if(!err.isConnected){clearInterval(t);return}
+        if(s<=0){clearInterval(t);err.textContent='';go.disabled=false;return}
+        err.textContent='Too many tries. Try again in '+(s<60?s+' s':Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s')+'.'},1000);
+      err.textContent='Too many tries. Try again in '+(n<60?n+' s':Math.floor(n/60)+' min '+String(n%60).padStart(2,'0')+' s')+'.'};
     sh.onsubmit=async e=>{
       e.preventDefault();err.textContent='';
       if(mode!=='login'&&pw.value!==pw2.value){err.textContent='The two passwords do not match.';return}
@@ -76,6 +83,7 @@ async function showLogin(){
         const j=await r.json().catch(()=>({}));
         if(r.ok&&j.pending){sh.replaceChildren(mk('div','lgtitle','Request sent'),mk('div','lgt','Thanks. An admin needs to approve your account. Come back and sign in once they have.'));return}
         if(r.ok){location.reload();return}
+        if(r.status===429&&j.retry>0){lockCount(j.retry);return}   // locked out: count the time down on the button and the message
         err.textContent=j.error||('Could not sign in ('+r.status+')');
       }catch(x){err.textContent='Could not reach the server.'}
       go.disabled=false;

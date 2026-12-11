@@ -41,6 +41,27 @@ class Accounts(unittest.TestCase):
         for _ in range(5): a.verify("Paul", "nope nope")
         with self.assertRaises(PermissionError): a.verify("Paul", "correct horse")
 
+    def test_lock_times_double_count_down_cap_and_start_again_after_a_good_sign_in(self):
+        import unittest.mock as um
+        a.create("Paul", "correct horse"); t = [1000.0]
+        with um.patch.object(a.time, "time", lambda: t[0]):
+            def lock():
+                for _ in range(5): a.verify("Paul", "nope nope")
+                with self.assertRaises(a.LockedOut) as c: a.verify("Paul", "correct horse")
+                return c.exception
+            e = lock(); self.assertEqual(e.seconds, 60); self.assertIsInstance(e, PermissionError); self.assertIn("1 min 00 s", str(e))
+            t[0] += 30
+            with self.assertRaises(a.LockedOut) as c: a.verify("Paul", "correct horse")
+            self.assertEqual(c.exception.seconds, 30)                                        # it counts down
+            t[0] += 31
+            self.assertEqual(lock().seconds, 120); t[0] += 121                              # twice as long the second time...
+            self.assertEqual(lock().seconds, 240); t[0] += 241                              # ...and again
+            self.assertEqual(a.verify("Paul", "correct horse")["name"], "Paul")             # a good sign-in...
+            self.assertEqual(lock().seconds, 60); t[0] += 61                                # ...starts again from a minute
+            seen = []
+            for _ in range(8): e = lock(); seen.append(e.seconds); t[0] += e.seconds + 1
+            self.assertEqual(max(seen), a.LOCK_MAX); self.assertEqual(seen[-1], a.LOCK_MAX)   # never longer than an hour
+
     def test_a_stranger_cannot_lock_the_owner_out(self):
         a.create("Paul", "correct horse")
         for _ in range(5): a.verify("Paul", "nope nope", "1.2.3.4")

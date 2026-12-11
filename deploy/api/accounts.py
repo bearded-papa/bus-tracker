@@ -144,29 +144,47 @@ def create(name, pw, admin=False, pending=False):
         return u
 
 
+LOCK_MAX = 3600   # the longest a lock can get: an hour
+
+
+class LockedOut(PermissionError):
+    """Too many wrong tries. `seconds` is how long is left, so the sign-in screen can count down."""
+    def __init__(self, seconds):
+        self.seconds = max(1, int(seconds + 0.999))
+        super().__init__("Too many tries. Try again in %s." % wait_text(self.seconds))
+
+
+def wait_text(s): return "%d s" % s if s < 60 else "%d min %02d s" % (s // 60, s % 60)
+
+
 def _locked(keys, now):
     return any((_FAILS.get(k) or [0, 0, 0])[1] > now for k in keys)
 
 
+def _left(keys, now): return max([(_FAILS.get(k) or [0, 0, 0])[1] - now for k in keys] + [0])
+
+
 def _strike(key, limit, now):
-    """Count one wrong try for a key; every `limit` wrong tries in a row lock it for a minute, doubling each time."""
+    """Count one wrong try for a key; every `limit` wrong tries in a row lock it, for a minute the first time and twice as long each time
+    after that (up to an hour). The tries are forgotten after 15 quiet minutes counted from the end of the last lock, so a long lock does
+    not wipe its own history."""
     f = _FAILS.get(key)
-    c = (f[0] if f and now - f[2] < FAIL_FORGET else 0) + 1
-    _FAILS[key] = [c, now + 60 * 2 ** (c // limit - 1) if c % limit == 0 else (f[1] if f and f[1] > now else 0), now]
+    c = (f[0] if f and now - max(f[2], f[1]) < FAIL_FORGET else 0) + 1
+    _FAILS[key] = [c, now + min(LOCK_MAX, 60 * 2 ** (c // limit - 1)) if c % limit == 0 else (f[1] if f and f[1] > now else 0), now]
 
 
 def verify(name, pw, ip=""):
     """The user for a right name and password, else None. Five wrong tries for one name from one address lock that name for that address for a
-    minute (doubling each time), and 20 wrong tries from one address lock the whole address. Someone guessing from elsewhere cannot lock the real
+    minute (doubling each time, up to an hour, and starting again from a minute after a good sign-in), and 20 wrong tries from one address lock the whole address. Someone guessing from elsewhere cannot lock the real
     person out of their own account."""
     name_key = ("name", (name or "").strip().lower(), ip or ""); ip_key = ("ip", ip or ""); key = name_key[1]; now = time.time()
     with LOCK:
-        if _locked((name_key, ip_key), now): raise PermissionError("Too many tries. Wait a minute and try again.")
+        if _locked((name_key, ip_key), now): raise LockedOut(_left((name_key, ip_key), now))
         u = next((x for x in users() if x["name"].lower() == key), None)
         ok = u is not None and not u.get("demo") and hmac.compare_digest(_hash(pw or "", u["salt"]), u["hash"])
         if u is None: _hash(pw or "", "00" * 16)   # similar time whether or not the name exists
         if ok:
-            _FAILS.pop(name_key, None)   # the address's own count is kept: signing in to your own account must not wipe out a run of wrong guesses
+            _FAILS.pop(name_key, None)   # a good sign-in starts this name's lock times again from a minute. The address's own count is kept: signing in to your own account must not wipe out a run of wrong guesses
             if u.get("pending"): raise PermissionError("Your account is waiting for an admin to approve it.")
             if u.get("disabled"): raise PermissionError("This account is switched off. Ask an admin.")
             u["last"] = int(time.time()); us = users()

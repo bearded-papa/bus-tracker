@@ -90,6 +90,12 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/areas/update", {}, s)[0], 403)
         self.assertEqual(self.call("GET", "/api/users", cookie=p)[0], 200)
 
+    def test_locked_out_sign_in_says_how_many_seconds_are_left(self):
+        self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        for _ in range(5): self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "nope nope"})[0], 401)
+        st, d, _, _ = self.call("POST", "/api/auth/login", {"name": "Paul", "password": "correct horse"})
+        self.assertEqual(st, 429); self.assertTrue(55 <= d["retry"] <= 60); self.assertIn("Try again in", d["error"])
+
     def test_wrong_password_logout_and_password_change(self):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
         self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "nope nope"})[0], 401)
