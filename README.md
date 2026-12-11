@@ -60,35 +60,78 @@ Clone the repository onto the machine that will host it and save this as `compos
 ```yaml
 services:
   bus-tracker:
-    image: nginx:alpine
+    image: nginx:stable-alpine
     container_name: bus-tracker
     restart: unless-stopped
+    mem_limit: 64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - NET_BIND_SERVICE
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
     ports:
       - "8080:80"
     volumes:
       - ./site:/usr/share/nginx/html:ro
       - ./deploy/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     depends_on:
       - bus-tracker-api
-    mem_limit: 64m
 
   bus-tracker-api:
-    image: python:3-slim
+    image: python:3.13-alpine
     container_name: bus-tracker-api
     restart: unless-stopped
+    mem_limit: 1536m
+    user: "1000:1000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
     working_dir: /app
-    command: python3 server.py
+    command: ["python3", "-u", "server.py"]
     environment:
       TZ: Europe/London
       DATA_DIR: /data
       TIMETABLE: /site/data/timetable.json
-      BODS_API_KEY: ${BODS_API_KEY}
+      BODS_API_KEY: ${BODS_API_KEY:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
     volumes:
       - ./deploy/api:/app:ro
       - ./deploy/api-data:/data
       - ./site/data:/site/data
-    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+```
+
+The API runs as user 1000, so make its two writable folders first (change `1000:1000` here and in the compose file if your user differs):
+
+```sh
+mkdir -p deploy/api-data site/data
+sudo chown -R 1000:1000 deploy/api-data site/data
 ```
 
 Then start it with your key:
