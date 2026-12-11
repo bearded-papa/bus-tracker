@@ -89,12 +89,23 @@ def installed_ids():
     return [a["id"] for a in all_areas() if os.path.exists(afile(a["id"]))]
 
 
+_META = {}   # path -> ((mtime, size), (made, date)): the Map data and set-up pages ask often, and parsing a large timetable file each time was slow on a Pi
+
+
 def read_meta(path):
     try:
-        with open(path) as f: d = json.load(f)
-        return d.get("made"), d.get("date")
-    except Exception:
+        st = os.stat(path); key = (st.st_mtime, st.st_size)
+    except OSError:
         return None, None
+    c = _META.get(path)
+    if c and c[0] == key: return c[1]
+    try:
+        with open(path) as f: d = json.load(f)
+        out = (d.get("made"), d.get("date"))
+    except Exception:
+        out = (None, None)
+    _META[path] = (key, out)
+    return out
 
 
 def mtime_iso(p):
