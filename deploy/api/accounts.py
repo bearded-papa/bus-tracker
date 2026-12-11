@@ -237,11 +237,23 @@ def set_setup(uid, new):
     if not u: raise ValueError("No such user")
     cur = dict(u.get("setup") or {})
     if "done" in new: cur["done"] = bool(new["done"])
+    if "step" in new:   # the card the person was last on, so the wizard can pick up there
+        st = new["step"]
+        if not isinstance(st, str) or (st and not re.fullmatch(r"[a-z][a-z-]{1,15}", st)): raise ValueError("Bad setup step")
+        cur["step"] = st
     if "steps" in new:
         st = new["steps"]
         if not isinstance(st, list) or len(st) > 20 or not all(isinstance(x, str) and re.fullmatch(r"[a-z][a-z-]{1,15}", x) for x in st): raise ValueError("Bad setup steps")
         cur["steps"] = sorted(set(st))
     return _update(uid, setup=cur)
+
+
+def try_ask(uid, gap=3600):
+    """True (and remembered) if this account has not asked the admins for something in the last `gap` seconds."""
+    with LOCK:
+        u = get(uid); now = int(time.time())
+        if not u or now - int(u.get("asked", 0)) < gap: return False
+        _update(uid, asked=now); return True
 
 
 def set_photo(uid, data):

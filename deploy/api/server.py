@@ -786,13 +786,18 @@ def notify(title, message, link=None, priority=8, nprio=4):
     return gotify_send(title, message, link, priority)
 
 
-def tell_admins_new_account(name):
-    """Sign-ups need no approval, so every admin gets a message (their Messages tab, and Gotify or ntfy if set up) that someone made an account."""
+def tell_admins(title, text):
+    """A message for every admin (their Messages tab, and Gotify or ntfy if they have set that up)."""
     for a in accounts.users():
         if not a.get("admin") or a.get("disabled") or a.get("pending"): continue
         try:
-            with as_user(a): notify("New account", f"{name} made an account. You can switch it off under Admin, People.", None, 5, 3)
-        except Exception as e: log("Could not tell", a.get("name"), "about the new account:", e)
+            with as_user(a): notify(title, text, None, 5, 3)
+        except Exception as e: log("Could not tell", a.get("name"), "-", title, ":", e)
+
+
+def tell_admins_new_account(name):
+    """Sign-ups need no approval, so every admin is told that someone made an account."""
+    tell_admins("New account", f"{name} made an account. You can switch it off under Admin, People.")
 
 
 def gotify_send(title, message, link, priority):
@@ -1267,6 +1272,10 @@ class H(BaseHTTPRequestHandler):
                     b = self.body(); u = accounts.verify(me["name"], str(b.get("old", "")), self.client_ip())
                     if not u: self.send_auth(400, {"error": "Your current password is wrong"}); return True
                     accounts.set_password(me["id"], str(b.get("new", ""))); accounts.end_all(me["id"], keep=tok); self.send_auth(200, {}); return True
+                if path == "/api/auth/ask-areas" and method == "POST":   # a person who finds no map areas can tell the admins (once an hour)
+                    if not accounts.try_ask(me["id"]): self.send_auth(429, {"error": "You already told the admins. Give them a little while."}); return True
+                    threading.Thread(target=tell_admins, args=("Map areas needed", f"{me['name']} says no map areas have been added yet. Add the areas people need under Admin, Map data."), daemon=True).start()
+                    self.send_auth(200, {}); return True
                 if path == "/api/auth/setup-progress" and method == "POST":
                     u = accounts.set_setup(me["id"], self.body()); self.send_auth(200, {"setup": u.get("setup") or {}}); return True
                 if path == "/api/auth/photo" and method == "POST":

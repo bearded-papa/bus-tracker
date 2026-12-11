@@ -136,6 +136,21 @@ class Http(unittest.TestCase):
         self.call("POST", "/api/users/config", {"signups": False}, p)
         self.assertEqual(self.call("POST", "/api/auth/signup", {"name": "Ann", "password": "anns password"})[0], 403)
 
+    def test_setup_progress_and_ask_areas(self):
+        p, s, sam = self.make_two()
+        st, d, _, _ = self.call("POST", "/api/auth/setup-progress", {"steps": ["alerts", "hide-opt"], "step": "places"}, s)
+        self.assertEqual(st, 200); self.assertEqual(d["setup"]["step"], "places"); self.assertEqual(d["setup"]["steps"], ["alerts", "hide-opt"])
+        self.assertEqual(self.call("POST", "/api/auth/setup-progress", {"step": "Bad Step!"}, s)[0], 400)
+        self.assertEqual(self.call("POST", "/api/auth/setup-progress", {"steps": ["ok", "NOPE"]}, s)[0], 400)
+        self.assertTrue(self.call("POST", "/api/auth/setup-progress", {"done": True, "step": ""}, s)[1]["setup"]["done"])
+        self.assertEqual(self.call("POST", "/api/auth/ask-areas", {}, s)[0], 200)
+        self.assertEqual(self.call("POST", "/api/auth/ask-areas", {}, s)[0], 429)                   # once an hour
+        for _ in range(40):
+            msgs = [x["title"] for x in self.call("GET", "/api/outbox?since=0", cookie=p)[1]["items"]]
+            if "Map areas needed" in msgs: break
+            time.sleep(0.1)
+        self.assertIn("Map areas needed", msgs)
+
     def test_disable_admin_and_sign_out_everyone(self):
         p, s, sam = self.make_two()
         self.assertEqual(self.call("POST", f"/api/users/{sam}/admin", {"admin": True}, p)[0], 200)
