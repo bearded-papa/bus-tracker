@@ -465,6 +465,12 @@
    "text": "While you walk to the stop, the guide card now says how many minutes until your bus leaves, and how far away the bus is once it shows on the map. The map now also fetches the buses just before your stop, so a bus still on its way in appears instead of 'No buses in this view'."
   },
   {
+   "id": "2026-11-15.394",
+   "date": "2026-12-11",
+   "title": "Walk distance in metres when choosing where to board",
+   "text": "The Board at list in Plan now shows the walk in metres as well as minutes, so you can see which stop is really nearest."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
