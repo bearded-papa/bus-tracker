@@ -537,6 +537,12 @@
    "text": "In the demo, Settings now opens with This device (look, clock, walking pace, map style) and What's new available; everything else stays greyed out. The Set-up guide in the demo covers just the look and walking pace."
   },
   {
+   "id": "2026-11-15.407",
+   "date": "2026-12-11",
+   "title": "Demo no longer shows saved data from the browser",
+   "text": "Fixed: the demo could pick up saved stops, places and trips that a real account had kept in the same browser and share them. The demo now ignores browser-saved data and never writes to it."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

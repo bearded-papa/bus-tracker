@@ -102,7 +102,19 @@ const weeksText=c=>{const w=c.weeks,t=x=>x.length?x.map(d=>DAYN[d]).join(' '):'o
   return same?`Every ${w.length} weeks: ${t(w[0])}`:`${w.length}-week pattern: ${w.map(t).join(' / ')}`};
 const tripKey=(si,tr,d)=>TT.stops[si][0]+'|'+tr[0]+'|'+tr[3]+'|'+tr[4]+'|'+(d||TT.date);
 const isWatched=(si,ti,tr,d)=>API?srv.alerts.some(a=>akey(a)===tripKey(si,tr,d)):watches.has(si+'|'+ti);
+// The demo account must never read or write what this browser keeps for a real account (saved stops, places, trips): the server says it is the demo,
+// so those storage keys are switched off for the page and the in-memory copies start empty. Otherwise an empty demo would "adopt" them and show them to everyone.
+function demoIsolate(){
+  if(window.DEMO)return;window.DEMO=true;
+  const keys=['bt-fav','bt-places','bt-home','bt-jsaved','bt-myplaces','bt-recents','bt-alertplans','bt-outcomes','bt-lastj','bt-loc'];
+  const st=Storage.prototype,set=st.setItem,rem=st.removeItem,get=st.getItem;
+  st.setItem=function(k,v){if(this===window.localStorage&&keys.includes(k))return;return set.call(this,k,v)};
+  st.removeItem=function(k){if(this===window.localStorage&&keys.includes(k))return;return rem.call(this,k)};
+  st.getItem=function(k){if(this===window.localStorage&&keys.includes(k))return null;return get.call(this,k)};
+  favs=[];places={};savedJ=[];myPlaces=[];recents=[];keptPlans=[];manualLoc=null;
+}
 function applySrv(s,first){
+  if(s&&s.demo)demoIsolate();
   srv.alerts=s.alerts||[];srv.commutes=s.commutes||[];srv.notify=!!s.notify;srv.cfg=s.cfg||{};
   adoptJ(s.journeys,first);
   if(first){

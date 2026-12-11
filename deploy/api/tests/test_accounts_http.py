@@ -161,7 +161,8 @@ class Http(unittest.TestCase):
         self.assertEqual(st, 200); self.assertTrue(d["user"]["demo"]); self.assertFalse(d["user"]["admin"]); self.assertTrue(tok)
         did = d["user"]["id"]
         self.assertEqual(self.call("POST", "/api/auth/login", {"name": d["user"]["name"], "password": "anything at all"})[0], 401)   # no password sign-in
-        self.assertEqual(self.call("GET", "/api/state", cookie=tok)[0], 200)
+        self.assertTrue(self.call("GET", "/api/state", cookie=tok)[1]["demo"])                  # the page is told, so it ignores what the browser kept for a real account
+        self.assertFalse(self.call("GET", "/api/state", cookie=p)[1]["demo"])
         self.assertEqual(self.call("PUT", "/api/favs", ["ABC123"], tok)[0], 200)                  # its own saved stops are fine
         m._DEMO_USED["/api/walk"] = [time.time()] * m.DEMO_CAP["/api/walk"]                       # the demo's hourly share of walking routes is used up
         self.assertEqual(self.call("GET", "/api/walk?a=1", cookie=tok)[0], 429)
