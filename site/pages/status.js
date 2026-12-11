@@ -61,6 +61,7 @@ export function initStatus(dep){
     else{
       row('Server','answered in '+(Date.now()-t0)+' ms','stok');srvInfo='answered in '+(Date.now()-t0)+' ms';
       if(s.image)row('Image',s.image);
+      if(s.seen_as)row('Your address, as the server sees it',s.seen_as.ip+(s.seen_as.proxy?' (passed on by the proxy in front)':' (no proxy header: behind a proxy this would be the proxy itself, and everyone would share one sign-in lock counter)'));
       {const dc=s.data_check||[],bd=dc.filter(d=>!d.ok);   // can the app write to its folders? (a wrong owner shows up here, not only as a failed sign-in)
        for(const d of bd)row('Data folder '+d.path,'cannot be written ('+d.why+'). Run chown -R 1000:1000 on the folder behind it (docker inspect shows it under Mounts), then restart the API.','stbad');
        if(dc.length&&!bd.length)row('Data folders','writable','stok')}

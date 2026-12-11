@@ -639,6 +639,12 @@
    "text": "The Status page now shows a Web image row next to the API image row and turns red if they are different builds, for example after updating only one of the two images. Needs the new images; a copy run from the repository has no web image row. Seen only in a headless browser with made-up versions."
   },
   {
+   "id": "2026-11-15.424",
+   "date": "2026-12-11",
+   "title": "Status shows the address the server sees",
+   "text": "The admin Status page has a new row, 'Your address, as the server sees it'. Behind a proxy it should show your real address; if it shows the proxy instead, everyone shares one sign-in lock counter. Seen only in a headless browser with a made-up status."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

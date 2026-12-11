@@ -141,7 +141,7 @@ export BODS_API_KEY=your-key-here
 docker compose up -d
 ```
 
-The page is at `http://localhost:8080`. The two services find each other by container name, so keep the names as they are.
+The page is at `http://localhost:8080`. Plain `http://` is fine for trying it on your own network, but browsers only allow GPS (Near me), installing it as an app and the offline service worker on an **HTTPS** page (or on localhost). For daily use put it behind a reverse proxy that serves HTTPS. The two services find each other by container name, so keep the names as they are.
 
 The compose file above has been checked for syntax only; the installation steps have not been run end to end on a clean machine.
 
@@ -156,7 +156,7 @@ docker compose -f deploy/compose.beta.yaml up -d
 
 If the packages are private, run `docker login ghcr.io` first with a GitHub token that has `read:packages`. Then open `http://<this machine>:8080`. To update, run `docker compose -f deploy/compose.beta.yaml pull` and then the same `up -d`. To build the images yourself instead, use `deploy/compose.yaml` with `docker compose -f deploy/compose.yaml up -d --build`. The beta images have been run once on a clean Raspberry Pi 5: sign-up, the first-run wizard, the live map, the timetable download and build, a stop board and the journey planner all worked. Alerts, saved places and a second device have not been tried on that install yet.
 
-**Upgrading over an older install.** The images run as user 1000. If your `api-data` or `site-data` volume was created earlier while its folder was owned by root, sign-in fails with a message that the server can't save its data. Fix it once with `sudo chown -R 1000:1000 /var/lib/docker/volumes/<project>_api-data/_data /var/lib/docker/volumes/<project>_site-data/_data` (use the paths `docker inspect <api container>` shows under Mounts) and restart the API container. From this version the API also checks both folders at start and the admin Status page shows a red **Data folder** row naming the one it cannot write to.
+**Upgrading over an older install.** The images run as user 1000. If your `api-data` or `site-data` volume was created earlier while its folder was owned by root, sign-in fails with a message that the server can't save its data. The compose files now include a small `init-perms` container that does this on every start, so new installs and updates need nothing. If you use your own compose file, fix it once with `sudo chown -R 1000:1000 /var/lib/docker/volumes/<project>_api-data/_data /var/lib/docker/volumes/<project>_site-data/_data` (use the paths `docker inspect <api container>` shows under Mounts) and restart the API container. From this version the API also checks both folders at start and the admin Status page shows a red **Data folder** row naming the one it cannot write to.
 
 ### First run, step by step
 
@@ -241,6 +241,18 @@ Lead time and polling can be changed with `ALERT_LEAD_SECONDS` (default 180) and
 | `walk-cache.json` | Cached street routes. It can be rebuilt. |
 | `notes-img/` | Photos attached to beta notes. |
 | `logs/` | Alert and error logs. |
+
+**With the beta images** the data lives in Docker volumes, not a folder you can see. With the stack stopped, back up the API volume to a file in the current folder (the volume is named after the stack, `bus-tracker_api-data` with the compose files here):
+
+```sh
+docker run --rm -v bus-tracker_api-data:/data:ro -v "$PWD":/backup busybox tar czf /backup/bus-tracker-data.tgz -C /data .
+```
+
+To restore, stop the stack and run the next command, then start the stack again. These two commands have not been run yet.
+
+```sh
+docker run --rm -v bus-tracker_api-data:/data -v "$PWD":/backup busybox sh -c "cd /data && tar xzf /backup/bus-tracker-data.tgz && chown -R 1000:1000 /data"
+```
 
 To back up, copy the folder while the API is idle, or stop the container first. To restore, put the folder back and start the container. The timetable is not part of the backup; it is rebuilt from the Map data page. Treat the backup as private: it contains your keys.
 

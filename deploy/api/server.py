@@ -1465,7 +1465,7 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/notes":
             with LOCK: return self.send(200, {"items": list(STATE["notes"])})
         if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
-        if self.path.split("?")[0] == "/api/status": return self.send(200, status_info())
+        if self.path.split("?")[0] == "/api/status": return self.send(200, dict(status_info(), seen_as={"ip": self.client_ip(), "proxy": bool(self.headers.get("X-Forwarded-For"))}))
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
         self.send(404, {"error": "not found"})
 
