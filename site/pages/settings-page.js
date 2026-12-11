@@ -38,7 +38,7 @@ export function initSettings(dep){
     if(!signedIn)all('👤','t-blue','My account','Password and sign out',()=>goto('account'));   // signed in: My account opens from the round picture menu instead
     all('🔔','t-green','Notifications','Gotify, ntfy and how to send',()=>goto('notifications'));
     all('⏱','t-amber','Alert settings','Timing, quiet hours, priorities and defaults',()=>goto('alerts'));
-    all('📱','t-purple','Preferences','Start page, walking pace, theme, clock, text size, map style, screen and location',()=>goto('device'));
+    all('📱','t-purple','Preferences','Theme, walking pace, clock and text size',()=>goto('device'));
     all('💾','t-rose','Data and backup','Back up, restore and data health',()=>goto('data'));
     const more=group(d,'Elsewhere in the app');
     more('🧭','t-green','Set-up guide','Run the first-time set-up again',()=>{if(typeof closePage==='function')closePage();if(typeof wizReplay==='function')wizReplay()});
@@ -69,9 +69,10 @@ export function initSettings(dep){
     srvr('🧩','t-teal','Map data','Which timetable areas are downloaded',()=>{if(dep.openPage)dep.openPage('data')});
     srvr('🩺','t-blue','Status','Health, timetable age, recent problems',()=>{if(dep.openPage)dep.openPage('status')});
     srvr('🗒','t-blue','Logs','Clear the logs and choose how many to keep',()=>goto('logs'));
-    srvr('🧭','t-green','Set-up guide','Run the first-time set-up again: keys, areas and sharing',()=>{if(typeof closePage==='function')closePage();if(typeof wizReplay==='function')wizReplay()});
     const pj=group(d,'For the project');
     pj('📝','t-amber','Beta notes','Notes and reports to send to Claude',()=>{if(dep.openPage)dep.openPage('notes')});
+    const su=group(d,'Set-up');
+    su('🧭','t-green','Set-up guide','Run the first-time set-up again: keys, areas and sharing',()=>{if(typeof closePage==='function')closePage();if(typeof wizReplay==='function')wizReplay()});
   }
 
   // Admin > People: sign-ups, approvals, accounts, limits and the activity list.
@@ -100,8 +101,8 @@ export function initSettings(dep){
         const bar=mk('div','setbar');
         const btn=(txt,fn,cls)=>{const b=mk('button',cls||'',txt);b.type='button';b.onclick=async()=>{try{draw(await fn())}catch(e){show(String(e&&(e.detail||e.message)||e),false)}};bar.append(b);return b};
         if(u.pending)btn('Approve',()=>api('POST','/users/'+u.id+'/approve',{}),'jmain');
-        if(!u.owner&&u.id!==me.id){btn(u.admin?'Remove admin':'Make admin',()=>api('POST','/users/'+u.id+'/admin',{admin:!u.admin}));btn(u.disabled?'Switch on':'Switch off',()=>api('POST','/users/'+u.id+'/disabled',{disabled:!u.disabled}))}
-        const rp=mk('button','','Reset password');rp.type='button';bar.append(rp);
+        if(!u.owner&&u.id!==me.id){if(!u.demo)btn(u.admin?'Remove admin':'Make admin',()=>api('POST','/users/'+u.id+'/admin',{admin:!u.admin}));btn(u.disabled?'Switch on':'Switch off',()=>api('POST','/users/'+u.id+'/disabled',{disabled:!u.disabled}))}
+        const rp=mk('button','','Reset password');rp.type='button';if(!u.demo)bar.append(rp);
         rp.onclick=()=>{const i=pin('New password for '+u.name,'new-password');const ok=mk('button','jmain','Save');ok.type='button';r.append(i,ok);rp.disabled=true;
           ok.onclick=async()=>{try{await api('POST','/users/'+u.id+'/password',{password:i.value});show('Password reset for '+u.name+'. They are signed out everywhere.',true);i.remove();ok.remove();rp.disabled=false}catch(e){show(String(e&&(e.detail||e.message)||e),false)}}};
         const rn=mk('button','','Rename');rn.type='button';bar.append(rn);

@@ -567,6 +567,12 @@
    "text": "The Look and walking row is now called Preferences and sits in the On all your devices group, because those choices are saved to your account."
   },
   {
+   "id": "2026-11-15.412",
+   "date": "2026-12-11",
+   "title": "Demo tidy-up and a quicker start",
+   "text": "The demo no longer asks for notes it is not allowed, so visitors do not get a pop-up on opening. In Admin, People the demo account no longer shows Make admin or Reset password. Set-up guide now sits at the bottom of Admin under its own heading. The app also asks who is signed in at the same time as it loads your data, which saves one wait on every start. The Preferences tile in Settings also has a shorter description so it matches the others on a small screen."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
