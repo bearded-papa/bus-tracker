@@ -97,10 +97,10 @@ function wizWelcome(b){
 }
 function wizKeySheet(b,k,done){
   const K=WIZKEYS[k];b.append(wizEl('h2','',K.name));b.append(wizEl('p','',K.why+(K.req?'':' Optional.')));
-  if(wizKeySet(k))b.append(wizEl('div','wmsg ok','A key is already saved. Leave this as it is, or paste a new one to replace it.'));
+  if(wizKeySet(k))b.append(wizEl('div','wmsg ok wsaved','✓ Key saved. Leave it as it is, or paste a new one to replace it.'));
   const ol=wizEl('ol','wsteps');for(const x of K.how)ol.append(wizEl('li','',x));b.append(ol);
   const a=wizEl('a','wlink',K.go+' ↗');a.href=K.url;a.target='_blank';a.rel='noopener noreferrer';b.append(a);
-  const i=wizEl('input','win');i.placeholder='Paste the key here';i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.setAttribute('aria-label',K.name);b.append(i);
+  const i=wizEl('input','win');i.placeholder=wizKeySet(k)?'Saved. Paste a new key to replace it':'Paste the key here';i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.setAttribute('aria-label',K.name);b.append(i);
   const msg=wizEl('div','wmsg');b.append(msg);
   const row=wizEl('div','wrow');const ts=wizEl('button','wsec','Test');ts.type='button';const sv=wizEl('button','wpri','Save key');sv.type='button';row.append(ts,sv);b.append(row);
   ts.onclick=async()=>{if(!i.value.trim()){wizMsg(msg,'Paste the key first.',false);return}ts.disabled=true;wizMsg(msg,'Testing…',true);try{const r=await api('POST','/keys/test',{k,value:i.value.trim()});wizMsg(msg,r.msg||(r.ok?'The key works.':'The key was not accepted.'),!!r.ok)}catch(e){wizMsg(msg,'Could not test: '+(e.detail||e.message),false)}ts.disabled=false};
