@@ -314,6 +314,13 @@ export function initSettings(dep){
     const sw=document.createElement('button');sw.type='button';sw.className='swt'+(keep?' on':'');sw.setAttribute('role','switch');sw.setAttribute('aria-label','Keep the screen on');sw.setAttribute('aria-checked',String(keep));
     sw.onclick=()=>{lsSetS('bt-awake',keep?'0':'1');toastMsg('Keep screen on: '+(keep?'off':'on'));redraw()};row.append(tx,sw);blk.append(row);
     const df=document.createElement('small');df.className='setnote';df.textContent='Default: on';blk.append(df);card.append(blk);
+    const au=lsGetS('bt-autoupd','0')==='1';
+    const ab=document.createElement('div');ab.className='setblk';const ar=document.createElement('div');ar.className='setrow';ar.style.border='0';ar.style.padding='0';
+    const at=document.createElement('div');const ah=document.createElement('b');ah.textContent='Update automatically';if(au){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';ah.append(c)}
+    const as=document.createElement('small');as.textContent='When a new version is ready, reload by itself once you have not touched the screen for a few seconds. Otherwise you get a Reload button.';at.append(ah,as);
+    const aw=document.createElement('button');aw.type='button';aw.className='swt'+(au?' on':'');aw.setAttribute('role','switch');aw.setAttribute('aria-label','Update automatically');aw.setAttribute('aria-checked',String(au));
+    aw.onclick=()=>{lsSetS('bt-autoupd',au?'0':'1');toastMsg('Update automatically: '+(au?'off':'on'));redraw()};ar.append(at,aw);ab.append(ar);
+    const ad=document.createElement('small');ad.className='setnote';ad.textContent='Default: off';ab.append(ad);card.append(ab);
     const lb=document.createElement('div');lb.className='setblk';const lt=document.createElement('b');lt.textContent='My location';lb.append(lt);
     const m=V.loc();const ls=document.createElement('small');ls.style.display='block';ls.textContent=m?(m.name==='Picked on the map'?'Using a spot you picked on the map.':'Using a place you chose: '+m.name):'Using this device\'s location.';lb.append(ls);
     const bar=document.createElement('div');bar.className='setbar';
@@ -321,7 +328,7 @@ export function initSettings(dep){
     const ch=document.createElement('button');ch.type='button';ch.textContent=m?'Choose another place':'Choose a place';ch.onclick=()=>dep.openPage('where');bar.append(ch);lb.append(bar);card.append(lb);
     const dirty=lsGetS('bt-start','map')!=='map'||V.pace()!==V.paceBase||V.theme()!=='auto'||styleChosen||!keep||lsGetS('bt-text','n')!=='n'||lsGetS('bt-clock','24')!=='24';
     const wrap=document.createElement('div');wrap.style.textAlign='center';
-    const rs=linkBtn(d,'Reset this page',()=>{lsSetS('bt-start','map');V.setPace(V.paceBase);V.setTheme('auto');V.resetStyle();lsSetS('bt-awake','1');lsSetS('bt-text','n');lsSetS('bt-clock','24');document.documentElement.classList.remove('ts-s','ts-l');toastMsg('This page reset to the defaults');redraw()});rs.disabled=!dirty;wrap.append(rs);d.append(wrap);
+    const rs=linkBtn(d,'Reset this page',()=>{lsSetS('bt-start','map');V.setPace(V.paceBase);V.setTheme('auto');V.resetStyle();lsSetS('bt-awake','1');lsSetS('bt-autoupd','0');lsSetS('bt-text','n');lsSetS('bt-clock','24');document.documentElement.classList.remove('ts-s','ts-l');toastMsg('This page reset to the defaults');redraw()});rs.disabled=!dirty;wrap.append(rs);d.append(wrap);
   }
 
   // Settings > Data and backup: a file with the saved things, never any keys or passwords.

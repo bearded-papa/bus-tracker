@@ -120,7 +120,7 @@ function claimLocalData(s){
 }
 // Device settings (look, clock, pace, map style, start page, text size, read messages) are kept on the account too, so a new device starts with them.
 // Any change to one of these keys in this browser is sent to the server a moment later; at start the server's copy is applied (reload once if it differs).
-const PREFKEYS=['bt-theme','bt-style','bt-pace','bt-clock','bt-start','bt-text','bt-pinshw','bt-awake','bt-read'];
+const PREFKEYS=['bt-theme','bt-style','bt-pace','bt-clock','bt-start','bt-text','bt-pinshw','bt-awake','bt-read','bt-autoupd'];
 let prefApplying=false,prefTimer=null;
 const prefsLocal=()=>{const o={};for(const k of PREFKEYS){try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}}return o};
 function prefsPush(){clearTimeout(prefTimer);prefTimer=setTimeout(()=>{if(!API||!srv.me||window.DEMO)return;api('PUT','/prefs',prefsLocal(),true).catch(()=>{})},1500)}
@@ -186,9 +186,19 @@ let pageTag='';
 const pageTagNow=async()=>{try{const t=[];for(const f of ['index.html', 'style.css', 'js/map.js', 'js/routes.js', 'js/alerts.js', 'js/notes.js', 'js/plan-core.js', 'js/plan-worker.js', 'js/plan-util.js', 'js/plan-shapes.js', 'js/plan-walk.js', 'js/planner.js', 'js/saved.js', 'js/server.js','js/wizard.js','js/start.js','pages/weather.js','pages/status.js','pages/settings-page.js','pages/betanotes.js','pages/alerts-page.js','pages/saved-page.js']){const r=await fetch(f,{method:'HEAD',cache:'no-store'});if(!r.ok)return '';t.push(r.headers.get('etag')||r.headers.get('last-modified')||'')}return t.join('|')}catch(e){return ''}};   // the page and its split files: a change to any of them offers the update bar
 const updbar=document.createElement('div');updbar.id='updbar';updbar.hidden=true;updbar.innerHTML='<span>A new version is ready</span><button>Reload</button><button class="x" aria-label="Dismiss">✕</button>';document.body.append(updbar);
 updbar.children[1].onclick=()=>location.reload();updbar.children[2].onclick=()=>{updbar.hidden=true};
-try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='shell-updated')updbar.hidden=false})}catch(e){}   // the service worker opens from its saved copy, refreshes in the background and says when a file changed
+// Optional (Preferences > Update automatically): reload by itself when a new version is ready and you are not in the middle of anything.
+let lastTouch=Date.now();for(const ev of ['pointerdown','keydown','touchstart','wheel'])addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true,capture:true});
+const idleNow=()=>{try{const a=document.activeElement;return document.visibilityState==='visible'&&Date.now()-lastTouch>10000&&!pageOpen&&!document.querySelector('.tcard.wiz,#tour:not([hidden])')&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}catch(e){return false}};
+let autoT=null;
+function showUpd(){
+  updbar.hidden=false;
+  let on=false;try{on=localStorage.getItem('bt-autoupd')==='1'}catch(e){}
+  if(!on||autoT)return;
+  autoT=setInterval(()=>{if(updbar.hidden){clearInterval(autoT);autoT=null;return}if(idleNow()){clearInterval(autoT);location.reload()}},4000);
+}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='shell-updated')showUpd()})}catch(e){}   // the service worker opens from its saved copy, refreshes in the background and says when a file changed
 pageTagNow().then(t=>{pageTag=t});
-async function checkUpdate(){if(!pageTag||!updbar.hidden)return;const t=await pageTagNow();if(t&&t!==pageTag)updbar.hidden=false}
+async function checkUpdate(){if(!pageTag||!updbar.hidden)return;const t=await pageTagNow();if(t&&t!==pageTag)showUpd()}
 setInterval(checkUpdate,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkUpdate();if(API)api('GET','/state').then(s=>adoptJ(s.journeys,false)).catch(()=>{})}});
 // Remember the view on this device and keep the address bar a shareable link.
 let persistTimer=null;
