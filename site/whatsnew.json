@@ -513,6 +513,12 @@
    "text": "The amber bar along the top is gone. You can run the set-up guide again from My settings (and from Admin for the admin steps). If the bus data key or map areas are still missing, an admin sees a clear card on sign-in until they are done."
   },
   {
+   "id": "2026-11-15.403",
+   "date": "2026-12-11",
+   "title": "Set-up guide re-run shows the key steps",
+   "text": "Running the set-up guide again as an admin now includes the bus data, place search and walking routes key cards even when the keys are already saved, so you can replace them."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
