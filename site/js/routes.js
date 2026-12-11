@@ -58,8 +58,7 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   sec('ACCOUNT');
   if(me.demo)off('⚙️','Settings','t-purple');
   else row('⚙️','Settings','t-purple','',toSettings);
-  if(me.demo)off('🔑','Admin','t-purple');
-  else if(me.admin)row('🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
+  if(me.admin&&!me.demo)row('🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
   if(me.demo){const n=document.createElement('div');n.className='amdemo';n.textContent='You are in the demo. What you save is shared and wiped every 24 hours.';m.append(n)}
   // Help is one row that opens inline (Manual, Take the tour, What's new) so the menu stays short.
   {const hb=document.createElement('button');hb.type='button';hb.className='amrow';hb.setAttribute('aria-expanded','false');
@@ -628,7 +627,7 @@ function drawRoute(){
       const nm=document.createElement('span');nm.className='n';nm.textContent=a[3]+scode(a);
       r.append(t,nm);
       if(k>cut){
-        const si=tr[5][k],bell=document.createElement('button');bell.textContent='🔔';bell.title='Alert me when this bus is about 3 minutes from here';bell.setAttribute('aria-label',bell.title);
+        const si=tr[5][k],bell=document.createElement('button');bell.textContent='🔔';bell.title='Alert me when this bus is about 3 minutes from here';bell.setAttribute('aria-label',bell.title);demoOff(bell);
         bell.className=isWatched(si,ti,tr)?'bell on':'bell';
         bell.onclick=async()=>{await toggleAlert(si,ti,tr);bell.className=isWatched(si,ti,tr)?'bell on':'bell'};
         r.append(bell);
@@ -833,7 +832,7 @@ function renderBoard(si,buses){
       const go=document.createElement('button');go.className='follow sm grey';go.textContent='Show buses';go.title='Show the buses on this route';
       a.onclick=go.onclick=()=>{setRoute(r.tr[0]);if(map.getZoom()>15)map.setZoom(15);say(`Showing route ${r.tr[0]} buses. This one is not live yet, so it may not be on the map.`)};d.append(go);
     }
-    const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.setAttribute('aria-label',bell.title);bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
+    const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.setAttribute('aria-label',bell.title);demoOff(bell);bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
     bell.onclick=async()=>{
       if(API){
         try{

@@ -51,7 +51,7 @@ export function initSaved(dep){
             if(!ex.jid){const ol=document.createElement('small');ol.textContent='Older alert (made before repeats could be linked). Its notification will not open this journey. Turn it off, then set alerts here again.';chip.append(ol)}
             {const [ib,ibox]=mkInfo(ex.jid?'A daily alert checks the first bus for this repeat each day it is switched on and sends a notification. Pause or delete it from the Alerts page.':'This alert was made before alerts could be linked to a repeat, so the app matches it to this repeat by place. Turn it off and set alerts again here to link it properly.');cb.append(ib);chip.append(ibox)}
             const bx=document.createElement('div');bx.className='jalbtns';
-            const off=document.createElement('button');off.textContent='Turn off';
+            const off=document.createElement('button');off.textContent='Turn off';demoOff(off);
             off.onclick=async()=>{try{const res=await api('DELETE','/commutes/'+ex.id);srv.commutes=res.commutes;toastMsg('Alerts turned off for '+sv.name)}catch(e){toastMsg('Could not turn them off: '+(e&&e.message||'error'))}again()};
             const lk=document.createElement('button');lk.textContent='See in Alerts';lk.onclick=()=>openPage('alerts');
             bx.append(off,lk);ar.append(chip,bx);
@@ -92,7 +92,7 @@ export function initSaved(dep){
               const k1=document.createElement('button'),k2=document.createElement('button');k1.textContent='🔔 3 min before the bus';k2.textContent='🚶 Leave alert (walk + '+dep.ready()/60+' min)';
               const upk=()=>{k1.classList.toggle('sel',!leave);k2.classList.toggle('sel',leave)};k1.onclick=()=>{leave=false;upk()};k2.onclick=()=>{leave=true;upk()};upk();kr.append(k1,k2);
               const tm=document.createElement('input');tm.type='time';tm.value=hhmm24(sv.when!=null?sv.when:7.5*3600).slice(0,5);
-              const sb2=document.createElement('button');sb2.textContent='Save alerts';sb2.className='jtool';
+              const sb2=document.createElement('button');sb2.textContent='Save alerts';sb2.className='jtool';demoOff(sb2);
               sb2.onclick=async()=>{
                 const all=mode==='rota'?wk:[wk[0]];
                 if(!all.some(s=>s.size)){toastMsg('Pick at least one day.');return}

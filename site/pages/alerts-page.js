@@ -69,9 +69,9 @@ export function initAlerts(dep){
       else l2c.textContent='🔔 Time alert · 3 min before the bus arrives';
       t.append(l1,l2);if(l2b.textContent)t.append(l2b);t.append(l2c);if(ibox2)t.append(ibox2);
       if(st){const l3=document.createElement('div');l3.className='crow3';l3.textContent=st;t.append(l3)}
-      const tg=document.createElement('button');tg.textContent=c.on===false?'Resume':'Pause';
+      const tg=document.createElement('button');tg.textContent=c.on===false?'Resume':'Pause';demoOff(tg);
       tg.onclick=async()=>{try{const res=await api('POST','/commutes/'+c.id+'/toggle');srv.commutes=res.commutes}catch(e){say(e.message)}drawAlerts()};
-      const x=document.createElement('button');x.className='jdel';x.textContent='Delete';
+      const x=document.createElement('button');x.className='jdel';x.textContent='Delete';demoOff(x);
       x.onclick=async()=>{try{const res=await api('DELETE','/commutes/'+c.id);srv.commutes=res.commutes}catch(e){say(e.message)}drawAlerts()};
       const bb=document.createElement('div');bb.className='cbtns';bb.append(tg,x);
       r.append(t,bb);a.append(r);
