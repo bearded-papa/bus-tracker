@@ -1,0 +1,15 @@
+# The Bus tracker API (deploy/api, standard library only). Build from the repository root:
+#   docker build -f deploy/Dockerfile.api -t bus-tracker-api .
+FROM python:3.13-alpine
+ENV PYTHONUNBUFFERED=1 DATA_DIR=/data TIMETABLE=/site/data/timetable.json PORT=8000 TZ=Europe/London
+WORKDIR /app
+# /data (saved places, accounts, keys) and /site/data (timetable files) are volumes; owning them here lets a new named volume start writable.
+RUN apk add --no-cache tzdata \
+ && mkdir -p /data /site/data \
+ && chown 1000:1000 /data /site/data
+COPY deploy/api/ /app/
+USER 1000:1000
+EXPOSE 8000
+HEALTHCHECK --interval=60s --timeout=5s --start-period=20s --retries=3 \
+  CMD python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
+CMD ["python3", "-u", "server.py"]

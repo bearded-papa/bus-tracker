@@ -145,6 +145,17 @@ The page is at `http://localhost:8080`. The two services find each other by cont
 
 The compose file above has been checked for syntax only; the installation steps have not been run end to end on a clean machine.
 
+### Alternative: build two images
+
+If you would rather not keep the repository's `site/` and `deploy/api/` folders mounted into the containers, `deploy/compose.yaml` builds two small images from the repository instead (`deploy/Dockerfile.web`: nginx with the site and proxy config inside; `deploy/Dockerfile.api`: the Python API). Saved data and the timetable live in two named volumes, so there is nothing to `chown` and no pull service to set up:
+
+```sh
+export BODS_API_KEY=your-key-here   # optional, the first-run wizard can take it instead
+docker compose -f deploy/compose.yaml up -d --build
+```
+
+Then open `http://<this machine>:8080`. To update, pull the repository and run the same command again. These files have not been built or run on a clean machine yet.
+
 ### First run, step by step
 
 A fresh install has no timetable and no saved data. The first account you create is the owner and an admin, and after its first sign-in a short set-up wizard walks you through the rest.
