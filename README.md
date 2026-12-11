@@ -104,23 +104,24 @@ The compose file above has been checked for syntax only; the installation steps 
 
 ### First run, step by step
 
-A fresh install has no timetable and no saved data. The map opens at the position in `site/config.js`, and the stop boards and planner stay empty until you add an area. Work through these in order.
+A fresh install has no timetable and no saved data. The first account you create is the owner and an admin, and after its first sign-in a short set-up wizard walks you through the rest.
 
-1. **Get a BODS key.** Register at the BODS site, sign in and copy the API key from your account page. This is the only key you need to start.
-2. **Set your location.** Open `site/config.js` and set `LAT` and `LON` to the centre of your area. As shipped they point at a town centre in West Yorkshire, which is only a placeholder. Do this before the first start; if you change it later, reload the page.
-3. **Start the stack.** Save the compose file from the Installation section, export `BODS_API_KEY` and run `docker compose up -d`.
-4. **Check both containers are up.** `docker compose ps` should list `bus-tracker` and `bus-tracker-api` as running. `docker logs bus-tracker-api` should end with a line like `bus-tracker API on :8000`. If it says the BODS key is missing, the variable did not reach the container.
-5. **Create the first account.** Open `http://your-host:8080`. The page asks you to create an account. This one becomes the owner and is always an admin.
-6. **Add your area.** Open the menu, then Settings, then **Map data**, and tick the towns you want. The API downloads the timetable from BODS and builds it, which takes about ten minutes on a Pi 4. Until it finishes the stop boards and planner have nothing to work with. Each ticked area then refreshes itself every night after 03:30. If your town is not listed, add an area with its own name, BODS region, centre and radius.
-7. **Check the build worked.** Open Settings, then **Status**. It should show a timetable dated today with a count of trips and stops, and the last build as done. Back on the map, zoom in to street level and tap a stop: you should see its board, with a live time on buses the feed identifies.
-8. **Add the optional keys.** Open Settings, then **Keys** (admin only). An OS Data Hub key with OS Names turns on street and place search; without it, search finds stops only. Enter your public address here too, so notification links open the planned journey.
-9. **Set up phone notifications.** Open Settings, then **Notifications**, enter your Gotify or ntfy details and press Send test. A message should arrive on the phone. Without this, alerts only reach you through the browser while the page is open.
-10. **Try it.** Open **Plan**, pick a start and an end, and choose a result. Use **Alert** on a result to be told shortly before the bus, or **Save** it as a repeat to get a daily alert. Then use **Follow** to be guided to the stop.
-11. **Put it on your phone.** In the phone's browser menu choose Add to home screen. The page installs like an app and keeps working with the saved timetable if the connection drops.
+1. **Start the stack.** Save the compose file from the Installation section and run `docker compose up -d`. You can set `BODS_API_KEY` first, or enter the key in the wizard instead.
+2. **Check both containers are up.** `docker compose ps` should list `bus-tracker` and `bus-tracker-api` as running. `docker logs bus-tracker-api` should end with a line like `bus-tracker API on :8000`.
+3. **Create the first account.** Open `http://your-host:8080`. The page asks you to create an account.
+4. **Connect the bus data.** The wizard asks for a Bus Open Data Service key unless the stack already has one. It lists the steps and links to the site, where you register for a free account and copy the key from Account Settings. Paste it in, press Test, then Save key.
+5. **Add areas for everyone.** Pick every town or city your people will travel in and press Download. People only see buses, stops and journeys for the areas you add here, so add them all now. The timetable is downloaded and built, which takes about ten minutes on a Pi 4. You can leave the wizard open or close it and check progress under Settings, then **Map data**. Add or remove areas there at any time.
+6. **Finish.** The map moves to your first area. A **Finish setting up** button stays on the map until you have dealt with, or hidden, the optional items below.
+7. **Optional: place search key.** An OS Data Hub key with OS Names turns on street and place search. Without it, search uses other free services. The checklist item shows the steps and a link.
+8. **Optional: walking routes key.** An openrouteservice key gives walking directions a backup when the main service is down.
+9. **Optional: phone notifications.** Open Settings, then **Notifications**, enter your Gotify or ntfy details and press Send test. A message should arrive on the phone. Without this, alerts only reach you through the browser.
+10. **Check the build worked.** Open Settings, then **Status**. It should show a timetable dated today with a count of trips and stops. Back on the map, zoom in to street level and tap a stop to see its board.
+11. **Add your people.** Open Admin, then **People**, to turn sign-ups on or add accounts. Each new account runs a shorter wizard of its own: walking pace and an explanation of alerts. If no areas have been added yet, it tells the person to ask you.
+12. **Put it on your phone.** In the phone's browser menu choose Add to home screen. The page installs like an app and keeps working with the saved timetable if the connection drops.
 
 The Map data page lists towns in each English BODS region. Only the Yorkshire and the Humber region has been tested so far; the other regions use the same pattern but have not been tried.
 
-Keys can also be passed as environment variables on the API container. The Keys page takes priority for what it holds, and the variables are the fallback. The full list is in [Technical notes](#technical-notes).
+Keys can also be passed as environment variables on the API container. The Keys page (Settings, then Keys, admin only) takes priority for what it holds, and the variables are the fallback. The full list is in [Technical notes](#technical-notes). Accounts that existed before the wizard was added are not asked to run it.
 
 ### Behind a reverse proxy
 
