@@ -86,14 +86,16 @@ export function initSettings(dep){
     const ac=mk('div','wncard');d.append(ac);ac.append(mk('b','','People'));
     const sg=mk('label','setnote');sg.style.cssText='display:block;margin:8px 0';const sgc=document.createElement('input');sgc.type='checkbox';sg.append(sgc,' Let people make their own account on the sign-in screen (it works at once and you get a message each time)');ac.append(sg);
     sgc.onchange=async()=>{try{draw(await api('POST','/users/config',{signups:sgc.checked}));show(sgc.checked?'Sign-ups are on. New accounts work at once and you get a message for each one.':'Sign-ups are off. Only admins can add people.',true)}catch(e){sgc.checked=!sgc.checked;show(String(e&&(e.detail||e.message)||e),false)}};
+    const dm=mk('label','setnote');dm.style.cssText='display:block;margin:8px 0';const dmc=document.createElement('input');dmc.type='checkbox';dm.append(dmc,' Demo account: a "Try the demo" button on the sign-in screen for people without an account. It is read-only (no settings, alerts, notes or map data), shared by everyone who uses it, and wiped every 24 hours');ac.append(dm);
+    dmc.onchange=async()=>{try{draw(await api('POST','/users/config',{demo:dmc.checked}));show(dmc.checked?'The demo is on. It resets every 24 hours.':'The demo is off and anyone in it has been signed out.',true)}catch(e){dmc.checked=!dmc.checked;show(String(e&&(e.detail||e.message)||e),false)}};
     const list=mk('div');ac.append(list);
     const ago=t=>{if(!t)return 'never';const m=Math.round((Date.now()/1000-t)/60);return m<2?'just now':m<90?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
     const act=mk('div','wncard');
     const draw=v=>{
-      sgc.checked=!!v.signups;list.replaceChildren();
+      sgc.checked=!!v.signups;dmc.checked=!!v.demo;list.replaceChildren();
       for(const u of v.users){
         const r=mk('div','ppl');r.style.cssText='display:block;padding:8px 0;border-top:1px solid rgba(128,128,128,.25)';
-        const tags=[u.owner?'owner':u.admin?'admin':'',u.pending?'waiting for approval':'',u.disabled?'switched off':''].filter(Boolean).join(' · ');
+        const tags=[u.demo?'demo account':u.owner?'owner':u.admin?'admin':'',u.pending?'waiting for approval':'',u.disabled?'switched off':''].filter(Boolean).join(' · ');
         r.append(mk('b','',u.name),mk('small','setnote',(tags?tags+' · ':'')+'last sign-in '+ago(u.last)));r.lastChild.style.display='block';
         const bar=mk('div','setbar');
         const btn=(txt,fn,cls)=>{const b=mk('button',cls||'',txt);b.type='button';b.onclick=async()=>{try{draw(await fn())}catch(e){show(String(e&&(e.detail||e.message)||e),false)}};bar.append(b);return b};

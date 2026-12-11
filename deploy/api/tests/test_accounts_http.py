@@ -151,6 +151,37 @@ class Http(unittest.TestCase):
             time.sleep(0.1)
         self.assertIn("Map areas needed", msgs)
 
+    def test_demo_account_is_read_only_and_resets(self):
+        p, s, sam = self.make_two()
+        self.assertEqual(self.call("POST", "/api/auth/demo", {})[0], 403)                          # off by default
+        self.assertEqual(self.call("POST", "/api/users/config", {"demo": True}, s)[0], 403)       # admins only
+        self.assertTrue(self.call("POST", "/api/users/config", {"demo": True}, p)[1]["demo"])
+        self.assertTrue(self.call("GET", "/api/auth/status")[1]["demo"])
+        st, d, tok, _ = self.call("POST", "/api/auth/demo", {})
+        self.assertEqual(st, 200); self.assertTrue(d["user"]["demo"]); self.assertFalse(d["user"]["admin"]); self.assertTrue(tok)
+        did = d["user"]["id"]
+        self.assertEqual(self.call("POST", "/api/auth/login", {"name": d["user"]["name"], "password": "anything at all"})[0], 401)   # no password sign-in
+        self.assertEqual(self.call("GET", "/api/state", cookie=tok)[0], 200)
+        self.assertEqual(self.call("PUT", "/api/favs", ["ABC123"], tok)[0], 200)                  # its own saved stops are fine
+        for method, path, body in [("GET", "/api/settings", None), ("POST", "/api/settings", {"send": {"gotify": True}}), ("POST", "/api/notify/test", {"channel": "gotify"}),
+                                   ("POST", "/api/alerts", {}), ("POST", "/api/commutes", {}), ("GET", "/api/commutes/test", None), ("POST", "/api/notes", {}),
+                                   ("POST", "/api/areas/install", {"ids": ["x"]}), ("GET", "/api/status", None), ("GET", "/api/keys", None), ("GET", "/api/users", None),
+                                   ("POST", "/api/users/config", {"signups": True}), ("POST", "/api/auth/password", {"old": "a", "new": "b" * 9}), ("POST", "/api/auth/photo", {"photo": "x"}),
+                                   ("POST", "/api/auth/ask-areas", {})]:
+            self.assertEqual(self.call(method, path, body, tok)[0], 403, (method, path))
+        self.assertEqual(self.call("POST", f"/api/users/{did}/admin", {"admin": True}, p)[0], 400)   # can never be an admin
+        self.assertEqual(self.call("POST", f"/api/users/{did}/password", {"password": "a long password"}, p)[0], 400)
+        m.reset_demo()                                                                             # the 24-hour wipe: signed out and saved stops gone
+        self.assertEqual(self.call("GET", "/api/state", cookie=tok)[0], 401)
+        st, d, tok2, _ = self.call("POST", "/api/auth/demo", {})
+        self.assertEqual(self.call("GET", "/api/state", cookie=tok2)[1].get("favs"), [])
+        self.assertFalse(m.accounts.demo_due())
+        c = m.accounts._read("accounts-config.json", {}); c["demo_reset"] = int(time.time()) - 25 * 3600; m.accounts._write("accounts-config.json", c)
+        self.assertTrue(m.accounts.demo_due())
+        self.call("POST", "/api/users/config", {"demo": False}, p)
+        self.assertEqual(self.call("GET", "/api/state", cookie=tok2)[0], 401)                      # switching it off signs the demo out
+        self.assertEqual(self.call("POST", "/api/auth/demo", {})[0], 403)
+
     def test_disable_admin_and_sign_out_everyone(self):
         p, s, sam = self.make_two()
         self.assertEqual(self.call("POST", f"/api/users/{sam}/admin", {"admin": True}, p)[0], 200)

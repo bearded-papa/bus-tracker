@@ -55,7 +55,8 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   row('🔔','Alerts','t-amber',(()=>{try{const n=inboxUnseen().length+disNow().filter(d=>!isRead(dkey(d))).length;return n>9?'9+':n||''}catch(e){return ''}})(),()=>{near.hidden=true;let un=0;try{un=inboxUnseen().length}catch(e){}openPage(un?'messages':'alerts');if(API)loadInbox()});
   
   sec('ACCOUNT');
-  row('⚙️','Settings','t-purple','',toSettings);
+  if(me.demo){const n=document.createElement('div');n.className='amdemo';n.textContent='You are in the demo. Anything you save is shared and wiped every 24 hours. Settings, alerts and accounts are switched off.';m.append(n)}
+  else row('⚙️','Settings','t-purple','',toSettings);
   if(me.admin)row('🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
   // Help is one row that opens inline (Manual, Take the tour, What's new) so the menu stays short.
   {const hb=document.createElement('button');hb.type='button';hb.className='amrow';hb.setAttribute('aria-expanded','false');
@@ -63,7 +64,7 @@ if(avatarBtn)avatarBtn.onclick=e=>{
    const hs=document.createElement('div');hs.className='amsub';hs.hidden=true;m.append(hs);
    const sub=(ic,t,tone,fn)=>{const x=document.createElement('button');x.type='button';x.className='amrow';const i=document.createElement('span');i.className='amic '+tone;i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;x.append(i,l);x.onclick=()=>{closeAvatarMenu();viaAvatar(fn)};hs.append(x)};
    sub('📖','Manual','t-amber',()=>{location.href='manual.html'});
-   sub('🧭','Set-up guide','t-green',()=>{if(typeof wizReplay==='function')wizReplay()});
+   if(!me.demo)sub('🧭','Set-up guide','t-green',()=>{if(typeof wizReplay==='function')wizReplay()});
    sub('🎓','Take the tour','t-green',()=>startTour());
    sub('🆕','What’s new','t-blue',page('whatsnew'));
    hb.onclick=()=>{hs.hidden=!hs.hidden;hb.setAttribute('aria-expanded',String(!hs.hidden));hb.classList.toggle('open',!hs.hidden);if(!hs.hidden)hs.scrollIntoView({block:'nearest'})}}

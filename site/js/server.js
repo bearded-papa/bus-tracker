@@ -64,6 +64,7 @@ async function showLogin(){
     let keep=null;if(mode==='login'){const l=mk('label','lgkeep');keep=document.createElement('input');keep.type='checkbox';keep.checked=true;l.append(keep,' Keep me signed in on this device');sh.append(l)}
     const go=mk('button','lgbtn',mode==='login'?'Sign in':'Create account');go.type='submit';sh.append(err,go);
     sh.append(mk('div','lgfoot',mode==='login'?'Forgotten your password? Ask an admin to reset it.':mode==='signup'?'Your account works straight away. An admin is told when someone makes one.':''));
+    if(mode==='login'&&st.demo){const db=mk('button','lgdemo','Try the demo');db.type='button';db.onclick=async()=>{db.disabled=true;err.textContent='';try{const r=await fetch('api/auth/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const j=await r.json().catch(()=>({}));if(r.ok){location.reload();return}err.textContent=j.error||('Could not start the demo ('+r.status+')')}catch(x){err.textContent='Could not reach the server.'}db.disabled=false};sh.append(mk('div','lgfoot','No account? See how it works. The demo is read-only and resets every day.'),db)}
     if(mode==='login')sh.append(feat());
     nm.focus();
     sh.onsubmit=async e=>{

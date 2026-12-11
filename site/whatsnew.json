@@ -519,6 +519,12 @@
    "text": "Running the set-up guide again as an admin now includes the bus data, place search and walking routes key cards even when the keys are already saved, so you can replace them."
   },
   {
+   "id": "2026-11-15.404",
+   "date": "2026-12-11",
+   "title": "Demo account",
+   "text": "Admins can switch on a demo account (Admin, People). The sign-in screen then shows Try the demo, which opens the app read-only: live map, planner and saved stops, but no settings, alerts, notes or map data. It is shared and wiped every 24 hours."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
