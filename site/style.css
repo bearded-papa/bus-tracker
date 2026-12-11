@@ -701,3 +701,4 @@ html.dark #psettings .setseg button,html.dark #padmin .setseg button{background:
 html.dark #psettings .setseg button.on,html.dark #padmin .setseg button.on{background:#3a4152;color:#e8eaed;box-shadow:none}
 
 @media (max-width:420px){#pjourney .jsteps{display:grid;grid-template-columns:1fr 1fr;overflow:visible}#pjourney .jsteps .jstp{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 10px}}
+#pbody .cbtns button,#pbody .jsetbtn{min-height:40px}#pbody .jobtn{min-height:40px;padding-top:10px}

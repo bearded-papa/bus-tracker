@@ -1659,10 +1659,28 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
 
+def warm_shapes():
+    """Keep the route-shape files loaded so the first route drawn after a restart or the nightly build is not slow."""
+    while True:
+        try:
+            d = os.path.join(DATA, "shapes")
+            for fn in (os.listdir(d) if os.path.isdir(d) else []):
+                if not fn.endswith(".json"): continue
+                tg, fp = fn[:-5], os.path.join(d, fn)
+                try:
+                    mt = os.path.getmtime(fp)
+                    if tg not in SHAPES or SHAPES[tg][0] != mt:
+                        with open(fp) as f: SHAPES[tg] = (mt, json.load(f))
+                except (OSError, ValueError): pass
+        except Exception as e: log("warm_shapes:", repr(e)[:120])
+        time.sleep(300)
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     threading.Thread(target=watcher, daemon=True).start()
     threading.Thread(target=areas.nightly_loop, daemon=True).start()
     threading.Thread(target=disruptions.loop, daemon=True).start()
+    threading.Thread(target=warm_shapes, daemon=True).start()
     log(f"bus-tracker API on :{port}; Gotify {'on' if gurl() and gtok() else 'NOT configured'}; ntfy {'on' if nurl() and ntopic() else 'off'}; BODS key {'set' if KEY else 'MISSING'}")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

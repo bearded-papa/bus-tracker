@@ -453,6 +453,12 @@
    "text": "When you are signed in, the old three-line menu button is gone from the top bar on wide screens as well. Everything is under your picture, the same as on the phone, and the M key opens it. Plan's four steps now sit in a tidy 2 by 2 grid on a narrow phone, and the search box just says Search so it is no longer cut off."
   },
   {
+   "id": "2026-11-15.392",
+   "date": "2026-12-11",
+   "title": "Easier taps and a quicker first route",
+   "text": "The Pause and Delete buttons on your alerts and the small buttons on saved repeats are taller, so they are easier to hit. The server now keeps route lines ready, so the first route you draw after a restart or the nightly update appears faster. (Needs the bus-tracker-api redeploy in Arcane.)"
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
