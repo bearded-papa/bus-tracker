@@ -561,6 +561,12 @@
    "text": "The Settings row and page that said This device are now Look and walking, under Your preferences, because those choices are saved to your account and follow you to every device. A device that receives your settings skips its own look-and-clock guide."
   },
   {
+   "id": "2026-11-15.411",
+   "date": "2026-12-11",
+   "title": "Settings: Preferences",
+   "text": "The Look and walking row is now called Preferences and sits in the On all your devices group, because those choices are saved to your account."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
