@@ -106,6 +106,15 @@ class Http(unittest.TestCase):
         finally: os.environ.pop("BUS_VERSION"); os.environ.pop("BUS_COMMIT")
         self.assertEqual(m._image_label(), "dev")
 
+    def test_data_check_says_which_folder_cannot_be_written(self):
+        import unittest.mock as um
+        ok = m.data_check(); self.assertTrue(ok and all(d["ok"] for d in ok))
+        def deny(*x, **k): raise PermissionError(13, "Permission denied")
+        with um.patch.object(m.tempfile, "mkstemp", deny): bad = m.data_check()
+        self.assertTrue(all(not d["ok"] and d["why"] == "Permission denied" for d in bad))
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        st, d, _, _ = self.call("GET", "/api/status", cookie=p); self.assertTrue(d["data_check"] and d["data_check"][0]["ok"])
+
     def test_wrong_password_logout_and_password_change(self):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
         self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "nope nope"})[0], 401)

@@ -61,6 +61,11 @@ export function initStatus(dep){
     else{
       row('Server','answered in '+(Date.now()-t0)+' ms','stok');srvInfo='answered in '+(Date.now()-t0)+' ms';
       if(s.image)row('Image',s.image);
+      {const dc=s.data_check||[],bd=dc.filter(d=>!d.ok);   // can the app write to its folders? (a wrong owner shows up here, not only as a failed sign-in)
+       for(const d of bd)row('Data folder '+d.path,'cannot be written ('+d.why+'). Run chown -R 1000:1000 on the folder behind it (docker inspect shows it under Mounts), then restart the API.','stbad');
+       if(dc.length&&!bd.length)row('Data folders','writable','stok')}
+      try{const w=await (await fetch('version.json',{cache:'no-store'})).json();   // the web image's own label: a mismatch means one image was updated and the other was not
+        if(w&&w.image&&s.image){const same=w.image===s.image;row('Web image',w.image+(same?'':' (the API is '+s.image+': update both images together)'),same?'stok':'stbad')}}catch(e){}
       row('Running for',s.uptime>86400?Math.floor(s.uptime/86400)+(Math.floor(s.uptime/86400)===1?' day':' days'):s.uptime>3600?Math.floor(s.uptime/3600)+(Math.floor(s.uptime/3600)===1?' hour':' hours'):Math.floor(s.uptime/60)+' min');
       row('Timetable built',when(s.timetable_built));row('Tomorrow built',when(s.tomorrow_built));
       row('Timetable date',(s.timetable_date||'unknown')+(s.today&&s.timetable_date&&s.timetable_date!==s.today?' (not today: daily alerts are skipped)':''),s.today&&s.timetable_date&&s.timetable_date!==s.today?'stbad':'');

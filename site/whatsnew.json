@@ -627,6 +627,18 @@
    "text": "The version of the Docker image (for example 0.1.0-beta.1 and the commit) now shows in three places: a small line at the bottom of the sign-in screen, a small line above Log out in the account menu, and an Image row on the Status page (admins only), which is also added to bug reports. A copy run from the repository shows 'dev'. Needs the new images. Seen only in a headless browser, not on a phone."
   },
   {
+   "id": "2026-11-15.422",
+   "date": "2026-12-11",
+   "title": "Status warns when a data folder can't be written",
+   "text": "The API now checks at start, and the admin Status page shows, whether it can write to its data folder and its timetable folder. If not, the Status summary turns red with a Data folder row naming the folder and the chown fix, instead of the problem only showing up as a failed sign-in. Seen only in a headless browser with a made-up status, not on a real install."
+  },
+  {
+   "id": "2026-11-15.423",
+   "date": "2026-12-11",
+   "title": "Status shows when the web and API images differ",
+   "text": "The Status page now shows a Web image row next to the API image row and turns red if they are different builds, for example after updating only one of the two images. Needs the new images; a copy run from the repository has no web image row. Seen only in a headless browser with made-up versions."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
