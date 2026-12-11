@@ -489,6 +489,12 @@
    "text": "The first-run set-up now covers every step in order: for admins the bus data key, map areas, place search key, walking routes key, alerts and the tour; for everyone else walking pace, alerts and the tour. Each optional step can be skipped, and anything skipped waits in a bar along the bottom of the map that says Finish setting up."
   },
   {
+   "id": "2026-11-15.399",
+   "date": "2026-12-11",
+   "title": "New accounts work at once; admins get a message",
+   "text": "When sign-ups are on, a new account no longer waits for approval: the person is signed in straight away and every admin gets a message (and a Gotify or ntfy alert if set up) saying who joined. An admin can still switch an account off under Admin, People."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

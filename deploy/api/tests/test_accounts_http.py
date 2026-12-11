@@ -1,4 +1,5 @@
 """Signing in over HTTP, each account's own data and settings, and the admin-only calls."""
+import time
 import http.client, json, os, tempfile, threading, unittest
 from http.server import ThreadingHTTPServer
 
@@ -115,19 +116,23 @@ class Http(unittest.TestCase):
         _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
         return p, s, m.accounts.users()[1]["id"]
 
-    def test_signups_are_off_by_default_and_need_approval_when_on(self):
+    def test_signups_are_off_by_default_and_work_at_once_when_on(self):
         p, s, sam = self.make_two()
         self.assertEqual(self.call("POST", "/api/auth/signup", {"name": "Joe", "password": "joes password"})[0], 403)
         self.assertFalse(self.call("GET", "/api/auth/status")[1]["signups"])
         self.assertEqual(self.call("POST", "/api/users/config", {"signups": True}, s)[0], 403)   # not an admin
         self.assertTrue(self.call("POST", "/api/users/config", {"signups": True}, p)[1]["signups"])
-        self.assertEqual(self.call("POST", "/api/auth/signup", {"name": "Joe", "password": "joes password"})[1], {"pending": True})
-        st, d, tok, _ = self.call("POST", "/api/auth/login", {"name": "Joe", "password": "joes password"})
-        self.assertEqual(st, 429); self.assertIn("waiting", d["error"])                      # no session until approved
-        joe = [u for u in self.call("GET", "/api/users", cookie=p)[1]["users"] if u["name"] == "Joe"][0]
-        self.assertTrue(joe["pending"])
-        self.assertEqual(self.call("POST", f"/api/users/{joe['id']}/approve", {}, p)[0], 200)
+        st, d, tok, _ = self.call("POST", "/api/auth/signup", {"name": "Joe", "password": "joes password"})
+        self.assertEqual(st, 200); self.assertEqual(d["user"]["name"], "Joe"); self.assertFalse(d["user"]["pending"]); self.assertFalse(d["user"]["admin"])
+        self.assertTrue(tok)                                                                       # signed in straight away, no approval step
         self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Joe", "password": "joes password"})[0], 200)
+        joe = [u for u in self.call("GET", "/api/users", cookie=p)[1]["users"] if u["name"] == "Joe"][0]
+        self.assertFalse(joe["pending"])
+        for _ in range(40):                                                                         # the admin is told (a message in their inbox); the note is sent on a thread
+            msgs = [x["title"] for x in self.call("GET", "/api/outbox?since=0", cookie=p)[1]["items"]]
+            if "New account" in msgs: break
+            time.sleep(0.1)
+        self.assertIn("New account", msgs)
         self.call("POST", "/api/users/config", {"signups": False}, p)
         self.assertEqual(self.call("POST", "/api/auth/signup", {"name": "Ann", "password": "anns password"})[0], 403)
 

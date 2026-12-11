@@ -63,7 +63,7 @@ async function showLogin(){
     sh.append(nm,withShow(pw));if(mode!=='login')sh.append(pw2);
     let keep=null;if(mode==='login'){const l=mk('label','lgkeep');keep=document.createElement('input');keep.type='checkbox';keep.checked=true;l.append(keep,' Keep me signed in on this device');sh.append(l)}
     const go=mk('button','lgbtn',mode==='login'?'Sign in':'Create account');go.type='submit';sh.append(err,go);
-    sh.append(mk('div','lgfoot',mode==='login'?'Forgotten your password? Ask an admin to reset it.':mode==='signup'?'An admin has to approve a new account before you can sign in.':''));
+    sh.append(mk('div','lgfoot',mode==='login'?'Forgotten your password? Ask an admin to reset it.':mode==='signup'?'Your account works straight away. An admin is told when someone makes one.':''));
     if(mode==='login')sh.append(feat());
     nm.focus();
     sh.onsubmit=async e=>{

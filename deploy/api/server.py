@@ -786,6 +786,15 @@ def notify(title, message, link=None, priority=8, nprio=4):
     return gotify_send(title, message, link, priority)
 
 
+def tell_admins_new_account(name):
+    """Sign-ups need no approval, so every admin gets a message (their Messages tab, and Gotify or ntfy if set up) that someone made an account."""
+    for a in accounts.users():
+        if not a.get("admin") or a.get("disabled") or a.get("pending"): continue
+        try:
+            with as_user(a): notify("New account", f"{name} made an account. You can switch it off under Admin, People.", None, 5, 3)
+        except Exception as e: log("Could not tell", a.get("name"), "about the new account:", e)
+
+
 def gotify_send(title, message, link, priority):
     body = {"title": title, "message": message, "priority": priority}
     if link:
@@ -1239,9 +1248,9 @@ class H(BaseHTTPRequestHandler):
                     adopt_old_data(u["id"])
                 elif path.endswith("signup"):
                     if not accounts.has_users() or not accounts.config()["signups"]: self.send_auth(403, {"error": "Sign-ups are switched off. Ask an admin to make you an account."}); return True
-                    u = accounts.create(str(b.get("name", "")), str(b.get("password", "")), pending=True)
-                    accounts.audit(u["name"], "asked for an account (waiting for approval)")
-                    self.send_auth(200, {"pending": True}); return True
+                    u = accounts.create(str(b.get("name", "")), str(b.get("password", "")))   # sign-ups on = no approval step: the account works at once
+                    accounts.audit(u["name"], "made an account (sign-ups are on)")
+                    threading.Thread(target=tell_admins_new_account, args=(u["name"],), daemon=True).start()
                 else:
                     u = accounts.verify(str(b.get("name", "")), str(b.get("password", "")), self.client_ip())
                     if not u: self.send_auth(401, {"error": "Wrong name or password"}); return True
