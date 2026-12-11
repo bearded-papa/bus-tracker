@@ -21,7 +21,7 @@ const notesSig=()=>NOTES.map(n=>n.id+(n.ok?1:0)).join(),notesTyping=()=>{const a
 // Redraw the Beta notes page only when it is open and the note box is not being used, so the keyboard stays up while typing.
 function notesRedraw(){if(pageOpen==='notes'&&!notesTyping())drawNotesPage()}
 function notesSync(){
-  if(!API)return Promise.resolve();
+  if(!API||window.DEMO)return Promise.resolve();   // the demo has no notes, so do not ask
   const un=NOTES.filter(n=>!n.ok),sig0=notesSig();
   return Promise.all(un.map(n=>api('POST','/notes',{id:n.id,kind:n.kind,text:n.text,t:n.t}).then(()=>{n.ok=1}).catch(()=>{}))).then(()=>api('GET','/notes')).then(r=>{
     const keep=NOTES.filter(n=>!n.ok),ids=new Set(keep.map(n=>n.id));
