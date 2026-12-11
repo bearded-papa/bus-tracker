@@ -38,7 +38,7 @@ export function initSettings(dep){
     if(!signedIn)all('👤','t-blue','My account','Password and sign out',()=>goto('account'));   // signed in: My account opens from the round picture menu instead
     all('🔔','t-green','Notifications','Gotify, ntfy and how to send',()=>goto('notifications'));
     all('⏱','t-amber','Alert settings','Timing, quiet hours, priorities and defaults',()=>goto('alerts'));
-    all('📱','t-purple','Preferences','Start page, walking pace, theme, clock, text size, map style, screen and location',()=>goto('device'));
+    all('📱','t-purple','Preferences','Theme, walking pace, clock and text size',()=>goto('device'));
     all('💾','t-rose','Data and backup','Back up, restore and data health',()=>goto('data'));
     const more=group(d,'Elsewhere in the app');
     more('🧭','t-green','Set-up guide','Run the first-time set-up again',()=>{if(typeof closePage==='function')closePage();if(typeof wizReplay==='function')wizReplay()});
