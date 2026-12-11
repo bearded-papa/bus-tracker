@@ -1368,7 +1368,7 @@ class H(BaseHTTPRequestHandler):
 
     def view(self):
         with LOCK:
-            return {"demo": bool((accounts.get(cur_uid()) or {}).get("demo")) if cur_uid() else False, "favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(gurl() and gtok()), "cfg": {"early": alert_cfg()["early"], "ready": alert_cfg()["ready"], "getoff": alert_cfg()["getoff"], "paused": paused()}}
+            return {"uid": cur_uid() or "", "owner": bool((accounts.get(cur_uid()) or {}).get("owner")) if cur_uid() else False, "demo": bool((accounts.get(cur_uid()) or {}).get("demo")) if cur_uid() else False, "favs": STATE["favs"], "places": STATE["places"], "commutes": STATE["commutes"], "alerts": STATE["alerts"], "journeys": journeys_view(), "notify": bool(gurl() and gtok()), "cfg": {"early": alert_cfg()["early"], "ready": alert_cfg()["ready"], "getoff": alert_cfg()["getoff"], "paused": paused()}}
 
     def _do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())

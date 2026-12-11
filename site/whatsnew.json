@@ -543,6 +543,12 @@
    "text": "Fixed: the demo could pick up saved stops, places and trips that a real account had kept in the same browser and share them. The demo now ignores browser-saved data and never writes to it."
   },
   {
+   "id": "2026-11-15.408",
+   "date": "2026-12-11",
+   "title": "Accounts no longer share a browser's saved data",
+   "text": "Fixed: a new account could pick up the saved stops, places and trips another account had left in the same browser. The browser's copy now belongs to one account; a different account starts from what the server holds for it."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
