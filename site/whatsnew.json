@@ -579,6 +579,12 @@
    "text": "The Demo account no longer has its own row in Admin, People. The Demo account tick-box is its only control."
   },
   {
+   "id": "2026-11-15.414",
+   "date": "2026-12-11",
+   "title": "Update automatically (optional)",
+   "text": "New switch in Settings, Preferences: Update automatically (off by default). When a new version is ready the page reloads by itself once you have not touched the screen for a few seconds, instead of asking you to press Reload. It never reloads while you have a page, a form or the set-up guide open. The service worker now compares the files themselves rather than their headers when deciding a new version is ready, to stop a second, false prompt."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

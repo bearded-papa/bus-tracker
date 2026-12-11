@@ -4,7 +4,7 @@ const src = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'sw.js'), '
 
 function rig() {
   const store = new Map(), msgs = [], handlers = {}, net = { etag: '"a"', fail: false, calls: 0 };
-  const mkRes = (body, etag) => ({ ok: true, type: 'basic', headers: { get: k => (k === 'etag' ? etag : null) }, clone() { return this }, body });
+  const mkRes = (body, etag) => ({ ok: true, type: 'basic', headers: { get: k => (k === 'etag' ? etag : null) }, clone() { return this }, text: async () => body, body });
   const caches = {
     open: async () => ({ match: async r => store.get(r.url) || null, put: async (r, res) => { store.set(r.url, res) }, addAll: async () => {} }),
     keys: async () => [], delete: async () => {},
@@ -45,9 +45,9 @@ test('the page is told when the refreshed copy differs', async () => {
   assert.strictEqual(JSON.stringify(t.msgs), '[{"type":"shell-updated"}]');
 });
 
-test('no message when nothing changed', async () => {
+test('no message when nothing changed, even if a header differs', async () => {
   const t = rig(), u = 'https://x.test/js/map.js';
-  t.store.set(u, t.mkRes('saved', '"a"'));
+  t.store.set(u, t.mkRes('from-network', '"other-header"'));
   await t.run(u);
   assert.strictEqual(t.msgs.length, 0);
 });
