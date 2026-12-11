@@ -726,3 +726,4 @@ html.dark #psettings .setseg button.on,html.dark #padmin .setseg button.on{backg
 #wizneed .wrw span:first-child{display:flex;flex-direction:column}#wizneed .wrw small{font-size:12px;opacity:.75}#wizneed .wgo{background:#1a73e8;color:#fff;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700}
 #wizneed .whide{display:block;margin:6px auto 0;background:none;border:0;color:inherit;opacity:.7;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px}
 html.dark #wizneed{background:#252a36;color:#e8eaed}html.dark #wizneed .wrw{background:#323848;border-color:#464d5d}
+#tour .wsaved{font-weight:700;font-size:14px;padding:8px 10px;border-radius:10px;background:#e6f4ea}html.dark #tour .wsaved{background:#1e3a2a}

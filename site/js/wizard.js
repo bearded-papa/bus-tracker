@@ -25,8 +25,8 @@ const wizInstalled=()=>(wizAreas&&wizAreas.areas||[]).filter(a=>a.installed);
 const wizKeySet=k=>!!(wizKeys&&wizKeys[k]&&wizKeys[k].set);
 const wizJob=()=>(wizAdmin()&&wizAreas&&wizAreas.job&&wizAreas.job.running)?wizAreas.job:null;
 
-function wizPlan(){
-  if(wizAdmin())return['welcome',...(wizKeySet('bods')?[]:['bods']),'areas','share','look','you','places','alerts',...(wizKeySet('os')?[]:['os']),...(wizKeySet('ors')?[]:['ors']),'tour'];
+function wizPlan(all){   // all: a re-run, so every key card shows even when its key is already saved
+  if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),'tour'];
   return['welcome','look','you','places','alerts','tour'];
 }
 async function wizardMaybe(){
@@ -97,20 +97,20 @@ function wizWelcome(b){
 }
 function wizKeySheet(b,k,done){
   const K=WIZKEYS[k];b.append(wizEl('h2','',K.name));b.append(wizEl('p','',K.why+(K.req?'':' Optional.')));
+  if(wizKeySet(k))b.append(wizEl('div','wmsg ok wsaved','✓ Key saved. Leave it as it is, or paste a new one to replace it.'));
   const ol=wizEl('ol','wsteps');for(const x of K.how)ol.append(wizEl('li','',x));b.append(ol);
   const a=wizEl('a','wlink',K.go+' ↗');a.href=K.url;a.target='_blank';a.rel='noopener noreferrer';b.append(a);
-  const i=wizEl('input','win');i.placeholder='Paste the key here';i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.setAttribute('aria-label',K.name);b.append(i);
+  const i=wizEl('input','win');i.placeholder=wizKeySet(k)?'Saved. Paste a new key to replace it':'Paste the key here';i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.setAttribute('aria-label',K.name);b.append(i);
   const msg=wizEl('div','wmsg');b.append(msg);
   const row=wizEl('div','wrow');const ts=wizEl('button','wsec','Test');ts.type='button';const sv=wizEl('button','wpri','Save key');sv.type='button';row.append(ts,sv);b.append(row);
   ts.onclick=async()=>{if(!i.value.trim()){wizMsg(msg,'Paste the key first.',false);return}ts.disabled=true;wizMsg(msg,'Testing…',true);try{const r=await api('POST','/keys/test',{k,value:i.value.trim()});wizMsg(msg,r.msg||(r.ok?'The key works.':'The key was not accepted.'),!!r.ok)}catch(e){wizMsg(msg,'Could not test: '+(e.detail||e.message),false)}ts.disabled=false};
   sv.onclick=async()=>{if(!i.value.trim()){wizMsg(msg,'Paste the key first.',false);return}sv.disabled=true;try{await api('POST','/keys',{[k]:i.value.trim()});wizKeys=await api('GET','/keys',undefined,true);await wizMark(k);i.value='';done()}catch(e){wizMsg(msg,'Could not save: '+(e.detail||e.message),false);sv.disabled=false}};
 }
 function wizBods(b,o){
-  if(wizKeySet('bods')){b.append(wizEl('h2','','Bus data key'),wizEl('p','','The key is saved. Next, add your areas.'));return}
   wizKeySheet(b,'bods',()=>{wizSteps=wizSteps.filter(x=>x!=='bods');wizDraw()});
-  o.next.textContent='Skip for now';
+  o.next.textContent=wizKeySet('bods')?'Next':'Skip for now';
 }
-function wizOptKey(b,o){wizKeySheet(b,o.id,()=>{wizSteps=wizSteps.filter(x=>x!==o.id);wizDraw()});o.next.textContent='Skip'}
+function wizOptKey(b,o){wizKeySheet(b,o.id,()=>{wizSteps=wizSteps.filter(x=>x!==o.id);wizDraw()});o.next.textContent=wizKeySet(o.id)?'Next':'Skip'}
 
 // the areas step: pick towns, download, wait for the build
 function wizAreasStep(b,o){
@@ -247,7 +247,7 @@ function wizList(){
 }
 async function wizReplay(){
   if(wizAdmin()){try{wizKeys=await api('GET','/keys',undefined,true)}catch(e){}}
-  wizDevice=false;wizSteps=wizPlan();wizI=0;wizDraw();wizBg(true);
+  wizDevice=false;wizSteps=wizPlan(true);wizI=0;wizDraw();wizBg(true);
 }
 function wizOpenSheet(k){const t=wizBox();t.innerHTML='';const c=wizEl('div','tcard wiz');t.append(c);const b=wizEl('div','wbody');c.append(b);
   wizKeySheet(b,k,()=>{wizClose();wizBgAt=0;wizBg(true)});
