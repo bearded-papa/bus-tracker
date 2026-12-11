@@ -447,6 +447,12 @@
    "text": "If you picked a From or To stop in Plan and then closed it, the green From and red To labels used to stay on the map. They now go when you leave Plan, and come back when you open it again. Your choices are kept."
   },
   {
+   "id": "2026-11-15.391",
+   "date": "2026-12-11",
+   "title": "One menu on big screens too",
+   "text": "When you are signed in, the old three-line menu button is gone from the top bar on wide screens as well. Everything is under your picture, the same as on the phone, and the M key opens it. Plan's four steps now sit in a tidy 2 by 2 grid on a narrow phone, and the search box just says Search so it is no longer cut off."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
