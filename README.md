@@ -30,7 +30,7 @@ The site is plain HTML and JavaScript with no build step. A small Python service
 
 ## Status
 
-Beta. Real-life testing began on 15 November 2026. Anything not yet checked against the real timetable on a real phone is unverified. A dedicated container image is planned for after the beta; until then the stack runs on stock images with this repository mounted, as described below.
+Beta. Real-life testing began on 15 November 2026. Anything not yet checked against the real timetable on a real phone is unverified. Two beta container images are published (see "Alternative: use the two beta images" below); the main stack still runs on stock images with this repository mounted.
 
 ## How it fits together
 
@@ -147,14 +147,16 @@ The compose file above has been checked for syntax only; the installation steps 
 
 ### Alternative: use the two beta images
 
-If you would rather not keep the repository's `site/` and `deploy/api/` folders mounted into the containers, the project publishes two small images: a web image (nginx with the site and proxy config inside) and an API image (the Python API). GitHub builds them for amd64 and arm64 (so a Raspberry Pi 4 or newer works) and publishes them as `ghcr.io/bearded-papa/bus-tracker-web:beta` and `ghcr.io/bearded-papa/bus-tracker-api:beta`. These are **beta** images: the `beta` tag moves on every build, and each build is also tagged `beta-<commit>` if you need a fixed one. Saved data and the timetable live in two named volumes, so there is nothing to `chown` and no pull service to set up. You only need `deploy/compose.beta.yaml` from the repository:
+If you would rather not keep the repository's `site/` and `deploy/api/` folders mounted into the containers, the project publishes two small images: a web image (nginx with the site and proxy config inside) and an API image (the Python API). GitHub builds them for amd64 and arm64 (so a Raspberry Pi 4 or newer works) and publishes them as `ghcr.io/bearded-papa/bus-tracker-web:beta` and `ghcr.io/bearded-papa/bus-tracker-api:beta`. These are **beta** images. The `beta` tag moves on every build of the main branch. Numbered releases have a fixed tag such as `0.1.0-beta.1` (made by pushing the git tag `v0.1.0-beta.1`), and every build is also tagged `beta-<commit>`. To pin one, set `BUS_TRACKER_TAG` before starting, for example `export BUS_TRACKER_TAG=0.1.0-beta.1`; if you leave it unset you get `beta`. Saved data and the timetable live in two named volumes, so a fresh install has nothing to `chown` and no pull service to set up. You only need `deploy/compose.beta.yaml` from the repository:
 
 ```sh
 export BODS_API_KEY=your-key-here   # optional, the first-run wizard can take it instead
 docker compose -f deploy/compose.beta.yaml up -d
 ```
 
-If the packages are private, run `docker login ghcr.io` first with a GitHub token that has `read:packages`. Then open `http://<this machine>:8080`. To update, run `docker compose -f deploy/compose.beta.yaml pull` and then the same `up -d`. To build the images yourself instead, use `deploy/compose.yaml` with `docker compose -f deploy/compose.yaml up -d --build`. None of these files have been run on a clean machine yet.
+If the packages are private, run `docker login ghcr.io` first with a GitHub token that has `read:packages`. Then open `http://<this machine>:8080`. To update, run `docker compose -f deploy/compose.beta.yaml pull` and then the same `up -d`. To build the images yourself instead, use `deploy/compose.yaml` with `docker compose -f deploy/compose.yaml up -d --build`. The beta images have been run once on a clean Raspberry Pi 5: sign-up, the first-run wizard, the live map, the timetable download and build, a stop board and the journey planner all worked. Alerts, saved places and a second device have not been tried on that install yet.
+
+**Upgrading over an older install.** The images run as user 1000. If your `api-data` or `site-data` volume was created earlier while its folder was owned by root, sign-in fails with a message that the server can't save its data. Fix it once with `sudo chown -R 1000:1000 /var/lib/docker/volumes/<project>_api-data/_data /var/lib/docker/volumes/<project>_site-data/_data` (use the paths `docker inspect <api container>` shows under Mounts) and restart the API container.
 
 ### First run, step by step
 

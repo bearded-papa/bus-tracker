@@ -1259,10 +1259,13 @@ class H(BaseHTTPRequestHandler):
                 else:
                     u = accounts.verify(str(b.get("name", "")), str(b.get("password", "")), self.client_ip())
                     if not u: self.send_auth(401, {"error": "Wrong name or password"}); return True
+            except accounts.DataFolderError as e: self.send_auth(500, {"error": str(e)}); return True
             except PermissionError as e: self.send_auth(429, {"error": str(e)}); return True
             except ValueError as e: self.send_auth(400, {"error": str(e)}); return True
             rem = b.get("remember", True) is not False
-            t = accounts.new_session(u["id"], accounts.SESSION_DAYS if rem else 1); self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t, remember=rem)); return True
+            try: t = accounts.new_session(u["id"], accounts.SESSION_DAYS if rem else 1)
+            except accounts.DataFolderError as e: self.send_auth(500, {"error": str(e)}); return True
+            self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t, remember=rem)); return True
         if path == "/api/auth/demo" and method == "POST":   # "Try the demo": signs in as the shared read-only demo account, if an admin switched it on
             if not accounts.has_users() or not accounts.config()["demo"]: self.send_auth(403, {"error": "The demo is not switched on."}); return True
             if not accounts.demo_try(self.client_ip()): self.send_auth(429, {"error": "Too many demo sign-ins from this address. Try again later."}); return True

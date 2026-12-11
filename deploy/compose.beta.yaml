@@ -1,5 +1,5 @@
 # Bus tracker BETA images, built by GitHub (see .github/workflows/docker-beta.yml) for amd64 and arm64 (Raspberry Pi 4 and newer).
-# The "beta" tag moves on every build; for a fixed version use a beta-<commit> tag from the package page instead.
+# The "beta" tag moves on every build. For a fixed version set BUS_TRACKER_TAG first, e.g.  export BUS_TRACKER_TAG=0.1.0-beta.1  (or a beta-<commit> tag from the package page).
 # If the packages are private, log in first:   echo <token with read:packages> | docker login ghcr.io -u <github user> --password-stdin
 # Start:    docker compose -f deploy/compose.beta.yaml up -d
 # Update:   docker compose -f deploy/compose.beta.yaml pull && docker compose -f deploy/compose.beta.yaml up -d
@@ -7,7 +7,7 @@
 name: bus-tracker
 services:
   bus-tracker:
-    image: ghcr.io/bearded-papa/bus-tracker-web:beta
+    image: ghcr.io/bearded-papa/bus-tracker-web:${BUS_TRACKER_TAG:-beta}
     container_name: bus-tracker
     restart: unless-stopped
     mem_limit: 64m
@@ -34,7 +34,7 @@ services:
         condition: service_healthy
 
   bus-tracker-api:
-    image: ghcr.io/bearded-papa/bus-tracker-api:beta
+    image: ghcr.io/bearded-papa/bus-tracker-api:${BUS_TRACKER_TAG:-beta}
     container_name: bus-tracker-api
     restart: unless-stopped
     mem_limit: 1536m

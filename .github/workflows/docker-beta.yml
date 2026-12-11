@@ -1,7 +1,8 @@
 # Builds the two Bus tracker images (web and API) for amd64 and arm64.
 # - On a pull request that touches the image files: build only (no push), so a broken Dockerfile shows up before merge.
 # - On a push to main that touches them, or by hand: push to GitHub's registry with the tags "beta" and "beta-<short commit>".
-# These are BETA images: "beta" moves on every build, so pin a beta-<commit> tag if you need a fixed one.
+# - On a pushed version tag such as v0.1.0-beta.1: push that exact version (0.1.0-beta.1) plus "beta-<short commit>". "beta" is left alone.
+# These are BETA images: "beta" moves on every main build. Pin a version (0.1.0-beta.1) or a beta-<commit> tag if you need a fixed one.
 name: Docker beta images
 
 on:
@@ -21,6 +22,7 @@ on:
       - "deploy/default.conf.template"
       - "site/**"
       - ".github/workflows/docker-beta.yml"
+    tags: ["v*"]   # a version tag builds and publishes that version (the paths filter does not apply to tags)
   workflow_dispatch:
 
 permissions:
@@ -51,7 +53,8 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository_owner }}/bus-tracker-${{ matrix.image }}
           tags: |
-            type=raw,value=beta
+            type=raw,value=beta,enable=${{ github.ref_type == 'branch' }}
+            type=semver,pattern={{version}}
             type=raw,value=beta-{{sha}}
       - name: Build (and push unless this is a pull request)
         uses: docker/build-push-action@v6
