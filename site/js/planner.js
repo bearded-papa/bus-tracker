@@ -262,6 +262,10 @@ function navPaint(head,sub){jnav.hidden=false;jnav.querySelector('.jnh').textCon
 function guideGap(){try{document.documentElement.style.setProperty('--jn',(jnav.hidden?0:jnav.offsetHeight+16)+'px');document.documentElement.classList.toggle('guide',!jnav.hidden)}catch(e){}}
 var jFollowTxt='';   // what a forced Follow is doing now (walk to a stop, or ride): shown in the minimised plan bar
 function stopLegWatch(){window.navBox=null;clearInterval(legTimer);legTimer=null;jnav.hidden=true;navMissed(false);guideGap();if(jFollowTxt){jFollowTxt='';if(jMini)try{jMini(jsheet.classList.contains('min'))}catch(e){}}}
+// The leg's own bus, if it is on the map: roughly how far away it is (straight line, about 350 m a minute in town). Empty when it is not showing.
+function busAway(lg,bs){for(const m of markers.values())if(m._fc&&TT.trips[m._fc.ti]===lg.tr){const q=TT.stops[bs],dm=distM(m.getLatLng().lat,m.getLatLng().lng,q[1],q[2]);return dm<150?' · bus is at the stop':` · bus ~${Math.max(1,Math.round(dm/350))} min away (${dm<1000?Math.round(dm/10)*10+' m':(dm/1000).toFixed(1)+' km'})`}return ''}
+// Live buses are only fetched for what the map shows plus this box, so it covers you, the boarding stop and the stops the bus passes just before it (otherwise a bus still on its way in is never fetched).
+function navBoxFor(lg){try{const b=TT.stops[lg.tr[5][lg.a]],bx=lastMe?L.latLngBounds([b[1],b[2]],[lastMe.lat,lastMe.lng]):L.latLngBounds([b[1],b[2]],[b[1],b[2]]);for(let j=Math.max(0,lg.a-15);j<lg.a;j++){const q=TT.stops[lg.tr[5][j]];bx.extend([q[1],q[2]])}return bx.pad(.6)}catch(e){return null}}
 function followLegs(legs,force){
   stopLegWatch();if(!legs||(!force&&legs.length<2))return false;
   if(force){if(TT.date!==ukToday()||jny.day){toastMsg('Following works for a plan that runs today.');return false}}
@@ -269,23 +273,22 @@ function followLegs(legs,force){
   const fixOK=()=>!!lastMe&&Date.now()-liveT<60000,dStop=si=>{const q=TT.stops[si];return L.latLng(q[1],q[2]).distanceTo(lastMe)};
   // Follow with a GPS fix starts from where you are: the leg whose stops you are nearest (so starting on the second bus follows the second bus)
   const locate=()=>{let i=0,bd=1e12;legs.forEach((lg,n)=>{for(let j=lg.a;j<=lg.b;j++){const d=dStop(lg.tr[5][j]);if(d<bd-1){bd=d;i=n}}});return i};
-  window.navBox=null;if(force){try{const b=TT.stops[legs[0].tr[5][legs[0].a]];const pad=lastMe?L.latLngBounds([b[1],b[2]],[lastMe.lat,lastMe.lng]):L.latLngBounds([b[1],b[2]],[b[1],b[2]]);window.navBox=pad.pad(.6)}catch(e){}}
+  window.navBox=null;if(force)window.navBox=navBoxFor(legs[0]);
   let located=!!force&&fixOK(),k=located?locate():0,shown=String(legs[k].tr[0]);setRoute(shown);const got=[];
   // Follow (forced): once a leg is about to board, follow that leg's own bus on the map, found by its matched timetable trip.
   const grab=()=>{if(!force||got[k])return;const lg=legs[k];if(ukSvc(new Date())<lg.tr[6][lg.a]-120)return;for(const m of markers.values())if(m._fc&&TT.trips[m._fc.ti]===lg.tr){got[k]=true;startFollow(m);return}};
   let missN=0;
   const tick=()=>{
     if(lineBox.value!==shown||!jLayer){stopLegWatch();return}   // you changed the search or closed the journey: leave it alone
-    if(force&&!located&&fixOK()){located=true;const i=locate();if(i!==k){k=i;shown=String(legs[k].tr[0]);setRoute(shown)}}
+    if(force&&!located&&fixOK()){located=true;const i=locate();if(i!==k){k=i;shown=String(legs[k].tr[0]);setRoute(shown);window.navBox=navBoxFor(legs[k])}}
     grab();
     const lg=legs[k],s=TT.stops[lg.tr[5][lg.b]],now=ukSvc(new Date());
     if(force){   // say what you should be doing: walk to the stop the next bus leaves from, or ride
       const bs=lg.tr[5][lg.a],on=followed&&followed._fc&&TT.trips[followed._fc.ti]===lg.tr,ln=String(lg.tr[0]);let tx,ride=null;
-      if(!on&&now<lg.tr[6][lg.b]&&fixOK()&&dStop(bs)>80)tx=`Walk to ${stopName(bs)} · ${walkMin(dStop(bs))} min · ${ln} at ${hhmm(lg.tr[6][lg.a])}`;
+      if(!on&&now<lg.tr[6][lg.b]&&fixOK()&&dStop(bs)>80){tx=`Walk to ${stopName(bs)} · ${walkMin(dStop(bs))} min · ${ln} at ${hhmm(lg.tr[6][lg.a])} · in ${Math.max(0,Math.round((lg.tr[6][lg.a]-now)/60))} min`;if(now<lg.tr[6][lg.a]+60)tx+=busAway(lg,bs)}
       else if(now<lg.tr[6][lg.a]-120){
         tx=`${ln} from ${stopName(bs)} at ${hhmm(lg.tr[6][lg.a])} · in ${Math.max(0,Math.round((lg.tr[6][lg.a]-now)/60))} min`;
-        // The bus itself, if it is on the map: roughly how far away it is (straight line, about 350 m a minute in town).
-        for(const m of markers.values())if(m._fc&&TT.trips[m._fc.ti]===lg.tr){const q=TT.stops[bs],dm=distM(m.getLatLng().lat,m.getLatLng().lng,q[1],q[2]);tx+=dm<150?' · bus is at the stop':` · bus ~${Math.max(1,Math.round(dm/350))} min away (${dm<1000?Math.round(dm/10)*10+' m':(dm/1000).toFixed(1)+' km'})`;break}
+        tx+=busAway(lg,bs);
       }
       else{ride=on?{stop:stopName(lg.tr[5][lg.b]),t:lg.tr[6][lg.b]}:null;tx=`${ln} · get off at ${stopName(lg.tr[5][lg.b])} ${hhmm(lg.tr[6][lg.b])} · in ${Math.max(0,Math.round((lg.tr[6][lg.b]-now)/60))} min`+(on&&goStops>=0?(goStops===0?' · this stop':` · ${goStops} stop${goStops===1?'':'s'}`):'')};
       // Missed it: the bus left its boarding stop over 90 s ago, you have a fresh fix and are over 150 m from that stop, it is not the bus you are following,
@@ -306,7 +309,7 @@ function followLegs(legs,force){
     const done=fix?L.latLng(s[1],s[2]).distanceTo(lastMe)<100:now>=lg.tr[6][lg.b];
     if(!done)return;
     if(k>=legs.length-1){stopLegWatch();toastMsg('You have arrived');const sh=shown;setTimeout(()=>{if(lineBox.value===sh)setRoute('');if(jLegs===legs)clearJRoute()},120000);return}   // two minutes after arriving the bus filter clears, unless you have changed the search   // only a forced follow rides the last bus to the end
-    k++;shown=String(legs[k].tr[0]);setRoute(shown);toastMsg('Now bus '+shown);grab();
+    k++;shown=String(legs[k].tr[0]);setRoute(shown);if(force)window.navBox=navBoxFor(legs[k]);toastMsg('Now bus '+shown);grab();
     if(!force&&k>=legs.length-1)stopLegWatch();
   };
   legTimer=setInterval(tick,5000);grab();if(force)tick();return true;   // a forced Follow paints the guide card at once, not after the first 5 s tick
