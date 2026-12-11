@@ -16,6 +16,18 @@ The site is plain HTML and JavaScript with no build step. A small Python service
 - **Beta notes.** Wrong-time reports with photos and permanent reference numbers.
 - **Manual.** A user guide in the site itself (`site/manual.html`).
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="deploy/docs/map.jpg" width="180" alt="The live map with buses and route numbers"><br><sub>Live map</sub></td>
+    <td align="center"><img src="deploy/docs/stop-board.jpg" width="180" alt="A stop board with scheduled and live times"><br><sub>Stop board</sub></td>
+    <td align="center"><img src="deploy/docs/weather.jpg" width="180" alt="The weather page with an hourly strip and five-day forecast"><br><sub>Weather</sub></td>
+    <td align="center"><img src="deploy/docs/settings.jpg" width="180" alt="The settings page grouped by what applies to all devices or this phone"><br><sub>Settings</sub></td>
+    <td align="center"><img src="deploy/docs/sign-in.jpg" width="180" alt="The sign-in screen"><br><sub>Sign in</sub></td>
+  </tr>
+</table>
+
 ## Status
 
 Beta. Real-life testing began on 15 November 2026. Anything not yet checked against the real timetable on a real phone is unverified. A dedicated container image is planned for after the beta; until then the stack runs on stock images with this repository mounted, as described below.
