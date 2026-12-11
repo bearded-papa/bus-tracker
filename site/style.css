@@ -515,6 +515,7 @@ body:has(#jsheet.min:not([hidden])) #unfollow{bottom:84px}body:has(#jsheet.min:n
 #pdata details.dcard>summary{cursor:pointer;font-weight:600;list-style:none}#pdata details.dcard>summary::-webkit-details-marker{display:none}
 #pdata details.dcard>summary::after{content:' ›';}#pdata details.dcard[open]>summary::after{content:' ⌄'}
 html.guide #ctl{top:var(--jn,68px)}
+html.guide #status{top:var(--jn,68px)}   /* #762: the grey status pill sits below the blue guide card, not under it */
 /* Commutes sheet (9 Dec): a pull-up sheet above the bottom bar; hidden whenever a page, stop sheet, plan bar or the guide is up */
 #csheet{position:fixed;left:8px;right:8px;bottom:calc(var(--nav,0px) + env(safe-area-inset-bottom,0px) + 8px);z-index:1150;background:#fff;color:#1a1a1a;border-radius:16px;box-shadow:0 -2px 14px rgba(0,0,0,.35);padding:0 12px 6px}
 #csheet[hidden]{display:none}

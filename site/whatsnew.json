@@ -597,6 +597,12 @@
    "text": "The site now tells browsers to load scripts, pictures and data only from itself, the two map tile services and the two address-lookup services it uses, and to stay on secure connections (HSTS). Nothing should look different. Needs the nginx container restarted."
   },
   {
+   "id": "2026-11-15.417",
+   "date": "2026-12-11",
+   "title": "Status pill no longer hides under the guide card",
+   "text": "While a guide is showing at the top of the map, the grey message pill (for example \"No 328 buses in this view\") now sits just below the blue card instead of half behind it."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
