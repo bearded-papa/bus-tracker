@@ -41,6 +41,7 @@ export function initSettings(dep){
     const dev=group(d,'This phone only');   // belongs to this phone or browser
     dev('📱','t-purple','This device','Start page, walking pace, theme, clock, map style, screen and location',()=>goto('device'));
     const more=group(d,'Elsewhere in the app');
+    more('🧭','t-green','Set-up guide','Run the first-time set-up again',()=>{if(typeof closePage==='function')closePage();if(typeof wizReplay==='function')wizReplay()});
     more('🆕','t-blue',"What's new",'',()=>{if(dep.openPage)dep.openPage('whatsnew')});
   }
   async function drawSettingsPage(){
@@ -68,6 +69,7 @@ export function initSettings(dep){
     srvr('🧩','t-teal','Map data','Which timetable areas are downloaded',()=>{if(dep.openPage)dep.openPage('data')});
     srvr('🩺','t-blue','Status','Health, timetable age, recent problems',()=>{if(dep.openPage)dep.openPage('status')});
     srvr('🗒','t-blue','Logs','Clear the logs and choose how many to keep',()=>goto('logs'));
+    srvr('🧭','t-green','Set-up guide','Run the first-time set-up again: keys, areas and sharing',()=>{if(typeof closePage==='function')closePage();if(typeof wizReplay==='function')wizReplay()});
     const pj=group(d,'For the project');
     pj('📝','t-amber','Beta notes','Notes and reports to send to Claude',()=>{if(dep.openPage)dep.openPage('notes')});
   }

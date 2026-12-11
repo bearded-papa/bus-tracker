@@ -10,7 +10,7 @@ const WIZKEYS={
   ors:{name:'Walking routes key',req:false,why:'A backup for walking directions when the main walking service is down. It is free.',url:'https://openrouteservice.org/dev/#/signup',go:'Open openrouteservice',
     how:['Sign up for a free openrouteservice account.','Open your dashboard and request a free token.','Copy the key and paste it below.']}
 };
-let wizPaused=false,wizAreasErr=false,wizBgAt=0,wizSteps=[],wizI=0,wizKeys=null,wizAreas=null,wizTimer=null,wizRegion='',wizPick=new Set(),wizSkipArm=false,wizOpen=false,wizBusy=false,wizPoll=null,wizDevice=false;
+let wizAreasErr=false,wizBgAt=0,wizSteps=[],wizI=0,wizKeys=null,wizAreas=null,wizTimer=null,wizRegion='',wizPick=new Set(),wizSkipArm=false,wizBusy=false,wizPoll=null,wizDevice=false;
 const wizEl=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const wizLS=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const wizLSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -47,7 +47,7 @@ async function wizBg(force){
   if(wizAdmin()){try{wizKeys=await api('GET','/keys',undefined,true)}catch(e){}}
   wizBusy=false;
   const t=document.getElementById('tour');
-  if(t&&!t.hidden&&t.dataset.w&&!wizPaused&&['welcome','areas'].includes(wizSteps[wizI]))wizDraw();
+  if(t&&!t.hidden&&t.dataset.w&&['welcome','areas'].includes(wizSteps[wizI]))wizDraw();
   wizList();
   clearTimeout(wizPoll);if(wizJob())wizPoll=setTimeout(()=>wizBg(true),5000);   // while a timetable builds, keep the bar's percentage fresh
 }
@@ -69,9 +69,9 @@ function wizDraw(){
   nav.append(wizEl('span'),back,next);c.append(nav);
   const sk=wizEl('button','wskipall',wizDevice?'Not now':'Skip set-up');sk.type='button';sk.onclick=wizSkipAll;c.append(sk);
 }
-async function wizSkipAll(){if(!wizDevice)await wizSave({done:true,step:''});wizLSet('bt-devset','1');wizDevice=false;wizClose();wizPaused=false;wizList()}
+async function wizSkipAll(){if(!wizDevice)await wizSave({done:true,step:''});wizLSet('bt-devset','1');wizDevice=false;wizClose();wizList()}
 async function wizFinish(){
-  if(!wizDevice)await wizSave({done:true,step:''});wizLSet('bt-devset','1');wizDevice=false;wizClose();wizPaused=false;wizList();
+  if(!wizDevice)await wizSave({done:true,step:''});wizLSet('bt-devset','1');wizDevice=false;wizClose();wizList();
   if(wizAdmin()&&wizInstalled().length){const a=wizInstalled()[0];try{map.setView([a.lat,a.lon],12);persistNow()}catch(e){}}
 }
 function wizSeg(b,label,opts,cur,pick){
@@ -217,8 +217,6 @@ function wizAlerts(b,o){
     try{await api('POST','/settings',{conn:{[ch]:out}});const r=await api('POST','/notify/test',{channel:ch});wizMsg(res,(r.ok?'Accepted: ':'Failed: ')+r.detail+(r.ok?'. Look at your phone.':''),!!r.ok);if(r.ok){await wizMark('alerts');o.next.textContent='Next'}}
     catch(e){wizMsg(res,'Could not do that: '+(e.detail||e.message),false)}sv.disabled=false};
   b.append(sv,res);
-  const st=wizEl('button','wsec','More notification settings (you can come back)');st.type='button';
-  st.onclick=async()=>{await wizMark('alerts');wizPause();try{openPage('settings')}catch(e){}};b.append(st);
   o.next.textContent=wizSeen().has('alerts')?'Next':'Skip';
 }
 function wizTour(b,o){
@@ -227,52 +225,32 @@ function wizTour(b,o){
   o.next.textContent='Finish';
 }
 
-// ---- the "Finish setting up" bar along the top, over every page. Tapping it opens the list of what is left; while the wizard is paused (you went to Settings) it says Continue instead ----
+// ---- the "Finish setting up the site" card: shown to an admin on every sign-in until the bus data key and at least one map area exist (the two things the site cannot work without).
+// "Later" hides it until the next visit. Everyone can run the whole guide again from My settings (or Admin) under Set-up guide. ----
 function wizItems(){
-  const seen=wizSeen(),k=wizKeys||{},it=[],opt=!seen.has('hide-opt');
-  if(wizAdmin()){
-    if(wizKeys&&!(k.bods&&k.bods.set))it.push(['bods','Add the bus data key','Needed',()=>wizOpenSheet('bods')]);
-    if(wizAreas&&!wizInstalled().length&&!wizJob())it.push(['areas','Add areas for your users','Needed',()=>wizReopen('areas')]);
-    if(opt&&wizKeys&&!(k.public_url&&k.public_url.set))it.push(['share','Public address and sign-ups','Optional',()=>wizReopen('share')]);
-    if(opt&&wizKeys&&!(k.os&&k.os.set)&&!seen.has('os-skip'))it.push(['os','Place search key','Optional',()=>wizOpenSheet('os')]);
-    if(opt&&wizKeys&&!(k.ors&&k.ors.set)&&!seen.has('ors-skip'))it.push(['ors','Walking routes key','Optional',()=>wizOpenSheet('ors')]);
-  }
-  if(opt&&!seen.has('alerts'))it.push(['alerts','Set up alerts','Optional',()=>wizReopen('alerts')]);
-  if(opt&&!seen.has('tour'))it.push(['tour','Take the tour','Optional',async()=>{await wizMark('tour');startTour(0)}]);
+  const it=[],k=wizKeys||{};
+  if(!wizAdmin())return it;
+  if(wizKeys&&!(k.bods&&k.bods.set))it.push(['bods','Add the bus data key','The site cannot show buses without it',()=>wizOpenSheet('bods')]);
+  if(wizAreas&&!wizInstalled().length&&!wizJob())it.push(['areas','Add areas for your users','Until you do, everyone sees an empty map',()=>wizReopen('areas')]);
   return it;
 }
-function wizBoxHide(){const l=document.getElementById('wizlist');if(l)l.hidden=true;wizBarClass(false)}
-function wizBarClass(on){const h=document.documentElement;if(h.classList.contains('wizbar')===on)return;h.classList.toggle('wizbar',on);setTimeout(()=>{try{map.invalidateSize()}catch(e){}},60)}
-function wizPause(){const t=document.getElementById('tour');if(t){t.hidden=true;delete t.dataset.w}clearTimeout(wizTimer);wizPaused=true;wizOpen=false;wizList()}
-function wizResume(){wizPaused=false;try{closePage()}catch(e){}wizDraw();wizList()}
+function wizNoteShowing(){const t=document.getElementById('tour');return t&&!t.hidden}
+function wizList(){
+  let c=document.getElementById('wizneed');const items=wizItems();
+  let later=false;try{later=sessionStorage.getItem('bt-wizlater')==='1'}catch(e){}
+  if(!srv.me||!items.length||later||wizNoteShowing()||!wizSetup().done){if(c)c.hidden=true;return}
+  if(!c){c=wizEl('div');c.id='wizneed';c.setAttribute('role','region');c.setAttribute('aria-label','Finish setting up');document.body.append(c)}
+  c.hidden=false;c.innerHTML='';
+  c.append(wizEl('b','','Finish setting up the site'),wizEl('p','','You are the admin, and these still need doing before your users can use it:'));
+  for(const [id,t,why,fn] of items){const r=wizEl('button','wrw');r.type='button';const sp=wizEl('span');sp.append(wizEl('b','',t),wizEl('small','',why));r.append(sp,wizEl('span','wgo','Fix'));r.onclick=()=>{c.hidden=true;fn()};c.append(r)}
+  const lt=wizEl('button','whide','Later');lt.type='button';lt.onclick=()=>{try{sessionStorage.setItem('bt-wizlater','1')}catch(e){}c.hidden=true};c.append(lt);
+}
 async function wizReplay(){
   if(wizAdmin()){try{wizKeys=await api('GET','/keys',undefined,true)}catch(e){}}
   wizDevice=false;wizSteps=wizPlan();wizI=0;wizDraw();wizBg(true);
 }
 function wizOpenSheet(k){const t=wizBox();t.innerHTML='';const c=wizEl('div','tcard wiz');t.append(c);const b=wizEl('div','wbody');c.append(b);
   wizKeySheet(b,k,()=>{wizClose();wizBgAt=0;wizBg(true)});
-  const nav=wizEl('div','tbtns');const cl=wizEl('button','tskip','Close');cl.type='button';cl.onclick=()=>{wizClose();wizList()};
-  if(!WIZKEYS[k].req){const sk=wizEl('button','tback','Not now');sk.type='button';sk.onclick=async()=>{await wizMark(k+'-skip');wizClose();wizList()};nav.append(cl,sk)}else nav.append(cl);c.append(nav)}
+  const nav=wizEl('div','tbtns');const cl=wizEl('button','tskip','Close');cl.type='button';cl.onclick=()=>{wizClose();wizList()};nav.append(cl);c.append(nav)}
 function wizReopen(id){wizSteps=[id];wizI=0;wizDevice=false;wizDraw();wizBg(true);const n=document.querySelector('#tour .tnext');if(n){n.textContent='Close';n.onclick=()=>{wizClose();wizList()}}
-  const s=document.querySelector('#tour .wskipall');if(s)s.remove();const p=document.querySelector('#tour .wstepn');if(p)p.remove();const g=document.querySelector('#tour .wprog');if(g)g.remove()}
-function wizList(){
-  if(!srv.me)return wizBoxHide();
-  const items=wizItems(),job=wizJob();let l=document.getElementById('wizlist');
-  const show=wizPaused||job||(items.length&&!wizSeen().has('hide'));
-  if(!show){if(l)l.hidden=true;wizBarClass(false);return}
-  if(!l){l=wizEl('div');l.id='wizlist';document.body.append(l)}
-  l.hidden=false;l.innerHTML='';wizBarClass(true);
-  const pc=job&&job.total?Math.round(100*job.done/job.total):0,build=job?'Building the timetable'+(job.total?' '+pc+'%':'…'):'';
-  const label=wizPaused?'Set-up paused':(build?build+(items.length?' · '+items.length+' left':''):'Finish setting up · '+items.length+' left');
-  const pill=wizEl('button','wpill');pill.type='button';
-  pill.append(wizEl('span','wtx',label));
-  if(wizPaused||items.length)pill.append(wizEl('span','wgo',wizPaused?'Continue':wizOpen?'Close':'Open'));
-  l.append(pill);
-  if(wizPaused){pill.onclick=wizResume;return}
-  if(!items.length){pill.style.cursor='default';return}
-  pill.setAttribute('aria-expanded',String(wizOpen));pill.onclick=()=>{wizOpen=!wizOpen;wizList()};
-  if(wizOpen){const card=wizEl('div','wcard');
-    for(const [id,t,tag,fn] of items){const r=wizEl('button','wrw');r.type='button';r.append(wizEl('span','',t),wizEl('small',tag==='Needed'?'need':'',tag));r.onclick=()=>{wizOpen=false;wizList();fn()};card.append(r)}
-    const need=items.some(x=>x[2]==='Needed'),hide=wizEl('button','whide',need?'Hide the optional ones':'Hide this');hide.type='button';
-    hide.onclick=async()=>{await wizMark('hide-opt');wizOpen=false;wizList()};card.append(hide);l.append(card)}
-}
+  for(const q of ['.wskipall','.wstepn','.wprog']){const e=document.querySelector('#tour '+q);if(e)e.remove()}}
