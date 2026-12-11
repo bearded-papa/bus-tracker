@@ -555,6 +555,12 @@
    "text": "Look, clock, walking pace, map style, start page, text size and read messages are now saved on your account, so a new phone or laptop starts with them. Logging out wipes this browser's copy of your saved stops, places, trips and settings."
   },
   {
+   "id": "2026-11-15.410",
+   "date": "2026-12-11",
+   "title": "Settings wording matches where they are saved",
+   "text": "The Settings row and page that said This device are now Look and walking, under Your preferences, because those choices are saved to your account and follow you to every device. A device that receives your settings skips its own look-and-clock guide."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

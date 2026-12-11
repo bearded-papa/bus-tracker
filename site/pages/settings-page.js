@@ -29,7 +29,7 @@ export function initSettings(dep){
       if(text){const sm=document.createElement('small');sm.textContent=text;t.append(sm)}
       const c=document.createElement('span');c.className='setgo';c.textContent='›';
       b.append(i,t,c);b.onclick=go;g.append(b);
-      if(dep.me&&dep.me()&&dep.me().demo&&!['This device',"What's new",'Set-up guide'].includes(title)){b.disabled=true;b.classList.add('demooff');b.title='Not available in the demo';const nd=document.createElement('small');nd.textContent='Not available in the demo';t.replaceChildren(bb,nd)}
+      if(dep.me&&dep.me()&&dep.me().demo&&!['Look and walking',"What's new",'Set-up guide'].includes(title)){b.disabled=true;b.classList.add('demooff');b.title='Not available in the demo';const nd=document.createElement('small');nd.textContent='Not available in the demo';t.replaceChildren(bb,nd)}
     };
   }
   function drawHub(d){
@@ -39,8 +39,8 @@ export function initSettings(dep){
     all('🔔','t-green','Notifications','Gotify, ntfy and how to send',()=>goto('notifications'));
     all('⏱','t-amber','Alert settings','Timing, quiet hours, priorities and defaults',()=>goto('alerts'));
     all('💾','t-rose','Data and backup','Back up, restore and data health',()=>goto('data'));
-    const dev=group(d,'This phone only');   // belongs to this phone or browser
-    dev('📱','t-purple','This device','Start page, walking pace, theme, clock, map style, screen and location',()=>goto('device'));
+    const dev=group(d,'Your preferences');   // saved to the account, so every device uses them
+    dev('📱','t-purple','Look and walking','Start page, walking pace, theme, clock, text size, map style, screen and location',()=>goto('device'));
     const more=group(d,'Elsewhere in the app');
     more('🧭','t-green','Set-up guide','Run the first-time set-up again',()=>{if(typeof closePage==='function')closePage();if(typeof wizReplay==='function')wizReplay()});
     more('🆕','t-blue',"What's new",'',()=>{if(dep.openPage)dep.openPage('whatsnew')});
@@ -294,9 +294,9 @@ export function initSettings(dep){
   const lsGetS=(k,dflt)=>{try{return localStorage.getItem(k)||dflt}catch(e){return dflt}};
   const lsSetS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
-  // Settings > This device: belongs to this phone or browser only (kept in the browser, not on the server).
+  // Settings > Look and walking: saved to the account (see applyPrefs in js/server.js); only a map location picked by hand stays on the device.
   function drawDeviceSettings(d){
-    hero(d,'📱','This device','Only this phone or browser. Other devices keep their own.','t-purple');scope(d,'dev','Not shared: other devices keep their own.');
+    hero(d,'📱','Look and walking','Saved to your account, so every phone or browser you sign in on uses them.','t-purple');scope(d,'srv','Saved to your account and the same on every device. Only a location you pick by hand stays on the device you picked it on.');
     const V=dep.dev,redraw=()=>drawSettingsPage();
     const card=document.createElement('div');card.className='wncard';d.append(card);
     segRow(card,'Open the site on','Where the app starts. A link from an alert still opens its own view.',[['map','Map'],['plan','Planner'],['saved','Saved']],lsGetS('bt-start','map'),'map',(v,t)=>{lsSetS('bt-start',v);toastMsg('Opens on '+t);redraw()});

@@ -137,6 +137,7 @@ function applyPrefs(s){   // true when the page is reloading to show the server'
     else if(v==null&&cur!=null)missing=true;
   }
   prefApplying=false;
+  if(Object.keys(sp).length){try{localStorage.setItem('bt-devset','1')}catch(e){}}   // a device that gets the account's settings does not need its own look-and-clock guide
   if(missing)prefsPush();
   let again=false;try{again=sessionStorage.getItem('bt-prefreload')==='1'}catch(e){}
   if(diff&&!again){try{sessionStorage.setItem('bt-prefreload','1')}catch(e){}location.reload();return true}
