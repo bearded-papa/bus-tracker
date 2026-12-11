@@ -123,7 +123,9 @@ function tripQCheck(){
   q.append(x,h,sm,bar);document.body.append(q);
 }
 setTimeout(tripQCheck,4000);setInterval(tripQCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tripQCheck,500)});
-function reportBtn(getLines,label){const b=document.createElement('button');b.className='jtool rep';b.textContent=label||'⚑ Report wrong time';b.onclick=e=>{e.stopPropagation();let l;try{l=getLines()}catch(x){l=['(could not read details)']}sendReport(l)};return b}
+// The demo user sees every control, but the ones the server refuses are greyed out and say so.
+function demoOff(el){try{if(srv&&srv.me&&srv.me.demo){el.disabled=true;el.classList.add('demooff');el.title='Not available in the demo';el.setAttribute('aria-label',(el.textContent||'This')+' (not available in the demo)')}}catch(e){}return el}
+function reportBtn(getLines,label){const b=document.createElement('button');b.className='jtool rep';demoOff(b);b.textContent=label||'⚑ Report wrong time';b.onclick=e=>{e.stopPropagation();let l;try{l=getLines()}catch(x){l=['(could not read details)']}sendReport(l)};return b}
 function drawWnPage(){
   const d=document.getElementById('pwn');d.innerHTML='';
   hero(d,'✨',"What's new",`Changes to the bus tracker from the last ${WN.days} days.`,'t-purple');

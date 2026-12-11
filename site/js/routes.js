@@ -39,6 +39,7 @@ if(avatarBtn)avatarBtn.onclick=e=>{
     const i=document.createElement('span');i.className='amic '+(tone||'');i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;x.append(i,l);
     if(badge){const g=document.createElement('span');g.className='ambd';g.textContent=badge;x.append(g)}
     x.onclick=()=>{closeAvatarMenu();viaAvatar(fn)};m.append(x)};
+  const off=(ic,t,tone)=>{const x=document.createElement('button');x.type='button';x.className='amrow amoff';x.disabled=true;const i=document.createElement('span');i.className='amic '+(tone||'');i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;const g=document.createElement('small');g.textContent='Not available in the demo';l.append(g);x.append(i,l);m.append(x)};   // the demo user sees every option, greyed out
   const toSettings=()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')};
   const page=k=>()=>{near.hidden=true;openPage(k)};
   // The four tabs that used to run along the bottom are the tiles at the top; the bottom bar is hidden when signed in.
@@ -55,15 +56,18 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   row('🔔','Alerts','t-amber',(()=>{try{const n=inboxUnseen().length+disNow().filter(d=>!isRead(dkey(d))).length;return n>9?'9+':n||''}catch(e){return ''}})(),()=>{near.hidden=true;let un=0;try{un=inboxUnseen().length}catch(e){}openPage(un?'messages':'alerts');if(API)loadInbox()});
   
   sec('ACCOUNT');
-  row('⚙️','Settings','t-purple','',toSettings);
-  if(me.admin)row('🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
+  if(me.demo)off('⚙️','Settings','t-purple');
+  else row('⚙️','Settings','t-purple','',toSettings);
+  if(me.admin&&!me.demo)row('🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
+  if(me.demo){const n=document.createElement('div');n.className='amdemo';n.textContent='You are in the demo. What you save is shared and wiped every 24 hours.';m.append(n)}
   // Help is one row that opens inline (Manual, Take the tour, What's new) so the menu stays short.
   {const hb=document.createElement('button');hb.type='button';hb.className='amrow';hb.setAttribute('aria-expanded','false');
    const hi=document.createElement('span');hi.className='amic t-amber';hi.textContent='❓';const ht=document.createElement('span');ht.className='amtx';ht.textContent='Help';const hc=document.createElement('span');hc.className='amch';hc.textContent='›';hb.append(hi,ht,hc);m.append(hb);
    const hs=document.createElement('div');hs.className='amsub';hs.hidden=true;m.append(hs);
    const sub=(ic,t,tone,fn)=>{const x=document.createElement('button');x.type='button';x.className='amrow';const i=document.createElement('span');i.className='amic '+tone;i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;x.append(i,l);x.onclick=()=>{closeAvatarMenu();viaAvatar(fn)};hs.append(x)};
    sub('📖','Manual','t-amber',()=>{location.href='manual.html'});
-   sub('🧭','Set-up guide','t-green',()=>{if(typeof wizReplay==='function')wizReplay()});
+   if(me.demo){const x=document.createElement('button');x.type='button';x.className='amrow amoff';x.disabled=true;x.innerHTML='<span class="amic t-green">🧭</span><span class="amtx">Set-up guide<small>Not available in the demo</small></span>';hs.append(x)}
+   else sub('🧭','Set-up guide','t-green',()=>{if(typeof wizReplay==='function')wizReplay()});
    sub('🎓','Take the tour','t-green',()=>startTour());
    sub('🆕','What’s new','t-blue',page('whatsnew'));
    hb.onclick=()=>{hs.hidden=!hs.hidden;hb.setAttribute('aria-expanded',String(!hs.hidden));hb.classList.toggle('open',!hs.hidden);if(!hs.hidden)hs.scrollIntoView({block:'nearest'})}}
@@ -623,7 +627,7 @@ function drawRoute(){
       const nm=document.createElement('span');nm.className='n';nm.textContent=a[3]+scode(a);
       r.append(t,nm);
       if(k>cut){
-        const si=tr[5][k],bell=document.createElement('button');bell.textContent='🔔';bell.title='Alert me when this bus is about 3 minutes from here';bell.setAttribute('aria-label',bell.title);
+        const si=tr[5][k],bell=document.createElement('button');bell.textContent='🔔';bell.title='Alert me when this bus is about 3 minutes from here';bell.setAttribute('aria-label',bell.title);demoOff(bell);
         bell.className=isWatched(si,ti,tr)?'bell on':'bell';
         bell.onclick=async()=>{await toggleAlert(si,ti,tr);bell.className=isWatched(si,ti,tr)?'bell on':'bell'};
         r.append(bell);
@@ -828,7 +832,7 @@ function renderBoard(si,buses){
       const go=document.createElement('button');go.className='follow sm grey';go.textContent='Show buses';go.title='Show the buses on this route';
       a.onclick=go.onclick=()=>{setRoute(r.tr[0]);if(map.getZoom()>15)map.setZoom(15);say(`Showing route ${r.tr[0]} buses. This one is not live yet, so it may not be on the map.`)};d.append(go);
     }
-    const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.setAttribute('aria-label',bell.title);bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
+    const key=si+'|'+r.ti,bell=document.createElement('button');bell.textContent='🔔';bell.title='Tell me when it is about 3 minutes away';bell.setAttribute('aria-label',bell.title);demoOff(bell);bell.className=isWatched(si,r.ti,r.tr)?'bell on':'bell';
     bell.onclick=async()=>{
       if(API){
         try{

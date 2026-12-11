@@ -51,15 +51,63 @@ def limits(u):
     return {k: max(0, min(LIMIT_MAX[k], int(got.get(k, d)))) for k, d in DEFAULT_LIMITS.items()}
 
 
-def public(u): return {"id": u["id"], "name": u["name"], "admin": bool(u.get("admin")), "owner": bool(u.get("owner")), "disabled": bool(u.get("disabled")), "pending": bool(u.get("pending")), "last": u.get("last", 0), "created": u.get("created", 0), "limits": limits(u), "setup": u.get("setup") or {}}
+def public(u): return {"id": u["id"], "name": u["name"], "admin": bool(u.get("admin")), "owner": bool(u.get("owner")), "disabled": bool(u.get("disabled")), "pending": bool(u.get("pending")), "last": u.get("last", 0), "created": u.get("created", 0), "demo": bool(u.get("demo")), "limits": limits(u), "setup": u.get("setup") or {}}
 
 
 # ----- settings that belong to the whole server (admin): are sign-ups open? -----
-def config(): return {"signups": bool(_read("accounts-config.json", {}).get("signups"))}
+def config():
+    c = _read("accounts-config.json", {})
+    return {"signups": bool(c.get("signups")), "demo": bool(c.get("demo"))}
 
 
 def set_signups(on):
-    with LOCK: _write("accounts-config.json", {"signups": bool(on)})
+    with LOCK: c = _read("accounts-config.json", {}); c["signups"] = bool(on); _write("accounts-config.json", c)
+
+
+# ----- the demo account: one shared read-only user that anyone who can reach the sign-in screen may try; the server wipes it every 24 hours -----
+DEMO_EVERY = 24 * 3600
+_DEMO_HITS = {}   # address -> times it started a demo in the last hour
+
+
+def set_demo(on):
+    with LOCK:
+        c = _read("accounts-config.json", {}); c["demo"] = bool(on); c["demo_reset"] = int(time.time()); _write("accounts-config.json", c)
+
+
+def demo_due(now=None):
+    """True when the demo is on and its last wipe was 24 hours or more ago."""
+    c = _read("accounts-config.json", {})
+    return bool(c.get("demo")) and (now or time.time()) - int(c.get("demo_reset", 0)) >= DEMO_EVERY
+
+
+def demo_reset_stamp():
+    with LOCK: c = _read("accounts-config.json", {}); c["demo_reset"] = int(time.time()); _write("accounts-config.json", c)
+
+
+def demo_try(ip, limit=30):
+    """False once an address has started the demo `limit` times in an hour."""
+    now = time.time()
+    with LOCK:
+        h = [t for t in _DEMO_HITS.get(ip, []) if now - t < 3600]
+        if len(h) >= limit: _DEMO_HITS[ip] = h; return False
+        h.append(now); _DEMO_HITS[ip] = h
+        if len(_DEMO_HITS) > 2000:
+            for k in [k for k, v in _DEMO_HITS.items() if not v or now - v[-1] >= 3600]: _DEMO_HITS.pop(k, None)
+        return True
+
+
+def demo_user():
+    """The demo account, made on first use. It has a password nobody knows (it can only be entered through the demo button), is never an admin
+    and starts with the first-run guide already done."""
+    with LOCK:
+        us = users(); u = next((x for x in us if x.get("demo")), None)
+        if u: return u
+        name = "Demo"
+        while any(x["name"].lower() == name.lower() for x in us): name += "_"
+        salt = secrets.token_hex(16)
+        u = {"id": secrets.token_hex(5), "name": name, "salt": salt, "hash": _hash(secrets.token_urlsafe(32), salt), "admin": False, "owner": False, "demo": True,
+             "created": int(time.time()), "setup": {"done": True, "steps": ["hide"]}}
+        us.append(u); _write("users.json", {"users": us}); return u
 
 
 # ----- a short record of who did what (admins read it) -----
@@ -106,7 +154,7 @@ def verify(name, pw, ip=""):
     with LOCK:
         if _locked((name_key, ip_key), now): raise PermissionError("Too many tries. Wait a minute and try again.")
         u = next((x for x in users() if x["name"].lower() == key), None)
-        ok = u is not None and hmac.compare_digest(_hash(pw or "", u["salt"]), u["hash"])
+        ok = u is not None and not u.get("demo") and hmac.compare_digest(_hash(pw or "", u["salt"]), u["hash"])
         if u is None: _hash(pw or "", "00" * 16)   # similar time whether or not the name exists
         if ok:
             _FAILS.pop(name_key, None)   # the address's own count is kept: signing in to your own account must not wipe out a run of wrong guesses
@@ -158,6 +206,7 @@ def set_password(uid, pw):
     with LOCK:
         us = users(); u = next((x for x in us if x["id"] == uid), None)
         if not u: raise ValueError("No such user")
+        if u.get("demo"): raise ValueError("The demo account has no password")
         u["salt"] = secrets.token_hex(16); u["hash"] = _hash(pw, u["salt"]); _write("users.json", {"users": us})
 
 
@@ -179,6 +228,7 @@ def _update(uid, **k):
 def set_admin(uid, on):
     u = get(uid)
     if not u: raise ValueError("No such user")
+    if u.get("demo"): raise ValueError("The demo account can never be an admin")
     if u.get("owner") and not on: raise ValueError("The first account always stays an admin")
     return _update(uid, admin=bool(on))
 

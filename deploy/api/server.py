@@ -1242,7 +1242,7 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         tok = self.cookie_token(); me = accounts.user_for(tok)
         if path == "/api/auth/status" and method == "GET":
-            self.send_auth(200, {"setup": not accounts.has_users(), "signups": accounts.config()["signups"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
+            self.send_auth(200, {"setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
         if path in ("/api/auth/setup", "/api/auth/login", "/api/auth/signup") and method == "POST":
             try: b = self.body()
             except ValueError: self.send_auth(400, {"error": "bad request"}); return True
@@ -1263,10 +1263,16 @@ class H(BaseHTTPRequestHandler):
             except ValueError as e: self.send_auth(400, {"error": str(e)}); return True
             rem = b.get("remember", True) is not False
             t = accounts.new_session(u["id"], accounts.SESSION_DAYS if rem else 1); self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t, remember=rem)); return True
+        if path == "/api/auth/demo" and method == "POST":   # "Try the demo": signs in as the shared read-only demo account, if an admin switched it on
+            if not accounts.has_users() or not accounts.config()["demo"]: self.send_auth(403, {"error": "The demo is not switched on."}); return True
+            if not accounts.demo_try(self.client_ip()): self.send_auth(429, {"error": "Too many demo sign-ins from this address. Try again later."}); return True
+            u = accounts.demo_user(); t = accounts.new_session(u["id"], 1)
+            self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t, remember=False)); return True
         if path == "/api/auth/logout" and method == "POST":
             accounts.end_session(tok); self.send_auth(200, {}, self.set_cookie("", clear=True)); return True
         if path.startswith("/api/auth/") or path.startswith("/api/users") or path.startswith("/api/keys"):
             if not me: self.send_auth(401, {"error": "login"}); return True
+            if me.get("demo") and path not in ("/api/auth/setup-progress",): self.send_auth(403, {"error": "Not available in the demo"}); return True
             try:
                 if path == "/api/auth/password" and method == "POST":
                     b = self.body(); u = accounts.verify(me["name"], str(b.get("old", "")), self.client_ip())
@@ -1281,7 +1287,7 @@ class H(BaseHTTPRequestHandler):
                 if path == "/api/auth/photo" and method == "POST":
                     accounts.set_photo(me["id"], str(self.body(cap=60000).get("photo", ""))); self.send_auth(200, {"photo": accounts.get(me["id"]).get("photo", "")}); return True
                 if not me.get("admin"): self.send_auth(403, {"error": "Only an admin can manage accounts"}); return True
-                view = lambda: {"users": [accounts.public(u) for u in accounts.users()], "signups": accounts.config()["signups"], "audit": accounts.audit_log()[-30:]}
+                view = lambda: {"users": [accounts.public(u) for u in accounts.users()], "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "audit": accounts.audit_log()[-30:]}
                 if path == "/api/keys" and method == "GET": self.send_auth(200, keys_view()); return True
                 if path == "/api/keys/reveal" and method == "POST":
                     k = str(self.body().get("k", ""))
@@ -1293,7 +1299,11 @@ class H(BaseHTTPRequestHandler):
                     b = self.body(); keys_save(b); accounts.audit(me["name"], "changed the keys settings"); self.send_auth(200, keys_view()); return True
                 if path == "/api/users" and method == "GET": self.send_auth(200, view()); return True
                 if path == "/api/users/config" and method == "POST":
-                    on = bool(self.body().get("signups")); accounts.set_signups(on); accounts.audit(me["name"], "turned sign-ups " + ("on" if on else "off")); self.send_auth(200, view()); return True
+                    b = self.body()
+                    if "signups" in b: on = bool(b["signups"]); accounts.set_signups(on); accounts.audit(me["name"], "turned sign-ups " + ("on" if on else "off"))
+                    if "demo" in b:
+                        on = bool(b["demo"]); accounts.set_demo(on); reset_demo(); accounts.audit(me["name"], "turned the demo account " + ("on" if on else "off"))
+                    self.send_auth(200, view()); return True
                 if path == "/api/users/signout-all" and method == "POST":
                     accounts.end_everyone(keep=tok); accounts.audit(me["name"], "signed everyone out"); self.send_auth(200, view()); return True
                 if path == "/api/users" and method == "POST":
@@ -1343,6 +1353,8 @@ class H(BaseHTTPRequestHandler):
         if self.auth_call(method): return
         me = accounts.user_for(self.cookie_token())
         if not me: return self.send_auth(401, {"error": "login"})
+        if me.get("demo") and not demo_allowed(method, path): return self.send_auth(403, {"error": "Not available in the demo"})
+        if me.get("demo") and not demo_budget(path): return self.send_auth(429, {"error": "The demo has used its share of that for this hour. Try again later."})
         if method != "GET" and (path.startswith("/api/areas") or path == "/api/areas") and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can change the map data"})
         if (path in ("/api/status", "/api/shape-report") or (path == "/api/settings" and method == "POST" and self.logs_change())) and not me.get("admin"):
@@ -1679,6 +1691,52 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
 
+# ----- the demo account: read-only apart from its own saved places, trips and stops; wiped every 24 hours -----
+DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/walk")
+DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs")
+
+
+DEMO_CAP = {"/api/geocode": 40, "/api/walk": 80, "/api/weather": 40}   # all demo visitors together, per hour: place search, walking routes and weather use the stack's keys and services
+_DEMO_USED = {}
+
+
+def demo_budget(path):
+    """False once the demo has used its hourly share of a service that spends the stack's quota."""
+    cap = DEMO_CAP.get(path)
+    if cap is None: return True
+    now = time.time()
+    with LOCK:
+        h = [t for t in _DEMO_USED.get(path, []) if now - t < 3600]
+        if len(h) >= cap: _DEMO_USED[path] = h; return False
+        h.append(now); _DEMO_USED[path] = h; return True
+
+
+def demo_allowed(method, path):
+    """What the demo user may call. Everything else (settings, alerts, repeats, notes, notification tests, map data, status, keys, accounts) is refused,
+    so nothing can reach Gotify or ntfy, spend a download, or change what other people see."""
+    if method == "GET": return path in DEMO_GET
+    return method == "PUT" and path in DEMO_PUT
+
+
+def reset_demo():
+    """Forget everything the demo account saved and sign everyone out of it."""
+    u = next((x for x in accounts.users() if x.get("demo")), None)
+    if not u: return
+    with LOCK:
+        _USTATES.pop(u["id"], None); _USECRETS.pop(u["id"], None)
+        import shutil; shutil.rmtree(_udir(u["id"]), ignore_errors=True)
+    with OUT_LOCK: OUTBOX[:] = [x for x in OUTBOX if x.get("u") != u["id"]]
+    accounts.end_all(u["id"])
+
+
+def demo_loop():
+    while True:
+        time.sleep(600)
+        try:
+            if accounts.demo_due(): reset_demo(); accounts.demo_reset_stamp()
+        except Exception: pass
+
+
 def warm_shapes():
     """Keep the route-shape files loaded so the first route drawn after a restart or the nightly build is not slow."""
     while True:
@@ -1703,5 +1761,6 @@ if __name__ == "__main__":
     threading.Thread(target=areas.nightly_loop, daemon=True).start()
     threading.Thread(target=disruptions.loop, daemon=True).start()
     threading.Thread(target=warm_shapes, daemon=True).start()
+    threading.Thread(target=demo_loop, daemon=True).start()
     log(f"bus-tracker API on :{port}; Gotify {'on' if gurl() and gtok() else 'NOT configured'}; ntfy {'on' if nurl() and ntopic() else 'off'}; BODS key {'set' if KEY else 'MISSING'}")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

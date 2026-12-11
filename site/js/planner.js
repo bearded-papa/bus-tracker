@@ -516,7 +516,7 @@ function showJourney(legs,walk,ends,nav,quiet){
       return {rem:isWatched(si0,ti0,l0.tr,adate),lv:API&&srv.alerts.some(x=>akey(x)===lk),off:offOn(offs)};
     };
     svSet(tripSaved(info));
-    const alb=tile('🔔','Alert',()=>{alertPanel.hidden=!alertPanel.hidden});
+    const alb=tile('🔔','Alert',()=>{alertPanel.hidden=!alertPanel.hidden});demoOff(alb);
     const alSync=()=>{const s=alertState();if(s.rem||s.lv||s.off)keepPlan(info);tileSet(alb,'🔔',s.rem||s.lv||s.off?'Alert on':'Alert');alb.setAttribute('aria-expanded',alertPanel.hidden?'false':'true');
       if(remindBtn)remindBtn.textContent=s.rem?'🔔 Remind: on (tap to remove)':'🔔 Remind me 3 min before the bus';
       if(leaveBtn)leaveBtn.textContent=s.lv?'🚶 Leave alert: on (tap to remove)':'🚶 Leave alert: tell me when to set off';

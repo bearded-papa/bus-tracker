@@ -64,6 +64,7 @@ async function showLogin(){
     let keep=null;if(mode==='login'){const l=mk('label','lgkeep');keep=document.createElement('input');keep.type='checkbox';keep.checked=true;l.append(keep,' Keep me signed in on this device');sh.append(l)}
     const go=mk('button','lgbtn',mode==='login'?'Sign in':'Create account');go.type='submit';sh.append(err,go);
     sh.append(mk('div','lgfoot',mode==='login'?'Forgotten your password? Ask an admin to reset it.':mode==='signup'?'Your account works straight away. An admin is told when someone makes one.':''));
+    if(mode==='login'&&st.demo){const db=mk('button','lgdemo','Try the demo');db.type='button';db.onclick=async()=>{db.disabled=true;err.textContent='';try{const r=await fetch('api/auth/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const j=await r.json().catch(()=>({}));if(r.ok){location.reload();return}err.textContent=j.error||('Could not start the demo ('+r.status+')')}catch(x){err.textContent='Could not reach the server.'}db.disabled=false};sh.append(mk('div','lgfoot','No account? See how it works. The demo is read-only and resets every day.'),db)}
     if(mode==='login')sh.append(feat());
     nm.focus();
     sh.onsubmit=async e=>{
@@ -86,7 +87,7 @@ let pageGone=false;addEventListener('pagehide',()=>{pageGone=true});   // a requ
 async function api(method,path,body,quiet){
   let r;try{r=await fetch('api'+path,{method,cache:'no-store',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined})}catch(e){if(!quiet&&!pageGone)logErr('api',method+' '+path+' unreachable ('+((e&&e.name)||'error')+(e&&e.message?': '+e.message:'')+(navigator.onLine?'':', offline')+')');throw e}
   if(r.status===401&&path.indexOf('/auth/')!==0){showLogin();const e=new Error('api 401');e.detail='Sign in first';throw e}   // not signed in: the sign-in screen, not an error
-  if(!r.ok){logErr('api',method+' '+path+' '+r.status);const e=new Error('api '+r.status);try{const j=await r.json();if(j&&j.error)e.detail=String(j.error)}catch(_){}throw e}   // e.detail: the reason the server gave, for pages that can show it
+  if(!r.ok){logErr('api',method+' '+path+' '+r.status);const e=new Error('api '+r.status);try{const j=await r.json();if(j&&j.error)e.detail=String(j.error)}catch(_){}if(srv.me&&srv.me.demo&&(r.status===403||r.status===429)&&typeof toastMsg==='function')toastMsg(e.detail||'Not available in the demo');throw e}   // e.detail: the reason the server gave, for pages that can show it
   return r.json();
 }
 const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start+'|'+(a.date||'')+(a.lead?'|leave':'')+(a.off?'|off':'');
