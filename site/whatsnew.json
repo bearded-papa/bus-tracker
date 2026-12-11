@@ -603,6 +603,12 @@
    "text": "While a guide is showing at the top of the map, the grey message pill (for example \"No 328 buses in this view\") now sits just below the blue card instead of half behind it."
   },
   {
+   "id": "2026-11-15.418",
+   "date": "2026-12-11",
+   "title": "Set-up choices show which one is picked in dark mode",
+   "text": "In the first-run set-up, the chosen option (theme, text size, clock, walking pace and so on) now turns blue in dark mode too. Before, every option kept the same grey, so you could not tell what was selected."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
