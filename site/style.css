@@ -661,7 +661,7 @@ html.dark #psettings .sgtag,html.dark #padmin .sgtag{background:#3a2c5a;color:#c
 
 
 /* Signed out: no menu button or More tab (the picture menu has everything once you sign in) */
-html.out #menu,html.out #nav [data-k=more]{display:none}
+html.out #menu,html.out #nav [data-k=more],html.acct #menu{display:none}
 
 /* Map style menu uses ticks; the operator key is a chip until tapped */
 #laymenu .layrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;justify-content:space-between;min-width:170px}
@@ -699,4 +699,6 @@ html.dark #psettings .setblk,html.dark #padmin .setblk{border-bottom-color:#3a41
 html.dark #psettings .setseg,html.dark #padmin .setseg{background:#1f2430}
 html.dark #psettings .setseg button,html.dark #padmin .setseg button{background:none;color:#9aa0a6}
 html.dark #psettings .setseg button.on,html.dark #padmin .setseg button.on{background:#3a4152;color:#e8eaed;box-shadow:none}
+
+@media (max-width:420px){#pjourney .jsteps{display:grid;grid-template-columns:1fr 1fr;overflow:visible}#pjourney .jsteps .jstp{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 10px}}
 #pbody .cbtns button,#pbody .jsetbtn{min-height:40px}#pbody .jobtn{min-height:40px;padding-top:10px}

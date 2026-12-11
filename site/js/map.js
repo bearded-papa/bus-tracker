@@ -24,7 +24,7 @@ function busAt(ll){   // the bus drawn at this point, if any (nearest wins)
 map.on('click',e=>{if(Date.now()-lastMarkerTap<150)return;const b=busAt(e.latlng);if(b)b.fire('click',{latlng:e.latlng,originalEvent:e.originalEvent})});   // skip if a marker already took this tap
 L.control.scale({position:'bottomright',maxWidth:90,metric:true,imperial:true}).addTo(map);
 const status=document.getElementById('status'),lineBox=document.getElementById('line'),legend=document.getElementById('legend');
-{const mq=matchMedia('(max-width:420px)'),ph=()=>{lineBox.placeholder=mq.matches?'Route or place':'Route or place, e.g. 25'};ph();if(mq.addEventListener)mq.addEventListener('change',ph)}
+{const mq=matchMedia('(max-width:420px)'),ph=()=>{lineBox.placeholder=mq.matches?'Search':'Route or place, e.g. 25'};ph();if(mq.addEventListener)mq.addEventListener('change',ph)}
 if(hp.get('route')&&!hp.get('repeat'))lineBox.value=hp.get('route'); // a repeat-journey link opens the whole journey, so it must not filter the map to its first bus
 // A link from an alert can carry follow=<vehicle>: start following that bus as soon as it appears.
 let wantFollow=hp.get('follow')||null,followTries=0,wantSheet=false;
