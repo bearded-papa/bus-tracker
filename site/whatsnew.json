@@ -507,6 +507,12 @@
    "text": "The first-run guide now has a Skip set-up link, remembers where you got to, and has steps for sharing the app (admins), Home and Work, location and Gotify or ntfy alerts. The bar at the top shows timetable build progress. A new device gets a short look-and-clock guide, and you can replay it from the picture menu under Help."
   },
   {
+   "id": "2026-11-15.402",
+   "date": "2026-12-11",
+   "title": "Set-up guide: no top bar, run it again from Settings",
+   "text": "The amber bar along the top is gone. You can run the set-up guide again from My settings (and from Admin for the admin steps). If the bus data key or map areas are still missing, an admin sees a clear card on sign-in until they are done."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
