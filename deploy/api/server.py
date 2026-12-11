@@ -1260,6 +1260,7 @@ class H(BaseHTTPRequestHandler):
                     u = accounts.verify(str(b.get("name", "")), str(b.get("password", "")), self.client_ip())
                     if not u: self.send_auth(401, {"error": "Wrong name or password"}); return True
             except accounts.DataFolderError as e: self.send_auth(500, {"error": str(e)}); return True
+            except accounts.LockedOut as e: self.send_auth(429, {"error": str(e), "retry": e.seconds}); return True   # "retry" = seconds left, the sign-in screen counts down
             except PermissionError as e: self.send_auth(429, {"error": str(e)}); return True
             except ValueError as e: self.send_auth(400, {"error": str(e)}); return True
             rem = b.get("remember", True) is not False

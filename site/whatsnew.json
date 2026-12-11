@@ -615,6 +615,12 @@
    "text": "If the server's data folder isn't writable, sign-in now says the server can't save its data and to ask whoever runs it to check the folder permissions, instead of showing a raw permission error. Not tried on a real install since the change."
   },
   {
+   "id": "2026-11-15.420",
+   "date": "2026-12-11",
+   "title": "Sign-in lockout now counts down and gets longer",
+   "text": "After five wrong passwords the sign-in screen shows how long is left, for example 'Try again in 1 min 05 s', and counts down. Each repeat lockout lasts twice as long (1, 2, 4, 8 minutes and so on, up to an hour). A good sign-in starts it again from a minute. Needs an API redeploy. Not tried on the live site behind Pangolin."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
