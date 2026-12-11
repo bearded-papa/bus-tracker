@@ -573,6 +573,12 @@
    "text": "The demo no longer asks for notes it is not allowed, so visitors do not get a pop-up on opening. In Admin, People the demo account no longer shows Make admin or Reset password. Set-up guide now sits at the bottom of Admin under its own heading. The app also asks who is signed in at the same time as it loads your data, which saves one wait on every start. The Preferences tile in Settings also has a shorter description so it matches the others on a small screen."
   },
   {
+   "id": "2026-11-15.413",
+   "date": "2026-12-11",
+   "title": "Demo row hidden in People",
+   "text": "The Demo account no longer has its own row in Admin, People. The Demo account tick-box is its only control."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
