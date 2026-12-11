@@ -3,6 +3,12 @@
 # The timetable files live in the shared volume mounted at /usr/share/nginx/html/data (the API writes them, nginx serves them).
 FROM nginx:stable-alpine
 COPY site/ /usr/share/nginx/html/
+# Which build this is (the same label the API reports), so the Status page can tell when the two images are from different builds.
+ARG BUS_VERSION=dev
+ARG BUS_COMMIT=
+RUN v="$(printf %s "${BUS_VERSION:-dev}" | cut -c1-40)"; c="$(printf %s "$BUS_COMMIT" | cut -c1-7)"; \
+    if [ -n "$c" ]; then v="$v · $c"; fi; \
+    printf '{"image":"%s"}\n' "$v" > /usr/share/nginx/html/version.json
 COPY deploy/default.conf.template /etc/nginx/templates/default.conf.template
 RUN mkdir -p /usr/share/nginx/html/data && chown 1000:1000 /usr/share/nginx/html/data
 EXPOSE 80

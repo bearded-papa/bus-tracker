@@ -621,6 +621,30 @@
    "text": "After five wrong passwords the sign-in screen shows how long is left, for example 'Try again in 1 min 05 s', and counts down. Each repeat lockout lasts twice as long (1, 2, 4, 8 minutes and so on, up to an hour). A good sign-in starts it again from a minute. Needs an API redeploy. Not tried on the live site behind Pangolin."
   },
   {
+   "id": "2026-11-15.421",
+   "date": "2026-12-11",
+   "title": "Shows which image version is running",
+   "text": "The version of the Docker image (for example 0.1.0-beta.1 and the commit) now shows in three places: a small line at the bottom of the sign-in screen, a small line above Log out in the account menu, and an Image row on the Status page (admins only), which is also added to bug reports. A copy run from the repository shows 'dev'. Needs the new images. Seen only in a headless browser, not on a phone."
+  },
+  {
+   "id": "2026-11-15.422",
+   "date": "2026-12-11",
+   "title": "Status warns when a data folder can't be written",
+   "text": "The API now checks at start, and the admin Status page shows, whether it can write to its data folder and its timetable folder. If not, the Status summary turns red with a Data folder row naming the folder and the chown fix, instead of the problem only showing up as a failed sign-in. Seen only in a headless browser with a made-up status, not on a real install."
+  },
+  {
+   "id": "2026-11-15.423",
+   "date": "2026-12-11",
+   "title": "Status shows when the web and API images differ",
+   "text": "The Status page now shows a Web image row next to the API image row and turns red if they are different builds, for example after updating only one of the two images. Needs the new images; a copy run from the repository has no web image row. Seen only in a headless browser with made-up versions."
+  },
+  {
+   "id": "2026-11-15.424",
+   "date": "2026-12-11",
+   "title": "Status shows the address the server sees",
+   "text": "The admin Status page has a new row, 'Your address, as the server sees it'. Behind a proxy it should show your real address; if it shows the proxy instead, everyone shares one sign-in lock counter. Seen only in a headless browser with a made-up status."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

@@ -141,13 +141,13 @@ export BODS_API_KEY=your-key-here
 docker compose up -d
 ```
 
-The page is at `http://localhost:8080`. The two services find each other by container name, so keep the names as they are.
+The page is at `http://localhost:8080`. Plain `http://` is fine for trying it on your own network, but browsers only allow GPS (Near me), installing it as an app and the offline service worker on an **HTTPS** page (or on localhost). For daily use put it behind a reverse proxy that serves HTTPS. The two services find each other by container name, so keep the names as they are.
 
 The compose file above has been checked for syntax only; the installation steps have not been run end to end on a clean machine.
 
 ### Alternative: use the two beta images
 
-If you would rather not keep the repository's `site/` and `deploy/api/` folders mounted into the containers, the project publishes two small images: a web image (nginx with the site and proxy config inside) and an API image (the Python API). GitHub builds them for amd64 and arm64 (so a Raspberry Pi 4 or newer works) and publishes them as `ghcr.io/bearded-papa/bus-tracker-web:beta` and `ghcr.io/bearded-papa/bus-tracker-api:beta`. These are **beta** images. The `beta` tag moves on every build of the main branch. Numbered releases have a fixed tag such as `0.1.0-beta.1` (made by pushing the git tag `v0.1.0-beta.1`), and every build is also tagged `beta-<commit>`. To pin one, set `BUS_TRACKER_TAG` before starting, for example `export BUS_TRACKER_TAG=0.1.0-beta.1`; if you leave it unset you get `beta`. Saved data and the timetable live in two named volumes, so a fresh install has nothing to `chown` and no pull service to set up. You only need `deploy/compose.beta.yaml` from the repository:
+If you would rather not keep the repository's `site/` and `deploy/api/` folders mounted into the containers, the project publishes two small images: a web image (nginx with the site and proxy config inside) and an API image (the Python API). GitHub builds them for amd64 and arm64 (so a Raspberry Pi 4 or newer works) and publishes them as `ghcr.io/bearded-papa/bus-tracker-web:beta` and `ghcr.io/bearded-papa/bus-tracker-api:beta`. These are **beta** images. The `beta` tag moves on every build of the main branch. Numbered releases have a fixed tag such as `0.1.0-beta.1` (made by pushing the git tag `v0.1.0-beta.1`), and every build is also tagged `beta-<commit>`. To pin one, set `BUS_TRACKER_TAG` before starting, for example `export BUS_TRACKER_TAG=0.1.0-beta.1`; if you leave it unset you get `beta`. The running version shows on the sign-in screen, in the account menu and, for admins, on the Status page (a hand-built image shows "dev"). Saved data and the timetable live in two named volumes, so a fresh install has nothing to `chown` and no pull service to set up. You only need `deploy/compose.beta.yaml` from the repository:
 
 ```sh
 export BODS_API_KEY=your-key-here   # optional, the first-run wizard can take it instead
@@ -156,7 +156,7 @@ docker compose -f deploy/compose.beta.yaml up -d
 
 If the packages are private, run `docker login ghcr.io` first with a GitHub token that has `read:packages`. Then open `http://<this machine>:8080`. To update, run `docker compose -f deploy/compose.beta.yaml pull` and then the same `up -d`. To build the images yourself instead, use `deploy/compose.yaml` with `docker compose -f deploy/compose.yaml up -d --build`. The beta images have been run once on a clean Raspberry Pi 5: sign-up, the first-run wizard, the live map, the timetable download and build, a stop board and the journey planner all worked. Alerts, saved places and a second device have not been tried on that install yet.
 
-**Upgrading over an older install.** The images run as user 1000. If your `api-data` or `site-data` volume was created earlier while its folder was owned by root, sign-in fails with a message that the server can't save its data. Fix it once with `sudo chown -R 1000:1000 /var/lib/docker/volumes/<project>_api-data/_data /var/lib/docker/volumes/<project>_site-data/_data` (use the paths `docker inspect <api container>` shows under Mounts) and restart the API container.
+**Upgrading over an older install.** The images run as user 1000. If your `api-data` or `site-data` volume was created earlier while its folder was owned by root, sign-in fails with a message that the server can't save its data. The compose files now include a small `init-perms` container that does this on every start, so new installs and updates need nothing. If you use your own compose file, fix it once with `sudo chown -R 1000:1000 /var/lib/docker/volumes/<project>_api-data/_data /var/lib/docker/volumes/<project>_site-data/_data` (use the paths `docker inspect <api container>` shows under Mounts) and restart the API container. From this version the API also checks both folders at start and the admin Status page shows a red **Data folder** row naming the one it cannot write to.
 
 ### First run, step by step
 
@@ -167,13 +167,16 @@ A fresh install has no timetable and no saved data. The first account you create
 3. **Create the first account.** Open `http://your-host:8080`. The page asks you to create an account.
 4. **Connect the bus data.** The wizard asks for a Bus Open Data Service key unless the stack already has one. It lists the steps and links to the site, where you register for a free account and copy the key from Account Settings. Paste it in, press Test, then Save key.
 5. **Add areas for everyone.** Pick every town or city your people will travel in and press Download. People only see buses, stops and journeys for the areas you add here, so add them all now. The timetable is downloaded and built, which takes about ten minutes on a Pi 4. You can leave the wizard open or close it and check progress under Settings, then **Map data**. Add or remove areas there at any time.
-6. **Finish.** The map moves to your first area. A **Finish setting up** button stays on the map until you have dealt with, or hidden, the optional items below.
-7. **Optional: place search key.** An OS Data Hub key with OS Names turns on street and place search. Without it, search uses other free services. The checklist item shows the steps and a link.
-8. **Optional: walking routes key.** An openrouteservice key gives walking directions a backup when the main service is down.
-9. **Optional: phone notifications.** Open Settings, then **Notifications**, enter your Gotify or ntfy details and press Send test. A message should arrive on the phone. Without this, alerts only reach you through the browser.
-10. **Check the build worked.** Open Settings, then **Status**. It should show a timetable dated today with a count of trips and stops. Back on the map, zoom in to street level and tap a stop to see its board.
-11. **Add your people.** Open Admin, then **People**, to turn sign-ups on or add accounts. Each new account runs a shorter wizard of its own: walking pace and an explanation of alerts. If no areas have been added yet, it tells the person to ask you.
-12. **Put it on your phone.** In the phone's browser menu choose Add to home screen. The page installs like an app and keeps working with the saved timetable if the connection drops.
+6. **Sharing the app.** Say what address people use to open it (alert messages carry a link back to the map and need it), and choose whether people can make their own accounts.
+7. **How it looks.** Pick light or dark, the text size and a 24 or 12-hour clock. These are per device, and a new device asks again for its own.
+8. **Start page and walking pace.** Choose what the app opens on and how fast you walk. Pace is used for every walking time in your plans.
+9. **Your places.** Set Home and Work so plans and alerts are quicker, or skip it and do it later from the map.
+10. **Alerts.** Reminders, leave alerts and get-off alerts can show on this device. To reach a phone that is not open on the app, open Settings, then **Notifications**, enter your Gotify or ntfy details and press Send test. A message should arrive on the phone. Without this, alerts only reach you through the browser.
+11. **Optional keys.** An OS Data Hub key with OS Names turns on street and place search; without it, search uses other free services. An openrouteservice key gives walking directions a backup when the main service is down. Each card shows the steps and a link, and you can skip it. A **Finish setting up** button stays on the map until you have dealt with, or hidden, anything you skipped.
+12. **Quick tour.** A short tour of the map, Plan and Saved. After it, the map moves to your first area.
+13. **Check the build worked.** Open Settings, then **Status**. It should show a timetable dated today with a count of trips and stops. Back on the map, zoom in to street level and tap a stop to see its board.
+14. **Add your people.** Open Admin, then **People**, to turn sign-ups on or add accounts. Each new account runs a shorter wizard of its own: walking pace and an explanation of alerts. If no areas have been added yet, it tells the person to ask you.
+15. **Put it on your phone.** In the phone's browser menu choose Add to home screen. The page installs like an app and keeps working with the saved timetable if the connection drops.
 
 The Map data page lists towns in each English BODS region. Only the Yorkshire and the Humber region has been tested so far; the other regions use the same pattern but have not been tried.
 
@@ -238,6 +241,18 @@ Lead time and polling can be changed with `ALERT_LEAD_SECONDS` (default 180) and
 | `walk-cache.json` | Cached street routes. It can be rebuilt. |
 | `notes-img/` | Photos attached to beta notes. |
 | `logs/` | Alert and error logs. |
+
+**With the beta images** the data lives in Docker volumes, not a folder you can see. With the stack stopped, back up the API volume to a file in the current folder (the volume is named after the stack, `bus-tracker_api-data` with the compose files here):
+
+```sh
+docker run --rm -v bus-tracker_api-data:/data:ro -v "$PWD":/backup busybox tar czf /backup/bus-tracker-data.tgz -C /data .
+```
+
+To restore, stop the stack and run the next command, then start the stack again. These two commands have not been run yet.
+
+```sh
+docker run --rm -v bus-tracker_api-data:/data -v "$PWD":/backup busybox sh -c "cd /data && tar xzf /backup/bus-tracker-data.tgz && chown -R 1000:1000 /data"
+```
 
 To back up, copy the folder while the API is idle, or stop the container first. To restore, put the folder back and start the container. The timetable is not part of the backup; it is rebuilt from the Map data page. Treat the backup as private: it contains your keys.
 

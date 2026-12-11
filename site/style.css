@@ -732,3 +732,5 @@ html.dark #wizneed{background:#252a36;color:#e8eaed}html.dark #wizneed .wrw{back
 .amdemo{margin:4px 14px 8px;font-size:13px;line-height:1.4;opacity:.8}
 #amenu .amrow.amoff{opacity:.45;cursor:not-allowed;filter:grayscale(1)}#amenu .amrow.amoff small{display:block;font-size:11px;font-weight:400}
 .demooff{opacity:.4!important;cursor:not-allowed!important;filter:grayscale(1)}
+#amenu .amver{font-size:11px;color:#5f6368;text-align:center;margin:10px 0 2px}html.dark #amenu .amver{color:#9aa0a6}
+#login .lgver{font-size:11px;color:#5f6368;text-align:center;margin:18px 0 10px}html.dark #login .lgver{color:#9aa0a6}

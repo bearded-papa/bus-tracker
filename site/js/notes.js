@@ -76,7 +76,7 @@ async function shareText(txt,title){
 // Reports: the details are filled in for you; you can add a note about what looked wrong before saving.
 const ctxLines=()=>['Device: '+(window.innerWidth<820?'phone':'wide screen')+(document.documentElement.classList.contains('dark')?', dark':', light'),'Screen: '+(pageOpen||'map'),'Server: '+(API?'yes':'no'),'Walking pace: '+WALKSPD+' m/s','Online: '+(navigator.onLine?'yes':'no'),...errLines()];
 function saveReport(lines,note,extra){
-  const txt=['BUS TRACKER REPORT',...(note?['Note: '+note]:[]),...(extra||[]),...lines,'Version: '+appVer(),'Timetable: '+((typeof TT!=='undefined'&&TT&&TT.date)||'none'),...ctxLines(),'Sent: '+new Date().toLocaleString('en-GB',{timeZone:'Europe/London'})].join('\n');
+  const txt=['BUS TRACKER REPORT',...(note?['Note: '+note]:[]),...(extra||[]),...lines,'Version: '+appVer(),...(typeof srv!=='undefined'&&srv.image?['Image: '+srv.image]:[]),'Timetable: '+((typeof TT!=='undefined'&&TT&&TT.date)||'none'),...ctxLines(),'Sent: '+new Date().toLocaleString('en-GB',{timeZone:'Europe/London'})].join('\n');
   notesAdd('report',txt);toastMsg('Saved to Beta notes');
 }
 function reportDialog(lines,opts){

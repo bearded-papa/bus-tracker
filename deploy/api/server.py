@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, weather, re, datetime, json, math, os, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -245,6 +245,28 @@ def walk_route(a, b, c, d):
 
 
 
+def _image_label():
+    """Which image build this is, e.g. "0.1.0-beta.1 · 4c1a9e2" (set by the GitHub build; "dev" when run from the repository or built by hand)."""
+    v = (os.environ.get("BUS_VERSION") or "").strip()[:40] or "dev"; c = (os.environ.get("BUS_COMMIT") or "").strip()[:7]
+    return v + (" · " + c if c else "")
+
+
+IMAGE = _image_label()
+
+
+def data_check():
+    """Can the app write to its own folders (saved data and the timetable)? [{path, ok, why}]. Shown on the admin Status page and logged at start,
+    because a folder owned by the wrong user otherwise only shows up later as a failed sign-in or a timetable that never builds."""
+    out = []
+    for p in dict.fromkeys([DATA, os.path.dirname(TT_PATH)]):
+        try:
+            os.makedirs(p, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=p, prefix=".write-test-"); os.close(fd); os.remove(tmp)
+            out.append({"path": p, "ok": True, "why": ""})
+        except OSError as e: out.append({"path": p, "ok": False, "why": (e.strerror or "error")[:60]})
+    return out
+
+
 def status_info():
     """Health and counts for the app's Status page. No keys or personal data: only numbers and yes/no flags."""
     def mt(p):
@@ -257,7 +279,7 @@ def status_info():
     with LOCK:
         today = time.strftime("%Y-%m-%d")
         counts = {k: len(STATE.get(k) or []) for k in ("alerts", "commutes", "notes")}
-        out = {"now": int(time.time()), "uptime": int(time.time() - START_T), "python": sys.version.split()[0],
+        out = {"image": IMAGE, "data_check": data_check(), "now": int(time.time()), "uptime": int(time.time() - START_T), "python": sys.version.split()[0],
                "timetable_built": mt(TT_PATH), "tomorrow_built": mt(os.path.join(os.path.dirname(TT_PATH), "timetable-tomorrow.json")),
                "walk": {"today": WALK_DAY[1] if WALK_DAY[0] == today else 0, "cap_day": WALK_MAX_PER_DAY, "cap_min": WALK_MAX_PER_MIN,
                         "cached": len(WALK_CACHE), "providers": {k: dict(v) for k, v in WALK_STATS.items()}},
@@ -1242,7 +1264,7 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         tok = self.cookie_token(); me = accounts.user_for(tok)
         if path == "/api/auth/status" and method == "GET":
-            self.send_auth(200, {"setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
+            self.send_auth(200, {"image": IMAGE, "setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
         if path in ("/api/auth/setup", "/api/auth/login", "/api/auth/signup") and method == "POST":
             try: b = self.body()
             except ValueError: self.send_auth(400, {"error": "bad request"}); return True
@@ -1443,7 +1465,7 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/notes":
             with LOCK: return self.send(200, {"items": list(STATE["notes"])})
         if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
-        if self.path.split("?")[0] == "/api/status": return self.send(200, status_info())
+        if self.path.split("?")[0] == "/api/status": return self.send(200, dict(status_info(), seen_as={"ip": self.client_ip(), "proxy": bool(self.headers.get("X-Forwarded-For"))}))
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
         self.send(404, {"error": "not found"})
 
@@ -1767,6 +1789,8 @@ def warm_shapes():
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
+    for d in data_check():
+        if not d["ok"]: log("WARNING: cannot write to", d["path"], "(" + d["why"] + "). The app runs as user 1000: run  chown -R 1000:1000  on the folder behind it, then restart.")
     accounts.mark_existing_set_up()
     threading.Thread(target=watcher, daemon=True).start()
     threading.Thread(target=areas.nightly_loop, daemon=True).start()

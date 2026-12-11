@@ -66,6 +66,7 @@ async function showLogin(){
     sh.append(mk('div','lgfoot',mode==='login'?'Forgotten your password? Ask an admin to reset it.':mode==='signup'?'Your account works straight away. An admin is told when someone makes one.':''));
     if(mode==='login'&&st.demo){const db=mk('button','lgdemo','Try the demo');db.type='button';db.onclick=async()=>{db.disabled=true;err.textContent='';try{const r=await fetch('api/auth/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const j=await r.json().catch(()=>({}));if(r.ok){location.reload();return}err.textContent=j.error||('Could not start the demo ('+r.status+')')}catch(x){err.textContent='Could not reach the server.'}db.disabled=false};sh.append(mk('div','lgfoot','No account? See how it works. The demo is read-only and resets every day.'),db)}
     if(mode==='login')sh.append(feat());
+    if(st.image)sh.append(mk('div','lgver','Bus tracker '+st.image));   // small and last, out of the way
     nm.focus();
     const lockCount=n=>{   // "Too many tries. Try again in 1 min 05 s." counting down; the Sign in button comes back at zero
       go.disabled=true;const end=Date.now()+n*1000,t=setInterval(()=>{
@@ -186,7 +187,7 @@ function applySrv(s,first){
 }
 const authDone=()=>document.documentElement.classList.remove('authwait');   // the page stays hidden until we know whether to show the sign-in screen
 const whoP=api('GET','/auth/status',undefined,true);   // asked at the same time as the state, not after it: one less wait on every start
-whoP.catch(()=>{});api('GET','/state').then(s=>{authDone();API=true;whoP.then(j=>{srv.me=j.user||null;drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe()}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(!loginUp)authDone()});
+whoP.catch(()=>{});api('GET','/state').then(s=>{authDone();API=true;whoP.then(j=>{srv.me=j.user||null;srv.image=j.image||'';drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe()}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(!loginUp)authDone()});
 setInterval(()=>{if(API)loadDis()},300000);
 setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);
 // New version prompt: when the page file on the server changes, offer a reload (never reloads by itself).
