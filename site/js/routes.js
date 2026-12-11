@@ -63,6 +63,7 @@ if(avatarBtn)avatarBtn.onclick=e=>{
    const hs=document.createElement('div');hs.className='amsub';hs.hidden=true;m.append(hs);
    const sub=(ic,t,tone,fn)=>{const x=document.createElement('button');x.type='button';x.className='amrow';const i=document.createElement('span');i.className='amic '+tone;i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;x.append(i,l);x.onclick=()=>{closeAvatarMenu();viaAvatar(fn)};hs.append(x)};
    sub('📖','Manual','t-amber',()=>{location.href='manual.html'});
+   sub('🧭','Set-up guide','t-green',()=>{if(typeof wizReplay==='function')wizReplay()});
    sub('🎓','Take the tour','t-green',()=>startTour());
    sub('🆕','What’s new','t-blue',page('whatsnew'));
    hb.onclick=()=>{hs.hidden=!hs.hidden;hb.setAttribute('aria-expanded',String(!hs.hidden));hb.classList.toggle('open',!hs.hidden);if(!hs.hidden)hs.scrollIntoView({block:'nearest'})}}

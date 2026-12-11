@@ -501,6 +501,12 @@
    "text": "The Finish setting up bar now runs along the top of every page in amber, so it is hard to miss. The set-up also walks through light or dark, text size, 24 or 12-hour clock, the start page and walking pace. Going off to Settings from the Alerts step pauses the set-up and the bar says Continue to pick up where you left off. The first card now appears straight away, and the server remembers the details of each timetable file instead of reading them again on every request, which should make the Map data page quicker too."
   },
   {
+   "id": "2026-11-15.401",
+   "date": "2026-12-11",
+   "title": "Set-up guide, more complete",
+   "text": "The first-run guide now has a Skip set-up link, remembers where you got to, and has steps for sharing the app (admins), Home and Work, location and Gotify or ntfy alerts. The bar at the top shows timetable build progress. A new device gets a short look-and-clock guide, and you can replay it from the picture menu under Help."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

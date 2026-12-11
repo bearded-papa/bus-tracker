@@ -722,3 +722,8 @@ html.wizbar body{transform:translateY(38px);height:calc(100% - 38px)}   /* a tra
 #wizlist .wcard{position:absolute;top:38px;left:0;right:0;background:#fff;color:#202124;padding:6px 4px;max-height:60vh;overflow:auto;box-shadow:0 6px 16px #0006}html.dark #wizlist .wcard{background:#252a36;color:#e8eaed}
 #wizlist .wrw,#wizlist .whide{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font:inherit;font-size:14px;background:none;border:0;color:inherit;text-align:left;padding:10px 12px;min-height:44px;cursor:pointer}
 #wizlist .wrw small{font-size:11px;color:#5f6368}#wizlist .wrw small.need{color:#c5221f;font-weight:700}html.dark #wizlist .wrw small{color:#9aa0a6}html.dark #wizlist .wrw small.need{color:#f28b82}#wizlist .whide{color:#5f6368;font-size:13px}
+
+#tour .wstepn{margin:8px 0 3px;font-size:12px;opacity:.7;text-align:center}#tour .wprog{height:4px;border-radius:2px;background:rgba(128,128,128,.25);overflow:hidden;margin-bottom:8px}#tour .wprog i{display:block;height:100%;background:#1a73e8}html.dark #tour .wprog i{background:#8ab4f8}
+#tour .wskipall{display:block;margin:8px auto 0;background:none;border:0;color:inherit;opacity:.65;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px}
+#tour .wlinkrow{display:flex;gap:8px;align-items:center;margin:4px 0 8px}#tour .wlinkrow[hidden]{display:none}#tour .wlinkrow code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+#tour .wplace{margin:8px 0;padding:8px;border:1px solid rgba(128,128,128,.35);border-radius:10px}#tour .wprow{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
