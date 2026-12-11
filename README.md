@@ -1,6 +1,6 @@
 # Bus tracker
 
-A self-hosted live bus tracker and journey planner. It shows buses moving on a map, stop boards with scheduled and live times, plans journeys with up to two changes, and sends a notification a few minutes before your bus leaves. It is built for one household and one phone first, and works in a desktop browser too. The default area is Huddersfield (HD4); other areas in England can be added from inside the app.
+A self-hosted live bus tracker and journey planner. It shows buses moving on a map, stop boards with scheduled and live times, plans journeys with up to two changes, and sends a notification a few minutes before your bus leaves. It is built for one household and one phone first, and works in a desktop browser too. It works for any area in England that BODS covers. A fresh install has no timetable data: you choose the towns you want from inside the app after you start it.
 
 The site is plain HTML and JavaScript with no build step. A small Python service, using only the standard library, keeps accounts, saved places, alerts and the timetable.
 
@@ -38,7 +38,7 @@ The reference setup is a Raspberry Pi 4 (8 GB) running two containers, deployed 
 
 - A machine that can run Docker with Compose. A Raspberry Pi 4 is enough.
 - A BODS API key. Register for free at [data.bus-data.dft.gov.uk](https://data.bus-data.dft.gov.uk/).
-- About 1.5 GB of memory available to the API container while a regional timetable builds. A Yorkshire build peaked at about 730 MB; the rest is headroom.
+- About 1.5 GB of memory available to the API container while a regional timetable builds. A build for the Yorkshire and the Humber region peaked at about 730 MB; the rest is headroom.
 - Optional: an [OS Data Hub](https://osdatahub.os.uk/) key with OS Names for street and place search, a Gotify or ntfy server for phone notifications, and a public address so alert links open the planned journey.
 
 ## Installation
@@ -90,12 +90,23 @@ The page is at `http://localhost:8080`. The two services find each other by cont
 
 The compose file above has been checked for syntax only; the installation steps have not been run end to end on a clean machine.
 
-### First run
+### First run, step by step
 
-1. Open the page. It asks you to create the first account. That account is the owner and is always an admin.
-2. Open the menu, then Settings, then **Map data**, and tick the areas you want. The API downloads the timetable from BODS and builds it. This takes about ten minutes on a Pi 4. Each ticked area then refreshes itself every night after 03:30.
-3. Open **Settings**, then **Keys**, to add the optional keys and your public address. Open **Notifications** to add Gotify or ntfy details and press Send test.
-4. Set the map's start position in `site/config.js` if you are not in Huddersfield.
+A fresh install has no timetable and no saved data. The map opens at the position in `site/config.js`, and the stop boards and planner stay empty until you add an area. Work through these in order.
+
+1. **Get a BODS key.** Register at the BODS site, sign in and copy the API key from your account page. This is the only key you need to start.
+2. **Set your location.** Open `site/config.js` and set `LAT` and `LON` to the centre of your area. As shipped they point at a town centre in West Yorkshire, which is only a placeholder. Do this before the first start; if you change it later, reload the page.
+3. **Start the stack.** Save the compose file from the Installation section, export `BODS_API_KEY` and run `docker compose up -d`.
+4. **Check both containers are up.** `docker compose ps` should list `bus-tracker` and `bus-tracker-api` as running. `docker logs bus-tracker-api` should end with a line like `bus-tracker API on :8000`. If it says the BODS key is missing, the variable did not reach the container.
+5. **Create the first account.** Open `http://your-host:8080`. The page asks you to create an account. This one becomes the owner and is always an admin.
+6. **Add your area.** Open the menu, then Settings, then **Map data**, and tick the towns you want. The API downloads the timetable from BODS and builds it, which takes about ten minutes on a Pi 4. Until it finishes the stop boards and planner have nothing to work with. Each ticked area then refreshes itself every night after 03:30. If your town is not listed, add an area with its own name, BODS region, centre and radius.
+7. **Check the build worked.** Open Settings, then **Status**. It should show a timetable dated today with a count of trips and stops, and the last build as done. Back on the map, zoom in to street level and tap a stop: you should see its board, with a live time on buses the feed identifies.
+8. **Add the optional keys.** Open Settings, then **Keys** (admin only). An OS Data Hub key with OS Names turns on street and place search; without it, search finds stops only. Enter your public address here too, so notification links open the planned journey.
+9. **Set up phone notifications.** Open Settings, then **Notifications**, enter your Gotify or ntfy details and press Send test. A message should arrive on the phone. Without this, alerts only reach you through the browser while the page is open.
+10. **Try it.** Open **Plan**, pick a start and an end, and choose a result. Use **Alert** on a result to be told shortly before the bus, or **Save** it as a repeat to get a daily alert. Then use **Follow** to be guided to the stop.
+11. **Put it on your phone.** In the phone's browser menu choose Add to home screen. The page installs like an app and keeps working with the saved timetable if the connection drops.
+
+The Map data page lists towns in each English BODS region. Only the Yorkshire and the Humber region has been tested so far; the other regions use the same pattern but have not been tried.
 
 Keys can also be passed as environment variables on the API container. The Keys page takes priority for what it holds, and the variables are the fallback. The full list is in [Technical notes](#technical-notes).
 
@@ -124,7 +135,7 @@ If the timetable file is missing or more than 36 hours old, the stop boards show
 You can also build the file outside the app. `deploy/make-timetable.py` uses only the standard library:
 
 ```sh
-BODS_API_KEY=... python3 deploy/make-timetable.py --lat 53.639 --lon=-1.807 --radius-km 12
+BODS_API_KEY=... python3 deploy/make-timetable.py --lat LAT --lon=LON --radius-km 12
 ```
 
 If the download is refused, fetch the regional GTFS zip from the BODS website (Timetables data, then Download regional and national data sets in GTFS format) and pass it with `--zip FILE`. A nightly systemd timer (`OnCalendar=*-*-* 03:30:00`, `Persistent=true`) can run it, but you do not need one if you use the Map data page.
@@ -163,10 +174,10 @@ To back up, copy the folder while the API is idle, or stop the container first. 
 
 ### Forgotten password
 
-Another admin can set a new password from the People page. If nobody can sign in, set one from the command line, replacing `paul` and the new password:
+Another admin can set a new password from the People page. If nobody can sign in, set one from the command line, replacing `your-name` and the new password:
 
 ```sh
-docker exec bus-tracker-api python3 -c "import accounts as a; u=next(x for x in a.users() if x['name']=='paul'); a.set_password(u['id'], 'a-new-password')"
+docker exec bus-tracker-api python3 -c "import accounts as a; u=next(x for x in a.users() if x['name']=='your-name'); a.set_password(u['id'], 'a-new-password')"
 ```
 
 Sign in with it and change it straight away, as it will be in your shell history. After several wrong guesses an account or address is locked for a while, and the count is forgotten after 15 quiet minutes.
@@ -241,7 +252,7 @@ The nightly build (after 03:30) rewrites `site/data/timetable.json` and builds `
 - `GET /api/shapes?ids=a,b` (up to 40 keys) returns flat `[lat,lon,lat,lon,...]` arrays; the file is reloaded when it changes.
 - `GET /api/shape-report` (optionally `?route=328`) shows how many trips have a shape.
 
-The page draws a bus leg along the road when a shape is found and both stops are within 80 m of it, otherwise it keeps the straight stop-to-stop line. About 65% of Huddersfield trips have a shape. Coverage depends on the operator, so check the report after adding an area.
+The page draws a bus leg along the road when a shape is found and both stops are within 80 m of it, otherwise it keeps the straight stop-to-stop line. In the West Yorkshire area where this was developed, about 65% of trips have a shape. Coverage depends on the operator, so check the report after adding an area.
 
 ### Other API endpoints worth knowing
 
