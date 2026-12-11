@@ -471,6 +471,12 @@
    "text": "The Board at list in Plan now shows the walk in metres as well as minutes, so you can see which stop is really nearest."
   },
   {
+   "id": "2026-11-15.395",
+   "date": "2026-12-11",
+   "title": "Public address shown in its box",
+   "text": "In Admin > Keys the saved public address now appears in the box itself, ready to edit, instead of only in the grey line above it."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
