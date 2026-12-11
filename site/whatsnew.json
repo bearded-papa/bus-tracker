@@ -495,6 +495,12 @@
    "text": "When sign-ups are on, a new account no longer waits for approval: the person is signed in straight away and every admin gets a message (and a Gotify or ntfy alert if set up) saying who joined. An admin can still switch an account off under Admin, People."
   },
   {
+   "id": "2026-11-15.400",
+   "date": "2026-12-11",
+   "title": "Set-up bar along the top, more set-up steps, faster start",
+   "text": "The Finish setting up bar now runs along the top of every page in amber, so it is hard to miss. The set-up also walks through light or dark, text size, 24 or 12-hour clock, the start page and walking pace. Going off to Settings from the Alerts step pauses the set-up and the bar says Continue to pick up where you left off. The first card now appears straight away, and the server remembers the details of each timetable file instead of reading them again on every request, which should make the Map data page quicker too."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
