@@ -23,7 +23,8 @@ const wizInstalled=()=>(wizAreas&&wizAreas.areas||[]).filter(a=>a.installed);
 async function wizardMaybe(){
   if(!API||!srv.me||srv.me.pending||srv.me.disabled)return;
   if(wizSetup().done){wizList();return}
-  await wizLoad();wizSteps=wizAdmin()?['welcome',...(wizKeys&&wizKeys.bods&&wizKeys.bods.set?[]:['bods']),'areas']:['welcome','pace','notify'];
+  await wizLoad();const ks=k=>wizKeys&&wizKeys[k]&&wizKeys[k].set;
+  wizSteps=wizAdmin()?['welcome',...(ks('bods')?[]:['bods']),'areas',...(ks('os')?[]:['os']),...(ks('ors')?[]:['ors']),'alerts','tour']:['welcome','pace','alerts','tour'];
   wizI=0;wizDraw();
 }
 async function wizLoad(){
@@ -33,7 +34,7 @@ async function wizLoad(){
 function wizDraw(){
   const t=wizBox();t.innerHTML='';const c=wizEl('div','tcard wiz');t.append(c);clearTimeout(wizTimer);
   const id=wizSteps[wizI],last=wizI===wizSteps.length-1;
-  const ic=wizEl('div','tic',{welcome:'👋',bods:'🔑',areas:'🗺️',pace:'🚶',notify:'🔔'}[id]||'🚌');c.append(ic);
+  const ic=wizEl('div','tic',{welcome:'👋',bods:'🔑',areas:'🗺️',os:'🔎',ors:'🥾',pace:'🚶',alerts:'🔔',tour:'🧭'}[id]||'🚌');c.append(ic);
   const body=wizEl('div','wbody');c.append(body);
   const nav=wizEl('div','tbtns');
   const back=wizEl('button','tback','Back');back.type='button';back.onclick=()=>{wizI--;wizSheet='';wizDraw()};if(!wizI)back.style.visibility='hidden';
@@ -41,17 +42,17 @@ function wizDraw(){
   const dots=wizEl('div','tdots');wizSteps.forEach((_,k)=>dots.append(wizEl('i',k===wizI?'on':'')));
   const go=async()=>{if(last){await wizFinish();return}wizI++;wizSkipArm=false;wizDraw()};
   next.onclick=go;
-  const R={welcome:wizWelcome,bods:wizBods,areas:wizAreasStep,pace:wizPace,notify:wizNotify}[id];
-  R(body,{next,go,last});
+  const R={welcome:wizWelcome,bods:wizBods,areas:wizAreasStep,os:wizOptKey,ors:wizOptKey,pace:wizPace,alerts:wizAlerts,tour:wizTour}[id];
+  R(body,{next,go,last,id});
   c.append(dots);nav.append(wizEl('span'),back,next);c.append(nav);
 }
 function wizWelcome(b){
   b.append(wizEl('h2','','Welcome'));
   if(wizAdmin()){
     b.append(wizEl('p','','You are the admin, so you set this up for everyone who signs in. It takes a few minutes:'));
-    const u=wizEl('ul');for(const x of [wizKeys&&wizKeys.bods&&wizKeys.bods.set?'The bus data key is already set.':'Connect the bus data with a free key.','Add the map areas your people will use. This is the important one.','Optional extras (place search, walking routes, alerts) wait in a checklist.'])u.append(wizEl('li','',x));b.append(u);
+    const u=wizEl('ul');for(const x of [wizKeys&&wizKeys.bods&&wizKeys.bods.set?'The bus data key is already set.':'Connect the bus data with a free key.','Add the map areas your people will use. This is the important one.','Then optional extras: place search, walking routes, alerts and a short tour. Skip any you want to leave for later.'])u.append(wizEl('li','',x));b.append(u);
   }else{
-    b.append(wizEl('p','','A couple of quick questions, then a short tour. You can change everything later in Settings.'));
+    b.append(wizEl('p','','A few quick steps: walking pace, alerts and a short tour. Skip any you want to leave for later. You can change everything in Settings.'));
     if(wizAreas&&!wizInstalled().length&&!(wizAreas.legacy))b.append(wizEl('div','wwarn','No map areas have been added yet, so the map will be empty. Ask your admin to add the areas you travel in.'));
   }
 }
@@ -97,19 +98,35 @@ function wizAreasStep(b,o){
   dl.onclick=async()=>{if(!wizPick.size)return;dl.disabled=true;try{wizAreas=await api('POST','/areas/install',{ids:[...wizPick]});wizPick.clear();wizDraw()}catch(e){wizNote='Could not start: '+(e.detail||e.message);dl.disabled=false;b.append(wizEl('div','wwarn',wizNote))}};
   b.append(dl);
   if(!inst.length){
-    o.next.onclick=()=>{if(!wizSkipArm){wizSkipArm=true;o.next.textContent='Finish anyway';wizNoteShow(b);return}o.go()};
-    if(wizSkipArm){o.next.textContent='Finish anyway';wizNoteShow(b)}else o.next.textContent='Finish';
+    o.next.onclick=()=>{if(!wizSkipArm){wizSkipArm=true;o.next.textContent='Next anyway';wizNoteShow(b);return}o.go()};
+    if(wizSkipArm){o.next.textContent='Next anyway';wizNoteShow(b)}else o.next.textContent='Next';
   }
 }
-function wizNoteShow(b){if(!b.querySelector('.wskip'))b.append(wizEl('div','wwarn wskip','No areas added yet: everyone will see an empty map. Tap Finish anyway to leave it for now. It stays on your checklist.'))}
+function wizNoteShow(b){if(!b.querySelector('.wskip'))b.append(wizEl('div','wwarn wskip','No areas added yet: everyone will see an empty map. Tap Next anyway to leave it for now. It stays in the bar at the bottom.'))}
+function wizOptKey(b,o){
+  const k=o.id;wizKeySheet(b,k,()=>{wizI++;wizSkipArm=false;wizDraw()});o.next.textContent='Skip';
+}
 function wizPace(b){
   b.append(wizEl('h2','','Walking pace'),wizEl('p','','Used for every walking time in your plans. You can change it any time in Plan, Options.'));
   const cur=(()=>{try{return +localStorage.getItem('bt-pace')||WALKBASE}catch(e){return WALKBASE}})(),row=wizEl('div','wrow');
   for(const [v,n,d] of [[1,'Slower','60 m a minute'],[1.25,'Normal','75 m a minute'],[1.5,'Faster','90 m a minute']]){const x=wizEl('button',v===cur?'wsec on':'wsec',n);x.type='button';x.title=d;x.onclick=()=>{WALKSPD=v;try{localStorage.setItem('bt-pace',String(v))}catch(e){}wizDraw()};row.append(x)}
   b.append(row,wizEl('small','','Normal is 75 metres a minute (2.8 mph).'));
 }
-function wizNotify(b){
-  b.append(wizEl('h2','','Alerts'),wizEl('p','','Reminders, leave alerts and get-off alerts reach your phone through a notification service your admin runs (Gotify or ntfy). You can set up yours in Settings, Notifications. It is on your checklist for later.'));
+function wizAlerts(b,o){
+  b.append(wizEl('h2','','Alerts'),wizEl('p','','Reminders, leave alerts and get-off alerts can show on this device, and reach your phone through a notification service your admin runs (Gotify or ntfy).'));
+  const msg=wizEl('div','wmsg'),row=wizEl('div','wrow');
+  const granted='Notification' in window&&Notification.permission==='granted';
+  const on=wizEl('button','wpri',granted?'Browser alerts are on':'Turn on browser alerts');on.type='button';
+  on.onclick=async()=>{if(!('Notification' in window)){msg.textContent='This browser cannot show alerts.';msg.className='wmsg bad';return}try{const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();if(p==='granted'){await wizMark('alerts');on.textContent='Browser alerts are on';msg.textContent='Done. Phone alerts through Gotify or ntfy are set up in Settings, Notifications.';msg.className='wmsg ok';o.next.textContent='Next'}else{msg.textContent='Alerts were not allowed. You can change that in the browser settings.';msg.className='wmsg bad'}}catch(e){msg.textContent='Could not turn them on.';msg.className='wmsg bad'}};
+  const st=wizEl('button','wsec','Open notification settings');st.type='button';
+  st.onclick=async()=>{await wizMark('alerts');await wizFinish();try{openPage('settings')}catch(e){}};
+  b.append(on,st,msg);
+  o.next.textContent=wizSeen().has('alerts')?'Next':'Skip';
+}
+function wizTour(b,o){
+  b.append(wizEl('h2','','Quick tour'),wizEl('p','','A few short cards on the map, stop boards, planning a journey, saved places and alerts. It takes about a minute, and you can replay it any time from the menu.'));
+  const go=wizEl('button','wpri','Take the tour');go.type='button';go.onclick=async()=>{await wizMark('tour');await wizFinish();startTour(0)};b.append(go);
+  o.next.textContent='Finish';
 }
 async function wizFinish(){
   await wizSave({done:true});wizClose();wizList();

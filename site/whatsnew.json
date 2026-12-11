@@ -483,6 +483,12 @@
    "text": "The web address no longer fills with map coordinates as you move the map, so a link copied by accident does not give away where you were looking. Copy link to this view in the map style menu still makes a full link with the position, on purpose."
   },
   {
+   "id": "2026-11-15.398",
+   "date": "2026-12-11",
+   "title": "Set-up walks through every step",
+   "text": "The first-run set-up now covers every step in order: for admins the bus data key, map areas, place search key, walking routes key, alerts and the tour; for everyone else walking pace, alerts and the tour. Each optional step can be skipped, and anything skipped waits in a bar along the bottom of the map that says Finish setting up."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
