@@ -82,8 +82,8 @@ export function initSettings(dep){
     const pin=(ph,ac)=>{const i=mk('input','jin');i.type='password';i.placeholder=ph;i.autocomplete=ac;i.setAttribute('aria-label',ph);i.style.marginTop='8px';return i};
     d.append(res);
     const ac=mk('div','wncard');d.append(ac);ac.append(mk('b','','People'));
-    const sg=mk('label','setnote');sg.style.cssText='display:block;margin:8px 0';const sgc=document.createElement('input');sgc.type='checkbox';sg.append(sgc,' Let people ask for an account on the sign-in screen (an admin approves each one)');ac.append(sg);
-    sgc.onchange=async()=>{try{draw(await api('POST','/users/config',{signups:sgc.checked}));show(sgc.checked?'Sign-ups are on. New people wait for you to approve them.':'Sign-ups are off. Only admins can add people.',true)}catch(e){sgc.checked=!sgc.checked;show(String(e&&(e.detail||e.message)||e),false)}};
+    const sg=mk('label','setnote');sg.style.cssText='display:block;margin:8px 0';const sgc=document.createElement('input');sgc.type='checkbox';sg.append(sgc,' Let people make their own account on the sign-in screen (it works at once and you get a message each time)');ac.append(sg);
+    sgc.onchange=async()=>{try{draw(await api('POST','/users/config',{signups:sgc.checked}));show(sgc.checked?'Sign-ups are on. New accounts work at once and you get a message for each one.':'Sign-ups are off. Only admins can add people.',true)}catch(e){sgc.checked=!sgc.checked;show(String(e&&(e.detail||e.message)||e),false)}};
     const list=mk('div');ac.append(list);
     const ago=t=>{if(!t)return 'never';const m=Math.round((Date.now()/1000-t)/60);return m<2?'just now':m<90?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
     const act=mk('div','wncard');
