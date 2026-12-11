@@ -104,6 +104,20 @@ const tripKey=(si,tr,d)=>TT.stops[si][0]+'|'+tr[0]+'|'+tr[3]+'|'+tr[4]+'|'+(d||T
 const isWatched=(si,ti,tr,d)=>API?srv.alerts.some(a=>akey(a)===tripKey(si,tr,d)):watches.has(si+'|'+ti);
 // The demo account must never read or write what this browser keeps for a real account (saved stops, places, trips): the server says it is the demo,
 // so those storage keys are switched off for the page and the in-memory copies start empty. Otherwise an empty demo would "adopt" them and show them to everyone.
+// The browser keeps a copy of saved stops, places and trips. It belongs to ONE account (bt-owner). A different account signing in on this browser must not adopt it
+// (an empty account would upload the previous person's data), so it is cleared and the new account starts from what the server holds. Untagged data from before this
+// existed belongs to the first (owner) account only. Nothing is lost: the server keeps every account's data.
+const LOCALKEYS=['bt-fav','bt-places','bt-home','bt-jsaved','bt-myplaces','bt-recents','bt-alertplans','bt-outcomes','bt-lastj','bt-loc'];
+function clearLocalData(){
+  for(const k of LOCALKEYS){try{localStorage.removeItem(k)}catch(e){}}
+  favs=[];places={};savedJ=[];myPlaces=[];recents=[];keptPlans=[];manualLoc=null;
+}
+function claimLocalData(s){
+  let ow='';try{ow=localStorage.getItem('bt-owner')||''}catch(e){}
+  if(ow&&ow!==s.uid)clearLocalData();            // another account's copy
+  else if(!ow&&!s.owner)clearLocalData();        // untagged: it can only be the first account's
+  try{localStorage.setItem('bt-owner',s.uid)}catch(e){}
+}
 function demoIsolate(){
   if(window.DEMO)return;window.DEMO=true;
   const keys=['bt-fav','bt-places','bt-home','bt-jsaved','bt-myplaces','bt-recents','bt-alertplans','bt-outcomes','bt-lastj','bt-loc'];
@@ -115,6 +129,7 @@ function demoIsolate(){
 }
 function applySrv(s,first){
   if(s&&s.demo)demoIsolate();
+  else if(first&&s&&s.uid)claimLocalData(s);
   srv.alerts=s.alerts||[];srv.commutes=s.commutes||[];srv.notify=!!s.notify;srv.cfg=s.cfg||{};
   adoptJ(s.journeys,first);
   if(first){
