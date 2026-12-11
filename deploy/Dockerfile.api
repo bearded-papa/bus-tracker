@@ -8,6 +8,10 @@ RUN apk add --no-cache tzdata \
  && mkdir -p /data /site/data \
  && chown 1000:1000 /data /site/data
 COPY deploy/api/ /app/
+# Which build this is; the GitHub workflow passes the version tag and commit, a hand build shows "dev". Shown on the Status page and the sign-in screen.
+ARG BUS_VERSION=dev
+ARG BUS_COMMIT=
+ENV BUS_VERSION=$BUS_VERSION BUS_COMMIT=$BUS_COMMIT
 USER 1000:1000
 EXPOSE 8000
 HEALTHCHECK --interval=60s --timeout=5s --start-period=20s --retries=3 \

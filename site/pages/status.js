@@ -60,6 +60,7 @@ export function initStatus(dep){
     if(!s){row('Server',err.includes('404')?'too old for this page: the server needs updating':'did not answer ('+err+')','stbad')}
     else{
       row('Server','answered in '+(Date.now()-t0)+' ms','stok');srvInfo='answered in '+(Date.now()-t0)+' ms';
+      if(s.image)row('Image',s.image);
       row('Running for',s.uptime>86400?Math.floor(s.uptime/86400)+(Math.floor(s.uptime/86400)===1?' day':' days'):s.uptime>3600?Math.floor(s.uptime/3600)+(Math.floor(s.uptime/3600)===1?' hour':' hours'):Math.floor(s.uptime/60)+' min');
       row('Timetable built',when(s.timetable_built));row('Tomorrow built',when(s.tomorrow_built));
       row('Timetable date',(s.timetable_date||'unknown')+(s.today&&s.timetable_date&&s.timetable_date!==s.today?' (not today: daily alerts are skipped)':''),s.today&&s.timetable_date&&s.timetable_date!==s.today?'stbad':'');

@@ -245,6 +245,15 @@ def walk_route(a, b, c, d):
 
 
 
+def _image_label():
+    """Which image build this is, e.g. "0.1.0-beta.1 · 4c1a9e2" (set by the GitHub build; "dev" when run from the repository or built by hand)."""
+    v = (os.environ.get("BUS_VERSION") or "").strip()[:40] or "dev"; c = (os.environ.get("BUS_COMMIT") or "").strip()[:7]
+    return v + (" · " + c if c else "")
+
+
+IMAGE = _image_label()
+
+
 def status_info():
     """Health and counts for the app's Status page. No keys or personal data: only numbers and yes/no flags."""
     def mt(p):
@@ -257,7 +266,7 @@ def status_info():
     with LOCK:
         today = time.strftime("%Y-%m-%d")
         counts = {k: len(STATE.get(k) or []) for k in ("alerts", "commutes", "notes")}
-        out = {"now": int(time.time()), "uptime": int(time.time() - START_T), "python": sys.version.split()[0],
+        out = {"image": IMAGE, "now": int(time.time()), "uptime": int(time.time() - START_T), "python": sys.version.split()[0],
                "timetable_built": mt(TT_PATH), "tomorrow_built": mt(os.path.join(os.path.dirname(TT_PATH), "timetable-tomorrow.json")),
                "walk": {"today": WALK_DAY[1] if WALK_DAY[0] == today else 0, "cap_day": WALK_MAX_PER_DAY, "cap_min": WALK_MAX_PER_MIN,
                         "cached": len(WALK_CACHE), "providers": {k: dict(v) for k, v in WALK_STATS.items()}},
@@ -1242,7 +1251,7 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         tok = self.cookie_token(); me = accounts.user_for(tok)
         if path == "/api/auth/status" and method == "GET":
-            self.send_auth(200, {"setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
+            self.send_auth(200, {"image": IMAGE, "setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
         if path in ("/api/auth/setup", "/api/auth/login", "/api/auth/signup") and method == "POST":
             try: b = self.body()
             except ValueError: self.send_auth(400, {"error": "bad request"}); return True

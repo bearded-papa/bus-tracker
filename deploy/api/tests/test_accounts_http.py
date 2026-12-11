@@ -96,6 +96,16 @@ class Http(unittest.TestCase):
         st, d, _, _ = self.call("POST", "/api/auth/login", {"name": "Paul", "password": "correct horse"})
         self.assertEqual(st, 429); self.assertTrue(55 <= d["retry"] <= 60); self.assertIn("Try again in", d["error"])
 
+    def test_image_version_is_on_the_sign_in_status_and_the_admin_status(self):
+        _, d, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        st, d, _, _ = self.call("GET", "/api/auth/status"); self.assertEqual(st, 200); self.assertTrue(d["image"])
+        st, d2, _, _ = self.call("GET", "/api/status", cookie=p); self.assertEqual(d2["image"], d["image"])
+        import os
+        os.environ["BUS_VERSION"] = "0.1.0-beta.1"; os.environ["BUS_COMMIT"] = "4c1a9e2f00ddee"
+        try: self.assertEqual(m._image_label(), "0.1.0-beta.1 \u00b7 4c1a9e2")
+        finally: os.environ.pop("BUS_VERSION"); os.environ.pop("BUS_COMMIT")
+        self.assertEqual(m._image_label(), "dev")
+
     def test_wrong_password_logout_and_password_change(self):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
         self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "nope nope"})[0], 401)
