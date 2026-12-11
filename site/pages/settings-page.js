@@ -95,6 +95,7 @@ export function initSettings(dep){
     const draw=v=>{
       sgc.checked=!!v.signups;dmc.checked=!!v.demo;list.replaceChildren();
       for(const u of v.users){
+        if(u.demo)continue;   // the Demo account tick-box above is its only control
         const r=mk('div','ppl');r.style.cssText='display:block;padding:8px 0;border-top:1px solid rgba(128,128,128,.25)';
         const tags=[u.demo?'demo account':u.owner?'owner':u.admin?'admin':'',u.pending?'waiting for approval':'',u.disabled?'switched off':''].filter(Boolean).join(' · ');
         r.append(mk('b','',u.name),mk('small','setnote',(tags?tags+' · ':'')+'last sign-in '+ago(u.last)));r.lastChild.style.display='block';
