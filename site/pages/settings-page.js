@@ -29,6 +29,7 @@ export function initSettings(dep){
       if(text){const sm=document.createElement('small');sm.textContent=text;t.append(sm)}
       const c=document.createElement('span');c.className='setgo';c.textContent='›';
       b.append(i,t,c);b.onclick=go;g.append(b);
+      if(dep.me&&dep.me()&&dep.me().demo&&!['This device',"What's new",'Set-up guide'].includes(title)){b.disabled=true;b.classList.add('demooff');b.title='Not available in the demo';const nd=document.createElement('small');nd.textContent='Not available in the demo';t.replaceChildren(bb,nd)}
     };
   }
   function drawHub(d){

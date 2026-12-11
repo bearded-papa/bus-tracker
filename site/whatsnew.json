@@ -531,6 +531,12 @@
    "text": "In the demo the menu shows Settings and Set-up guide greyed out with Not available in the demo, and the alert, repeat and report buttons are greyed out too. There is no Admin row. All demo visitors together can make only a limited number of place searches, walking routes and weather requests an hour."
   },
   {
+   "id": "2026-11-15.406",
+   "date": "2026-12-11",
+   "title": "Demo can change its look",
+   "text": "In the demo, Settings now opens with This device (look, clock, walking pace, map style) and What's new available; everything else stays greyed out. The Set-up guide in the demo covers just the look and walking pace."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
