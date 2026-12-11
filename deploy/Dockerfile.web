@@ -1,0 +1,10 @@
+# The Bus tracker web server: nginx with the site files and the proxy config baked in. Build from the repository root:
+#   docker build -f deploy/Dockerfile.web -t bus-tracker-web .
+# The timetable files live in the shared volume mounted at /usr/share/nginx/html/data (the API writes them, nginx serves them).
+FROM nginx:stable-alpine
+COPY site/ /usr/share/nginx/html/
+COPY deploy/default.conf.template /etc/nginx/templates/default.conf.template
+RUN mkdir -p /usr/share/nginx/html/data && chown 1000:1000 /usr/share/nginx/html/data
+EXPOSE 80
+HEALTHCHECK --interval=60s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- http://127.0.0.1/ >/dev/null || exit 1
