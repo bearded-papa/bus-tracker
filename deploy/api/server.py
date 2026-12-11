@@ -1354,6 +1354,7 @@ class H(BaseHTTPRequestHandler):
         me = accounts.user_for(self.cookie_token())
         if not me: return self.send_auth(401, {"error": "login"})
         if me.get("demo") and not demo_allowed(method, path): return self.send_auth(403, {"error": "Not available in the demo"})
+        if me.get("demo") and not demo_budget(path): return self.send_auth(429, {"error": "The demo has used its share of that for this hour. Try again later."})
         if method != "GET" and (path.startswith("/api/areas") or path == "/api/areas") and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can change the map data"})
         if (path in ("/api/status", "/api/shape-report") or (path == "/api/settings" and method == "POST" and self.logs_change())) and not me.get("admin"):
@@ -1693,6 +1694,21 @@ class H(BaseHTTPRequestHandler):
 # ----- the demo account: read-only apart from its own saved places, trips and stops; wiped every 24 hours -----
 DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/walk")
 DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs")
+
+
+DEMO_CAP = {"/api/geocode": 40, "/api/walk": 80, "/api/weather": 40}   # all demo visitors together, per hour: place search, walking routes and weather use the stack's keys and services
+_DEMO_USED = {}
+
+
+def demo_budget(path):
+    """False once the demo has used its hourly share of a service that spends the stack's quota."""
+    cap = DEMO_CAP.get(path)
+    if cap is None: return True
+    now = time.time()
+    with LOCK:
+        h = [t for t in _DEMO_USED.get(path, []) if now - t < 3600]
+        if len(h) >= cap: _DEMO_USED[path] = h; return False
+        h.append(now); _DEMO_USED[path] = h; return True
 
 
 def demo_allowed(method, path):

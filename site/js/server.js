@@ -87,7 +87,7 @@ let pageGone=false;addEventListener('pagehide',()=>{pageGone=true});   // a requ
 async function api(method,path,body,quiet){
   let r;try{r=await fetch('api'+path,{method,cache:'no-store',headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined})}catch(e){if(!quiet&&!pageGone)logErr('api',method+' '+path+' unreachable ('+((e&&e.name)||'error')+(e&&e.message?': '+e.message:'')+(navigator.onLine?'':', offline')+')');throw e}
   if(r.status===401&&path.indexOf('/auth/')!==0){showLogin();const e=new Error('api 401');e.detail='Sign in first';throw e}   // not signed in: the sign-in screen, not an error
-  if(!r.ok){logErr('api',method+' '+path+' '+r.status);const e=new Error('api '+r.status);try{const j=await r.json();if(j&&j.error)e.detail=String(j.error)}catch(_){}throw e}   // e.detail: the reason the server gave, for pages that can show it
+  if(!r.ok){logErr('api',method+' '+path+' '+r.status);const e=new Error('api '+r.status);try{const j=await r.json();if(j&&j.error)e.detail=String(j.error)}catch(_){}if(srv.me&&srv.me.demo&&(r.status===403||r.status===429)&&typeof toastMsg==='function')toastMsg(e.detail||'Not available in the demo');throw e}   // e.detail: the reason the server gave, for pages that can show it
   return r.json();
 }
 const akey=a=>a.stop+'|'+a.route+'|'+a.origin+'|'+a.start+'|'+(a.date||'')+(a.lead?'|leave':'')+(a.off?'|off':'');

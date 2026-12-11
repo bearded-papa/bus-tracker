@@ -163,6 +163,9 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/auth/login", {"name": d["user"]["name"], "password": "anything at all"})[0], 401)   # no password sign-in
         self.assertEqual(self.call("GET", "/api/state", cookie=tok)[0], 200)
         self.assertEqual(self.call("PUT", "/api/favs", ["ABC123"], tok)[0], 200)                  # its own saved stops are fine
+        m._DEMO_USED["/api/walk"] = [time.time()] * m.DEMO_CAP["/api/walk"]                       # the demo's hourly share of walking routes is used up
+        self.assertEqual(self.call("GET", "/api/walk?a=1", cookie=tok)[0], 429)
+        m._DEMO_USED.clear()
         for method, path, body in [("GET", "/api/settings", None), ("POST", "/api/settings", {"send": {"gotify": True}}), ("POST", "/api/notify/test", {"channel": "gotify"}),
                                    ("POST", "/api/alerts", {}), ("POST", "/api/commutes", {}), ("GET", "/api/commutes/test", None), ("POST", "/api/notes", {}),
                                    ("POST", "/api/areas/install", {"ids": ["x"]}), ("GET", "/api/status", None), ("GET", "/api/keys", None), ("GET", "/api/users", None),

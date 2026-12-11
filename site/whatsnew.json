@@ -525,6 +525,12 @@
    "text": "Admins can switch on a demo account (Admin, People). The sign-in screen then shows Try the demo, which opens the app read-only: live map, planner and saved stops, but no settings, alerts, notes or map data. It is shared and wiped every 24 hours."
   },
   {
+   "id": "2026-11-15.405",
+   "date": "2026-12-11",
+   "title": "Demo: greyed-out options and a lower quota",
+   "text": "In the demo the menu shows Settings, Admin and Set-up guide greyed out with Not available in the demo. All demo visitors together can make only a limited number of place searches, walking routes and weather requests an hour."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
