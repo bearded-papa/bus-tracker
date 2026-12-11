@@ -145,16 +145,16 @@ The page is at `http://localhost:8080`. The two services find each other by cont
 
 The compose file above has been checked for syntax only; the installation steps have not been run end to end on a clean machine.
 
-### Alternative: build two images
+### Alternative: use the two beta images
 
-If you would rather not keep the repository's `site/` and `deploy/api/` folders mounted into the containers, `deploy/compose.yaml` builds two small images from the repository instead (`deploy/Dockerfile.web`: nginx with the site and proxy config inside; `deploy/Dockerfile.api`: the Python API). Saved data and the timetable live in two named volumes, so there is nothing to `chown` and no pull service to set up:
+If you would rather not keep the repository's `site/` and `deploy/api/` folders mounted into the containers, the project publishes two small images: a web image (nginx with the site and proxy config inside) and an API image (the Python API). GitHub builds them for amd64 and arm64 (so a Raspberry Pi 4 or newer works) and publishes them as `ghcr.io/bearded-papa/bus-tracker-web:beta` and `ghcr.io/bearded-papa/bus-tracker-api:beta`. These are **beta** images: the `beta` tag moves on every build, and each build is also tagged `beta-<commit>` if you need a fixed one. Saved data and the timetable live in two named volumes, so there is nothing to `chown` and no pull service to set up. You only need `deploy/compose.beta.yaml` from the repository:
 
 ```sh
 export BODS_API_KEY=your-key-here   # optional, the first-run wizard can take it instead
-docker compose -f deploy/compose.yaml up -d --build
+docker compose -f deploy/compose.beta.yaml up -d
 ```
 
-Then open `http://<this machine>:8080`. To update, pull the repository and run the same command again. These files have not been built or run on a clean machine yet.
+If the packages are private, run `docker login ghcr.io` first with a GitHub token that has `read:packages`. Then open `http://<this machine>:8080`. To update, run `docker compose -f deploy/compose.beta.yaml pull` and then the same `up -d`. To build the images yourself instead, use `deploy/compose.yaml` with `docker compose -f deploy/compose.yaml up -d --build`. None of these files have been run on a clean machine yet.
 
 ### First run, step by step
 

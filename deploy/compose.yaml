@@ -1,6 +1,7 @@
 # Bus tracker from two images built out of this repository (no git pull service needed on the server).
 # From the repository root:   docker compose -f deploy/compose.yaml up -d --build
 # Then open http://<this machine>:8080. Update by pulling the repository and running the same command again.
+# To use the ready-made beta images from GitHub instead of building, use deploy/compose.beta.yaml.
 # Saved data and the timetable live in two named volumes (api-data, site-data); back them up before removing the stack.
 name: bus-tracker
 services:
