@@ -609,6 +609,12 @@
    "text": "In the first-run set-up, the chosen option (theme, text size, clock, walking pace and so on) now turns blue in dark mode too. Before, every option kept the same grey, so you could not tell what was selected."
   },
   {
+   "id": "2026-11-15.419",
+   "date": "2026-12-11",
+   "title": "Clear message when the server can't save its data",
+   "text": "If the server's data folder isn't writable, sign-in now says the server can't save its data and to ask whoever runs it to check the folder permissions, instead of showing a raw permission error. Not tried on a real install since the change."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

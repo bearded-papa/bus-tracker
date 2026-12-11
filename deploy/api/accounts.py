@@ -26,12 +26,21 @@ def _read(n, default):
     except (OSError, ValueError): return default
 
 
+class DataFolderError(Exception):
+    """The data folder can't be written (usually its owner is wrong: the app runs as user 1000). Kept apart from PermissionError, which
+    this file also uses for "too many tries", so a folder problem is never shown to a person as if it were a lock-out."""
+
+
 def _write(n, obj):
-    os.makedirs(DATA, exist_ok=True)
-    tmp = _path(n) + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f: json.dump(obj, f)
-    os.replace(tmp, _path(n))
+    try:
+        os.makedirs(DATA, exist_ok=True)
+        tmp = _path(n) + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f: json.dump(obj, f)
+        os.replace(tmp, _path(n))
+    except OSError as e:
+        print("data folder not writable:", repr(e), flush=True)
+        raise DataFolderError("The server can't save its data. Ask whoever runs it to check the permissions on the data folder.") from e
 
 
 def _hash(pw, salt): return hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), ITER).hex()

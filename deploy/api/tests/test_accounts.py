@@ -13,6 +13,16 @@ class Accounts(unittest.TestCase):
         p = a.create("Paul", "correct horse"); q = a.create("Sam", "another long one")
         self.assertTrue(p["owner"] and p["admin"]); self.assertFalse(q["owner"] or q["admin"])
 
+    def test_unwritable_data_folder_gives_a_plain_error_not_a_lockout(self):
+        a.create("Paul", "correct horse")
+        real = os.open
+        def deny(*x, **k): raise PermissionError(13, "Permission denied", "/data/users.json.tmp")
+        os.open = deny
+        try:
+            with self.assertRaises(a.DataFolderError) as c: a.verify("Paul", "correct horse")
+        finally: os.open = real
+        self.assertNotIn("Errno", str(c.exception)); self.assertIsInstance(c.exception, Exception); self.assertNotIsInstance(c.exception, PermissionError)
+
     def test_rules_and_duplicates(self):
         for n, pw in (("x", "longenough"), ("Paul", "short"), ("bad/name", "longenough")):
             with self.assertRaises(ValueError): a.create(n, pw)
