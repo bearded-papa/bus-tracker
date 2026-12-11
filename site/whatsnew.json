@@ -477,6 +477,12 @@
    "text": "After a new account signs in for the first time, a short set-up appears. The admin connects the bus data key (with steps and a link to get one) and adds the map areas everyone will use, because people only see the areas the admin adds. Everyone else sets their walking pace and sees what alerts need. Optional keys, alerts and the tour wait in a Finish setting up checklist on the map. Existing accounts are not asked."
   },
   {
+   "id": "2026-11-15.397",
+   "date": "2026-12-11",
+   "title": "Address bar no longer holds your map position",
+   "text": "The web address no longer fills with map coordinates as you move the map, so a link copied by accident does not give away where you were looking. Copy link to this view in the map style menu still makes a full link with the position, on purpose."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",

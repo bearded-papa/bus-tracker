@@ -131,14 +131,17 @@ function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow
 function persistNow(){
   const c=map.getCenter(),z=map.getZoom();let r=lineBox.value.trim();if(!r.split(/[\s,]+/).every(t=>/^[A-Za-z0-9]{1,5}$/.test(t)))r='';
   try{localStorage.setItem('bt-view',JSON.stringify({z,lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5)}))}catch(e){}
-  try{history.replaceState(null,'','#map='+z+'/'+c.lat.toFixed(5)+'/'+c.lng.toFixed(5)+(r?'&route='+encodeURIComponent(r):''))}catch(e){}
+  // The address bar no longer holds the map position (a link shared by accident would give your area away); only a route filter stays. "Copy link to this view" builds a full link on purpose.
+  try{history.replaceState(null,'',location.pathname+location.search+(r?'#route='+encodeURIComponent(r):''))}catch(e){}
 }
 map.on('moveend',persist);lineBox.addEventListener('input',persist);
 // The copy-link button now lives in the map style menu (one fewer button on the side bar).
 async function copyViewLink(){
   persistNow();
-  try{await navigator.clipboard.writeText(location.href);say('Link to this view copied')}
-  catch(e){say('Could not copy: the address bar holds the link')}
+  const c=map.getCenter(),r=lineBox.value.trim(),ok=r.split(/[\s,]+/).every(t=>/^[A-Za-z0-9]{1,5}$/.test(t));
+  const link=location.origin+location.pathname+location.search+'#map='+map.getZoom()+'/'+c.lat.toFixed(5)+'/'+c.lng.toFixed(5)+(r&&ok?'&route='+encodeURIComponent(r):'');
+  try{await navigator.clipboard.writeText(link);say('Link to this view copied (it includes the map position)')}
+  catch(e){say('Could not copy the link')}
 }
 {const old=document.getElementById('share');if(old)old.remove()}
 // "My location": one-shot (no continuous tracking, saves battery). Needs HTTPS, which Pangolin provides.
