@@ -141,8 +141,8 @@ export function initSettings(dep){
     for(const [k,name,help,secret] of rows){
       const c=mk('div','wncard');d.append(c);c.append(mk('b','',name));
       const st=v[k]||{};const src=st.from==='app'?'set here':st.from==='stack'?'set in the stack':'not set';
-      const sm=mk('small','setnote',help+' Now: '+(secret?src:(st.value?st.value+' ('+src+')':src))+'.');sm.style.display='block';c.append(sm);
-      const i=mk('input','jin');i.type=secret?'password':'url';i.autocomplete='off';i.placeholder=secret?(st.set?'Type a new key to replace it':'Paste the key'):'https://';i.setAttribute('aria-label',name);i.style.marginTop='8px';const wrap=mk('div');wrap.style.position='relative';wrap.append(i);c.append(wrap);if(secret)i.style.paddingRight='52px';
+      const sm=mk('small','setnote',help+' Now: '+src+'.');sm.style.display='block';c.append(sm);
+      const i=mk('input','jin');i.type=secret?'password':'url';i.autocomplete='off';i.placeholder=secret?(st.set?'Type a new key to replace it':'Paste the key'):'https://';i.setAttribute('aria-label',name);if(!secret&&st.value)i.value=st.value;i.style.marginTop='8px';const wrap=mk('div');wrap.style.position='relative';wrap.append(i);c.append(wrap);if(secret)i.style.paddingRight='52px';
       const bar=mk('div','setbar');const sv=mk('button','jmain','Save');sv.type='button';bar.append(sv);
       sv.onclick=async()=>{if(!i.value.trim()){show('Type something first, or use Clear.',false);return}sv.disabled=true;try{await api('POST','/keys',{[k]:i.value});i.value='';drawKeys(Object.assign(d,{innerHTML:''}),name+' saved. It is used straight away.')}catch(e){show(String(e&&(e.detail||e.message)||e),false)}sv.disabled=false};
       if(st.from==='app'){const cl=mk('button','del','Clear');cl.type='button';bar.append(cl);let arm=false;cl.onclick=async()=>{if(!arm){arm=true;cl.textContent='Tap again to clear';return}try{await api('POST','/keys',{[k]:''});drawKeys(Object.assign(d,{innerHTML:''}),name+' cleared'+(k==='public_url'?'.':'. The stack setting, if any, applies again.'))}catch(e){show(String(e&&(e.detail||e.message)||e),false)}}}
