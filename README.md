@@ -1,51 +1,127 @@
-# bus-tracker
+# Bus tracker
 
-Private live bus tracker and journey planner for the Huddersfield area (HD4). Built for one person's phone first, and also works in a laptop browser.
+A self-hosted live bus tracker and journey planner. It shows buses moving on a map, stop boards with scheduled and live times, plans journeys with up to two changes, and sends a notification a few minutes before your bus leaves. It is built for one household and one phone first, and works in a desktop browser too. The default area is Huddersfield (HD4); other areas in England can be added from inside the app.
 
-- **Live map** of buses from the Bus Open Data Service (BODS) SIRI-VM feed (Leaflet).
-- **Stop boards** with scheduled and live times, rest of today and tomorrow, built from BODS GTFS timetables.
-- **Journey planner**: direct and one-change journeys, sort by earliest, fewest changes or least walking, saved places, routes and journeys.
-- **Alerts** about 3 minutes before a bus (or when to leave), plus daily alerts for saved repeat journeys and a disruptions page. Browser notifications work while the page is open; Gotify also reaches the phone with the page closed.
-- **Real road lines** for bus legs (from the timetable feed's shapes) and street routes for walks (OpenStreetMap's OSRM router, with openrouteservice as a fallback), with a scale bar and a choice of walking pace.
-- **Manual** page inside the site (`site/manual.html`).
-- **Beta notes**: wrong-time reports with photos and permanent BT numbers, kept on the Pi.
+The site is plain HTML and JavaScript with no build step. A small Python service, using only the standard library, keeps accounts, saved places, alerts and the timetable.
 
-Status: beta testing in real life began 15 Nov 2026. Anything not yet checked against the real timetable should be treated as unverified.
+## Features
+
+- **Live map.** Buses from the Bus Open Data Service (BODS) SIRI-VM feed, drawn on a Leaflet map with street, grey and satellite styles.
+- **Stop boards.** Scheduled times for the rest of today and tomorrow, plus a live time when the feed identifies the trip.
+- **Journey planner.** Direct journeys and journeys with changes, sorted by earliest arrival, fewest changes or least walking. The boarding stop is chosen by arrival time first and walking distance second, and you can pick a different one.
+- **Follow mode.** Step-by-step guidance while you walk to the stop and ride, with the approaching bus on the map.
+- **Alerts.** A notification shortly before a chosen bus, a daily alert for each saved repeat journey, and a disruptions page. Browser notifications work while the page is open. Gotify or ntfy reach the phone when it is closed.
+- **Real road lines.** Bus legs follow the shapes in the timetable feed; walks use street routes from OSRM, with openrouteservice as a fallback.
+- **Accounts.** Each person has their own places, alerts, settings and notification details. The first account created is the owner.
+- **Beta notes.** Wrong-time reports with photos and permanent reference numbers.
+- **Manual.** A user guide in the site itself (`site/manual.html`).
+
+## Status
+
+Beta. Real-life testing began on 15 November 2026. Anything not yet checked against the real timetable on a real phone is unverified. A dedicated container image is planned for after the beta; until then the stack runs on stock images with this repository mounted, as described below.
 
 ## How it fits together
 
-| Part | Where | What it is |
+![Architecture: browser, Pangolin, nginx, the API, the timetable file and the outside services](deploy/docs/architecture.svg)
+
+| Part | Where | What it does |
 |---|---|---|
-| Front end | `site/` | Plain HTML/JS, no build step. `index.html` is the whole app; `sw.js` is the service worker; `whatsnew.json` drives the What's new list. |
-| nginx | `deploy/default.conf.template` | Serves `site/`, proxies `/api/` to the API, a separate 1 MB location for beta note photos, and `/bods` with the BODS key added server-side. |
-| API | `deploy/api/` | Python standard library only (`server.py`, `gtfs.py`, `areas.py`, `disruptions.py`). Saved places, routes, journeys, alerts, beta notes, walking routes and bus road shapes. |
-| Timetable builder | `deploy/make-timetable.py` | Builds `site/data/timetable.json` from BODS GTFS. |
-| Saved data | `deploy/api-data/` | State, note photos, `walk-cache.json`, `shapes/<region>.json` and `shape-report.json` (not committed). |
+| Front end | `site/` | The whole app. `index.html` loads `style.css`, the scripts in `js/` and the page modules in `pages/`. `sw.js` is the service worker. `whatsnew.json` drives the What's new list. |
+| nginx | `deploy/default.conf.template` | Serves `site/`, proxies `/api/` to the API, has separate locations for photo uploads, and proxies `/bods` with the BODS key added on the server so it never reaches the browser. |
+| API | `deploy/api/` | Python standard library only. Accounts, saved places, routes and journeys, alerts, beta notes, walking routes, bus road shapes, weather, settings and a status report. |
+| Timetable builder | `deploy/api/areas.py`, `deploy/make-timetable.py` | Downloads BODS GTFS and builds `site/data/timetable.json`, one day at a time. The nightly build runs inside the API. |
+| Saved data | `deploy/api-data/` | State, accounts, photos, `walk-cache.json`, `shapes/<region>.json`. Not committed. |
 
-Hosting: a Pi 4 runs the nginx and `bus-tracker-api` containers, deployed in Arcane, behind a Pangolin resource with SSO. No secrets are stored in this repo.
+The reference setup is a Raspberry Pi 4 (8 GB) running two containers, deployed with Arcane behind a Pangolin resource that adds single sign-in. The app also has its own sign-in, so Pangolin is optional.
 
-## Working on it
+## Requirements
+
+- A machine that can run Docker with Compose. A Raspberry Pi 4 is enough.
+- A BODS API key. Register for free at [data.bus-data.dft.gov.uk](https://data.bus-data.dft.gov.uk/).
+- About 1.5 GB of memory available to the API container while a regional timetable builds. A Yorkshire build peaked at about 730 MB; the rest is headroom.
+- Optional: an [OS Data Hub](https://osdatahub.os.uk/) key with OS Names for street and place search, a Gotify or ntfy server for phone notifications, and a public address so alert links open the planned journey.
+
+## Installation
+
+Clone the repository onto the machine that will host it and save this as `compose.yaml` in the repository folder:
+
+```yaml
+services:
+  bus-tracker:
+    image: nginx:alpine
+    container_name: bus-tracker
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+      - ./deploy/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      - bus-tracker-api
+    mem_limit: 64m
+
+  bus-tracker-api:
+    image: python:3-slim
+    container_name: bus-tracker-api
+    restart: unless-stopped
+    working_dir: /app
+    command: python3 server.py
+    environment:
+      TZ: Europe/London
+      DATA_DIR: /data
+      TIMETABLE: /site/data/timetable.json
+      BODS_API_KEY: ${BODS_API_KEY}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+    volumes:
+      - ./deploy/api:/app:ro
+      - ./deploy/api-data:/data
+      - ./site/data:/site/data
+    mem_limit: 1536m
+```
+
+Then start it with your key:
+
+```sh
+export BODS_API_KEY=your-key-here
+docker compose up -d
+```
+
+The page is at `http://localhost:8080`. The two services find each other by container name, so keep the names as they are.
+
+The compose file above has been checked for syntax only; the installation steps have not been run end to end on a clean machine.
+
+### First run
+
+1. Open the page. It asks you to create the first account. That account is the owner and is always an admin.
+2. Open the menu, then **Map data**, and tick the areas you want. The API downloads the timetable from BODS and builds it. This takes about ten minutes on a Pi 4. Each ticked area then refreshes itself every night after 03:30.
+3. Open **Settings**, then **Keys**, to add the optional keys and your public address. Open **Notifications** to add Gotify or ntfy details and press Send test.
+4. Set the map's start position in `site/config.js` if you are not in Huddersfield.
+
+Keys can also be passed as environment variables on the API container. The Keys page takes priority for what it holds, and the variables are the fallback. The full list is in [Technical notes](#technical-notes).
+
+### Behind a reverse proxy
+
+nginx listens on port 80 inside its container and sends security headers on every location. Put it behind any reverse proxy that terminates TLS. Add the public address to `PUBLIC_URL` (or the Keys page) so notifications link to the right place. Sign-in lockouts are counted per name and per address, using the last `X-Forwarded-For` entry, so make sure your proxy sets that header.
+
+## Updating
+
+```sh
+git pull
+```
+
+Front-end changes show up on the next page load, and the page offers a "new version" bar. If anything under `deploy/api/` changed, restart the API container (`docker compose restart bus-tracker-api`). If `deploy/default.conf.template` changed, restart the nginx container too. The reference setup uses a systemd unit, `bus-tracker-pull.service`, that runs the pull.
+
+## Development
 
 - Only `site/` and `deploy/` are edited as part of the app. There is no build step.
-- Never commit an API key. The BODS key lives only in the stack's `BODS_API_KEY` variable.
-- Work on a `claude/<topic>` branch and open a pull request. Never push to main or force-push. The owner merges.
+- Never commit an API key.
+- Work on a `claude/<topic>` branch and open a pull request. The owner merges. Never push to main or force-push.
 - Every change adds a unique entry to `site/whatsnew.json`.
-- Check new UI in dark mode and at phone width (under 820 px).
+- Check new interface in dark mode and at phone width (under 820 px).
+- Run the Python tests with `python3 -m unittest discover -s deploy/api/tests -v`, and the browser-side tests with `node --test deploy/js-tests/<file>.test.js`.
+- A new script under `site/js/` must be added to `index.html`, to the `SHELL` list in `sw.js` and to `pageTagNow` in `js/server.js`, and the cache name in `sw.js` bumped.
 
-### Releasing a change
-
-1. Merge the PR.
-2. Frontend changes: on the Pi 4 run `sudo systemctl start bus-tracker-pull.service`, then hard-refresh the page.
-3. API changes (`deploy/api`): also redeploy `bus-tracker-api` in Arcane.
-4. nginx changes (`deploy/default.conf.template`): also restart the nginx container.
-
-### Planning
-
-Work is tracked with GitHub milestones: **Beta testing** (current), **After beta: Docker image and Keys page**, and **Backlog**.
-
-## Configuration and data
-
-Edit `site/config.js` to change the start location.
+Work is tracked with GitHub milestones: Beta testing (current), After beta: Docker image and Keys page, and Backlog.
 
 ## Stops and live arrival times
 
