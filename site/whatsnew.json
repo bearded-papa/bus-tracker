@@ -591,6 +591,12 @@
    "text": "The More menu now looks up its Near me button only when you tap it, which should avoid a rare start-up error (\"toggleNear is not defined\"). This was not reproduced, so it may not be the cause: tell me if the error comes back."
   },
   {
+   "id": "2026-11-15.416",
+   "date": "2026-12-11",
+   "title": "Stricter security headers",
+   "text": "The site now tells browsers to load scripts, pictures and data only from itself, the two map tile services and the two address-lookup services it uses, and to stay on secure connections (HSTS). Nothing should look different. Needs the nginx container restarted."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
