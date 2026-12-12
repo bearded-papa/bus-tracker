@@ -420,6 +420,89 @@ def geocode(q, lat=None, lon=None):
     return 200, {"items": items}
 
 
+# ---------- places of interest on the map ----------
+# category -> (map group, OpenStreetMap tag filters). Groups colour the pins: t transport, s shops and fun, g services.
+POI_KINDS = {
+    "st": ("t", [("railway", "station")]),
+    "bu": ("t", [("amenity", "bus_station")]),
+    "ci": ("s", [("amenity", "cinema|theatre")]),
+    "sh": ("s", [("shop", "mall|department_store")]),
+    "su": ("s", [("shop", "supermarket")]),
+    "pu": ("s", [("amenity", "pub|cafe|bar")]),
+    "ho": ("g", [("amenity", "hospital")]),
+    "ph": ("g", [("amenity", "pharmacy")]),
+    "sc": ("g", [("amenity", "school|college|university")]),
+    "li": ("g", [("amenity", "library")]),
+    "ba": ("g", [("amenity", "bank")]),
+}
+POI_MAX_SPAN = 0.09        # degrees across: about zoom 15 on a phone, so a pan cannot ask for a city at once
+POI_MAX_ITEMS = 150
+POI_CACHE, POI_HITS = {}, []
+POI_MAX_PER_HOUR = 200
+OVERPASS_URL = os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+_POI_LOCK, _POI_LAST = threading.Lock(), [0.0]
+
+
+def poi_kind(tags):
+    """Which category an OpenStreetMap element belongs to, or None."""
+    for k, (_, filters) in POI_KINDS.items():
+        for key, vals in filters:
+            if tags.get(key) in vals.split("|"): return k
+    return None
+
+
+def pois(s, w, n, e, kinds):
+    """Named places of the chosen kinds inside a box, from OpenStreetMap (Overpass). Returns (status, body)."""
+    kinds = [k for k in kinds if k in POI_KINDS]
+    if not kinds: return 200, {"items": []}
+    if not (n > s and e > w) or n - s > POI_MAX_SPAN or e - w > POI_MAX_SPAN: return 400, {"error": "zoom in further"}
+    if not OSM_ON: return 200, {"items": []}
+    # round the box outwards to 0.01 degrees so a small pan reuses the same answer
+    s2, w2, n2, e2 = math.floor(s * 100) / 100, math.floor(w * 100) / 100, math.ceil(n * 100) / 100, math.ceil(e * 100) / 100
+    ck = (s2, w2, n2, e2, tuple(sorted(kinds)))
+    now = time.time()
+    hit = POI_CACHE.get(ck)
+    if hit and now - hit[0] < 6 * 3600: return 200, {"items": hit[1]}
+    POI_HITS[:] = [t for t in POI_HITS if now - t < 3600]
+    if len(POI_HITS) >= POI_MAX_PER_HOUR: return 429, {"error": "places limit reached for this hour"}
+    POI_HITS.append(now)
+    box = "%.2f,%.2f,%.2f,%.2f" % (s2, w2, n2, e2)
+    parts = "".join('nwr["%s"~"^(%s)$"](%s);' % (key, vals, box) for k in kinds for key, vals in POI_KINDS[k][1])
+    q = "[out:json][timeout:15];(%s);out center %d;" % (parts, POI_MAX_ITEMS * 3)
+    with _POI_LOCK:
+        wait = _POI_LAST[0] + 2.0 - time.time()
+        if wait > 0: time.sleep(wait)
+        _POI_LAST[0] = time.time()
+    req = urllib.request.Request(OVERPASS_URL, data=urllib.parse.urlencode({"data": q}).encode(),
+                                 headers={"User-Agent": "bus-tracker/1.0 (private journey planner; github.com/bearded-papa/bus-tracker)"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r: data = json.load(r)
+    except urllib.error.HTTPError as ex:
+        log("pois: Overpass returned", ex.code)
+        return 502, {"error": "OpenStreetMap returned %s" % ex.code}
+    except Exception as ex:
+        log("pois failed:", type(ex).__name__)
+        return 502, {"error": "OpenStreetMap unreachable"}
+    items, seen = [], set()
+    for el in data.get("elements") or []:
+        tags = el.get("tags") or {}
+        name = str(tags.get("name") or "").strip()
+        k = poi_kind(tags)
+        c = el.get("center") or el
+        try: la, lo = float(c["lat"]), float(c["lon"])
+        except (KeyError, TypeError, ValueError): continue
+        if not name or not k or k not in kinds: continue
+        key = (name.lower(), k, round(la, 3), round(lo, 3))
+        if key in seen: continue
+        seen.add(key)
+        kind = next((tags.get(a) for a in ("amenity", "shop", "railway") if tags.get(a)), "")
+        items.append({"k": k, "g": POI_KINDS[k][0], "name": name, "kind": str(kind).replace("_", " "), "lat": round(la, 6), "lon": round(lo, 6)})
+        if len(items) >= POI_MAX_ITEMS: break
+    if len(POI_CACHE) > 300: POI_CACHE.clear()
+    POI_CACHE[ck] = (now, items)
+    return 200, {"items": items}
+
+
 # ---------- state ----------
 def load_state(path=None):
     try:
@@ -1537,6 +1620,12 @@ class H(BaseHTTPRequestHandler):
             except (KeyError, ValueError, IndexError): la = lo = None
             st, body = geocode(qs.get("q", [""])[0], la, lo)
             return self.send(st, body)
+        if self.path.split("?")[0] == "/api/pois":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try: s, w, n, e = [float(qs[k][0]) for k in ("s", "w", "n", "e")]
+            except (KeyError, ValueError, IndexError): return self.send(400, {"error": "s, w, n and e are needed"})
+            st, body = pois(s, w, n, e, [x for x in qs.get("k", [""])[0].split(",") if x])
+            return self.send(st, body)
         if self.path.split("?")[0] == "/api/walk":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: v = [float(qs[k][0]) for k in ("flat", "flon", "tlat", "tlon")]
@@ -1812,11 +1901,11 @@ class H(BaseHTTPRequestHandler):
 
 # ----- the demo account: read-only apart from its own saved places, trips and stops; wiped every 24 hours -----
 PREF_KEYS = ("bt-theme", "bt-style", "bt-pace", "bt-clock", "bt-start", "bt-text", "bt-pinshw", "bt-awake", "bt-read", "bt-autoupd")
-DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/walk")
+DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/pois", "/api/walk")
 DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs")
 
 
-DEMO_CAP = {"/api/geocode": 40, "/api/walk": 80, "/api/weather": 40}   # all demo visitors together, per hour: place search, walking routes and weather use the stack's keys and services
+DEMO_CAP = {"/api/geocode": 40, "/api/pois": 40, "/api/walk": 80, "/api/weather": 40}   # all demo visitors together, per hour: place search, walking routes and weather use the stack's keys and services
 _DEMO_USED = {}
 
 
