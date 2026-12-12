@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, places, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -286,7 +286,7 @@ def status_info():
                "timetable_date": ttd, "today": datetime.datetime.now(LON).strftime("%Y-%m-%d"),
                "commutes": [{"name": str(r.get("name", ""))[:30], "last": r.get("last", ""), "note": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[1], "note_t": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[0]} for r in STATE.get("commutes") or []],
                "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:], "notify_log": NOTIFY_LOG[-20:], "alert_log": ALERT_LOG[-30:], "tt_log": TT_LOG[-8:],
-               "weather": dict(weather.STATS), "map_builds": areas.build_history()[-5:], "counts": counts, "shape_files": nshp,
+               "weather": dict(weather.STATS), "places": places.stats(), "map_builds": areas.build_history()[-5:], "counts": counts, "shape_files": nshp,
                "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), "public_url": bool(PUBLIC)}}
     return out
 
@@ -421,35 +421,14 @@ def geocode(q, lat=None, lon=None):
 
 
 # ---------- places of interest on the map ----------
-# category -> (map group, OpenStreetMap tag filters). Groups colour the pins: t transport, s shops and fun, g services.
-POI_KINDS = {
-    "st": ("t", [("railway", "station")]),
-    "bu": ("t", [("amenity", "bus_station")]),
-    "ci": ("s", [("amenity", "cinema|theatre")]),
-    "sh": ("s", [("shop", "mall|department_store")]),
-    "su": ("s", [("shop", "supermarket")]),
-    "pu": ("s", [("amenity", "pub|cafe|bar")]),
-    "ho": ("g", [("amenity", "hospital")]),
-    "ph": ("g", [("amenity", "pharmacy")]),
-    "sc": ("g", [("amenity", "school|college|university")]),
-    "li": ("g", [("amenity", "library")]),
-    "ba": ("g", [("amenity", "bank")]),
-}
+# the kinds, the saved copy and the nightly download live in places.py
+POI_KINDS, poi_kind = places.POI_KINDS, places.poi_kind
 POI_MAX_SPAN = 0.09        # degrees across: about zoom 15 on a phone, so a pan cannot ask for a city at once
 POI_MAX_ITEMS = 150
 POI_CACHE, POI_HITS = {}, []
 POI_MAX_PER_HOUR = 200
-# one or more Overpass servers, comma separated: the next is tried when one fails
-OVERPASS_URLS = [u.strip() for u in os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter").split(",") if u.strip()]
+OVERPASS_URLS = places.URLS      # the same list the nightly download uses; the next server is tried when one fails
 _POI_LOCK, _POI_LAST = threading.Lock(), [0.0]
-
-
-def poi_kind(tags):
-    """Which category an OpenStreetMap element belongs to, or None."""
-    for k, (_, filters) in POI_KINDS.items():
-        for key, vals in filters:
-            if tags.get(key) in vals.split("|"): return k
-    return None
 
 
 def pois(s, w, n, e, kinds):
@@ -458,6 +437,8 @@ def pois(s, w, n, e, kinds):
     if not kinds: return 200, {"items": []}
     if not (n > s and e > w) or n - s > POI_MAX_SPAN or e - w > POI_MAX_SPAN: return 400, {"error": "zoom in further"}
     if not OSM_ON: return 200, {"items": []}
+    saved = places.query(s, w, n, e, set(kinds), POI_MAX_ITEMS)      # the nightly copy of the downloaded areas
+    if saved is not None: return 200, {"items": saved, "src": "saved"}
     # round the box outwards to 0.01 degrees so a small pan reuses the same answer
     s2, w2, n2, e2 = math.floor(s * 100) / 100, math.floor(w * 100) / 100, math.ceil(n * 100) / 100, math.ceil(e * 100) / 100
     ck = (s2, w2, n2, e2, tuple(sorted(kinds)))
@@ -658,7 +639,7 @@ def journeys_view():
     return {"items": [x for x in j.get("items", []) if x.get("kind") != "trip" or x.get("expires", 0) > now],
             "myplaces": j.get("myplaces", []), "recents": j.get("recents", []),
             "kept": [x for x in j.get("kept", []) if x.get("expires", 0) > now]}
-areas.init(DATA, TT_PATH, KEY, log)
+areas.init(DATA, TT_PATH, KEY, log); places.init(DATA, log)
 disruptions.init(KEY, log)
 
 # ---------- keys typed into the app (admin, Settings > Keys): a stored value wins over the stack variable ----------

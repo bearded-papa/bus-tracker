@@ -997,6 +997,12 @@
    "date": "2026-12-12",
    "title": "Places of interest: lighter request",
    "text": "Both map servers were refusing the places request, probably because it was too heavy. It now asks for exact kinds of named places only, and an error now shows the server's own reason."
+  },
+  {
+   "id": "2026-11-15.458",
+   "date": "2026-12-12",
+   "title": "Places of interest saved on your server",
+   "text": "The places layer no longer depends on a busy public server. After each map data update, the server downloads the places for the areas you have downloaded, in small squares with retries, and keeps them. A square that fails keeps its old places. Outside your areas the map still asks live. Status shows what is saved."
   }
  ]
 }
