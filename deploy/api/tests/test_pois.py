@@ -27,7 +27,7 @@ class Pois(unittest.TestCase):
         st, body = m.pois(53.6412, -1.7988, 53.6588, -1.7612, ["ci", "sh", "st"])
         self.assertEqual(st, 200); self.assertEqual({i["name"] for i in body["items"]}, {"Odeon", "Kingsgate", "Huddersfield"})
         self.assertEqual(body["src"], "saved")
-        self.assertEqual({i["g"] for i in body["items"]}, {"s", "t"})
+        self.assertEqual({i["g"] for i in body["items"]}, {"l", "s", "t"})
 
     def test_a_box_too_big_is_refused(self):
         self.assertEqual(m.pois(53.5, -2.0, 53.9, -1.5, ["ci"])[0], 400)

@@ -194,3 +194,27 @@ class AreaSlugs(unittest.TestCase):
 
 
 if __name__ == "__main__": unittest.main()
+
+
+class Kinds(unittest.TestCase):
+    def test_pubs_cafes_and_the_new_kinds_are_told_apart(self):
+        want = {("amenity", "pub"): "pu", ("amenity", "bar"): "pu", ("amenity", "cafe"): "cf", ("amenity", "restaurant"): "re",
+                ("amenity", "fast_food"): "re", ("shop", "convenience"): "lo", ("shop", "bakery"): "lo", ("shop", "alcohol"): "lo",
+                ("amenity", "post_office"): "po", ("amenity", "doctors"): "dc", ("amenity", "dentist"): "dc",
+                ("leisure", "park"): "le", ("leisure", "sports_centre"): "le", ("amenity", "school"): "sc", ("shop", "supermarket"): "su"}
+        for (key, val), k in want.items(): self.assertEqual(p.poi_kind({key: val}), k, (key, val))
+        self.assertIsNone(p.poi_kind({"leisure": "pitch"}))
+
+    def test_every_kind_is_in_one_of_five_groups(self):
+        self.assertEqual({g for g, _ in p.POI_KINDS.values()}, {"t", "f", "s", "h", "l"})
+
+    def test_a_park_keeps_its_leisure_word_and_needs_a_name(self):
+        self.assertEqual(p._item({"leisure": "park", "name": "Greenhead Park"}, 53.64, -1.79)[:3], ["le", "Greenhead Park", "park"])
+        self.assertIsNone(p._item({"leisure": "park"}, 53.64, -1.79))
+
+    def test_a_county_saved_with_an_older_kinds_list_is_read_again(self):
+        by = {"west-yorkshire": [BOX]}
+        saved = {"west-yorkshire": {"at": 1000, "boxes": [BOX], "items": []}}
+        self.assertEqual(p._due(by, saved, 1001), ["west-yorkshire"])
+        saved["west-yorkshire"]["v"] = p.KINDS_V
+        self.assertEqual(p._due(by, saved, 1001), [])

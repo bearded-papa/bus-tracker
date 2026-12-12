@@ -1015,6 +1015,12 @@
    "date": "2026-12-12",
    "title": "Places of interest from Geofabrik, no more live lookups",
    "text": "The busy public Overpass servers kept failing, so they are gone. About once a week, after a map data update, the server downloads the OpenStreetMap county files for your areas from Geofabrik, reads the places out of them and keeps them. The Map data page shows a progress bar for each download and reading. Outside your downloaded areas the places layer shows nothing."
+  },
+  {
+   "id": "2026-11-15.461",
+   "date": "2026-12-12",
+   "title": "Places menu in groups, more kinds, clearer icons",
+   "text": "The places panel is now grouped: Getting around, Food and drink, Shops, Health and services, Learning and fun. Pubs and bars are split from cafes, and there are new kinds for restaurants and takeaways, local shops, post offices, doctors and dentists, and leisure centres and parks. Pins have a coloured ring for their group on a plain disc, so they read in dark mode, and schools now use the school building icon. After the update the server reads your county files once more to pick up the new kinds."
   }
  ]
 }
