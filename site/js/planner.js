@@ -595,14 +595,16 @@ function runWith(b,fn){
   const sv=[TT,tripsAt,stopGrid];TT=b.TT;tripsAt=b.tripsAt;stopGrid=b.stopGrid;
   try{return fn()}finally{TT=sv[0];tripsAt=sv[1];stopGrid=sv[2]}
 }
+var JT={};   // timings of the search in progress (read by logSrch)
 async function jRun(quiet){
   const res=document.getElementById('jres');if(!res||!TT)return;
-  const my=++jseq;setJMarks();
+  const my=++jseq;setJMarks();JT={t0:performance.now()};
   if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Buses between them will appear here.');return}
   if(jny.from===jny.to){res.innerHTML='';pempty(res,'🤔','Same stop','Pick a different stop to get to.');return}
   if(!jny.go){res.innerHTML='';pempty(res,'🔍','Ready when you are','Tap Find buses and the best ways to get there from places within a mile will appear, planned for your time and direction.');return}
   if(!quiet)skelInto(res,3);
-  if(API)streetRefine().then(ch=>{if(ch&&my===jseq&&pageOpen==='journey'){toastMsg('Walks checked on real streets. Plan updated',2200);jRun(true)}}).catch(()=>{});
+  const sw0=performance.now();
+  if(API)streetRefine().then(ch=>{logSrch({k:'walks',ms:Math.round(performance.now()-sw0),redo:!!ch});if(ch&&my===jseq&&pageOpen==='journey'){toastMsg('Walks checked on real streets. Plan updated',2200);jRun(true)}}).catch(()=>{});
   if(jny.day){
     const tb=await loadTomorrow();
     if(my!==jseq||pageOpen!=='journey')return;
@@ -618,7 +620,7 @@ async function jRun(quiet){
       }
     }
   }
-  return jBody(my,res,null);
+  const jt=JT;await jBody(my,res,null);if(my===jseq&&jt.search!=null)logSrch({k:'plan',ms:Math.round(performance.now()-jt.t0),live:jt.live,search:jt.search,draw:jt.draw,stops:TT.stops.length,quiet:!!quiet});
 }
 // The planner itself. With tb set it runs on tomorrow's timetable (jny.from/to are then indexes into it); it must not await in that case.
 // Start again: forget both ends, the time and the journey on the map.
@@ -660,13 +662,13 @@ async function jBody(my,res,tb){
   // T = leave time on the timetable's own clock. Tomorrow has no timetable of its own, so the loaded day stands in for it.
   const T=jny.day?jny.when:jny.when!=null?jny.when+86400*(kToday>=0&&kToday<=1?kToday:0):null;
   const later=T!=null&&(jny.day||T>nowS+300),arr=later&&jny.arrive;
-  if(!tb&&!later&&jny.fromOpts)await liveFor(my);
+  {const l0=performance.now();if(!tb&&!later&&jny.fromOpts)await liveFor(my);if(!tb)JT.live=Math.round(performance.now()-l0)}
   if(my!==jseq||pageOpen!=='journey')return;
   if(tb?TOMO&&(TOMO.from||TOMO.to):(jny.fromOpts||jny.toOpts)){
     // Today's plan is searched in the background worker. Tomorrow's still runs on the page: it swaps the page's timetable for the duration, which can't wait.
     let pre=null;
-    if(!tb){pre=await pwSearch(planPrep(T,later,arr,nowS,null,!!jny.more).req);if(my!==jseq||pageOpen!=='journey')return}
-    return renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);
+    if(!tb){const s0=performance.now();pre=await pwSearch(planPrep(T,later,arr,nowS,null,!!jny.more).req);JT.search=Math.round(performance.now()-s0);if(my!==jseq||pageOpen!=='journey')return}
+    {const d0=performance.now(),rr=renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);if(!tb)JT.draw=Math.round(performance.now()-d0);return rr}
   }
   let cand=[];
   if(later){

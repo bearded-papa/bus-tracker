@@ -931,6 +931,12 @@
    "date": "2026-12-12",
    "title": "Click the map to close a page",
    "text": "On a laptop or wide screen, pages opened from the picture menu (Settings, Admin, Map data, Plan and the rest) sit beside the map, and clicking the map left them open. Clicking the map now closes the page, as it does the menus. Picking a point on the map for Plan or My location still works as before. Checked only in a headless browser with made-up data, not on your laptop."
+  },
+  {
+   "id": "2026-11-15.447",
+   "date": "2026-12-12",
+   "title": "Journey search timings on Status",
+   "text": "Status now has a Journey searches section for the device you are on. For each search it shows how long it took in total and in parts (live buses, the search itself, drawing), and how long the street-walk check took afterwards and whether it searched again. It is there to find out why a search feels slow. Nothing changes in how searches work. Checked only in a headless browser with made-up numbers, not on your phone."
   }
  ]
 }
