@@ -255,39 +255,59 @@ function clippedRoutes(){
   }
   return[...by.values()].filter(e=>e.bad*2>=e.n).sort((a,b)=>b.n-a.n);
 }
-// Map of the areas. Each area is a circle (centre and radius): downloaded ones blue, the rest grey and dashed. Tap a circle to pick it (the nearest centre when
-// circles overlap), then Download or Delete underneath. The Leaflet map is kept between redraws (the page redraws while a build runs) and only moved into the new card.
-let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapSel='',dmapFit=false;
-function dmapTap(ll){const as=(dataState&&dataState.areas)||[];let best=null,bd=1e9;
-  for(const a of as){const x=dmap.distance(ll,[a.lat,a.lon])/(a.radius_km*1000);if(x<=1&&x<bd){bd=x;best=a}}
-  dmapSel=best?(best.id===dmapSel?'':best.id):'';drawDataPage()}
+// Map of the regions. Each region is one outline drawn loosely around its counties (not a real border) with how many of its counties are downloaded, such as 4/5.
+// Tap a region to pick it, then Download whole region or Delete underneath. The counties themselves are in the list below. The Leaflet map is kept between redraws
+// (the page redraws while a build runs) and only moved into the new card.
+let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapSel='',dmapFit=false,dmapHull={};
+function hullPts(pts){pts=pts.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0]);const cr=(o,a,b)=>(a[1]-o[1])*(b[0]-o[0])-(a[0]-o[0])*(b[1]-o[1]),lo=[],up=[];
+  for(const p of pts){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+  for(const p of pts.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+  lo.pop();up.pop();return lo.concat(up)}
+function inPoly(ll,h){let c=false;for(let i=0,j=h.length-1;i<h.length;j=i++){const a=h[i],b=h[j];if((a[0]>ll.lat)!==(b[0]>ll.lat)&&ll.lng<(b[1]-a[1])*(ll.lat-a[0])/(b[0]-a[0])+a[1])c=!c}return c}
+// One entry per region: its counties, the whole-region area, how many counties are downloaded, and the outline.
+function regInfo(st){
+  const as=st.areas||[],out=[];
+  for(const g of st.regions||[]){
+    const cs=as.filter(a=>a.region===g.slug&&!a.whole&&!a.legacy&&!a.custom),whole=as.find(a=>a.region===g.slug&&a.whole),extra=as.filter(a=>a.region===g.slug&&(a.legacy||a.custom));
+    if(!cs.length)continue;
+    const key=g.slug+':'+cs.length;let h=dmapHull[key];
+    if(!h){const pts=[];for(const a of cs)for(let i=0;i<16;i++){const t=i*Math.PI/8,dl=a.radius_km/111.32;pts.push([a.lat+dl*Math.sin(t),a.lon+dl*Math.cos(t)/Math.max(.2,Math.cos(a.lat*Math.PI/180))])}
+      h=dmapHull[key]=hullPts(pts)}
+    const wi=!!(whole&&whole.installed),got=wi?cs.length:cs.filter(a=>a.installed).length,anyOn=wi||got>0||extra.some(a=>a.installed);
+    out.push({slug:g.slug,name:g.name,cs,whole,extra,wi,got,n:cs.length,anyOn,hull:h,cen:[h.reduce((t,p)=>t+p[0],0)/h.length,h.reduce((t,p)=>t+p[1],0)/h.length]});
+  }
+  return out;
+}
+function dmapTap(ll){const rs=regInfo(dataState||{});let best=null,bd=1e9;
+  for(const r of rs){if(!inPoly(ll,r.hull))continue;const d=dmap.distance(ll,r.cen);if(d<bd){bd=d;best=r}}
+  dmapSel=best?(best.slug===dmapSel?'':best.slug):'';drawDataPage()}
 function areaMapBox(parent,st,busy){
   const w=document.createElement('details');w.className='dcard dmapbox';w.open=window.dmapOpen!==false;   // open unless he closed it
   w.addEventListener('toggle',()=>{window.dmapOpen=w.open;if(w.open&&dmap)setTimeout(()=>dmap.invalidateSize(),50)});
-  const sm=document.createElement('summary');sm.textContent='Map of areas';w.append(sm);parent.append(w);
+  const sm=document.createElement('summary');sm.textContent='Map of regions';w.append(sm);parent.append(w);
   if(typeof L==='undefined')return;
-  if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map showing the timetable areas as circles')}
+  if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map of England showing the timetable regions and how many counties of each are downloaded')}
   w.append(dmapEl);
-  if(!dmap){dmap=L.map(dmapEl,{attributionControl:true}).setView(map.getCenter(),8);
+  if(!dmap){dmap=L.map(dmapEl,{attributionControl:true}).setView([52.9,-1.6],6);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('click',e=>dmapTap(e.latlng))}
-  // Real coverage: a faint blue blob around every stop in the loaded timetable, so holes between areas show as holes. Built once per timetable.
+  // Real coverage: a faint blue blob around every stop in the loaded timetable, so holes show as holes. Built once per timetable.
   const hasTT=typeof TT!=='undefined'&&TT&&TT.stops&&TT.stops.length>0;
   if(hasTT&&dmapCovFor!==TT){dmapCovFor=TT;dmapCov.clearLayers();const rend=L.canvas({padding:.5});
     for(const s of TT.stops){if(typeof s[1]==='number'&&typeof s[2]==='number')L.circle([s[1],s[2]],{renderer:rend,radius:700,stroke:false,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(dmapCov)}
     if(rend._container)rend._container.style.opacity='.3'}   // solid fills inside, then the whole layer faded, so overlaps do not darken
-  const as=st.areas||[];dmapLayer.clearLayers();
-  for(const a of as){const on=!!a.installed,sel=a.id===dmapSel,c=[a.lat,a.lon];
-    L.circle(c,{radius:a.radius_km*1000,interactive:false,color:sel?'#f29900':on?'#1a73e8':'#80868b',weight:sel?3:on?1.5:1.5,dashArray:on?null:'6 5',fillColor:'#80868b',fillOpacity:sel?.12:0}).addTo(dmapLayer);   // outlines only: the shading underneath is the real coverage
-    if(on||sel){const t=document.createElement('span');t.textContent=a.name;L.marker(c,{icon:L.divIcon({className:'dmlab',html:t}),interactive:false,keyboard:false}).addTo(dmapLayer)}}
-  setTimeout(()=>{if(!dmap)return;dmap.invalidateSize();if(!dmapFit&&as.length){dmapFit=true;const on=as.filter(a=>a.installed);
-    if(on.length){const bb=L.latLngBounds([]);for(const a of on){const dl=a.radius_km/111.32,dn=dl/Math.max(.2,Math.cos(a.lat*Math.PI/180));bb.extend([a.lat-dl,a.lon-dn]);bb.extend([a.lat+dl,a.lon+dn])}dmap.fitBounds(bb.pad(.1))}}},0);   // the circles are not on the map yet, so the box is worked out from the radius
+  const rs=regInfo(st);dmapLayer.clearLayers();
+  for(const r of rs){const sel=r.slug===dmapSel,full=r.got===r.n&&r.n>0;
+    L.polygon(r.hull,{interactive:false,color:sel?'#f29900':r.anyOn?'#1a73e8':'#80868b',weight:sel?4:r.anyOn?2.5:2,dashArray:r.anyOn?null:'6 5',fillColor:full?'#1a73e8':'#80868b',fillOpacity:full?.18:sel?.1:0}).addTo(dmapLayer);   // outlines only: the shading underneath is the real coverage
+    const t=document.createElement('span');t.textContent=r.name.replace(/ and the Humber| of England/,'')+' '+r.got+'/'+r.n+(r.wi?' · whole':'');L.marker(r.cen,{icon:L.divIcon({className:'dmlab',html:t}),interactive:false,keyboard:false}).addTo(dmapLayer)}
+  setTimeout(()=>{if(!dmap)return;dmap.invalidateSize();if(!dmapFit&&rs.length){dmapFit=true;const on=rs.filter(r=>r.anyOn),use=on.length?on:rs,bb=L.latLngBounds([]);
+    for(const r of use)for(const p of r.hull)bb.extend(p);dmap.fitBounds(bb.pad(.1))}},0);   // the shapes are not on the map yet, so the box comes from their points
   const bar=document.createElement('div');bar.className='dmbar';w.append(bar);
-  const sel=as.find(a=>a.id===dmapSel);
-  if(sel){const t=document.createElement('span');t.textContent=sel.name+' · '+(sel.installed?fmtB(sel.size)+' downloaded':'not downloaded');bar.append(t);
-    const b=pbtn(bar,sel.installed?'Delete':'Download',()=>{
-      if(sel.installed){if(confirm('Delete the '+sel.name+' timetable data?'))dataCall('DELETE','/areas/'+sel.id)}
-      else{dataNote='';dataCall('POST','/areas/'+sel.id+'/install')}},'dbtn');b.disabled=busy}
-  else{bar.textContent=(hasTT?'Shaded blue is where your timetable has stops; gaps are real. ':'')+'Tap a circle to download or delete it: solid is downloaded, dashed is not.'}
+  const sel=rs.find(r=>r.slug===dmapSel);
+  if(sel){const t=document.createElement('span');t.textContent=sel.name+' · '+sel.got+' of '+sel.n+' counties downloaded'+(sel.wi?' (whole region)':'');bar.append(t);
+    if(!sel.wi&&sel.whole){const b=pbtn(bar,'Download whole region',()=>{dataNote='';dataCall('POST','/areas/'+sel.whole.id+'/install')},'dbtn');b.disabled=busy}
+    if(sel.anyOn){const b=pbtn(bar,'Delete',()=>{const ids=[...(sel.whole&&sel.whole.installed?[sel.whole.id]:[]),...sel.cs.filter(a=>a.installed).map(a=>a.id),...sel.extra.filter(a=>a.installed).map(a=>a.id)];
+      if(ids.length&&confirm('Delete everything downloaded for '+sel.name+'?'))dataCall('POST','/areas/delete',{ids})},'dbtn');b.disabled=busy}}
+  else{bar.textContent=(hasTT?'Shaded blue is where your timetable has stops; gaps are real. ':'')+'Region outlines are drawn loosely, not real borders. Tap one to download or delete it; the counties are in the list below.'}
 }
 function drawDataPage(){
   const d=document.getElementById('pdata');if(!d||pageOpen!=='data')return;
@@ -334,43 +354,44 @@ function drawDataPage(){
   const dt=el('details','dhelp');dt.open=!!window.helpOpen;dt.addEventListener('toggle',()=>{window.helpOpen=dt.open});el('summary',null,'How this works',dt);   // stays open when the page redraws during a build
   
   const ul=el('ul',null,null,dt);
-  for(const t of ['Timetables come from the Bus Open Data Service, one file per region of England.','Only the stops and trips near the towns you tick are kept, so the map stays quick.','Ticking several towns in one region downloads that region file once.','Downloaded areas refresh themselves every night after 03:30.','Live bus positions need no download.'])el('li',null,t,ul);
+  for(const t of ['Timetables come from the Bus Open Data Service, one file per region of England.','A whole region keeps every stop in it; a county keeps only the stops near it, so it is smaller and quicker.','Ticking several counties in one region downloads that region file once.','Downloaded areas refresh themselves every night after 03:30.','Live bus positions need no download.'])el('li',null,t,ul);
   {const cl=clippedRoutes();   // routes that run on past the edge of what is downloaded
     if(cl.length){const w=el('details','dcard');w.open=!!window.edgeOpen;w.addEventListener('toggle',()=>{window.edgeOpen=w.open});   // one line until tapped; the page redraws while a build runs, so it remembers if it was open
       el('summary',null,`${cl.length} bus route${cl.length>1?'s':''} leave${cl.length>1?'':'s'} your area · tap to see which`,w);
       el('div','dhint',`${cl.length} bus route${cl.length>1?'s':''} leave your downloaded area, so plans using the part outside may be missing. Tick the next town to fix it.`,w);
       for(const e of cl.slice(0,6))el('div','dhint',`${e.line} to ${e.to} stops at ${e.end}`,w);
       if(cl.length>6)el('div','dhint',`…and ${cl.length-6} more`,w)}}
-  areaMapBox(d,st,busy);   // where the areas are: blue circles are downloaded, grey dashed ones are not
+  areaMapBox(d,st,busy);   // regions on a map, with how many counties of each are downloaded
   el('h4','','Areas');
-  el('div','dhint','Tick a region for all its towns, or open it to choose. Unticking deletes that data.');
+  el('div','dhint','Tick a region to download all of it, or open it and pick counties. Unticking deletes that data.');
   const dl={};for(const g of st.regions||[])dl[g.slug]=g;
   if(!busy&&(st.regions||[]).some(g=>!g.download&&!g.checked)&&dataChecks++<6){clearTimeout(dataTimer);dataTimer=setTimeout(loadData,2500)}
-  // One collapsible group per BODS region; its tick box selects every area in it, or just open it and pick towns.
-  for(const g of st.regions||[]){
-    const list=st.areas.filter(a=>a.region===g.slug);if(!list.length)continue;
-    const have=list.filter(a=>a.installed),open=dataOpen.has(g.slug);
+  // One collapsible group per BODS region. Its tick box is the whole region (every stop); open it to pick single counties instead.
+  for(const r of regInfo(st)){
+    const g=dl[r.slug]||{name:r.name},list=r.cs.concat(r.extra),open=dataOpen.has(r.slug);
+    const have=list.filter(a=>a.installed);
     const gr=el('div','dgrp');
     const h=el('div','drow dhead',null,gr);
-    const cb=document.createElement('input');cb.type='checkbox';cb.checked=have.length===list.length;cb.indeterminate=have.length>0&&have.length<list.length;cb.disabled=busy;h.append(cb);
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=r.wi;cb.indeterminate=!r.wi&&r.anyOn;cb.disabled=busy||!r.whole;h.append(cb);
     const tg=el('button','dtg',null,h);tg.type='button';
     el('span','dar',open?'▾':'▸',tg);
     const n=el('span','dn',null,tg);n.append(g.name);
     const fs=g.download?fmtB(g.download):g.checked?'size not reported':'checking size…';
     const ex=g.est?` · update takes about ${durT(g.est)}`:'';
-    el('small',null,have.length?`${have.length} of ${list.length} downloaded · ${fmtB(have.reduce((t,a)=>t+a.size,0))} used · Bus data file ${fs}${ex}`:`${list.length} areas · Bus data file ${fs}${ex}`,n);
-    tg.onclick=()=>{open?dataOpen.delete(g.slug):dataOpen.add(g.slug);drawDataPage()};
+    const used=(r.wi?r.whole.size:0)+have.reduce((t,a)=>t+a.size,0);
+    el('small',null,r.wi?`Whole region · ${fmtB(used)} used · Bus data file ${fs}${ex}`:have.length?`${r.got} of ${r.n} counties downloaded · ${fmtB(used)} used · Bus data file ${fs}${ex}`:`${r.n} counties · Bus data file ${fs}${ex}`,n);
+    tg.onclick=()=>{open?dataOpen.delete(r.slug):dataOpen.add(r.slug);drawDataPage()};
     cb.onchange=()=>{
-      const todo=list.filter(a=>!a.installed);
-      if(cb.checked&&todo.length){dataNote='';dataCall('POST','/areas/install',{ids:todo.map(a=>a.id)})}
-      else if(!cb.checked&&have.length&&confirm(`Delete the ${have.length} downloaded ${g.name} area${have.length>1?'s':''}?`))dataCall('POST','/areas/delete',{ids:have.map(a=>a.id)});
+      if(cb.checked&&r.whole&&!r.wi){dataNote='';dataCall('POST','/areas/'+r.whole.id+'/install')}
+      else if(!cb.checked&&r.wi&&confirm(`Delete the whole ${g.name} download?`))dataCall('POST','/areas/delete',{ids:[r.whole.id]});
       else drawDataPage();
     };
     if(!open)continue;
     for(const a of list){
-      const r=el('label','drow dkid',null,gr);const c2=document.createElement('input');c2.type='checkbox';c2.checked=a.installed;c2.disabled=busy;r.append(c2);
-      const m=el('div','dn',null,r);m.append(a.name+(a.custom?' (yours)':''));
-      el('small',null,a.installed?`${fmtB(a.size)} · updated ${fmtT(a.made)||'unknown'}`:'Not downloaded',m);
+      const inWhole=r.wi&&!a.custom&&!a.legacy;
+      const row=el('label','drow dkid',null,gr);const c2=document.createElement('input');c2.type='checkbox';c2.checked=a.installed||inWhole;c2.disabled=busy||inWhole;row.append(c2);
+      const m=el('div','dn',null,row);m.append(a.name+(a.custom?' (yours)':a.legacy?' (town)':''));
+      el('small',null,inWhole?'Included in the whole region':a.installed?`${fmtB(a.size)} · updated ${fmtT(a.made)||'unknown'}`:'Not downloaded',m);
       c2.onchange=()=>{
         if(c2.checked){dataNote='';dataCall('POST','/areas/'+a.id+'/install')}
         else if(confirm('Delete the '+a.name+' timetable data?'))dataCall('DELETE','/areas/'+a.id);

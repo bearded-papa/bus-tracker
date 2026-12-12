@@ -13,7 +13,43 @@ LON = ZoneInfo("Europe/London")
 URL = os.environ.get("GTFS_URL_TEMPLATE", "https://data.bus-data.dft.gov.uk/timetable/download/gtfs-file/{}/")
 # BODS regional GTFS files (England). Only "yorkshire" has been used so far; the other names are my best guess at the
 # same pattern, and a wrong one fails with a clear message. Each town is (id, name, lat, lon, radius_km).
-REGION_TOWNS = {
+COUNTIES = {
+    "yorkshire": ("Yorkshire and the Humber", [
+        ("west_yorks", "West Yorkshire", 53.78, -1.75, 28), ("south_yorks", "South Yorkshire", 53.50, -1.38, 24),
+        ("n_yorks_west", "North Yorkshire (Dales)", 54.15, -1.95, 32), ("n_yorks_east", "North Yorkshire (York and coast)", 54.10, -0.95, 45),
+        ("east_yorks", "East Yorkshire and Hull", 53.85, -0.45, 32), ("n_lincs", "North Lincolnshire and Grimsby", 53.55, -0.45, 30)]),
+    "north_west": ("North West", [
+        ("gt_manchester", "Greater Manchester", 53.52, -2.30, 25), ("lancs_west", "Lancashire (Preston and Blackpool)", 53.80, -2.60, 32),
+        ("lancs_east", "Lancashire (Burnley and Blackburn)", 53.78, -2.30, 22), ("merseyside", "Merseyside", 53.42, -2.95, 20),
+        ("cheshire", "Cheshire", 53.20, -2.55, 32), ("cumbria_south", "Cumbria (Kendal and the Lakes)", 54.30, -2.95, 35),
+        ("cumbria_north", "Cumbria (Carlisle and Penrith)", 54.75, -2.90, 40)]),
+    "north_east": ("North East", [
+        ("tyne_wear", "Tyne and Wear", 54.95, -1.55, 22), ("co_durham", "County Durham", 54.72, -1.75, 32), ("tees_valley", "Tees Valley", 54.55, -1.25, 22),
+        ("northumb_south", "Northumberland (south)", 55.10, -1.95, 32), ("northumb_north", "Northumberland (north)", 55.55, -2.00, 32)]),
+    "east_midlands": ("East Midlands", [
+        ("notts", "Nottinghamshire", 53.05, -1.00, 32), ("derbyshire", "Derbyshire", 53.05, -1.60, 35), ("leics", "Leicestershire", 52.70, -1.20, 30),
+        ("lincs_north", "Lincolnshire (Lincoln)", 53.20, -0.55, 35), ("lincs_south", "Lincolnshire (Boston and Grantham)", 52.90, -0.30, 38),
+        ("northants", "Northamptonshire", 52.30, -0.85, 30)]),
+    "west_midlands": ("West Midlands", [
+        ("w_midlands", "West Midlands (Birmingham)", 52.48, -1.90, 22), ("staffs", "Staffordshire", 52.85, -2.05, 35), ("warwicks", "Warwickshire", 52.30, -1.55, 30),
+        ("worcs", "Worcestershire", 52.20, -2.15, 28), ("herefords", "Herefordshire", 52.08, -2.75, 30), ("shropshire", "Shropshire", 52.65, -2.65, 40)]),
+    "east_anglia": ("East of England", [
+        ("norfolk_east", "Norfolk (Norwich)", 52.63, 1.30, 38), ("norfolk_west", "Norfolk (King's Lynn)", 52.75, 0.45, 30), ("suffolk", "Suffolk", 52.20, 1.00, 40),
+        ("cambs", "Cambridgeshire", 52.35, 0.00, 40), ("beds", "Bedfordshire", 52.10, -0.45, 25), ("herts", "Hertfordshire", 51.80, -0.15, 30), ("essex", "Essex", 51.75, 0.55, 45)]),
+    "london": ("London", [
+        ("lon_central", "London (central)", 51.51, -0.10, 13), ("lon_north", "London (north)", 51.62, -0.15, 13), ("lon_south", "London (south)", 51.40, -0.10, 13),
+        ("lon_east", "London (east)", 51.52, 0.10, 13), ("lon_west", "London (west)", 51.50, -0.38, 13)]),
+    "south_east": ("South East", [
+        ("kent_west", "Kent (west)", 51.25, 0.40, 32), ("kent_east", "Kent (Canterbury and Dover)", 51.20, 1.00, 30), ("surrey", "Surrey", 51.25, -0.40, 30),
+        ("e_sussex", "East Sussex", 50.90, 0.30, 28), ("w_sussex", "West Sussex", 50.95, -0.55, 30), ("hants_north", "Hampshire (north)", 51.15, -1.20, 30),
+        ("hants_south", "Hampshire (Southampton and Portsmouth)", 50.88, -1.25, 28), ("iow", "Isle of Wight", 50.67, -1.30, 15), ("berks", "Berkshire", 51.45, -1.05, 25),
+        ("oxon", "Oxfordshire", 51.75, -1.25, 35), ("bucks", "Buckinghamshire", 51.80, -0.85, 28)]),
+    "south_west": ("South West", [
+        ("glos", "Gloucestershire", 51.85, -2.20, 32), ("bristol_bath", "Bristol and Bath", 51.40, -2.55, 25), ("somerset", "Somerset", 51.10, -3.00, 40),
+        ("wilts", "Wiltshire", 51.30, -1.90, 38), ("dorset", "Dorset", 50.75, -2.30, 38), ("devon_east", "Devon (Exeter and east)", 50.75, -3.50, 38),
+        ("devon_north", "Devon (north)", 51.00, -4.00, 32), ("cornwall_east", "Cornwall (east)", 50.40, -4.60, 35), ("cornwall_west", "Cornwall (west)", 50.20, -5.20, 35)]),
+}
+OLD_TOWNS = {
     "yorkshire": ("Yorkshire and the Humber", [
         ("huddersfield", "Huddersfield", 53.6458, -1.7850, 12), ("halifax", "Halifax", 53.7248, -1.8658, 8), ("bradford", "Bradford", 53.7960, -1.7594, 10),
         ("leeds", "Leeds", 53.8008, -1.5491, 12), ("wakefield", "Wakefield", 53.6830, -1.4977, 10), ("sheffield", "Sheffield", 53.3811, -1.4701, 12),
@@ -49,8 +85,13 @@ REGION_TOWNS = {
         ("bath", "Bath", 51.3811, -2.3590, 8), ("swindon", "Swindon", 51.5558, -1.7797, 8), ("bournemouth", "Bournemouth", 50.7192, -1.8808, 10),
         ("gloucester", "Gloucester", 51.8642, -2.2380, 8), ("truro", "Truro", 50.2632, -5.0510, 10)]),
 }
-REGIONS = {k: v[0] for k, v in REGION_TOWNS.items()}
-PRESETS = [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": r} for k, (_, ts) in REGION_TOWNS.items() for i, n, la, lo, r in ts]
+REGIONS = {k: v[0] for k, v in COUNTIES.items()}
+# One "whole region" area per region (radius 0 = keep every stop in the region's file), then the counties.
+WHOLE = [{"id": "r_" + k, "name": v[0] + " (whole region)", "region": k, "whole": True, "radius_km": 0,
+          "lat": round(sum(c[2] for c in v[1]) / len(v[1]), 4), "lon": round(sum(c[3] for c in v[1]) / len(v[1]), 4)} for k, v in COUNTIES.items()]
+PRESETS = WHOLE + [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": r} for k, (_, ts) in COUNTIES.items() for i, n, la, lo, r in ts]
+# Towns from the earlier version stay available only where already downloaded, so nobody loses data.
+LEGACY = [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": r, "legacy": True} for k, (_, ts) in OLD_TOWNS.items() for i, n, la, lo, r in ts]
 DATA = "/data"; TT_PATH = "/site/data/timetable.json"; KEY = ""
 LOCK = threading.RLock()
 JOB = {"running": False, "phase": "", "done": 0, "total": 0, "region": "", "error": None, "msg": "", "finished": 0,
@@ -82,7 +123,7 @@ def customs():
 
 
 def all_areas():
-    return PRESETS + [dict(c, custom=True) for c in customs()]
+    return PRESETS + [a for a in LEGACY if os.path.exists(afile(a["id"]))] + [dict(c, custom=True) for c in customs()]
 
 
 def installed_ids():
@@ -164,7 +205,7 @@ def status():
     for a in all_areas():
         p = afile(a["id"]); inst = os.path.exists(p); made, date = read_meta(p) if inst else (None, None)
         out.append({"id": a["id"], "name": a["name"], "region": a["region"], "lat": a["lat"], "lon": a["lon"],
-                    "radius_km": a["radius_km"], "custom": bool(a.get("custom")), "installed": inst,
+                    "radius_km": a["radius_km"], "custom": bool(a.get("custom")), "whole": bool(a.get("whole")), "installed": inst,
                     "size": size(p) if inst else 0, "made": made or (mtime_iso(p) if inst else None), "date": date})
         regions.add(a["region"])
     for r in regions: probe(r)

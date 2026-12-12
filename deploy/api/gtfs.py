@@ -108,8 +108,9 @@ def build_days(path, areas, days, log=lambda m: None, report=None, shapes_out=No
             continue
         for a in areas:
             km = a["radius_km"]
-            if abs(la - a["lat"]) > km / 111 or abs(lo - a["lon"]) > km / (111 * math.cos(rad(a["lat"]))): continue
-            if dist_km(a["lat"], a["lon"], la, lo) > km: continue
+            if km:      # radius 0 means the whole region: every stop in the file is kept
+                if abs(la - a["lat"]) > km / 111 or abs(lo - a["lon"]) > km / (111 * math.cos(rad(a["lat"]))): continue
+                if dist_km(a["lat"], a["lon"], la, lo) > km: continue
             near[a["id"]][sid] = len(stops[a["id"]])
             stops[a["id"]].append([sid, round(la, 5), round(lo, 5), (sname or "").strip(), (splat or scode or "").strip()])
             union.setdefault(sid, []).append(a["id"])
