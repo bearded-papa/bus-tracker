@@ -32,7 +32,7 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   if(pageOpen==='settings'||pageOpen==='admin'){pageFromMenu=false;pageFromAvatar=false;near.hidden=true;closePage();drawChips()}   // tapping the picture closes My account, My settings or Admin
   if(avatarMenu){closeAvatarMenu();return}const me=srv.me;if(!me)return;
   const m=document.createElement('div');m.id='amenu';
-  const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);m.append(hd);
+  const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);if(!me.demo){hd.style.cursor='pointer';hd.onclick=()=>{closeAvatarMenu();viaAvatar(()=>toAccount())}}m.append(hd);
   // Everything lives here: travel, alerts, account and help, in groups. Each row is [icon, title, tone, badge, action].
   const sec=t=>{const d=document.createElement('div');d.className='amsec';d.textContent=t;m.append(d)};
   const row=(ic,t,tone,badge,fn,cls)=>{const x=document.createElement('button');x.type='button';x.className='amrow'+(cls?' '+cls:'');
@@ -56,6 +56,8 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   row('🔔','Alerts','t-amber',(()=>{try{const n=inboxUnseen().length+disNow().filter(d=>!isRead(dkey(d))).length;return n>9?'9+':n||''}catch(e){return ''}})(),()=>{near.hidden=true;let un=0;try{un=inboxUnseen().length}catch(e){}openPage(un?'messages':'alerts');if(API)loadInbox()});
   
   sec('ACCOUNT');
+  const toAccount=()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();if(window.drawSettingsPage&&drawSettingsPage.open)drawSettingsPage.open('account');openPage('settings')};   // photo, password and sign out of every device live on this page
+  if(!me.demo)row('👤','My account','t-blue','',toAccount);
   row('⚙️','Settings','t-purple','',toSettings);
   if(me.admin&&!me.demo)row('🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
   if(me.demo){const n=document.createElement('div');n.className='amdemo';n.textContent='You are in the demo. What you save is shared and wiped every 24 hours. Only the look, clock and walking pace settings are open.';m.append(n)}

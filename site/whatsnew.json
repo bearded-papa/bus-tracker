@@ -645,6 +645,18 @@
    "text": "The admin Status page has a new row, 'Your address, as the server sees it'. Behind a proxy it should show your real address; if it shows the proxy instead, everyone shares one sign-in lock counter. Seen only in a headless browser with a made-up status."
   },
   {
+   "id": "2026-11-15.426",
+   "date": "2026-12-12",
+   "title": "Status shows the image version without opening The server",
+   "text": "On the admin Status page the image version (for example beta · a774ed5) now shows on the folded 'The server' line, so you do not have to open it to see which build is running."
+  },
+  {
+   "id": "2026-11-15.425",
+   "date": "2026-12-12",
+   "title": "My account is back in the picture menu",
+   "text": "Signed in, there was no way to reach your photo. The picture menu now has a My account row (and tapping your picture and name at the top of the menu opens it too). Add, change or remove your photo is on that page, with your password."
+  },
+  {
    "id": "2026-11-15.314",
    "date": "2026-12-09",
    "title": "Tidier menu and My account",
