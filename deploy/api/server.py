@@ -421,84 +421,21 @@ def geocode(q, lat=None, lon=None):
 
 
 # ---------- places of interest on the map ----------
-# the kinds, the saved copy and the nightly download live in places.py
+# The places come from the copy the server keeps (places.py, from Geofabrik's county files); there is no live lookup.
 POI_KINDS, poi_kind = places.POI_KINDS, places.poi_kind
 POI_MAX_SPAN = 0.09        # degrees across: about zoom 15 on a phone, so a pan cannot ask for a city at once
 POI_MAX_ITEMS = 150
-POI_CACHE, POI_HITS = {}, []
-POI_MAX_PER_HOUR = 200
-OVERPASS_URLS = places.URLS      # the same list the nightly download uses; the next server is tried when one fails
-_POI_LOCK, _POI_LAST = threading.Lock(), [0.0]
 
 
 def pois(s, w, n, e, kinds):
-    """Named places of the chosen kinds inside a box, from OpenStreetMap (Overpass). Returns (status, body)."""
+    """Named places of the chosen kinds inside a box, from the saved copy. Returns (status, body); src "none" means no saved places cover the middle of the box."""
     kinds = [k for k in kinds if k in POI_KINDS]
     if not kinds: return 200, {"items": []}
     if not (n > s and e > w) or n - s > POI_MAX_SPAN or e - w > POI_MAX_SPAN: return 400, {"error": "zoom in further"}
     if not OSM_ON: return 200, {"items": []}
-    saved = places.query(s, w, n, e, set(kinds), POI_MAX_ITEMS)      # the nightly copy of the downloaded areas
-    if saved is not None: return 200, {"items": saved, "src": "saved"}
-    # round the box outwards to 0.01 degrees so a small pan reuses the same answer
-    s2, w2, n2, e2 = math.floor(s * 100) / 100, math.floor(w * 100) / 100, math.ceil(n * 100) / 100, math.ceil(e * 100) / 100
-    ck = (s2, w2, n2, e2, tuple(sorted(kinds)))
-    now = time.time()
-    hit = POI_CACHE.get(ck)
-    if hit and now - hit[0] < 6 * 3600: return 200, {"items": hit[1]}
-    POI_HITS[:] = [t for t in POI_HITS if now - t < 3600]
-    if len(POI_HITS) >= POI_MAX_PER_HOUR: return 429, {"error": "places limit reached for this hour"}
-    POI_HITS.append(now)
-    box = "%.2f,%.2f,%.2f,%.2f" % (s2, w2, n2, e2)
-    # exact tag matches (Overpass looks these up quickly) and only named places: much lighter than a pattern match on every object
-    parts = "".join('nwr["%s"="%s"]["name"](%s);' % (key, v, box) for k in kinds for key, vals in POI_KINDS[k][1] for v in vals.split("|"))
-    q = "[out:json][timeout:8];(%s);out center %d;" % (parts, POI_MAX_ITEMS * 3)
-    with _POI_LOCK:
-        wait = _POI_LAST[0] + 1.0 - time.time()
-        if wait > 0: time.sleep(wait)
-        _POI_LAST[0] = time.time()
-    body = urllib.parse.urlencode({"data": q}).encode()
-    data, fails = None, []
-    t0 = time.time()
-    for url in OVERPASS_URLS:
-        if time.time() - t0 > 10: break   # the web server in front gives up after 20 s: answer with the reason before that
-        host = urllib.parse.urlparse(url).hostname
-        req = urllib.request.Request(url, data=body, headers={"User-Agent": "bus-tracker/1.0 (private journey planner; github.com/bearded-papa/bus-tracker)"})
-        raw = b""
-        try:
-            with urllib.request.urlopen(req, timeout=9) as r: raw = r.read(4_000_000)
-            data = json.loads(raw)
-            break
-        except urllib.error.HTTPError as ex:
-            why = "returned %s" % ex.code
-        except json.JSONDecodeError:
-            # not JSON: Overpass sends a plain page when it is busy or refuses the request; show its first words
-            snip = " ".join(re.sub(r"<[^>]+>", " ", raw[:4000].decode("utf-8", "replace")).split())
-            m_err = re.search(r"(runtime error|remark|error)\b.*", snip, re.I)   # the real reason sits after the standard heading
-            why = "sent something that is not JSON: %s" % ((m_err.group(0) if m_err else snip)[:100] or "(empty)")
-        except Exception as ex:
-            why = type(ex).__name__
-        fails.append("%s %s" % (host, why))
-        log("pois:", fails[-1])
-    last = "Overpass: " + "; ".join(fails) if fails else "OpenStreetMap unreachable"
-    if data is None: return 502, {"error": last}
-    items, seen = [], set()
-    for el in data.get("elements") or []:
-        tags = el.get("tags") or {}
-        name = str(tags.get("name") or "").strip()
-        k = poi_kind(tags)
-        c = el.get("center") or el
-        try: la, lo = float(c["lat"]), float(c["lon"])
-        except (KeyError, TypeError, ValueError): continue
-        if not name or not k or k not in kinds: continue
-        key = (name.lower(), k, round(la, 3), round(lo, 3))
-        if key in seen: continue
-        seen.add(key)
-        kind = next((tags.get(a) for a in ("amenity", "shop", "railway") if tags.get(a)), "")
-        items.append({"k": k, "g": POI_KINDS[k][0], "name": name, "kind": str(kind).replace("_", " "), "lat": round(la, 6), "lon": round(lo, 6)})
-        if len(items) >= POI_MAX_ITEMS: break
-    if len(POI_CACHE) > 300: POI_CACHE.clear()
-    POI_CACHE[ck] = (now, items)
-    return 200, {"items": items}
+    saved = places.query(s, w, n, e, set(kinds), POI_MAX_ITEMS)
+    if saved is None: return 200, {"items": [], "src": "none"}
+    return 200, {"items": saved, "src": "saved"}
 
 
 # ---------- state ----------
@@ -1906,7 +1843,7 @@ DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disr
 DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs")
 
 
-DEMO_CAP = {"/api/geocode": 40, "/api/pois": 40, "/api/walk": 80, "/api/weather": 40}   # all demo visitors together, per hour: place search, walking routes and weather use the stack's keys and services
+DEMO_CAP = {"/api/geocode": 40, "/api/walk": 80, "/api/weather": 40}   # all demo visitors together, per hour: place search, walking routes and weather use the stack's keys and services
 _DEMO_USED = {}
 
 

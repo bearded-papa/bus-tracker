@@ -59,9 +59,9 @@ async function poiLoad(){
       if(poiAbort)poiAbort.abort();poiAbort=new AbortController();
       const r=await fetch('/api/pois?s='+s+'&w='+w+'&n='+n+'&e='+e+'&k='+kinds,{signal:poiAbort.signal});
       if(!r.ok){let why='';try{why=(await r.json()).error||''}catch(e2){}throw new Error('places '+r.status+(why?': '+why:''))}
-      items=((await r.json()).items)||[];
-      if(poiCache.size>40)poiCache.clear();
-      poiCache.set(key,items);
+      const j=await r.json();items=j.items||[];
+      if(j.src==='none')poiMsg='No places are saved for this area yet. They are downloaded after a map data update (see Map data).';
+      else{if(poiCache.size>40)poiCache.clear();poiCache.set(key,items)}
     }
     if(my!==poiSeq)return;
     poiPaint(items);
