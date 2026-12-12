@@ -2,9 +2,10 @@
 import json, os, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-TMP = tempfile.mkdtemp()
-os.environ.update(BODS_API_KEY="x", DATA_DIR=os.path.join(TMP, "data"), TIMETABLE=os.path.join(TMP, "timetable.json"), OS_API_KEY="k",
-                  WEATHER_URL="http://127.0.0.1:9/forecast")
+if "server" not in sys.modules:   # another test file may have imported it already, with its own made-up folders: leave those alone
+    TMP = tempfile.mkdtemp()
+    os.environ.update(BODS_API_KEY="x", DATA_DIR=os.path.join(TMP, "data"), TIMETABLE=os.path.join(TMP, "timetable.json"),
+                      WEATHER_URL="http://127.0.0.1:9/forecast")
 import server as m  # noqa: E402
 
 
@@ -30,12 +31,13 @@ class FakeResp:
 
 class Geocode(unittest.TestCase):
     def setUp(self):
+        self.key = m.OSKEY; m.OSKEY = "k"   # a made-up key: nothing real is called
         m.GEO_CACHE.clear(); m.GEO_HITS.clear(); self.urls = []
         self.orig = m.urllib.request.urlopen
         def fake(url, timeout=0):
             self.urls.append(url); return FakeResp(REPLY)
         m.urllib.request.urlopen = fake
-    def tearDown(self): m.urllib.request.urlopen = self.orig
+    def tearDown(self): m.urllib.request.urlopen = self.orig; m.OSKEY = self.key
 
     def test_train_station_is_asked_as_the_os_name(self):
         self.assertEqual(m.geo_query("Leeds Train Station"), "Leeds rail station")
