@@ -1,152 +1,196 @@
-"""The saved copy of places of interest and its nightly download (no network: the Overpass replies are made up)."""
-import json, os, sys, tempfile, unittest
+"""Saved places of interest: reading a .osm.pbf file, the weekly download, and what the map layer gets back. No network: the files are made up."""
+import json, os, shutil, sys, tempfile, unittest, urllib.error
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, HERE)
 if "server" not in sys.modules:
     TMP = tempfile.mkdtemp()
     os.environ.update(BODS_API_KEY="x", DATA_DIR=os.path.join(TMP, "data"), TIMETABLE=os.path.join(TMP, "timetable.json"), WEATHER_URL="http://127.0.0.1:9/forecast")
 import places as p   # noqa: E402
 import server as m   # noqa: E402
+import pbfmaker as pm   # noqa: E402
 
-BOX = (53.64, -1.79, 53.66, -1.76)        # about Huddersfield: one tile
-
-
-def reply(*names):
-    return {"elements": [{"type": "node", "lat": 53.6455 + i * 0.001, "lon": -1.7830, "tags": {"amenity": "cinema", "name": n}} for i, n in enumerate(names)]}
+BOX = [53.60, -1.85, 53.70, -1.70]            # about Huddersfield
+STR = ["", "amenity", "cinema", "name", "Odeon", "bank", "Lloyds", "shop", "mall", "Kingsgate", "highway", "residential", "pub", "Old Pub", "railway", "station", "Huddersfield"]
 
 
-class Resp:
-    def __init__(self, d): self.raw = d if isinstance(d, bytes) else json.dumps(d).encode()
-    def __enter__(self): return self
-    def __exit__(self, *a): return False
-    def read(self, *a): return self.raw
+def make(path):
+    """Node block 1 (ids 1..), node block 2 (ids 100..) and a block of ways. Stored the way real files are: nodes, then ways."""
+    n1 = pm.dense([
+        (1, 53.6455, -1.7830, [(1, 2), (3, 4)]),                  # cinema Odeon
+        (2, 53.6500, -1.7900, []),                                # nothing
+        (3, 54.5000, -1.0000, [(1, 5), (3, 6)]),                  # bank Lloyds, outside the box
+        (4, 53.6510, -1.7910, [(10, 11)]),                        # a residential road point: not a place
+        (5, 53.6480, -1.7850, [(14, 15), (3, 16)])])              # railway station Huddersfield
+    n2 = pm.dense([(100, 53.6600, -1.7700, []), (101, 53.6600, -1.7680, []), (102, 53.6620, -1.7680, []), (103, 53.6620, -1.7700, [])])
+    ways = pm.way(7, [(7, 8), (3, 9)], [100, 101, 102, 103, 100]) + pm.way(8, [(1, 12)], [100, 101]) + pm.way(9, [(1, 12), (3, 13)], [1, 2])
+    pm.pbf(path, [pm.block(STR, [n1]), pm.block(STR, [n2]), pm.block(STR, [ways])])
 
 
-class Places(unittest.TestCase):
+class Reader(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp(); self.f = os.path.join(self.d, "x.osm.pbf")
+
+    def test_places_come_out_of_nodes_and_ways(self):
+        make(self.f)
+        items = p.parse_pbf(self.f, [BOX])
+        by = {i[1]: i for i in items}
+        self.assertEqual(set(by), {"Odeon", "Huddersfield", "Kingsgate", "Old Pub"})      # not Lloyds (outside), not the unnamed pub, not the road point
+        self.assertEqual(by["Odeon"][:3], ["ci", "Odeon", "cinema"])
+        self.assertAlmostEqual(by["Odeon"][3], 53.6455, 5); self.assertAlmostEqual(by["Odeon"][4], -1.7830, 5)
+        self.assertEqual(by["Huddersfield"][:3], ["st", "Huddersfield", "station"])
+        k = by["Kingsgate"]; self.assertEqual(k[0], "sh")
+        self.assertTrue(53.659 < k[3] < 53.663 and -1.771 < k[4] < -1.767)                # the middle of its corner points, found in the second block of nodes
+
+    def test_boxes_decide_what_is_kept(self):
+        make(self.f)
+        self.assertEqual([i[1] for i in p.parse_pbf(self.f, [[54.4, -1.1, 54.6, -0.9]])], ["Lloyds"])
+        self.assertEqual(p.parse_pbf(self.f, [[0, 0, 1, 1]]), [])
+
+    def test_progress_reaches_100(self):
+        make(self.f); seen = []
+        p.parse_pbf(self.f, [BOX], seen.append)
+        self.assertEqual(seen[-1], 100); self.assertEqual(seen, sorted(seen))
+
+    def test_the_reader_runs_as_its_own_process(self):
+        make(self.f); keep = dict(p.PROG)
+        items = p.read_file(self.f, [BOX])
+        self.assertEqual({i[1] for i in items}, {"Odeon", "Huddersfield", "Kingsgate", "Old Pub"})
+        self.assertEqual(p.PROG["done"], 100)
+        self.assertFalse(os.path.exists(self.f + ".places.json"))
+        p.PROG.update(keep)
+
+    def test_a_file_that_is_not_a_map_file_fails_with_a_message(self):
+        open(self.f, "wb").write(b"this is not a map file at all, just some text to read")
+        with self.assertRaises(RuntimeError) as c: p.read_file(self.f, [BOX])
+        self.assertIn("reading failed", str(c.exception))
+
+
+class Saved(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
-        self.keep = (p.DATA, p.URLS, p.LAST.copy(), p.SPACING, p.WAITS, m.OSM_ON)
-        p.DATA = self.dir; p.URLS = ["http://one.invalid/x", "http://two.invalid/x"]; p.SPACING = 0; p.WAITS = (0, 0, 0); m.OSM_ON = True
-        p._STORE.update(mt=None, tiles={}, made=0)
-        self.orig = p.urllib.request.urlopen; self.reqs = []
-        self.reply = lambda req: reply("Odeon", "Cineworld")
-        def fake(req, timeout=0):
-            self.reqs.append(req); return Resp(self.reply(req))
-        p.urllib.request.urlopen = fake
-        self.nosleep = lambda s: None
+        self.keep = (p.DATA, p.LAST.copy(), m.OSM_ON)
+        p.DATA = self.dir; m.OSM_ON = True
+        p._STORE.update(mt=None, made=0, slugs={}, items=[], lats=[])
+        self.pbf = os.path.join(self.dir, "src.osm.pbf"); make(self.pbf)
+        self.urls = []
+        def fetch(url, dest):
+            self.urls.append(url); os.makedirs(os.path.dirname(dest), exist_ok=True); shutil.copy(self.pbf, dest)
+        self.fetch = fetch
     def tearDown(self):
-        p.urllib.request.urlopen = self.orig
-        p.DATA, p.URLS, last, p.SPACING, p.WAITS, m.OSM_ON = self.keep
-        p.LAST.clear(); p.LAST.update(last); p._STORE.update(mt=None, tiles={}, made=0)
+        p.DATA, last, m.OSM_ON = self.keep
+        p.LAST.clear(); p.LAST.update(last); p._STORE.update(mt=None, made=0, slugs={}, items=[], lats=[])
 
-    def test_a_tile_is_downloaded_saved_and_read_back(self):
-        r = p.refresh([BOX], sleep=self.nosleep)
-        self.assertEqual((r["ok"], r["failed"]), (1, 0))
-        got = p.query(*BOX, {"ci"})
-        self.assertEqual({x["name"] for x in got}, {"Odeon", "Cineworld"})
-        self.assertEqual(got[0]["g"], "s")
+    def run_it(self, by, **kw):
+        return p.refresh(by, urls={"west-yorkshire": "http://x.invalid/wy.osm.pbf"}, fetch=kw.pop("fetch", self.fetch), **kw)
 
-    def test_the_query_is_light_and_asks_for_one_tile(self):
-        p.refresh([BOX], sleep=self.nosleep)
-        body = self.reqs[0].data.decode()
-        self.assertIn("%22amenity%22%3D%22cinema%22", body); self.assertIn("%22name%22", body); self.assertNotIn("~", body)
-        self.assertIn("53.6000%2C-1.8000%2C53.8000%2C-1.5000", body)
-
-    def test_nothing_saved_outside_the_downloaded_tiles(self):
-        p.refresh([BOX], sleep=self.nosleep)
-        self.assertIsNone(p.query(54.5, -1.0, 54.52, -0.98, {"ci"}))
+    def test_a_county_is_downloaded_read_saved_and_served(self):
+        r = self.run_it({"west-yorkshire": [BOX]})
+        self.assertEqual((r["ok"], r["failed"]), (1, 0)); self.assertEqual(self.urls, ["http://x.invalid/wy.osm.pbf"])
+        got = p.query(53.64, -1.80, 53.66, -1.76, {"ci", "st"})
+        self.assertEqual({x["name"] for x in got}, {"Odeon", "Huddersfield"})
+        self.assertEqual(got[0]["g"], "s" if got[0]["k"] == "ci" else "t")
+        self.assertFalse(p.PROG["running"]); self.assertEqual(p.stats()["counties"], 1)
 
     def test_nearest_the_middle_first_and_only_the_kinds_asked_for(self):
-        self.reply = lambda req: {"elements": reply("Far")["elements"] + [
-            {"type": "node", "lat": 53.6500, "lon": -1.7800, "tags": {"amenity": "cinema", "name": "Near"}},
-            {"type": "node", "lat": 53.6501, "lon": -1.7800, "tags": {"amenity": "bank", "name": "Bank"}}]}
-        p.refresh([BOX], sleep=self.nosleep)
-        self.assertEqual([x["name"] for x in p.query(*BOX, {"ci"})], ["Near", "Far"])
+        self.run_it({"west-yorkshire": [BOX]})
+        got = p.query(53.640, -1.790, 53.660, -1.770, {"ci", "st"})
+        self.assertEqual([x["name"] for x in got][:2], ["Huddersfield", "Odeon"])
+        self.assertEqual({x["k"] for x in p.query(53.60, -1.85, 53.70, -1.70, {"pu"})}, {"pu"})
 
-    def test_a_failed_tile_keeps_its_old_places(self):
-        p.refresh([BOX], sleep=self.nosleep)
-        def down(req, timeout=0): raise OSError("down")
-        p.urllib.request.urlopen = down
-        r = p.refresh([BOX], sleep=self.nosleep, fresh=0)
-        self.assertEqual((r["ok"], r["failed"]), (0, 1)); self.assertIn("OSError", r["error"])
-        self.assertEqual(len(p.query(*BOX, {"ci"})), 2)
+    def test_nothing_is_served_outside_the_saved_areas(self):
+        self.run_it({"west-yorkshire": [BOX]})
+        self.assertIsNone(p.query(54.5, -1.0, 54.52, -0.98, {"ci"}))
 
-    def test_a_tile_gets_four_tries_across_both_servers_and_names_each_failure(self):
-        urls = []
-        def fake(req, timeout=0):
-            urls.append(req.full_url)
-            if "one.invalid" in req.full_url: raise p.urllib.error.HTTPError(req.full_url, 502, "bad", {}, None)
-            return Resp(b"<html><p>OSM3S Response</p><p>Error: runtime error: open64: 2 No such file</p></html>")
-        p.urllib.request.urlopen = fake
-        with self.assertRaises(RuntimeError) as c: p.fetch_tile(p.tile_box(*p.tile_of(53.65, -1.78)), self.nosleep)
-        self.assertEqual(len(urls), 4)
-        self.assertIn("one.invalid returned 502", str(c.exception)); self.assertIn("runtime error: open64", str(c.exception))
+    def test_a_recent_county_is_left_alone_and_an_old_one_is_read_again(self):
+        self.run_it({"west-yorkshire": [BOX]}); self.run_it({"west-yorkshire": [BOX]})
+        self.assertEqual(len(self.urls), 1)
+        self.run_it({"west-yorkshire": [BOX]}, fresh=0)
+        self.assertEqual(len(self.urls), 2)
 
-    def test_a_second_try_can_succeed(self):
-        n = [0]
-        def fake(req, timeout=0):
-            n[0] += 1
-            if n[0] == 1: raise OSError("busy")
-            return Resp(reply("Odeon"))
-        p.urllib.request.urlopen = fake
-        self.assertEqual(len(p.fetch_tile(p.tile_box(*p.tile_of(53.65, -1.78)), self.nosleep)), 1)
+    def test_a_bigger_area_in_the_same_county_reads_it_again(self):
+        self.run_it({"west-yorkshire": [BOX]}); self.run_it({"west-yorkshire": [BOX, [54.4, -1.1, 54.6, -0.9]]})
+        self.assertEqual(len(self.urls), 2)
 
-    def test_fresh_tiles_are_skipped_and_unused_ones_dropped(self):
-        p.refresh([BOX], sleep=self.nosleep)
-        n = len(self.reqs)
-        r = p.refresh([BOX], sleep=self.nosleep)
-        self.assertEqual(len(self.reqs), n); self.assertEqual(r["skipped"], 1)
-        p.refresh([(54.5, -1.0, 54.52, -0.98)], sleep=self.nosleep)
-        self.assertIsNone(p.query(*BOX, {"ci"}))
+    def test_a_failed_download_keeps_the_old_places_and_says_why(self):
+        self.run_it({"west-yorkshire": [BOX]})
+        def down(url, dest): raise urllib.error.HTTPError(url, 404, "no", {}, None)
+        r = self.run_it({"west-yorkshire": [BOX]}, fresh=0, fetch=down)
+        self.assertEqual((r["ok"], r["failed"]), (0, 1)); self.assertIn("West Yorkshire: the download returned 404", r["error"])
+        self.assertTrue(p.query(53.64, -1.80, 53.66, -1.76, {"ci"}))
 
-    def test_progress_is_reported_while_it_runs_and_in_the_map_data_status(self):
-        import areas
+    def test_a_county_no_longer_in_a_downloaded_area_is_dropped(self):
+        self.run_it({"west-yorkshire": [BOX]}); self.run_it({"durham": [[54.4, -1.1, 54.6, -0.9]]})
+        self.assertEqual(set(p._load()["slugs"]), {"durham"})
+
+    def test_the_usual_address_is_used_when_geofabrik_does_not_list_a_county(self):
+        p.refresh({"kent": [BOX]}, urls={}, fetch=self.fetch)
+        self.assertEqual(self.urls, ["https://download.geofabrik.de/europe/united-kingdom/england/kent/kent-latest.osm.pbf"])
+
+    def test_a_county_is_due_when_missing_old_or_not_covering_its_boxes(self):
+        by = {"west-yorkshire": [BOX]}
+        self.assertTrue(p.is_due(by))
+        self.run_it(by)
+        self.assertFalse(p.is_due(by))
+        self.assertTrue(p.is_due({"west-yorkshire": [BOX, [54.4, -1.1, 54.6, -0.9]]}))
+        self.assertTrue(p.is_due(by, now=lambda: __import__("time").time() + 7 * 24 * 3600))
+
+    def test_progress_names_each_county_and_stage(self):
         seen = []
-        def fake(req, timeout=0):
-            seen.append(dict(p.PROG)); return Resp(reply("Odeon"))
-        p.urllib.request.urlopen = fake
-        p.refresh([(53.64, -1.79, 53.66, -1.76)], sleep=self.nosleep)
-        self.assertTrue(seen[0]["running"]); self.assertEqual((seen[0]["done"], seen[0]["total"]), (0, 1))
-        self.assertFalse(p.PROG["running"]); self.assertEqual((p.PROG["done"], p.PROG["total"]), (1, 1))
-        pl = areas.status()["places"]
-        self.assertEqual((pl["running"], pl["saved"], pl["total"]), (False, 1, 1))
+        def fetch(url, dest):
+            seen.append((p.PROG["stage"], p.PROG["n"], p.PROG["of"])); self.fetch(url, dest)
+        p.refresh({"kent": [BOX], "surrey": [BOX]}, urls={}, fetch=fetch)
+        self.assertEqual(seen, [("Downloading Kent", 1, 2), ("Downloading Surrey", 2, 2)])
 
-    def test_it_stops_at_the_time_budget(self):
-        clock = [1e9]
-        def now(): clock[0] += 1000; return clock[0]
-        r = p.refresh([(53.0, -2.0, 54.0, -1.0)], sleep=self.nosleep, now=now)
-        self.assertIn("ran out of time", r["error"]); self.assertLess(r["ok"], r["tiles"])
+    def test_geofabriks_list_is_read(self):
+        idx = {"features": [{"properties": {"id": "kent", "parent": "england", "urls": {"pbf": "https://x/kent.pbf"}}},
+                            {"properties": {"id": "wales", "parent": "great-britain", "urls": {"pbf": "https://x/wales.pbf"}}}]}
+        class R:
+            def __enter__(s): return s
+            def __exit__(s, *a): return False
+            def read(s, *a): return json.dumps(idx).encode()
+        orig = p.urllib.request.urlopen; p.urllib.request.urlopen = lambda *a, **k: R()
+        try: self.assertEqual(p.file_urls(), {"kent": "https://x/kent.pbf"})
+        finally: p.urllib.request.urlopen = orig
+        def bad(*a, **k): raise OSError("down")
+        p.urllib.request.urlopen = bad
+        try: self.assertEqual(p.file_urls(), {})
+        finally: p.urllib.request.urlopen = orig
 
-    def test_the_map_layer_uses_the_saved_copy_without_asking_overpass(self):
-        p.refresh([BOX], sleep=self.nosleep)
-        n = len(self.reqs)
+    def test_the_map_layer_uses_the_saved_copy(self):
+        self.run_it({"west-yorkshire": [BOX]})
         st, body = m.pois(53.6412, -1.7988, 53.6588, -1.7612, ["ci"])
-        self.assertEqual(st, 200); self.assertEqual(body["src"], "saved"); self.assertEqual(len(body["items"]), 2)
-        self.assertEqual(len(self.reqs), n)
+        self.assertEqual((st, body["src"], len(body["items"])), (200, "saved", 1))
+        st, body = m.pois(54.50, -1.00, 54.52, -0.98, ["ci"])
+        self.assertEqual((st, body), (200, {"items": [], "src": "none"}))
+        self.assertEqual(m.pois(53.0, -1.0, 54.0, 0.0, ["ci"])[0], 400)
+        self.assertEqual(m.pois(53.64, -1.80, 53.66, -1.76, [])[1], {"items": []})
 
-    def test_outside_the_saved_areas_it_asks_overpass_live(self):
-        m.POI_CACHE.clear(); m.POI_HITS.clear(); m._POI_LAST[0] = 0
-        orig = m.urllib.request.urlopen
-        m.urllib.request.urlopen = lambda req, timeout=0: Resp(reply("Live"))
-        try: st, body = m.pois(54.50, -1.00, 54.52, -0.98, ["ci"])
-        finally: m.urllib.request.urlopen = orig
-        self.assertEqual(st, 200); self.assertNotIn("src", body); self.assertEqual(body["items"][0]["name"], "Live")
+    def test_progress_is_in_the_map_data_status(self):
+        import areas
+        self.run_it({"west-yorkshire": [BOX]})
+        pl = areas.status()["places"]
+        self.assertEqual((pl["running"], pl["saved"] > 0), (False, True))
 
 
-class AreaBoxes(unittest.TestCase):
-    def test_an_installed_circle_area_and_a_whole_region_give_boxes(self):
+class AreaSlugs(unittest.TestCase):
+    def test_counties_and_regions_map_to_geofabrik_extracts(self):
         import areas
         d = tempfile.mkdtemp(); keep = areas.DATA; areas.DATA = d
         try:
             os.makedirs(areas.adir(), exist_ok=True)
-            self.assertEqual(areas.area_boxes(), [])
-            custom = {"id": "c1", "name": "Mine", "region": "yorkshire", "lat": 53.6, "lon": -1.8, "radius_km": 10}
-            json.dump([custom], open(areas.cfile(), "w")); open(areas.afile("c1"), "w").write("{}"); open(areas.afile("r_yorkshire"), "w").write("{}")
-            boxes = areas.area_boxes()
-            self.assertEqual(len(boxes), 2)
-            self.assertTrue(any(abs(b[0] - (53.6 - 10 / 111.0)) < 1e-6 for b in boxes))
-            self.assertTrue(any(b[2] - b[0] > 1 for b in boxes))     # the whole region is big
+            for i in ("k_west_yorkshire", "k_bristol_and_bath", "r_north_east"): open(areas.afile(i), "w").write("{}")
+            custom = {"id": "c1", "name": "Mine", "region": "yorkshire", "lat": 53.65, "lon": -1.78, "radius_km": 3}
+            json.dump([custom], open(areas.cfile(), "w")); open(areas.afile("c1"), "w").write("{}")
+            by = areas.area_boxes_by_slug()
+            self.assertIn("west-yorkshire", by); self.assertEqual(len(by["west-yorkshire"]), 2)      # the county and the small circle inside it
+            self.assertTrue({"bristol", "somerset"} <= set(by))
+            self.assertTrue({"northumberland", "durham", "tyne-and-wear"} <= set(by))                # a whole region = all its counties
+            self.assertNotIn("kent", by)
         finally: areas.DATA = keep
+
+    def test_every_county_has_geofabrik_extracts(self):
+        import areas
+        self.assertEqual({c["id"] for c in areas._CJ}, set(areas.COUNTY_SLUGS))
 
 
 if __name__ == "__main__": unittest.main()

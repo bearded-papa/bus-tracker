@@ -365,12 +365,15 @@ function drawDataPage(){
     else{i.style.width='100%';i.className='dind';el('div','dsub','No earlier update to compare with yet, so no estimate. This one is being timed.',m)}
     clearTimeout(dataTimer);dataTimer=setTimeout(loadData,1500);
   }else if(job.phase==='failed'&&job.error)el('div','dmsg err','Last download failed: '+job.error);
-  {const pl=st.places;   // the nightly download of places of interest (stations, cinemas...): runs after the timetable, so it has its own bar
-    if(pl&&pl.running&&!busy){const m=el('div','dmsg',pl.total?`Places of interest: square ${Math.min(pl.total,pl.done+1)} of ${pl.total}`+(pl.failed?` · ${pl.failed} failed so far`:''):'Places of interest: getting ready…');
-      const bar=el('div','dbar',null,m);const i=el('i',null,null,bar);if(pl.total)i.style.width=Math.round(100*pl.done/pl.total)+'%';else{i.style.width='100%';i.className='dind'}
-      el('div','dsub','Saved on the server so the map can show stations, cinemas and shops. You can leave this page; it carries on.',m);
+  {const pl=st.places;   // the weekly download of places of interest (stations, cinemas...): runs after the timetable, so it has its own bar
+    if(pl&&pl.running&&!busy){
+      const frac=pl.total?Math.min(1,pl.done/pl.total):0,detail=pl.unit==='bytes'?(pl.total?` · ${fmtB(pl.done)} of ${fmtB(pl.total)}`:` · ${fmtB(pl.done)}`):pl.unit==='percent'?` · ${Math.round(pl.done)}%`:'';
+      const m=el('div','dmsg','Places of interest: '+(pl.stage||'getting ready')+'…'+detail+(pl.of?` (county ${pl.n} of ${pl.of}`+(pl.failed?`, ${pl.failed} failed`:'')+')':''));
+      const bar=el('div','dbar',null,m);const i=el('i',null,null,bar);
+      if(pl.total){const whole=pl.of?((Math.max(1,pl.n)-1)+frac)/pl.of:frac;i.style.width=Math.max(2,Math.round(100*whole))+'%'}else{i.style.width='100%';i.className='dind'}
+      el('div','dsub','Saved on the server so the map can show stations, cinemas and shops. It repeats about once a week. You can leave this page; it carries on.',m);
       clearTimeout(dataTimer);dataTimer=setTimeout(loadData,3000)}
-    else if(pl&&pl.enabled&&!busy&&(pl.saved||pl.error))el('div','dsub',pl.saved?`Places of interest saved: ${pl.saved}`+(pl.made?' (updated '+fmtT(new Date(pl.made*1000).toISOString())+')':'')+(pl.error?' · some squares failed: '+pl.error:''):'Places of interest: not saved yet. '+pl.error)}
+    else if(pl&&pl.enabled&&!busy&&(pl.saved||pl.error))el('div','dsub',pl.saved?`Places of interest saved: ${pl.saved}`+(pl.made?' (updated '+fmtT(new Date(pl.made*1000).toISOString())+')':'')+(pl.error?' · problem: '+pl.error:''):'Places of interest: not saved yet. '+pl.error)}
   if(dataErr)el('div','dmsg err',dataErr);
   if(dataNote&&!busy)el('div','dmsg',dataNote);
   const dt=el('details','dhelp');dt.open=!!window.helpOpen;dt.addEventListener('toggle',()=>{window.helpOpen=dt.open});el('summary',null,'How this works',dt);   // stays open when the page redraws during a build

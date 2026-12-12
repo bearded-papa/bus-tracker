@@ -439,27 +439,62 @@ def run_job(ids):
         except Exception as e: _log("places refresh not started:", e)
 
 
+# Geofabrik publishes one extract per county. Each county of ours (counties.json) is made of one or more of them.
+COUNTY_SLUGS = {
+    "k_greater_london": ["greater-london"], "k_greater_manchester": ["greater-manchester"], "k_merseyside": ["merseyside"], "k_south_yorkshire": ["south-yorkshire"],
+    "k_tyne_and_wear": ["tyne-and-wear"], "k_west_midlands_birmin": ["west-midlands"], "k_west_yorkshire": ["west-yorkshire"], "k_tees_valley": ["durham", "north-yorkshire"],
+    "k_cheshire": ["cheshire"], "k_lancashire": ["lancashire"], "k_east_yorkshire_and_h": ["east-yorkshire-with-hull"], "k_north_lincolnshire_a": ["lincolnshire", "east-yorkshire-with-hull"],
+    "k_north_yorkshire": ["north-yorkshire"], "k_derbyshire": ["derbyshire"], "k_leicestershire_and_r": ["leicestershire", "rutland"], "k_nottinghamshire": ["nottinghamshire"],
+    "k_herefordshire": ["herefordshire"], "k_shropshire": ["shropshire"], "k_staffordshire": ["staffordshire"], "k_bristol_and_bath": ["bristol", "somerset"],
+    "k_somerset": ["somerset"], "k_gloucestershire": ["gloucestershire"], "k_devon": ["devon"], "k_wiltshire": ["wiltshire"], "k_cambridgeshire": ["cambridgeshire"],
+    "k_bedfordshire": ["bedfordshire"], "k_essex": ["essex"], "k_kent": ["kent"], "k_berkshire": ["berkshire"], "k_buckinghamshire": ["buckinghamshire"],
+    "k_east_sussex": ["east-sussex"], "k_hampshire": ["hampshire"], "k_isle_of_wight": ["isle-of-wight"], "k_county_durham": ["durham"], "k_cornwall": ["cornwall"],
+    "k_northumberland": ["northumberland"], "k_dorset": ["dorset"], "k_northamptonshire": ["northamptonshire"], "k_cumbria": ["cumbria"], "k_lincolnshire": ["lincolnshire"],
+    "k_norfolk": ["norfolk"], "k_suffolk": ["suffolk"], "k_hertfordshire": ["hertfordshire"], "k_surrey": ["surrey"], "k_west_sussex": ["west-sussex"],
+    "k_oxfordshire": ["oxfordshire"], "k_warwickshire": ["warwickshire"], "k_worcestershire": ["worcestershire"],
+}
+
+
+def _bbox(rings):
+    pts = [p for r in rings for p in r]
+    return (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+
+
+def area_box(a):
+    """(south, west, north, east) around an area: its border, the borders of its region for a whole-region area, or the circle around it."""
+    rings = BORDERS.get(a["id"])
+    if not rings and a.get("whole"): rings = [r for c in _CJ if c["region"] == a["region"] for r in c["rings"]]
+    if rings: return _bbox(rings)
+    dy = a["radius_km"] / 111.0; dx = dy / max(0.2, math.cos(math.radians(a["lat"])))
+    return (a["lat"] - dy, a["lon"] - dx, a["lat"] + dy, a["lon"] + dx)
+
+
+def area_slugs(a, box):
+    """Which Geofabrik county extracts hold this area's places."""
+    if a["id"] in COUNTY_SLUGS: return COUNTY_SLUGS[a["id"]]
+    cs = [c for c in _CJ if (c["region"] == a["region"] if a.get("whole") else not (_bbox(c["rings"])[2] < box[0] or _bbox(c["rings"])[0] > box[2] or _bbox(c["rings"])[3] < box[1] or _bbox(c["rings"])[1] > box[3]))]
+    return sorted({s for c in cs for s in COUNTY_SLUGS.get(c["id"], [])})
+
+
 def area_boxes():
-    """(south, west, north, east) of every downloaded area: its border, the borders of its region for a whole-region area, or the circle around it."""
-    out = []
+    return [area_box(a) for a in all_areas() if os.path.exists(afile(a["id"]))]
+
+
+def area_boxes_by_slug():
+    """{Geofabrik county: [(south, west, north, east), ...]} for every downloaded area."""
+    out = {}
     for a in all_areas():
         if not os.path.exists(afile(a["id"])): continue
-        rings = BORDERS.get(a["id"])
-        if not rings and a.get("whole"): rings = [r for c in _CJ if c["region"] == a["region"] for r in c["rings"]]
-        if rings:
-            pts = [p for r in rings for p in r]
-            out.append((min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)))
-        else:
-            dy = a["radius_km"] / 111.0; dx = dy / max(0.2, math.cos(math.radians(a["lat"])))
-            out.append((a["lat"] - dy, a["lon"] - dx, a["lat"] + dy, a["lon"] + dx))
+        box = area_box(a)
+        for sl in area_slugs(a, box): out.setdefault(sl, []).append([round(x, 4) for x in box])
     return out
 
 
 def refresh_places():
-    """Download the places of interest for the downloaded areas, in the background (the timetable is already live). One run at a time."""
+    """Bring the saved places of interest up to date for the downloaded areas, in the background (the timetable is already live). One run at a time."""
     if not places.ENABLED or not places.RUNNING.acquire(blocking=False): return False
     def go():
-        try: places.refresh(area_boxes())
+        try: places.refresh(area_boxes_by_slug())
         except Exception as e: _log("places refresh error:", e)
         finally: places.RUNNING.release()
     threading.Thread(target=go, daemon=True).start()
@@ -539,6 +574,9 @@ def nightly_loop():
         time.sleep(60)
         try: promote_tomorrow()
         except Exception as e: _log("timetable switch error:", e)
+        try:      # places of interest: the first download after an update of the server, a new area, or about weekly; a failed county is tried again after an hour
+            if places.ENABLED and not JOB["running"] and time.time() - places.LAST["at"] > 3600 and installed_ids() and places.is_due(area_boxes_by_slug()): refresh_places()
+        except Exception as e: _log("places check error:", e)
         try:
             now = datetime.datetime.now(LON)
             ids = installed_ids()

@@ -1009,6 +1009,12 @@
    "date": "2026-12-12",
    "title": "Progress bar for the places download",
    "text": "The Map data page now shows a progress bar while the places of interest are being downloaded (square n of m, and how many failed), and afterwards how many places are saved."
+  },
+  {
+   "id": "2026-11-15.460",
+   "date": "2026-12-12",
+   "title": "Places of interest from Geofabrik, no more live lookups",
+   "text": "The busy public Overpass servers kept failing, so they are gone. About once a week, after a map data update, the server downloads the OpenStreetMap county files for your areas from Geofabrik, reads the places out of them and keeps them. The Map data page shows a progress bar for each download and reading. Outside your downloaded areas the places layer shows nothing."
   }
  ]
 }
