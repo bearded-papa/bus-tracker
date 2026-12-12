@@ -34,10 +34,16 @@ class Geocode(unittest.TestCase):
         self.key = m.OSKEY; m.OSKEY = "k"   # a made-up key: nothing real is called
         m.GEO_CACHE.clear(); m.GEO_HITS.clear(); self.urls = []
         self.orig = m.urllib.request.urlopen
+        self.osm = []; self.osm_down = False; self.osm_on = m.OSM_ON; m.OSM_ON = True; m._OSM_LAST[0] = 0
         def fake(url, timeout=0):
-            self.urls.append(url); return FakeResp(REPLY)
+            u = url if isinstance(url, str) else url.full_url
+            self.urls.append(u)
+            if "nominatim" in u:
+                if self.osm_down: raise OSError("down")
+                return FakeResp(self.osm)
+            return FakeResp(REPLY)
         m.urllib.request.urlopen = fake
-    def tearDown(self): m.urllib.request.urlopen = self.orig; m.OSKEY = self.key
+    def tearDown(self): m.urllib.request.urlopen = self.orig; m.OSKEY = self.key; m.OSM_ON = self.osm_on
 
     def test_train_station_is_asked_as_the_os_name(self):
         self.assertEqual(m.geo_query("Leeds Train Station"), "Leeds rail station")
@@ -48,7 +54,7 @@ class Geocode(unittest.TestCase):
         st, body = m.geocode("Leeds Train Station", 53.7, -1.75)
         self.assertEqual(st, 200)
         self.assertEqual(body["items"][0]["name"], "Leeds Rail Station")
-        self.assertIn("rail+station", self.urls[0].lower())
+        self.assertTrue(any("rail+station" in u.lower() for u in self.urls if "os.uk" in u))
 
     def test_without_a_match_nearest_first_as_before(self):
         st, body = m.geocode("Station", 53.7, -1.75)   # every result holds the word: all in one group, nearest first
@@ -58,6 +64,37 @@ class Geocode(unittest.TestCase):
     def test_the_town_you_typed_counts(self):
         st, body = m.geocode("Station Road Morley")
         self.assertEqual(body["items"][0]["sub"].split(", ")[1], "Morley")
+
+    def test_a_cinema_comes_from_openstreetmap(self):
+        self.osm = [{"lat": "53.6455", "lon": "-1.7830", "name": "Odeon", "type": "cinema", "category": "amenity", "address": {"town": "Huddersfield", "county": "West Yorkshire"}}]
+        st, body = m.geocode("odeon cinema huddersfield", 53.645, -1.78)
+        self.assertEqual(st, 200)
+        self.assertEqual(body["items"][0]["name"], "Odeon")
+        self.assertEqual(body["items"][0]["sub"], "cinema, Huddersfield, West Yorkshire")
+        self.assertTrue(any("nominatim" in u for u in self.urls))
+        self.assertTrue(any("viewbox" in u for u in self.urls))
+
+    def test_the_same_place_from_both_sources_is_listed_once(self):
+        la, lo = m.bng_to_wgs84(429700, 433500)   # the same spot the OS reply gives
+        self.osm = [{"lat": str(la + .0005), "lon": str(lo), "name": "Leeds Rail Station", "type": "station", "address": {"city": "Leeds"}}]
+        st, body = m.geocode("Leeds Train Station", 53.7, -1.75)
+        self.assertEqual([i["name"] for i in body["items"]].count("Leeds Rail Station"), 1)
+
+    def test_openstreetmap_down_the_os_results_still_come(self):
+        self.osm_down = True
+        st, body = m.geocode("Leeds Train Station", 53.7, -1.75)
+        self.assertEqual(st, 200); self.assertEqual(body["items"][0]["name"], "Leeds Rail Station")
+
+    def test_nothing_asked_when_openstreetmap_is_switched_off(self):
+        m.OSM_ON = False
+        m.geocode("Leeds Train Station")
+        self.assertFalse(any("nominatim" in u for u in self.urls))
+
+    def test_both_down_is_an_error_not_an_empty_list(self):
+        self.osm_down = True
+        m.urllib.request.urlopen = lambda url, timeout=0: (_ for _ in ()).throw(OSError("down"))
+        st, body = m.geocode("Leeds Train Station")
+        self.assertEqual(st, 502)
 
 
 if __name__ == "__main__":

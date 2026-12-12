@@ -312,10 +312,87 @@ def geo_rank(rows, q, near=None):
     return [it for it, _ in sorted(rows, key=key)]
 
 
+OSM_ON = os.environ.get("OSM_SEARCH", "1") != "0"   # set OSM_SEARCH=0 to ask the OS gazetteer only
+OSM_URL = "https://nominatim.openstreetmap.org/search"
+_OSM_LOCK, _OSM_LAST = threading.Lock(), [0.0]
+
+
+def _os_places(asked):
+    """The OS gazetteer: towns, streets, stations, hospitals, schools. Returns (items, error text or None)."""
+    if not OSKEY: return [], "OS_API_KEY is not set"
+    url = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": asked, "maxresults": 50, "key": OSKEY})
+    try:
+        with urllib.request.urlopen(url, timeout=8) as r: data = json.load(r)
+    except urllib.error.HTTPError as e:
+        log("geocode: OS API returned", e.code)
+        return [], "OS API returned %s" % e.code
+    except Exception as e:
+        log("geocode failed:", type(e).__name__)
+        return [], "OS API unreachable"
+    items = []
+    for x in data.get("results") or []:
+        g = x.get("GAZETTEER_ENTRY") or {}
+        try: la, lo = bng_to_wgs84(float(g["GEOMETRY_X"]), float(g["GEOMETRY_Y"]))
+        except (KeyError, TypeError, ValueError): continue
+        if not g.get("NAME1"): continue
+        kind = str(g.get("LOCAL_TYPE") or "").replace("_", " ")
+        sub = []
+        for p in (kind, g.get("POPULATED_PLACE"), g.get("COUNTY_UNITARY")):
+            if p and p != g.get("NAME1") and p not in sub: sub.append(p)
+        items.append({"name": str(g["NAME1"]), "sub": ", ".join(sub), "lat": round(la, 6), "lon": round(lo, 6)})
+    return items, None
+
+
+def _osm_places(q, lat=None, lon=None):
+    """OpenStreetMap's place search (Nominatim): shops, cinemas, shopping centres and other businesses the OS gazetteer does not hold.
+    Its rules: one request a second, a User-Agent that says who is asking, and results kept for a while (the cache in geocode does that)."""
+    if not OSM_ON: return [], None
+    prm = {"q": q, "format": "jsonv2", "limit": 10, "countrycodes": "gb", "addressdetails": 1}
+    if lat is not None and lon is not None:
+        prm["viewbox"] = "%.4f,%.4f,%.4f,%.4f" % (lon - .6, lat + .4, lon + .6, lat - .4)   # prefers things near the map centre, does not exclude the rest
+    with _OSM_LOCK:
+        wait = _OSM_LAST[0] + 1.1 - time.time()
+        if wait > 0: time.sleep(wait)
+        _OSM_LAST[0] = time.time()
+    req = urllib.request.Request(OSM_URL + "?" + urllib.parse.urlencode(prm), headers={"User-Agent": "bus-tracker/1.0 (private journey planner; github.com/bearded-papa/bus-tracker)", "Accept-Language": "en-GB"})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as r: data = json.load(r)
+    except urllib.error.HTTPError as e:
+        log("geocode: OpenStreetMap returned", e.code)
+        return [], "OpenStreetMap returned %s" % e.code
+    except Exception as e:
+        log("geocode: OpenStreetMap failed:", type(e).__name__)
+        return [], "OpenStreetMap unreachable"
+    items = []
+    for x in data if isinstance(data, list) else []:
+        try: la, lo = float(x["lat"]), float(x["lon"])
+        except (KeyError, TypeError, ValueError): continue
+        ad = x.get("address") or {}
+        name = str(x.get("name") or ad.get(x.get("type")) or "").strip()
+        if not name: continue
+        kind = str(x.get("type") or "").replace("_", " ")
+        if kind in ("yes", "") : kind = str(x.get("category") or "").replace("_", " ")
+        town = ad.get("city") or ad.get("town") or ad.get("village") or ad.get("suburb") or ad.get("hamlet")
+        sub = []
+        for p in (kind, town, ad.get("county") or ad.get("state_district")):
+            if p and p != name and p not in sub: sub.append(p)
+        items.append({"name": name, "sub": ", ".join(sub), "lat": round(la, 6), "lon": round(lo, 6)})
+    return items, None
+
+
+def geo_merge(os_items, osm_items):
+    """OS first, then OpenStreetMap places that are not the same place (same name within 300 m)."""
+    out = list(os_items)
+    for it in osm_items:
+        if not any(o["name"].lower() == it["name"].lower() and _km(o["lat"], o["lon"], it["lat"], it["lon"]) < .3 for o in out): out.append(it)
+    return out
+
+
 def geocode(q, lat=None, lon=None):
-    """Free-text place search. Returns (status, body). The key never leaves this container.
+    """Free-text place search. Returns (status, body). The keys never leave this container.
+    Two sources, asked at the same time: the OS gazetteer (streets, stations, towns) and OpenStreetMap (shops and other businesses).
     If lat/lon (the map centre) are given, the nearest matches are returned first."""
-    if not OSKEY: return 501, {"error": "OS_API_KEY is not set"}
+    if not OSKEY and not OSM_ON: return 501, {"error": "OS_API_KEY is not set"}
     q = " ".join(q.split())[:80]
     if len(q) < 3: return 200, {"items": []}
     near = lat is not None and lon is not None
@@ -327,27 +404,14 @@ def geocode(q, lat=None, lon=None):
     if len(GEO_HITS) >= GEO_MAX_PER_HOUR: return 429, {"error": "place search limit reached for this hour"}
     GEO_HITS.append(now)
     asked = geo_query(q)
-    url = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": asked, "maxresults": 50, "key": OSKEY})
-    try:
-        with urllib.request.urlopen(url, timeout=8) as r: data = json.load(r)
-    except urllib.error.HTTPError as e:
-        log("geocode: OS API returned", e.code)
-        return 502, {"error": "OS API returned %s" % e.code}
-    except Exception as e:
-        log("geocode failed:", type(e).__name__)
-        return 502, {"error": "OS API unreachable"}
-    items = []
-    for x in data.get("results") or []:
-        g = x.get("GAZETTEER_ENTRY") or {}
-        try: la, lo = bng_to_wgs84(float(g["GEOMETRY_X"]), float(g["GEOMETRY_Y"]))
-        except (KeyError, TypeError, ValueError): continue
-        if not g.get("NAME1"): continue
-        kind = str(g.get("LOCAL_TYPE") or "").replace("_", " ")
-        sub = []
-        for p in (kind, g.get("POPULATED_PLACE"), g.get("COUNTY_UNITARY")):
-            if p and p != g.get("NAME1") and p not in sub: sub.append(p)
-        sub = ", ".join(sub)
-        items.append({"name": str(g["NAME1"]), "sub": sub, "lat": round(la, 6), "lon": round(lo, 6)})
+    res = {}
+    t = threading.Thread(target=lambda: res.update(osm=_osm_places(q, lat, lon)), daemon=True); t.start()
+    os_items, os_err = _os_places(asked)
+    t.join(10)
+    osm_items, osm_err = res.get("osm", ([], "OpenStreetMap unreachable"))
+    if not os_items and not osm_items and (os_err and not OSM_ON or osm_err and not OSKEY or os_err and osm_err):
+        return 502, {"error": os_err if OSKEY else osm_err}   # nothing could be asked at all (not just "no match")
+    items = geo_merge(os_items, osm_items)
     items = geo_rank(list(zip(items, range(len(items)))), asked, (lat, lon) if near else None)[:6]
     if len(GEO_CACHE) > 200: GEO_CACHE.clear()
     GEO_CACHE[ck] = (now, items)
