@@ -47,11 +47,11 @@ jobs:
     env:
       GTFS_URL_TEMPLATE: "http://127.0.0.1:9/{}"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
       - name: API tests (Python)
@@ -67,7 +67,7 @@ jobs:
       matrix:
         image: [web, api]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Log in to GitHub's registry
