@@ -295,15 +295,15 @@ function areaMapBox(parent,st,busy){
   if(typeof L==='undefined')return;
   if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map of England showing which counties are downloaded')}
   w.append(dmapEl);
-  if(!dmap){dmap=L.map(dmapEl,{attributionControl:true}).setView([52.9,-1.6],6);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('zoomend',()=>dmapEl.classList.toggle('dmz',dmap.getZoom()>=8));dmap.on('movestart',()=>{if(!dmapAuto)dmapUser=true});   // dmapUser: he moved or zoomed it himself, so stop re-fitting
+  if(!dmap){dmap=L.map(dmapEl,{attributionControl:false}).setView([52.9,-1.6],6);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15}).addTo(dmap);const at=L.control.attribution({prefix:false}).addTo(dmap);at.addAttribution('© OpenStreetMap');at.addAttribution('Borders: ONS, OS © Crown copyright 2024');dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('zoomend',()=>dmapEl.classList.toggle('dmz',dmap.getZoom()>=8));dmap.on('movestart',()=>{if(!dmapAuto)dmapUser=true});   // dmapUser: he moved or zoomed it himself, so stop re-fitting
     if(window.ResizeObserver){dmapRO=new ResizeObserver(()=>{if(!dmapUser)dmapFit()});dmapRO.observe(dmapEl)}}   // the card is narrow while the page slides in, so fit again once its size settles
   // Real coverage: a faint teal blob around every stop in the loaded timetable, so holes show as holes. Built once per timetable.
   const hasTT=typeof TT!=='undefined'&&TT&&TT.stops&&TT.stops.length>0;
   if(hasTT&&dmapCovFor!==TT){dmapCovFor=TT;dmapCov.clearLayers();const rend=L.canvas({padding:.5});
     for(const s of TT.stops){if(typeof s[1]==='number'&&typeof s[2]==='number')L.circle([s[1],s[2]],{renderer:rend,radius:700,stroke:false,fillColor:'#00897b',fillOpacity:1,interactive:false}).addTo(dmapCov)}
     if(rend._container)rend._container.style.opacity='.35'}   // solid fills inside, then the whole layer faded, so overlaps do not darken
-  dmapLoadCty();dmap.attributionControl.addAttribution('County borders: ONS, Contains OS data © Crown copyright and database right 2024');   // added once: Leaflet ignores a repeat
+  dmapLoadCty();
   const job=st.job||{},rs=regInfo(st),building=new Set(busy?(job.ids||[]):[]);
   dmapLayer.clearLayers();
   const lab=(ll,txt)=>{const t=document.createElement('span');t.textContent=txt;L.marker(ll,{icon:L.divIcon({className:'dmlab dmcl',html:t}),interactive:false,keyboard:false}).addTo(dmapLayer)};
@@ -371,7 +371,7 @@ function drawDataPage(){
   
   const ul=el('ul',null,null,dt);
   for(const t of ['Timetables come from the Bus Open Data Service, one file per region of England.','A whole region keeps every stop in it; a county keeps only the stops inside its border, so it is smaller and quicker.','Ticking several counties in one region downloads that region file once.','Downloaded areas refresh themselves every night after 03:30.','Live bus positions need no download.'])el('li',null,t,ul);
-  {const cl=clippedRoutes();   // routes that run on past the edge of what is downloaded
+  {const cl=st.areas.some(a=>a.installed&&!a.whole)?clippedRoutes():[];   // routes that run on past the edge of what is downloaded; only county and custom areas are cut at a border, a whole region keeps every stop, so the name-match guess would only show noise
     if(cl.length){const w=el('details','dcard');w.open=!!window.edgeOpen;w.addEventListener('toggle',()=>{window.edgeOpen=w.open});   // one line until tapped; the page redraws while a build runs, so it remembers if it was open
       el('summary',null,`${cl.length} bus route${cl.length>1?'s':''} leave${cl.length>1?'':'s'} your area · tap to see which`,w);
       el('div','dhint',`${cl.length} bus route${cl.length>1?'s':''} leave your downloaded area, so plans using the part outside may be missing. Tick the next town to fix it.`,w);
