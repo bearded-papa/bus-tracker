@@ -2599,6 +2599,12 @@
    "date": "2026-11-16",
    "title": "Tidier plan cards",
    "text": "Each plan option now has three small buttons: Save (One-off or Repeat), Alert (Remind or Leave alert) and a ⚑ report button. Tap Save or Alert to see the choices. The Alert choices name the bus, because options that start with the same bus share its alert."
+  },
+  {
+   "id": "2026-11-15.441",
+   "date": "2026-12-12",
+   "title": "Map data: pick first, then Download",
+   "text": "Ticking a region or county on Map data now only selects it. A bar at the bottom shows what you have picked, with Download and Clear, so nothing starts until you press Download. The map is now an overview only: solid blue is downloaded, amber is downloading now, dashed is picked but not downloaded yet, and stops in your timetable are shaded teal. Each county is one outline. Tap the list, not the map, to choose."
   }
  ]
 }

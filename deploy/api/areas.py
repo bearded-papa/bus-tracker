@@ -106,7 +106,7 @@ DATA = "/data"; TT_PATH = "/site/data/timetable.json"; KEY = ""
 LOCK = threading.RLock()
 JOB = {"running": False, "phase": "", "done": 0, "total": 0, "region": "", "error": None, "msg": "", "finished": 0,
        "stage": "", "step": 0, "steps": 0, "started": 0, "stepstart": 0,
-       "expect": 0, "expect_total": 0}    # expect: seconds this stage / the whole job took last time (0 = no earlier run like this one to compare with)    # stage: what it is doing now, step n of steps; started/stepstart are epoch seconds
+       "expect": 0, "expect_total": 0, "ids": []}    # ids: the areas this job is building (the page draws them amber); expect: seconds this stage / the whole job took last time (0 = no earlier run like this one to compare with)    # stage: what it is doing now, step n of steps; started/stepstart are epoch seconds
 REMOTE = {}          # region -> {"size": bytes or None, "at": time}
 LAST_AUTO = [0.0]
 FAILS = [0]          # automatic refreshes failed in a row: each failure waits longer before the next try (30 min, 1 h, 2 h, then 4 h)
@@ -443,7 +443,7 @@ def start(ids):
     if not ids: raise ValueError("no such area")
     with LOCK:
         if JOB["running"]: raise RuntimeError("busy")
-        JOB.update(running=True, phase="starting", done=0, total=0, error=None, msg="", region="", stage="Starting", step=0, steps=0, started=time.time(), stepstart=time.time(), expect=0, expect_total=0)
+        JOB.update(running=True, phase="starting", done=0, total=0, error=None, msg="", region="", stage="Starting", step=0, steps=0, started=time.time(), stepstart=time.time(), expect=0, expect_total=0, ids=list(ids))
     threading.Thread(target=run_job, args=(ids,), daemon=True).start()
 
 
