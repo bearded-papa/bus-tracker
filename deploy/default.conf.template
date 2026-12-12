@@ -1,4 +1,4 @@
-# Rendered by the nginx image's envsubst step. No keys are needed here any more.
+# Copied as-is into the image (nginx http.d). No keys or variables are needed here.
 
 # Security headers (#764). The CSP still allows inline scripts and styles ('unsafe-inline') because index.html and the pages use them;
 # everything else is limited to this site plus the two map tile hosts and the two address-lookup services the page calls directly.

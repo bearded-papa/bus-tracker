@@ -1,4 +1,4 @@
-# Bus tracker from two images built out of this repository (no git pull service needed on the server).
+# Bus tracker from one image built out of this repository (no git pull service needed on the server).
 # From the repository root:   docker compose -f deploy/compose.yaml up -d --build
 # Then open http://<this machine>:8080. Update by pulling the repository and running the same command again.
 # To use the ready-made beta images from GitHub instead of building, use deploy/compose.beta.yaml.
@@ -8,9 +8,16 @@ services:
   bus-tracker:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.web
-    image: bus-tracker-web:local
+      dockerfile: deploy/Dockerfile
+    image: bus-tracker:local
     container_name: bus-tracker
+    command: ["web"]   # one image, two jobs: this container runs nginx
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     restart: unless-stopped
     mem_limit: 64m
     security_opt:
@@ -66,9 +73,11 @@ services:
   bus-tracker-api:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.api
-    image: bus-tracker-api:local
+      dockerfile: deploy/Dockerfile
+    image: bus-tracker:local
     container_name: bus-tracker-api
+    command: ["api"]   # one image, two jobs: this container runs the API
+    user: "1000:1000"  # the API must not run as root (the image refuses to)
     init: true   # a proper PID 1: the API stops straight away on a redeploy instead of after Docker's 10 second wait
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]

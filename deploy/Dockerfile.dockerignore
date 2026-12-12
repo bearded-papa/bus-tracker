@@ -1,0 +1,8 @@
+*
+!site
+!deploy/api
+!deploy/default.conf.template
+!deploy/entrypoint.sh
+deploy/api/tests
+**/__pycache__
+site/data

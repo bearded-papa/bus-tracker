@@ -1,38 +1,40 @@
-# Runs the tests, then builds the two Bus tracker images (web and API) for amd64 and arm64. The images are only built and pushed if the tests pass.
+# Runs the tests, then builds the Bus tracker image (one image; the compose file tells each container to run as "web" or "api") for amd64 and arm64. The image is only built and pushed if the tests pass.
 # - Tests: the API tests (Python) and the page tests (Node). The BODS address is pointed at a closed local port so they never call the real service.
 # - On a pull request that touches the image files: build only (no push), so a broken Dockerfile shows up before merge.
-# - On a push to main that touches them, or by hand: push to GitHub's registry with the tags "beta", a build number such as "0.1.0-beta.12" and "beta-<short commit>".
+# - On a push to main that touches them, or by hand: push to GitHub's registry with the tags "beta", a build number such as "0.3.0-beta.12" and "beta-<short commit>".
 #   The build number is BASE_VERSION plus "-beta." and this workflow's run number, so it goes up on every build. The same number is shown in the app (picture menu, Status, sign-in).
-# - On a pushed version tag such as v0.1.0-beta.12: push that exact version (0.1.0-beta.12) plus "beta-<short commit>". "beta" is left alone.
+# - On a pushed version tag such as v0.3.0-beta.12: push that exact version (0.3.0-beta.12) plus "beta-<short commit>". "beta" is left alone.
 #   Tag a build you have tested with its own number from the picture menu, so the release and the image agree.
 # To start a new line (0.2.0, 1.0.0) change BASE_VERSION below.
-# These are BETA images: "beta" moves on every main build. Pin a build number (0.1.0-beta.12) or a beta-<commit> tag if you need a fixed one.
+# These are BETA images: "beta" moves on every main build. Pin a build number (0.3.0-beta.12) or a beta-<commit> tag if you need a fixed one.
 name: Docker beta images
 
 on:
   pull_request:
     paths:
-      - "deploy/Dockerfile.*"
+      - "deploy/Dockerfile*"
       - "deploy/compose*.yaml"
       - "deploy/api/**"
       - "deploy/js-tests/**"
       - "deploy/default.conf.template"
+      - "deploy/entrypoint.sh"
       - "site/**"
       - ".github/workflows/docker-beta.yml"
   push:
     branches: [main]
     paths:
-      - "deploy/Dockerfile.*"
+      - "deploy/Dockerfile*"
       - "deploy/api/**"
       - "deploy/js-tests/**"
       - "deploy/default.conf.template"
+      - "deploy/entrypoint.sh"
       - "site/**"
       - ".github/workflows/docker-beta.yml"
     tags: ["v*"]   # a version tag builds and publishes that version (the paths filter does not apply to tags)
   workflow_dispatch:
 
 env:
-  BASE_VERSION: "0.1.0"
+  BASE_VERSION: "0.3.0"
 
 permissions:
   contents: read
@@ -62,10 +64,6 @@ jobs:
   images:
     needs: tests
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [web, api]
     steps:
       - uses: actions/checkout@v6
       - uses: docker/setup-qemu-action@v3
@@ -86,7 +84,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/bus-tracker-${{ matrix.image }}
+          images: ghcr.io/${{ github.repository_owner }}/bus-tracker
           tags: |
             type=raw,value=beta,enable=${{ github.ref_type == 'branch' }}
             type=raw,value=${{ steps.ver.outputs.version }},enable=${{ github.ref_type == 'branch' }}
@@ -96,7 +94,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: deploy/Dockerfile.${{ matrix.image }}
+          file: deploy/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
@@ -104,5 +102,5 @@ jobs:
             BUS_VERSION=${{ steps.ver.outputs.version }}
             BUS_COMMIT=${{ github.sha }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          cache-from: type=gha,scope=image
+          cache-to: type=gha,mode=max,scope=image
