@@ -12,7 +12,7 @@ function navPaint(head,sub){jnav.hidden=false;jnav.querySelector('.jnh').textCon
 // Keep the map buttons (zoom, locate) below the guide card instead of under it
 function guideGap(){try{document.documentElement.style.setProperty('--jn',(jnav.hidden?0:jnav.offsetHeight+16)+'px');document.documentElement.classList.toggle('guide',!jnav.hidden)}catch(e){}}
 var jFollowTxt='';   // what a forced Follow is doing now (walk to a stop, or ride): shown in the minimised plan bar
-function stopLegWatch(){window.navBox=null;clearInterval(legTimer);legTimer=null;jnav.hidden=true;navMissed(false);guideGap();if(jFollowTxt){jFollowTxt='';if(jMini)try{jMini(jsheet.classList.contains('min'))}catch(e){}}}
+function stopLegWatch(){try{localStorage.removeItem('bt-guide')}catch(e){}window.navBox=null;clearInterval(legTimer);legTimer=null;jnav.hidden=true;navMissed(false);guideGap();if(jFollowTxt){jFollowTxt='';if(jMini)try{jMini(jsheet.classList.contains('min'))}catch(e){}}}
 // The leg's own bus, if it is on the map: roughly how far away it is (straight line, about 350 m a minute in town). Empty when it is not showing.
 function busAway(lg,bs){for(const m of markers.values())if(m._fc&&TT.trips[m._fc.ti]===lg.tr){const q=TT.stops[bs],dm=distM(m.getLatLng().lat,m.getLatLng().lng,q[1],q[2]);return dm<150?' · bus is at the stop':` · bus ~${Math.max(1,Math.round(dm/350))} min away (${dm<1000?Math.round(dm/10)*10+' m':(dm/1000).toFixed(1)+' km'})`}return ''}
 // Live buses are only fetched for what the map shows plus this box, so it covers you, the boarding stop and the stops the bus passes just before it (otherwise a bus still on its way in is never fetched).
@@ -28,6 +28,7 @@ function followLegs(legs,force){
   let located=!!force&&fixOK(),k=located?locate():0,shown=String(legs[k].tr[0]);setRoute(shown);const got=[];
   // Follow (forced): once a leg is about to board, follow that leg's own bus on the map, found by its matched timetable trip.
   const grab=()=>{if(!force||got[k])return;const lg=legs[k];if(ukSvc(new Date())<lg.tr[6][lg.a]-120)return;for(const m of markers.values())if(m._fc&&TT.trips[m._fc.ti]===lg.tr){got[k]=true;startFollow(m);return}};
+  if(force)try{const z=legs[legs.length-1],ix=legs.map(l=>TT.trips.indexOf(l.tr));if(ix.every(i=>i>=0))localStorage.setItem('bt-guide',JSON.stringify({d:TT.date,end:z.tr[6][z.b],legs:legs.map((l,n)=>[ix[n],l.a,l.b])}))}catch(e){}   // remembered so a phone that reloads the page while you are in another app can carry on
   let missN=0;
   const tick=()=>{
     if(lineBox.value!==shown||!jLayer){stopLegWatch();return}   // you changed the search or closed the journey: leave it alone
@@ -78,3 +79,16 @@ function paintGetOff(){
   }catch(e){logErr('go flag',e&&e.message||e)}
 }
 setInterval(paintGetOff,3000);
+
+// The phone can drop this page while you are in another app and reload it: pick the guide up again from where it was (same day, before the last bus arrives).
+(function(){
+  let sv=null;try{sv=JSON.parse(localStorage.getItem('bt-guide')||'null')}catch(e){}
+  if(!sv||!sv.legs||!sv.legs.length||sv.d!==ukToday()||ukSvc(new Date())>sv.end+600){try{localStorage.removeItem('bt-guide')}catch(e){}return}
+  loadTT().then(()=>{try{
+    if(!TT||TT.date!==sv.d||jLegs)return;
+    const legs=sv.legs.map(x=>({tr:TT.trips[x[0]],a:x[1],b:x[2]}));if(legs.some(l=>!l.tr))return;
+    const a=TT.stops[legs[0].tr[5][legs[0].a]],z=TT.stops[legs[legs.length-1].tr[5][legs[legs.length-1].b]];
+    showJourney(legs,null,{f:[a[1],a[2]],t:[z[1],z[2]]});
+    if(jLegs&&followLegs(jLegs,true)){if(jMini)jMini(true);toastMsg('Guide carried on')}
+  }catch(e){logErr('guide resume',e&&e.message||e)}});
+})();

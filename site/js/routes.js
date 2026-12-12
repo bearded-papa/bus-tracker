@@ -627,7 +627,7 @@ setInterval(async()=>{
   try{
     const r=await fetch('data/timetable.json',{method:'HEAD',cache:'no-store'});if(!r.ok)return;
     const t=r.headers.get('etag')||r.headers.get('last-modified')||'';
-    if(t&&t!==ttTag&&!followed&&sheet.hidden&&!pageOpen)location.reload();
+    if(t&&t!==ttTag&&!followed&&sheet.hidden&&!pageOpen&&jnav.hidden)location.reload();
   }catch(e){}
 },300000);
 const loadTT=()=>ttP||(ttP=(async()=>{

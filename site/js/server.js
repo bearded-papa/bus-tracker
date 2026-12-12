@@ -202,7 +202,7 @@ const updbar=document.createElement('div');updbar.id='updbar';updbar.hidden=true
 updbar.children[1].onclick=()=>location.reload();updbar.children[2].onclick=()=>{updbar.hidden=true};
 // Optional (Preferences > Update automatically): reload by itself when a new version is ready and you are not in the middle of anything.
 let lastTouch=Date.now();for(const ev of ['pointerdown','keydown','touchstart','wheel'])addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true,capture:true});
-const idleNow=()=>{try{const a=document.activeElement;return document.visibilityState==='visible'&&Date.now()-lastTouch>10000&&!pageOpen&&!document.querySelector('.tcard.wiz,#tour:not([hidden])')&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}catch(e){return false}};
+const idleNow=()=>{try{const a=document.activeElement;return document.visibilityState==='visible'&&Date.now()-lastTouch>10000&&!pageOpen&&jnav.hidden&&!document.querySelector('.tcard.wiz,#tour:not([hidden])')&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}catch(e){return false}};
 let autoT=null;
 function showUpd(){
   updbar.hidden=false;

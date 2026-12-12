@@ -1057,6 +1057,12 @@
    "date": "2026-12-12",
    "title": "One Layers button for pins, places and map style",
    "text": "The map's right-hand buttons are tidier: the saved places and places of interest buttons are gone and the Layers button opens one panel with two tabs. Overlays has the saved places choice (all, or Home and Work only), the Places of interest switch, the types you have chosen and a fold to change them. Map style has the map styles and Copy link. An orange dot on Layers means places of interest are on."
+  },
+  {
+   "id": "2026-11-15.468",
+   "date": "2026-12-12",
+   "title": "The follow guide carries on after the page reloads",
+   "text": "If your phone dropped the page while you were in another app and reloaded it, the follow guide used to be gone. It is now remembered for the day and carries on when the page comes back, until you tap End or the last bus arrives. Automatic reloads (a new version, the nightly timetable) also wait while the guide is showing."
   }
  ]
 }
