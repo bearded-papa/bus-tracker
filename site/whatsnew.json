@@ -943,6 +943,18 @@
    "date": "2026-12-12",
    "title": "Faster journey search",
    "text": "A journey search now asks for the live buses and runs the search at the same time, instead of one after the other. On the numbers from your phone and laptop that should take about a second off the first answer. A second search from the same place within 20 seconds reuses the live buses it just fetched. Status also shows how long the timetable takes to start up on this device (asking the server, reading it, setting it up), so the next speed-up can be based on a measurement. Checked only in a headless browser, not yet on the real timetable."
+  },
+  {
+   "id": "2026-11-15.449",
+   "date": "2026-12-12",
+   "title": "Better place search",
+   "text": "Searching for \"Leeds Train Station\" gave Station Road in nearby villages and no station. The OS place list calls it \"Leeds Rail Station\", so searches for a train or railway station are now asked that way. Places that hold all the words you typed (name, town and county) now come first, nearest first, and the rest follow as before. Needs the API image. Checked only with made-up results, not against the real OS service, so try Leeds Train Station and a few other places."
+  },
+  {
+   "id": "2026-11-15.450",
+   "date": "2026-12-12",
+   "title": "Place search finds shops and businesses",
+   "text": "Searches for shops, cinemas, shopping centres and other businesses (Whiterose, the Odeon, Oxley Woodhouse) found nothing useful, because the OS place list only holds towns, streets, stations and the like. The place search now also asks OpenStreetMap, at the same time, and merges the two lists, the same place only once, with places that match every word you typed first. Your server makes the request, so your phone sends nothing new; the search words go to OpenStreetMap. To switch it off, set OSM_SEARCH=0 on the API. Needs the API image. Checked only with made-up replies, not against OpenStreetMap itself, so try your three searches."
   }
  ]
 }
