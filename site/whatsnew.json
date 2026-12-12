@@ -1039,6 +1039,12 @@
    "date": "2026-12-12",
    "title": "Fix: web container could not start on the new image",
    "text": "nginx in the single image could not write to its log and temp folders when the container runs with its capabilities dropped, so the web container kept stopping. Those folders are now owned by root, which the container can write to."
+  },
+  {
+   "id": "2026-11-15.465",
+   "date": "2026-12-12",
+   "title": "Behind the scenes: place search code moved to its own file",
+   "text": "The code that looks up places (postcodes, streets, shops) moved out of the planner file into its own file, with tests. Nothing should look or work differently."
   }
  ]
 }
