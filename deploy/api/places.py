@@ -350,6 +350,23 @@ def query(s, w, n, e, kinds, limit=150):
     return [{"k": k, "g": POI_KINDS[k][0], "name": name, "kind": kind, "lat": la, "lon": lo} for k, name, kind, la, lo in out[:limit]]
 
 
+_SKIP = {"train", "railway"}      # a station is saved as "station", so these words of a search would never match
+
+
+def find(q, near=None, limit=8):
+    """Saved places whose name (and kind, such as "cafe") holds every word of the search: the same places the map layer shows, so they can be searched too.
+    Nearest the map centre first when `near` is (lat, lon), else the shortest name."""
+    words = [w for w in q.lower().split() if w not in _SKIP]
+    if not words: return []
+    hits = []
+    for it in _load()["items"]:
+        hay = (it[1] + " " + it[2]).lower()
+        if all(w in hay for w in words): hits.append(it)
+    if near: hits.sort(key=lambda it: (it[3] - near[0]) ** 2 + ((it[4] - near[1]) * 0.6) ** 2)
+    else: hits.sort(key=lambda it: len(it[1]))
+    return [{"name": it[1], "sub": it[2], "lat": it[3], "lon": it[4]} for it in hits[:limit]]
+
+
 def stats():
     st = _load()
     return {"places": len(st["items"]), "counties": len(st["slugs"]), "made": st["made"], "last": dict(LAST)}

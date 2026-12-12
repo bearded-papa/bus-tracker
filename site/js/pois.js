@@ -1,8 +1,8 @@
 // Places of interest on the map (stations, cinemas, shops and more), from OpenStreetMap through the server (/api/pois).
-// Off until you turn it on in the panel under the saved places button; drawn from zoom 15 and closer; your choices stay on this device.
+// Off until you turn it on in the panel under the saved places button; drawn from zoom 13 and closer (smaller pins until zoom 15); your choices stay on this device.
 const POIG=[['t','Getting around'],['f','Food and drink'],['s','Shops'],['h','Health and services'],['l','Learning and fun']];
 const POIC=[['st','🚉','Railway stations','t'],['bu','🚌','Bus stations','t'],['pu','🍺','Pubs and bars','f'],['cf','☕','Cafes','f'],['re','🍽️','Restaurants, takeaways','f'],['sh','🛍️','Shopping centres','s'],['su','🛒','Supermarkets','s'],['lo','🥖','Local shops','s'],['ho','🏥','Hospitals','h'],['ph','💊','Pharmacies','h'],['dc','🩺','Doctors, dentists','h'],['po','📮','Post offices','h'],['ba','🏦','Banks','h'],['li','📚','Libraries','l'],['sc','🏫','Schools, colleges','l'],['ci','🎬','Cinemas, theatres','l'],['le','🌳','Leisure, parks','l']];
-const POIZ=15;
+const POIZ=13;
 let poiOn=lsGet('bt-poi-on',false),poiK=new Set(lsGet('bt-poi-k',['st','bu','ci']).filter(k=>POIC.some(c=>c[0]===k)));
 const poiLayer=L.layerGroup().addTo(map),poiCache=new Map(),poiBtn=document.getElementById('poi');
 let poiT=null,poiSeq=0,poiShown=0,poiMsg='',poiAbort=null;
@@ -49,15 +49,16 @@ function poiPopup(it){
 function poiPaint(items){
   poiLayer.clearLayers();poiShown=items.length;
   for(const it of items){
-    const html='<div class="poipin p'+it.g+'">'+(POIC.find(c=>c[0]===it.k)||['','📍'])[1]+'</div>';
-    L.marker([it.lat,it.lon],{icon:L.divIcon({className:'',html,iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:200}).addTo(poiLayer).bindPopup(()=>poiPopup(it));
+    const sm=map.getZoom()<15,z=sm?22:30;
+    const html='<div class="poipin p'+it.g+(sm?' poismall':'')+'">'+(POIC.find(c=>c[0]===it.k)||['','📍'])[1]+'</div>';
+    L.marker([it.lat,it.lon],{icon:L.divIcon({className:'',html,iconSize:[z,z],iconAnchor:[z/2,z/2]}),zIndexOffset:200}).addTo(poiLayer).bindPopup(()=>poiPopup(it));
   }
 }
 async function poiLoad(){
   const my=++poiSeq;poiMsg='';
   if(!poiOn||!poiK.size||map.getZoom()<POIZ){poiLayer.clearLayers();poiShown=0;poiState();return}
-  // the visible box, at most 0.06 degrees across around the centre, rounded outwards to 0.01 so a small pan reuses the answer
-  const b=map.getBounds(),c=b.getCenter(),hs=Math.min((b.getNorth()-b.getSouth())/2,.03),hw=Math.min((b.getEast()-b.getWest())/2,.03);
+  // the visible box, at most 0.09 degrees across around the centre, rounded outwards to 0.01 so a small pan reuses the answer
+  const b=map.getBounds(),c=b.getCenter(),hs=Math.min((b.getNorth()-b.getSouth())/2,.045),hw=Math.min((b.getEast()-b.getWest())/2,.045);
   const s=Math.floor((c.lat-hs)*100)/100,n=Math.ceil((c.lat+hs)*100)/100,w=Math.floor((c.lng-hw)*100)/100,e=Math.ceil((c.lng+hw)*100)/100,kinds=[...poiK].sort().join(',');
   const key=[s,w,n,e,kinds].join(',');
   try{

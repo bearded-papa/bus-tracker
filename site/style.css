@@ -775,6 +775,6 @@ html.dark #pdata .dmleg,html.dark #pdata .dpbar span{color:#bdc1c6}html.dark #pd
 html.dark #poimenu{background:#252a36;color:#e8eaed}html.dark #poimenu .poigh{color:#9aa0a6}html.dark #poimenu .poii{background:#2d3240}html.dark #poimenu .poic{border-color:#3a4050}html.dark #poimenu .poihint,html.dark #poimenu .poisw{color:#9aa0a6}
 .poig.pt,.poipin.pt{--c:#1a73e8}.poig.pf,.poipin.pf{--c:#e8710a}.poig.ps,.poipin.ps{--c:#0b8043}.poig.ph,.poipin.ph{--c:#d93025}.poig.pl,.poipin.pl{--c:#8430ce}html.dark .poig.pt,html.dark .poipin.pt{--c:#5b9cf6}html.dark .poig.pf,html.dark .poipin.pf{--c:#f29a4b}html.dark .poig.ps,html.dark .poipin.ps{--c:#4fb87a}html.dark .poig.ph,html.dark .poipin.ph{--c:#f0786f}html.dark .poig.pl,html.dark .poipin.pl{--c:#b983e8}
 .poipin{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;border:3px solid var(--c,#5f6368);box-shadow:0 1px 4px #0006;background:#fff}
-html.dark .poipin{background:#2d3240}
+html.dark .poipin{background:#2d3240}.poipin.poismall{width:22px;height:22px;font-size:11px;border-width:2px}
 .poipop small{color:#666}.poipop .poibtns{display:flex;flex-direction:column;gap:6px;margin-top:8px}.poipop .poibtn{border:0;border-radius:10px;background:#e8f0fe;color:#1a73e8;font:600 13px system-ui;padding:10px 12px;text-align:left;cursor:pointer;min-height:40px}
 html.dark .poipop small{color:#9aa0a6}html.dark .poipop .poibtn{background:#223656;color:#8ab4f8}

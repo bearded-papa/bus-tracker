@@ -1021,6 +1021,12 @@
    "date": "2026-12-12",
    "title": "Places menu in groups, more kinds, clearer icons",
    "text": "The places panel is now grouped: Getting around, Food and drink, Shops, Health and services, Learning and fun. Pubs and bars are split from cafes, and there are new kinds for restaurants and takeaways, local shops, post offices, doctors and dentists, and leisure centres and parks. Pins have a coloured ring for their group on a plain disc, so they read in dark mode, and schools now use the school building icon. After the update the server reads your county files once more to pick up the new kinds."
+  },
+  {
+   "id": "2026-11-15.462",
+   "date": "2026-12-12",
+   "title": "Places show from further out and can be searched",
+   "text": "Places of interest now appear from zoom 13 instead of 15, so you can see a whole neighbourhood at once. Pins are smaller until zoom 15, and up to 250 places are shown, nearest the middle first. The place search also finds these places by name or kind (for example \"Aldi\" or \"cafe\"), even if the other search services are down."
   }
  ]
 }
