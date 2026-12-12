@@ -353,7 +353,7 @@ def average(vals):
 
 def run_job(ids):
     ok_any = False
-    t_job = time.time(); tm = []; cur = [None, t_job, 0.0]; n = [0]; names = []; like = []; rt = [None]
+    t_job = time.time(); tm = []; cur = [None, t_job, 0.0]; n = [0]; names = []; like = []; rt = [None]; peaks = []
     def stage(label, phase, mb=0.0):
         """Start a stage: closes the one before it (its time is kept) and tells the page where we are."""
         now = time.time()
@@ -372,10 +372,7 @@ def run_job(ids):
             now = time.time()
             if cur[0]: tm.append([cur[0], round(now - cur[1], 1), round(cur[2], 1)]); cur[0] = None
             FAILS[0] = 0 if ok else FAILS[0] + 1
-            try:
-                import resource      # the biggest memory any build process has used so far (Linux gives KB): shows how close it comes to the container limit
-                peak = round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024)
-            except Exception: peak = None
+            peak = max(peaks) if peaks else None      # the biggest memory one build process used in this job (each build reports its own): shows how close it comes to the container limit
             rec = {"at": int(now), "ok": ok, "total": round(now - t_job, 1), "stages": tm, "areas": names, "error": err, "peak_mb": peak}
             _log("map data timing: %s in %.0f s (%s)" % ("done" if ok else "failed", rec["total"], ", ".join("%s %.0f s" % (x[0], x[1]) for x in tm)))
             h = (build_history() + [rec])[-10:]
@@ -419,6 +416,8 @@ def run_job(ids):
                 ok_any = True
                 for ln in (p.stdout or "").splitlines():
                     if "failed" in ln: _log("build:", ln[:200])
+                    m = re.fullmatch(r"peak memory (\d+) MB", ln.strip())
+                    if m: peaks.append(int(m.group(1)))
             finally:
                 try: os.remove(z)
                 except OSError: pass

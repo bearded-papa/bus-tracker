@@ -20,14 +20,22 @@ class JobTiming(unittest.TestCase):
         self.areas = [{"id": "h", "name": "Huddersfield", "region": "yorkshire", "lat": 1, "lon": 1, "radius_km": 12},
                       {"id": "b", "name": "Bradford", "region": "yorkshire", "lat": 2, "lon": 2, "radius_km": 12}]
 
-    def run_it(self, build_rc=0):
+    def run_it(self, build_rc=0, stdout=""):
         def fake_dl(region, dest):
             with open(dest, "wb") as f: f.write(b"x")
-        run = mock.Mock(return_value=types.SimpleNamespace(returncode=build_rc, stderr="boom", stdout=""))
+        run = mock.Mock(return_value=types.SimpleNamespace(returncode=build_rc, stderr="boom", stdout=stdout))
         with mock.patch.object(areas, "all_areas", return_value=self.areas), mock.patch.object(areas, "download", fake_dl), \
                 mock.patch.object(areas.subprocess, "run", run), mock.patch.object(areas, "remerge", lambda: None):
             areas.JOB.update(running=True)
             areas.run_job(["h", "b"])
+
+    def test_peak_memory_is_the_builds_own(self):
+        self.run_it(stdout="wrote 3 shapes\npeak memory 836 MB\n")
+        self.assertEqual(areas.build_history()[-1]["peak_mb"], 836)
+
+    def test_no_peak_reported_means_none(self):
+        self.run_it()
+        self.assertIsNone(areas.build_history()[-1]["peak_mb"])
 
     def test_success_records_stages(self):
         self.run_it()

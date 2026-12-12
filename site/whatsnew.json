@@ -2605,6 +2605,12 @@
    "date": "2026-12-12",
    "title": "Map data: pick first, then Download",
    "text": "Ticking a region or county on Map data now only selects it. A bar at the bottom shows what you have picked, with Download and Clear, so nothing starts until you press Download. The map is now an overview only: solid blue is downloaded, amber is downloading now, dashed is picked but not downloaded yet, and stops in your timetable are shaded teal. Each county is one outline. Tap the list, not the map, to choose."
+  },
+  {
+   "id": "2026-11-15.442",
+   "date": "2026-12-12",
+   "title": "Status shows each build's own memory",
+   "text": "Build peak memory on Status was the highest of every build since the server last started, so a small build could show a big build's number. Each build now reports only its own peak. Needs the API image redeployed; the first build after that gives the first true figure."
   }
  ]
 }

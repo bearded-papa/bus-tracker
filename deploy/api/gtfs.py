@@ -368,6 +368,10 @@ if __name__ == "__main__":
     tag = re.sub(r"[^A-Za-z0-9_-]", "", os.path.splitext(os.path.basename(zpath))[0])[:24]       # the region name: keeps shape ids from different downloads apart
     shp_out = {}
     allres = build_days(zpath, json.loads(ajson), [j[0] for j in jobs], lambda m: print(m, flush=True), rep, shp_out, tag)
+    try:
+        import resource      # this build process alone (Linux gives KB), so the Status page can show how close one build gets to the container limit
+        print("peak memory %d MB" % round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024), flush=True)
+    except Exception: pass
     if shp_out:    # DATA_DIR/shapes/<region>.json: kept between builds and added to, because today's and tomorrow's trips use different shapes
         sdir = os.path.join(os.path.dirname(os.path.abspath(outdir)) if rep is not None else os.path.dirname(os.path.dirname(os.path.abspath(outdir))), "shapes")
         spath = os.path.join(sdir, (tag or "feed") + ".json")
