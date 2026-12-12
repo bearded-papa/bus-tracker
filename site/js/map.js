@@ -340,6 +340,9 @@ function relabel(){
 var WN={days:14,items:[]};
 // Recent problems (script errors, failed API and walk calls) are kept on this device and added to reports.
 let ERRL=[];try{ERRL=JSON.parse(localStorage.getItem('bt-errs')||'[]')}catch(e){}
+// Journey search timings on this device (last 8), shown on the Status page so a slow search can be traced to the live buses, the search itself, drawing, or the street-walk check.
+let SRCH=[];try{SRCH=JSON.parse(localStorage.getItem('bt-srch')||'[]')}catch(e){}
+function logSrch(o){try{SRCH.push({t:Date.now(),...o});SRCH=SRCH.slice(-8);localStorage.setItem('bt-srch',JSON.stringify(SRCH))}catch(e){}}
 function logErr(kind,msg){try{const m=String(msg||'').slice(0,160),l=ERRL[ERRL.length-1];if(l&&l.k===kind&&l.m===m){l.n=(l.n||1)+1;l.t=Date.now()}else ERRL.push({t:Date.now(),k:kind,m});ERRL=ERRL.slice(-15);localStorage.setItem('bt-errs',JSON.stringify(ERRL))}catch(e){}}
 const errLines=()=>ERRL.length?['Recent problems on this device:',...ERRL.slice(-8).map(x=>'  '+new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+' '+x.k+': '+x.m+(x.n>1?' (x'+x.n+')':''))]:[];
 window.addEventListener('error',e=>logErr('js',(e.message||'error')+(e.lineno?' (line '+e.lineno+')':'')));

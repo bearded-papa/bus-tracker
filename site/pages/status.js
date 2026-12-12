@@ -4,7 +4,7 @@
 export function initStatus(dep){
   const {api,appVer,hero,reportDialog,toastMsg,ttStale}=dep;
   async function drawStatusPage(){
-    const API=dep.API(),ERRL=dep.ERRL(),WALKSPD=dep.WALKSPD(),TT=dep.TT();   // read now: these change while the page is open
+    const API=dep.API(),ERRL=dep.ERRL(),SRCH=dep.SRCH(),WALKSPD=dep.WALKSPD(),TT=dep.TT();   // read now: these change while the page is open
   const d=document.getElementById('pstatus');d.innerHTML='';
   hero(d,'🩺','Status','How the app and the server are doing. Save it as a report to send everything at once.','t-teal');
   const L=['STATUS'],when=t=>t?new Date(t*1000).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'never';
@@ -103,6 +103,13 @@ export function initStatus(dep){
   }
   // Only the last 24 hours count, and the same problem is shown once with how many times (numbers in the text, such as milliseconds, are ignored when matching).
   const errNow=Date.now(),errOld=ERRL.filter(x=>errNow-x.t>864e5).length,ERRG=(()=>{const g=new Map();for(const x of ERRL){if(errNow-x.t>864e5)continue;const k=x.k+'|'+String(x.m).replace(/\d+/g,'#'),e=g.get(k);if(e){e.n+=x.n||1;if(x.t>e.t){e.t=x.t;e.m=x.m}}else g.set(k,{t:x.t,k:x.k,m:x.m,n:x.n||1})}return[...g.values()].sort((a,b)=>b.t-a.t)})();
+  {  // how long the last few journey searches took on this device, split into its parts (live buses, the search, drawing), and the street-walk check that runs afterwards
+    const sec2=x=>x==null?'?':(x/1000).toFixed(1)+' s';
+    const sm=sec('Journey searches (this device)');
+    if(!SRCH.length)sum(sm,'none yet');
+    else{sm.parentElement.open=true;sum(sm,'latest: '+sec2(SRCH.filter(x=>x.k==='plan').slice(-1)[0]?.ms));
+      SRCH.slice().reverse().forEach(x=>row(new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+(x.k==='walks'?' street walks':' search'),x.k==='walks'?sec2(x.ms)+(x.redo?', then searched again':', no change'):sec2(x.ms)+' · live buses '+sec2(x.live)+', search '+sec2(x.search)+', drawing '+sec2(x.draw)+(x.stops?', '+x.stops+' stops':'')+(x.quiet?' (repeat)':'')))}
+  }
   const smPr=sec('Recent problems');sum(smPr,ERRG.length?ERRG.length+' in the last day':'none in the last day');if(ERRG.length)smPr.parentElement.open=true;
   if(!ERRG.length)row('None in the last day','');
   else ERRG.slice(0,8).forEach(x=>row(new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+' '+x.k,x.m+(x.n>1?' (x'+x.n+')':'')));
