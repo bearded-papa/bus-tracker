@@ -645,6 +645,12 @@
    "text": "The admin Status page has a new row, 'Your address, as the server sees it'. Behind a proxy it should show your real address; if it shows the proxy instead, everyone shares one sign-in lock counter. Seen only in a headless browser with a made-up status."
   },
   {
+   "id": "2026-11-15.430",
+   "date": "2026-12-12",
+   "title": "Quicker restart after an update",
+   "text": "After a redeploy the map took 30 to 45 seconds to come back. The compose files now let the API stop at once and check that it is healthy every 5 seconds instead of every 60, so the web container starts sooner. The 'Use the saved timetable' button on the Starting up screen now appears after 60 seconds. Not timed on a real redeploy: this is the likely cause, not a measured one."
+  },
+  {
    "id": "2026-11-15.429",
    "date": "2026-12-12",
    "title": "A livelier Starting up screen",
