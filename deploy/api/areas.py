@@ -205,7 +205,7 @@ def status():
     for a in all_areas():
         p = afile(a["id"]); inst = os.path.exists(p); made, date = read_meta(p) if inst else (None, None)
         out.append({"id": a["id"], "name": a["name"], "region": a["region"], "lat": a["lat"], "lon": a["lon"],
-                    "radius_km": a["radius_km"], "custom": bool(a.get("custom")), "whole": bool(a.get("whole")), "installed": inst,
+                    "radius_km": a["radius_km"], "custom": bool(a.get("custom")), "whole": bool(a.get("whole")), "legacy": bool(a.get("legacy")), "installed": inst,
                     "size": size(p) if inst else 0, "made": made or (mtime_iso(p) if inst else None), "date": date})
         regions.add(a["region"])
     for r in regions: probe(r)
