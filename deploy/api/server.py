@@ -414,7 +414,7 @@ def geocode(q, lat=None, lon=None):
     if not os_items and not osm_items and (os_err and not OSM_ON or osm_err and not OSKEY or os_err and osm_err):
         return 502, {"error": os_err if OSKEY else osm_err}   # nothing could be asked at all (not just "no match")
     items = geo_merge(os_items, osm_items)
-    items = geo_rank(list(zip(items, range(len(items)))), asked, (lat, lon) if near else None)[:6]
+    items = geo_rank(list(zip(items, range(len(items)))), asked, (lat, lon) if near else None)[:12]
     if len(GEO_CACHE) > 200: GEO_CACHE.clear()
     GEO_CACHE[ck] = (now, items)
     return 200, {"items": items}

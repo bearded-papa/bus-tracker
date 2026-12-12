@@ -518,6 +518,9 @@ clr.onclick=()=>setRoute('');
 fav.onclick=()=>{const cur=norm();if(!cur)return;const i=favs.indexOf(cur);if(i<0)favs.push(cur);else favs.splice(i,1);saveFavs();drawChips()};
 lineBox.addEventListener('input',drawChips);
 const placesBox=document.getElementById('places');let plSeq=0,plT=null;
+// What kind of place a result is, from the type text under its name: an icon and a colour group (t = transport, blue; s = shops and fun, amber; g = roads, areas and the rest, grey).
+const PLK=[[/\bbus\b|\bcoach\b/,'🚌','t'],[/\brail|\btrain\b|\bstation\b|\btram\b|\bmetro\b|\bsubway\b|\bunderground\b/,'🚉','t'],[/cinema|theatre|theater|museum|gallery|arena|stadium|leisure|\bpark\b/,'🎬','s'],[/\bmall\b|shopping|supermarket|\bshop\b|\bstore\b|retail|market|bakery|butcher/,'🛍️','s'],[/restaurant|cafe|\bpub\b|\bbar\b|fast food|takeaway/,'🍽️','s'],[/hospital|clinic|doctor|surgery|pharmacy|health/,'🏥','g'],[/school|college|universit|education/,'🎓','g'],[/\broad\b|\bstreet\b|\blane\b|\bavenue\b|\bway\b|\bpath\b|footway|motorway/,'🛣️','g'],[/\btown\b|\bcity\b|village|suburb|hamlet|\barea\b|locality/,'🏙️','g']];
+const placeKind=p=>{const k=String(p.sub||'').split(',')[0].toLowerCase();for(const [re,ic,g] of PLK)if(re.test(k))return[ic,g];return['📍','g']};
 function placeQuery(go){
   clearTimeout(plT);const my=++plSeq,q=lineBox.value.trim();
   if(!isPlaceText(q)){placesBox.hidden=true;placesBox.innerHTML='';return}
@@ -526,16 +529,24 @@ function placeQuery(go){
       const ps=await placeSearch(q,go);if(my!==plSeq)return;
       if(ps===null){placesBox.innerHTML='';const h=document.createElement('div');h.className='plhd';h.textContent='Type a postcode to jump straight to it, or search by name.';placesBox.append(h,placeHint(q,()=>placeQuery(true)));placesBox.hidden=false;return}
       placesBox.innerHTML='';const hd=document.createElement('div');hd.className='plhd';hd.textContent=ps.length?'Places':'No places found. Try a postcode, or a bus route number.';placesBox.append(hd);
-      for(const p of ps.slice(0,5)){
+      // The first 5 show; the rest (up to 12) are behind "Show more results".
+      const extra=document.createElement('div');extra.hidden=true;let shown=0;
+      for(const p of ps.slice(0,12)){
         const r=document.createElement('div');r.className='plrow';
-        const g=document.createElement('button');g.className='plgo';g.innerHTML='<b></b><small></small>';g.children[0].textContent='📍 '+p.name;g.children[1].textContent=p.sub||'';
+        const g=document.createElement('button');g.className='plgo';g.innerHTML='<span class="plic"></span><span class="pltx"><b></b><small></small></span>';
+        const [ic,grp]=placeKind(p);g.children[0].textContent=ic;g.children[0].classList.add('pl'+grp);g.querySelector('b').textContent=p.name;g.querySelector('small').textContent=p.sub||'';
         g.onclick=()=>{setRoute('');map.setView([p.lat,p.lon],16)};
         const m=document.createElement('button');m.className='plme';m.textContent='⋯';m.setAttribute('aria-label','More for '+p.name);m.setAttribute('aria-expanded','false');
         const mn=document.createElement('div');mn.className='plmenu';mn.hidden=true;
         const act=(txt,fn)=>{const b=document.createElement('button');b.className='plme';b.textContent=txt;b.onclick=()=>{setRoute('');placesBox.hidden=true;fn()};mn.append(b)};
         act('🧭 Plan to here',()=>planWith('to',p.lat,p.lon,p.name));act('🧭 Plan from here',()=>planWith('from',p.lat,p.lon,p.name));act('🎯 Use as my location',()=>setMyPlace(p.lat,p.lon,p.name));
         m.onclick=()=>{mn.hidden=!mn.hidden;m.setAttribute('aria-expanded',String(!mn.hidden))};
-        r.append(g,m);placesBox.append(r,mn);
+        r.append(g,m);(shown++<5?placesBox:extra).append(r,mn);
+      }
+      if(extra.children.length){
+        const more=document.createElement('button');more.className='plmore';const n=ps.slice(0,12).length-5;more.textContent='Show '+n+' more result'+(n>1?'s':'');
+        more.onclick=()=>{extra.hidden=!extra.hidden;more.textContent=extra.hidden?'Show '+n+' more result'+(n>1?'s':''):'Show fewer results'};
+        placesBox.append(more,extra);
       }
       placesBox.hidden=false;
     }catch(e){placesBox.hidden=true}
