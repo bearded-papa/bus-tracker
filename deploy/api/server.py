@@ -291,6 +291,27 @@ def status_info():
     return out
 
 
+_STATION_WORDS = re.compile(r"\b(?:train|railway)\s+station\b", re.I)
+_WORDS = re.compile(r"[a-z0-9]+")
+
+
+def geo_query(q):
+    """What to ask the OS gazetteer for: it names stations "Leeds Rail Station", so "Leeds Train Station" and "Leeds Railway Station" are asked as that."""
+    return _STATION_WORDS.sub("rail station", q)
+
+
+def geo_rank(rows, q, near=None):
+    """rows are (item, original position). Places whose name (with its town and county) holds every word you typed come first, then the rest;
+    inside each group nearest first (or the OS order when the map centre is not known). Without this a search for a station near you
+    listed Station Road in every nearby village above the real station."""
+    want = set(_WORDS.findall(q.lower()))
+    def key(r):
+        it, pos = r
+        have = set(_WORDS.findall((it["name"] + " " + it["sub"]).lower()))
+        return (0 if want and want <= have else 1, _km(near[0], near[1], it["lat"], it["lon"]) if near else pos)
+    return [it for it, _ in sorted(rows, key=key)]
+
+
 def geocode(q, lat=None, lon=None):
     """Free-text place search. Returns (status, body). The key never leaves this container.
     If lat/lon (the map centre) are given, the nearest matches are returned first."""
@@ -305,7 +326,8 @@ def geocode(q, lat=None, lon=None):
     GEO_HITS[:] = [t for t in GEO_HITS if now - t < 3600]
     if len(GEO_HITS) >= GEO_MAX_PER_HOUR: return 429, {"error": "place search limit reached for this hour"}
     GEO_HITS.append(now)
-    url = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": q, "maxresults": 50, "key": OSKEY})
+    asked = geo_query(q)
+    url = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": asked, "maxresults": 50, "key": OSKEY})
     try:
         with urllib.request.urlopen(url, timeout=8) as r: data = json.load(r)
     except urllib.error.HTTPError as e:
@@ -326,8 +348,7 @@ def geocode(q, lat=None, lon=None):
             if p and p != g.get("NAME1") and p not in sub: sub.append(p)
         sub = ", ".join(sub)
         items.append({"name": str(g["NAME1"]), "sub": sub, "lat": round(la, 6), "lon": round(lo, 6)})
-    if near: items.sort(key=lambda i: _km(lat, lon, i["lat"], i["lon"]))
-    items = items[:6]
+    items = geo_rank(list(zip(items, range(len(items)))), asked, (lat, lon) if near else None)[:6]
     if len(GEO_CACHE) > 200: GEO_CACHE.clear()
     GEO_CACHE[ck] = (now, items)
     return 200, {"items": items}

@@ -943,6 +943,12 @@
    "date": "2026-12-12",
    "title": "Faster journey search",
    "text": "A journey search now asks for the live buses and runs the search at the same time, instead of one after the other. On the numbers from your phone and laptop that should take about a second off the first answer. A second search from the same place within 20 seconds reuses the live buses it just fetched. Status also shows how long the timetable takes to start up on this device (asking the server, reading it, setting it up), so the next speed-up can be based on a measurement. Checked only in a headless browser, not yet on the real timetable."
+  },
+  {
+   "id": "2026-11-15.449",
+   "date": "2026-12-12",
+   "title": "Better place search",
+   "text": "Searching for \"Leeds Train Station\" gave Station Road in nearby villages and no station. The OS place list calls it \"Leeds Rail Station\", so searches for a train or railway station are now asked that way. Places that hold all the words you typed (name, town and county) now come first, nearest first, and the rest follow as before. Needs the API image. Checked only with made-up results, not against the real OS service, so try Leeds Train Station and a few other places."
   }
  ]
 }
