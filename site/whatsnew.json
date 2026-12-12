@@ -645,6 +645,12 @@
    "text": "The admin Status page has a new row, 'Your address, as the server sees it'. Behind a proxy it should show your real address; if it shows the proxy instead, everyone shares one sign-in lock counter. Seen only in a headless browser with a made-up status."
   },
   {
+   "id": "2026-11-15.440",
+   "date": "2026-12-12",
+   "title": "Counties drawn as one shape",
+   "text": "Each county on the Map data map is now one outline, so Greater Manchester no longer shows the borders of its ten councils inside it, and the same for West Yorkshire, Greater London and the others. The county borders the server uses to pick stops were redrawn the same way, so a stop near a border can land on the other side compared with before (about 1 in 500 here). Checked only against the old shapes, not on the real bus data. Needs the API image redeployed as well as the web image."
+  },
+  {
    "id": "2026-11-15.439",
    "date": "2026-12-12",
    "title": "Counties on the Map data map",
