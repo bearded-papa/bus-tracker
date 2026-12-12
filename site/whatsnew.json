@@ -1051,6 +1051,12 @@
    "date": "2026-12-12",
    "title": "Behind the scenes: the follow guide code moved to its own file",
    "text": "The code behind the guide card, following a journey on the map and the get-off stop marker moved out of the planner file into its own file. Nothing should look or work differently."
+  },
+  {
+   "id": "2026-11-15.467",
+   "date": "2026-12-12",
+   "title": "One Layers button for pins, places and map style",
+   "text": "The map's right-hand buttons are tidier: the saved places and places of interest buttons are gone and the Layers button opens one panel with two tabs. Overlays has the saved places choice (all, or Home and Work only), the Places of interest switch, the types you have chosen and a fold to change them. Map style has the map styles and Copy link. An orange dot on Layers means places of interest are on."
   }
  ]
 }

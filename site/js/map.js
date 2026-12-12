@@ -45,8 +45,16 @@ const STYLES={
 let styleKey='street';try{const k=localStorage.getItem('bt-style');if(STYLES[k])styleKey=k;else if(localStorage.getItem('bt-sat')==='1')styleKey='sat'}catch(e){}
 STYLES[styleKey].layer.addTo(map);
 const laymenu=document.createElement('div');laymenu.id='laymenu';laymenu.hidden=true;document.body.append(laymenu);
+let layTab='over';   // which tab of the Layers panel is showing: 'over' (saved places, places of interest) or 'style'
 function drawLayMenu(){
   laymenu.innerHTML='';
+  const tabs=document.createElement('div');tabs.className='laytabs';
+  for(const [k,nm] of [['over','Overlays'],['style','Map style']]){
+    const t=document.createElement('button');t.className='laytab'+(layTab===k?' on':'');t.textContent=nm;t.setAttribute('role','tab');t.setAttribute('aria-selected',layTab===k?'true':'false');
+    t.onclick=e=>{e.stopPropagation();layTab=k;drawLayMenu()};tabs.append(t);
+  }
+  laymenu.append(tabs);
+  if(layTab==='over'){if(typeof poiDraw==='function'){poiDraw();laymenu.append(poiMenu)}return}
   for(const [k,v] of Object.entries(STYLES)){
     const l=document.createElement('button');l.className='layrow';l.setAttribute('role','menuitemradio');l.setAttribute('aria-checked',k===styleKey?'true':'false');
     const nm=document.createElement('span');nm.textContent=v.name;const tk=document.createElement('i');tk.textContent=k===styleKey?'✓':'';l.append(nm,tk);

@@ -84,14 +84,13 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <rect class="s" x="368" y="56" width="26" height="22" rx="5"/><text x="377" y="72">+</text>
 <rect class="s" x="368" y="82" width="26" height="22" rx="5"/><text x="378" y="98">−</text>
 <rect class="s" x="368" y="108" width="26" height="22" rx="5"/><text x="375" y="124">◎</text>
-<rect class="s" x="368" y="134" width="26" height="22" rx="5"/><text x="376" y="150">📍</text>
-<rect class="s" x="368" y="160" width="26" height="22" rx="5"/><text x="376" y="176">◫</text>
+<rect class="s" x="368" y="134" width="26" height="22" rx="5"/><text x="376" y="150">◫</text>
 <rect class="b" x="240" y="180" width="38" height="16" rx="4"/><text class="bt" x="249" y="192">328</text>
 <circle cx="230" cy="250" r="5" fill="#c62828"/><circle cx="290" cy="225" r="5" fill="#c62828"/>
 <line class="s" x1="190" y1="300" x2="410" y2="300"/>
 <text x="198" y="324" style="font-size:11px">Map</text><text x="226" y="324" style="font-size:11px">Near</text><text x="262" y="324" style="font-size:11px">Plan</text><text x="296" y="324" style="font-size:11px">Saved</text><text x="346" y="324" style="font-size:11px">More</text>
-<g class="a"><path d="M394 67 L440 45"/><path d="M394 119 L440 110"/><path d="M394 145 L440 165"/><path d="M394 171 L440 220"/><path d="M200 28 L120 45"/><path d="M202 58 L120 100"/><path d="M240 188 L120 160"/><path d="M230 250 L120 215"/><path d="M380 322 L440 322"/></g>
-<text x="446" y="49">Zoom in / out</text><text x="446" y="114">Centre on me</text><text x="446" y="169">Home and Work pins</text><text x="446" y="224">Map style, copy link</text><text x="446" y="326">Bottom bar</text>
+<g class="a"><path d="M394 67 L440 45"/><path d="M394 119 L440 110"/><path d="M394 145 L440 220"/><path d="M200 28 L120 45"/><path d="M202 58 L120 100"/><path d="M240 188 L120 160"/><path d="M230 250 L120 215"/><path d="M380 322 L440 322"/></g>
+<text x="446" y="49">Zoom in / out</text><text x="446" y="114">Centre on me</text><text x="446" y="224">Layers</text><text x="446" y="326">Bottom bar</text>
 <text x="8" y="49">Search a route</text><text x="8" y="104">Live bus count</text><text x="8" y="164">A bus</text><text x="8" y="219">A bus stop</text>
 </svg><figcaption>Figure 1. The main screen. (Drawn from the app's layout; the map behind is not shown.)</figcaption></figure>
 <figure class="shot"><img src="assets/manual/map.jpg" alt="The live map with buses and stops" loading="lazy"><figcaption>The live map on the satellite style: buses as tags with their route number, stops as red dots, the legend at the bottom left.</figcaption></figure>
@@ -114,8 +113,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <li><b>The dot's colour</b> tells you where your position comes from. Blue and pulsing means it is live and updating as you move (once location is allowed it keeps itself up to date while the app is open, and pauses in the background to save battery). Grey and still is an old fix that has stopped updating: tap the target button. An amber square is a place you set yourself. <span class="nyc">⚠ Not yet confirmed</span></li>
 <li><b>Bus route lines</b> follow the real road where the timetable has a shape for the trip (most routes do, but it depends on the bus company). Where it has none, the line runs straight from stop to stop. This applies to a selected bus, the journey sheet and the <b>All</b> options map.</li>
 <li><b>Scale bar</b> (bottom right) shows distance on the map; it changes as you zoom.</li>
-<li><b>Pins</b> button: shows all your saved places, or only Home and Work. Blue means showing.</li>
-<li><b>Map style</b> button: street map, light grey, dark grey or satellite. It also holds <b>Copy link to this view</b>.</li></ul>
+<li><b>Layers</b> button: opens one panel with two tabs. <b>Overlays</b> sets which saved places show (all, or only Home and Work) and turns <b>Places of interest</b> on or off (stations, pubs, cafes, shops and more, shown from zoom 13; open <b>Types of place</b> to choose which). An orange dot on the button means places of interest are on. <b>Map style</b> chooses street map, light grey, dark grey or satellite and holds <b>Copy link to this view</b>.</li></ul>
 <div class="note">Buses and stops are drawn smaller with a mouse than on a phone, so the map is not crowded on a laptop. The tap area is the same size either way.</div>
 <p>The line at the top says how fresh the bus data is. If it says the data is old, or you see <b>Offline</b>, the live feed is not reaching the site; the planner still works from the saved timetable.</p>
 

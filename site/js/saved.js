@@ -22,7 +22,7 @@ function pinRole(ll,k){
 let pinsOnlyHW=lsGet('bt-pinshw',false);
 function drawPins(){
   pinLayer.clearLayers();
-  const pb=document.getElementById('pins');if(pb){pb.classList.toggle('off',pinsOnlyHW);pb.title=pinsOnlyHW?'Showing only Home and Work (tap to show all saved places)':'Showing all saved places (tap to show only Home and Work)'}
+  if(typeof poiMenu!=='undefined'&&poiMenu.isConnected)poiDraw();
   for(const p of myPlaces){
     if(pinsOnlyHW&&p.role!=='home'&&p.role!=='work')continue;
     const el=document.createElement('div');el.className='fm pin';el.append(p.role==='home'?'🏠':p.role==='work'?'💼':'📍');const sp=document.createElement('span');sp.textContent=' '+p.label;el.append(sp);
