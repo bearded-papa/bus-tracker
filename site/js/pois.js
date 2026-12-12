@@ -1,42 +1,64 @@
 // Places of interest on the map (stations, cinemas, shops and more), from OpenStreetMap through the server (/api/pois).
-// Off until you turn it on in the panel under the saved places button; drawn from zoom 13 and closer (smaller pins until zoom 15); your choices stay on this device.
+// Off until you turn it on in the Layers panel (Overlays tab); drawn from zoom 13 and closer (smaller pins until zoom 15); your choices stay on this device.
 const POIG=[['t','Getting around'],['f','Food and drink'],['s','Shops'],['h','Health and services'],['l','Learning and fun']];
 const POIC=[['st','🚉','Railway stations','t'],['bu','🚌','Bus stations','t'],['pu','🍺','Pubs and bars','f'],['cf','☕','Cafes','f'],['re','🍽️','Restaurants, takeaways','f'],['sh','🛍️','Shopping centres','s'],['su','🛒','Supermarkets','s'],['lo','🥖','Local shops','s'],['ho','🏥','Hospitals','h'],['ph','💊','Pharmacies','h'],['dc','🩺','Doctors, dentists','h'],['po','📮','Post offices','h'],['ba','🏦','Banks','h'],['li','📚','Libraries','l'],['sc','🏫','Schools, colleges','l'],['ci','🎬','Cinemas, theatres','l'],['le','🌳','Leisure, parks','l']];
 const POIZ=13;
 let poiOn=lsGet('bt-poi-on',false),poiK=new Set(lsGet('bt-poi-k',['st','bu','ci']).filter(k=>POIC.some(c=>c[0]===k)));
-const poiLayer=L.layerGroup().addTo(map),poiCache=new Map(),poiBtn=document.getElementById('poi');
-let poiT=null,poiSeq=0,poiShown=0,poiMsg='',poiAbort=null;
+const poiLayer=L.layerGroup().addTo(map),poiCache=new Map();
+let poiT=null,poiSeq=0,poiShown=0,poiMsg='',poiAbort=null,poiFold=false;   // poiFold: the list of kinds is open
 const poiSave=()=>{lsSet('bt-poi-on',poiOn);lsSet('bt-poi-k',[...poiK])};
-const poiMenu=document.createElement('div');poiMenu.id='poimenu';poiMenu.hidden=true;document.body.append(poiMenu);
+// The panel content lives in the Layers panel (map.js drawLayMenu, Overlays tab); it is only attached to the page while that tab shows.
+const poiMenu=document.createElement('div');poiMenu.id='poimenu';
 function poiDraw(){
   poiMenu.innerHTML='';
-  const hd=document.createElement('div');hd.className='poihd';
-  const tt=document.createElement('b');tt.textContent='Places of interest';
-  const sw=document.createElement('label');sw.className='poisw';sw.append('Show ');const mc=document.createElement('input');mc.type='checkbox';mc.checked=poiOn;mc.onchange=()=>{poiOn=mc.checked;poiSave();poiLoad();poiDraw()};sw.append(mc);
-  hd.append(tt,sw);
-  const body=document.createElement('div');body.className='poibody';
-  for(const [gk,gn] of POIG){
-    const gh=document.createElement('div');gh.className='poigh';gh.textContent=gn;
-    const g=document.createElement('div');g.className='poig p'+gk;
-    for(const [k,ic,name] of POIC.filter(c=>c[3]===gk)){
-      const l=document.createElement('label');l.className='poic';
-      const c=document.createElement('input');c.type='checkbox';c.checked=poiK.has(k);c.disabled=!poiOn;
-      c.onchange=()=>{if(c.checked)poiK.add(k);else poiK.delete(k);poiSave();poiLoad()};
-      const i=document.createElement('span');i.className='poii';i.textContent=ic;
-      const s=document.createElement('span');s.textContent=name;l.append(c,i,s);g.append(l);
+  // Saved places: all of them, or only Home and Work
+  const sp=document.createElement('div');sp.className='poirow';
+  const sl=document.createElement('span');sl.textContent='Saved places';
+  const sg=document.createElement('div');sg.className='poiseg';
+  for(const [hw,nm] of [[false,'All'],[true,'Home, Work']]){
+    const b=document.createElement('button');b.textContent=nm;b.className=pinsOnlyHW===hw?'on':'';b.setAttribute('aria-pressed',pinsOnlyHW===hw?'true':'false');
+    b.onclick=e=>{e.stopPropagation();pinsOnlyHW=hw;try{localStorage.setItem('bt-pinshw',JSON.stringify(pinsOnlyHW))}catch(e2){}drawPins();poiDraw()};sg.append(b);
+  }
+  sp.append(sl,sg);
+  // Places of interest: the switch, the chosen kinds, and the list of kinds folded away
+  const hd=document.createElement('label');hd.className='poirow';
+  const tt=document.createElement('span');tt.textContent='Places of interest';
+  const mc=document.createElement('input');mc.type='checkbox';mc.className='poiswitch';mc.checked=poiOn;mc.setAttribute('aria-label','Show places of interest');mc.onchange=()=>{poiOn=mc.checked;poiSave();poiLoad();poiDraw()};
+  hd.append(tt,mc);
+  const chips=document.createElement('div');chips.className='poichips';
+  const on=POIC.filter(c=>poiK.has(c[0]));
+  if(on.length)for(const c of on){const x=document.createElement('span');x.textContent=c[2];chips.append(x)}else{const x=document.createElement('span');x.className='none';x.textContent='No types chosen';chips.append(x)}
+  if(!poiOn)chips.classList.add('dim');
+  const fold=document.createElement('button');fold.className='poifold';fold.setAttribute('aria-expanded',poiFold?'true':'false');
+  const fl=document.createElement('span');fl.textContent='Types of place · '+on.length+' on';const fc=document.createElement('span');fc.textContent=poiFold?'▴':'▾';fold.append(fl,fc);
+  fold.onclick=e=>{e.stopPropagation();poiFold=!poiFold;poiDraw()};
+  poiMenu.append(sp,hd,chips,fold);
+  if(poiFold){
+    const body=document.createElement('div');body.className='poibody';
+    for(const [gk,gn] of POIG){
+      const gh=document.createElement('div');gh.className='poigh';gh.textContent=gn;
+      const g=document.createElement('div');g.className='poig p'+gk;
+      for(const [k,ic,name] of POIC.filter(c=>c[3]===gk)){
+        const l=document.createElement('label');l.className='poic';
+        const c=document.createElement('input');c.type='checkbox';c.checked=poiK.has(k);c.disabled=!poiOn;
+        c.onchange=()=>{if(c.checked)poiK.add(k);else poiK.delete(k);poiSave();poiLoad();poiDraw()};
+        const i=document.createElement('span');i.className='poii';i.textContent=ic;
+        const s2=document.createElement('span');s2.textContent=name;l.append(c,i,s2);g.append(l);
+      }
+      body.append(gh,g);
     }
-    body.append(gh,g);
+    poiMenu.append(body);
   }
   const h=document.createElement('p');h.className='poihint';h.textContent=poiHint();
-  poiMenu.append(hd,body,h);
+  poiMenu.append(h);
 }
 function poiHint(){
-  if(!poiOn)return 'Turn on Show to put these on the map.';
-  if(!poiK.size)return 'Tick the kinds you want.';
+  if(!poiOn)return 'Turn on Places of interest to put them on the map.';
+  if(!poiK.size)return 'Open Types of place and tick the ones you want.';
   if(map.getZoom()<POIZ)return 'Zoom in a little to see them (shown from zoom '+POIZ+').';
   return poiMsg||(poiShown?poiShown+' in view.':'None of these in view.');
 }
-function poiState(){poiBtn.classList.toggle('off',!poiOn);if(!poiMenu.hidden)poiDraw()}
+function poiState(){const lb=document.getElementById('lay');if(lb)lb.classList.toggle('ov',poiOn);if(poiMenu.isConnected)poiDraw()}
 function poiPopup(it){
   const d=document.createElement('div');d.className='poipop';
   const b=document.createElement('b');b.textContent=it.name;const s=document.createElement('small');s.textContent=it.kind||'';
@@ -76,7 +98,5 @@ async function poiLoad(){
   }catch(ex){if(my!==poiSeq||(ex&&ex.name==='AbortError'))return;poiMsg='Could not load places just now (see Status > Recent problems).';logErr('places',ex&&ex.message||ex)}
   poiState();
 }
-poiBtn.onclick=e=>{e.stopPropagation();poiMenu.hidden=!poiMenu.hidden;if(!poiMenu.hidden){poiDraw();if(typeof laymenu!=='undefined')laymenu.hidden=true}};
-map.on('click',()=>{poiMenu.hidden=true});
 map.on('moveend',()=>{clearTimeout(poiT);poiT=setTimeout(poiLoad,500)});
 poiState();if(poiOn)setTimeout(poiLoad,800);
