@@ -955,6 +955,12 @@
    "date": "2026-12-12",
    "title": "Place search finds shops and businesses",
    "text": "Searches for shops, cinemas, shopping centres and other businesses (Whiterose, the Odeon, Oxley Woodhouse) found nothing useful, because the OS place list only holds towns, streets, stations and the like. The place search now also asks OpenStreetMap, at the same time, and merges the two lists, the same place only once, with places that match every word you typed first. Your server makes the request, so your phone sends nothing new; the search words go to OpenStreetMap. To switch it off, set OSM_SEARCH=0 on the API. Needs the API image. Checked only with made-up replies, not against OpenStreetMap itself, so try your three searches."
+  },
+  {
+   "id": "2026-11-15.451",
+   "date": "2026-12-12",
+   "title": "Place search: railway stations fixed",
+   "text": "\"Leeds railway station\" listed Station Road in nearby villages. The OS list names a station by its town (\"Leeds\", type Railway Station), and my first fix assumed a different name and pushed it down. Now \"train station\" is asked as \"railway station\", and train, rail and railway count as the same word when ranking, so the station comes first. Needs the API image. Checked only with made-up replies, not the real services, so try Leeds railway station, Leeds train station and Huddersfield train station."
   }
  ]
 }

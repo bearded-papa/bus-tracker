@@ -291,23 +291,25 @@ def status_info():
     return out
 
 
-_STATION_WORDS = re.compile(r"\b(?:train|railway)\s+station\b", re.I)
+_STATION_WORDS = re.compile(r"\b(?:train|rail)\s+station\b", re.I)
 _WORDS = re.compile(r"[a-z0-9]+")
+_SAME_WORD = {"train": "rail", "railway": "rail"}   # a train station, a railway station and a rail station are the same thing when matching
 
 
 def geo_query(q):
-    """What to ask the OS gazetteer for: it names stations "Leeds Rail Station", so "Leeds Train Station" and "Leeds Railway Station" are asked as that."""
-    return _STATION_WORDS.sub("rail station", q)
+    """What to ask the OS gazetteer for: it lists a station as its town with the type "Railway Station", so "Leeds Train Station" is asked as "Leeds Railway Station"."""
+    return _STATION_WORDS.sub("railway station", q)
 
 
 def geo_rank(rows, q, near=None):
     """rows are (item, original position). Places whose name (with its town and county) holds every word you typed come first, then the rest;
     inside each group nearest first (or the OS order when the map centre is not known). Without this a search for a station near you
     listed Station Road in every nearby village above the real station."""
-    want = set(_WORDS.findall(q.lower()))
+    words = lambda t: {_SAME_WORD.get(w, w) for w in _WORDS.findall(t.lower())}
+    want = words(q)
     def key(r):
         it, pos = r
-        have = set(_WORDS.findall((it["name"] + " " + it["sub"]).lower()))
+        have = words(it["name"] + " " + it["sub"])
         return (0 if want and want <= have else 1, _km(near[0], near[1], it["lat"], it["lon"]) if near else pos)
     return [it for it, _ in sorted(rows, key=key)]
 
