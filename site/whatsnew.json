@@ -973,6 +973,12 @@
    "date": "2026-12-12",
    "title": "Places of interest on the map",
    "text": "New button under the saved places button: Places of interest. Open it to see every kind at once (stations, bus stations, cinemas and theatres, shopping centres, supermarkets, pubs and cafes, hospitals, pharmacies, schools and colleges, libraries, banks), tick the ones you want and switch Show on. They appear as round icon pins (blue transport, amber shops and fun, grey the rest) from zoom 15 and closer, and tapping one opens a card with Plan to here, Plan from here and Use as my location. Off until you turn it on; your ticks stay on this device. The saved places button now has a star icon and the tooltip Saved places on the map. Data comes from OpenStreetMap through your server (cached for hours, one lookup at a time), so it needs the API image as well as the web image. Checked only in a headless browser with made-up places in light and dark at phone width and on a wide screen, not against real OpenStreetMap data."
+  },
+  {
+   "id": "2026-11-15.454",
+   "date": "2026-12-12",
+   "title": "Places of interest: say why it failed, try a second server",
+   "text": "Places of interest showed Could not load places just now and Status only said places 502. The server now says why (which Overpass server and the error), and tries a second public Overpass server when the first fails. Status > Recent problems shows the reason. Needs the web image and the API image. Checked only with made-up replies, so it may still fail if your server cannot reach either one; the reason will now be on Status."
   }
  ]
 }

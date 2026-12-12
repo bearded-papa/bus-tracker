@@ -61,9 +61,22 @@ class Pois(unittest.TestCase):
         self.assertEqual(m.pois(53.64, -1.80, 53.66, -1.76, ["nonsense"]), (200, {"items": []}))
         self.assertEqual(self.reqs, [])
 
-    def test_overpass_down_is_an_error(self):
+    def test_overpass_down_is_an_error_that_says_why(self):
         m.urllib.request.urlopen = lambda req, timeout=0: (_ for _ in ()).throw(OSError("down"))
-        self.assertEqual(m.pois(53.64, -1.80, 53.66, -1.76, ["ci"])[0], 502)
+        st, body = m.pois(53.64, -1.80, 53.66, -1.76, ["ci"])
+        self.assertEqual(st, 502); self.assertIn("OSError", body["error"])
+
+    def test_the_next_server_is_tried_when_the_first_fails(self):
+        urls = m.OVERPASS_URLS; m.OVERPASS_URLS = ["http://one.invalid/x", "http://two.invalid/x"]
+        def fake(req, timeout=0):
+            self.reqs.append(req)
+            if "one.invalid" in req.full_url: raise m.urllib.error.HTTPError(req.full_url, 429, "busy", {}, None)
+            return FakeResp(REPLY)
+        m.urllib.request.urlopen = fake
+        try:
+            st, body = m.pois(53.64, -1.80, 53.66, -1.76, ["ci"])
+        finally: m.OVERPASS_URLS = urls
+        self.assertEqual(st, 200); self.assertEqual(len(self.reqs), 2); self.assertTrue(body["items"])
 
     def test_switched_off_with_osm_search_0(self):
         m.OSM_ON = False

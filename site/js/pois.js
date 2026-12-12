@@ -57,14 +57,14 @@ async function poiLoad(){
     let items=poiCache.get(key);
     if(!items){
       const r=await fetch('/api/pois?s='+s+'&w='+w+'&n='+n+'&e='+e+'&k='+kinds);
-      if(!r.ok)throw new Error('places '+r.status);
+      if(!r.ok){let why='';try{why=(await r.json()).error||''}catch(e2){}throw new Error('places '+r.status+(why?': '+why:''))}
       items=((await r.json()).items)||[];
       if(poiCache.size>40)poiCache.clear();
       poiCache.set(key,items);
     }
     if(my!==poiSeq)return;
     poiPaint(items);
-  }catch(ex){if(my!==poiSeq)return;poiMsg='Could not load places just now.';logErr('places',ex&&ex.message||ex)}
+  }catch(ex){if(my!==poiSeq)return;poiMsg='Could not load places just now (see Status > Recent problems).';logErr('places',ex&&ex.message||ex)}
   poiState();
 }
 poiBtn.onclick=e=>{e.stopPropagation();poiMenu.hidden=!poiMenu.hidden;if(!poiMenu.hidden){poiDraw();if(typeof laymenu!=='undefined')laymenu.hidden=true}};
