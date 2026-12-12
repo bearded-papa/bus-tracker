@@ -754,7 +754,8 @@ html.starting #startup{display:flex;visibility:visible!important;position:fixed;
 /* Map data: the map of areas */
 #pdata .dmap{height:240px;border-radius:10px;overflow:hidden;position:relative;z-index:0;isolation:isolate;margin-top:8px}
 #pdata .dmapbox summary{cursor:pointer;font-weight:600}
-#pdata .dmbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px;min-height:44px}
+#pdata .dmbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:flex-end;margin-top:8px;font-size:13px;min-height:44px}
+#pdata .dmbar span{flex:1 0 100%}
 #pdata .dmbar .dbtn{flex:0 0 auto}
 .dmlab{width:auto!important;height:auto!important}
 .dmlab span{display:inline-block;transform:translate(-50%,-50%);background:#fffd;color:#0b3d91;padding:1px 7px;border-radius:9px;font:600 12px system-ui;white-space:nowrap}
