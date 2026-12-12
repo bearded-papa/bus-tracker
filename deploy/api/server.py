@@ -439,7 +439,8 @@ POI_MAX_SPAN = 0.09        # degrees across: about zoom 15 on a phone, so a pan 
 POI_MAX_ITEMS = 150
 POI_CACHE, POI_HITS = {}, []
 POI_MAX_PER_HOUR = 200
-OVERPASS_URL = os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+# one or more Overpass servers, comma separated: the next is tried when one fails
+OVERPASS_URLS = [u.strip() for u in os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter").split(",") if u.strip()]
 _POI_LOCK, _POI_LAST = threading.Lock(), [0.0]
 
 
@@ -473,16 +474,19 @@ def pois(s, w, n, e, kinds):
         wait = _POI_LAST[0] + 2.0 - time.time()
         if wait > 0: time.sleep(wait)
         _POI_LAST[0] = time.time()
-    req = urllib.request.Request(OVERPASS_URL, data=urllib.parse.urlencode({"data": q}).encode(),
-                                 headers={"User-Agent": "bus-tracker/1.0 (private journey planner; github.com/bearded-papa/bus-tracker)"})
-    try:
-        with urllib.request.urlopen(req, timeout=20) as r: data = json.load(r)
-    except urllib.error.HTTPError as ex:
-        log("pois: Overpass returned", ex.code)
-        return 502, {"error": "OpenStreetMap returned %s" % ex.code}
-    except Exception as ex:
-        log("pois failed:", type(ex).__name__)
-        return 502, {"error": "OpenStreetMap unreachable"}
+    body, last = urllib.parse.urlencode({"data": q}).encode(), "OpenStreetMap unreachable"
+    data = None
+    for url in OVERPASS_URLS:
+        req = urllib.request.Request(url, data=body, headers={"User-Agent": "bus-tracker/1.0 (private journey planner; github.com/bearded-papa/bus-tracker)"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r: data = json.load(r)
+            break
+        except urllib.error.HTTPError as ex:
+            last = "Overpass %s returned %s" % (urllib.parse.urlparse(url).hostname, ex.code)
+        except Exception as ex:
+            last = "Overpass %s: %s" % (urllib.parse.urlparse(url).hostname, type(ex).__name__)
+        log("pois:", last)
+    if data is None: return 502, {"error": last}
     items, seen = [], set()
     for el in data.get("elements") or []:
         tags = el.get("tags") or {}
