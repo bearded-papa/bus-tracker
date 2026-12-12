@@ -1,0 +1,39 @@
+# Runs the API tests (Python) and the page tests (Node) on every pull request and on every push to main.
+# Nothing is published and no secrets are used. The BODS address is pointed at a closed local port so the tests never call the real service.
+name: Tests
+
+on:
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "site/**"
+      - ".github/workflows/tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "deploy/**"
+      - "site/**"
+      - ".github/workflows/tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GTFS_URL_TEMPLATE: "http://127.0.0.1:9/{}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: API tests (Python)
+        run: python3 -B -m unittest discover -s deploy/api/tests
+      - name: Page tests (Node)
+        run: node --test deploy/js-tests/*.test.js
