@@ -47,7 +47,8 @@ class Pois(unittest.TestCase):
         m.pois(53.6412, -1.7988, 53.6588, -1.7612, ["ci"])
         body = self.reqs[0].data.decode()
         self.assertIn("53.64%2C-1.80%2C53.66%2C-1.76", body)
-        self.assertIn("cinema%7Ctheatre", body)
+        self.assertIn("%22amenity%22%3D%22cinema%22", body); self.assertIn("%22amenity%22%3D%22theatre%22", body)
+        self.assertIn("%22name%22", body); self.assertNotIn("~", body)
 
     def test_a_repeat_comes_from_the_cache(self):
         m.pois(53.64, -1.80, 53.66, -1.76, ["ci"]); m.pois(53.6401, -1.7999, 53.6599, -1.7601, ["ci"])
@@ -81,7 +82,7 @@ class Pois(unittest.TestCase):
     def test_both_servers_failing_are_named_with_what_they_sent(self):
         urls = m.OVERPASS_URLS; m.OVERPASS_URLS = ["http://one.invalid/x", "http://two.invalid/x"]
         class Page(FakeResp):
-            def read(self, *a): return b"<html><body><p>Too many requests, try later</p></body></html>"
+            def read(self, *a): return b"<html><body><p>OSM3S Response. The data included is from openstreetmap.</p><p><strong>Error</strong>: runtime error: Query timed out</p></body></html>"
         def fake(req, timeout=0):
             if "one.invalid" in req.full_url: raise m.urllib.error.HTTPError(req.full_url, 429, "busy", {}, None)
             return Page(None)
@@ -91,7 +92,7 @@ class Pois(unittest.TestCase):
         finally: m.OVERPASS_URLS = urls
         self.assertEqual(st, 502)
         self.assertIn("one.invalid returned 429", body["error"])
-        self.assertIn("two.invalid sent something that is not JSON: Too many requests, try later", body["error"])
+        self.assertIn("two.invalid sent something that is not JSON: Error : runtime error: Query timed out", body["error"])
 
     def test_switched_off_with_osm_search_0(self):
         m.OSM_ON = False
