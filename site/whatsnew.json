@@ -645,6 +645,12 @@
    "text": "The admin Status page has a new row, 'Your address, as the server sees it'. Behind a proxy it should show your real address; if it shows the proxy instead, everyone shares one sign-in lock counter. Seen only in a headless browser with a made-up status."
   },
   {
+   "id": "2026-11-15.439",
+   "date": "2026-12-12",
+   "title": "Counties on the Map data map",
+   "text": "The Map data map now draws the 48 counties on their real borders: solid blue if downloaded, dashed grey if not. Tap a county to download or delete it, with a Whole region button for its region. County names show when you zoom in; zoomed out you see the nine regions with how many counties each has, such as 4/5. The page shapes are simplified more than the server's, so they are a guide only. Checked only in a headless browser with made-up data and no map tiles."
+  },
+  {
    "id": "2026-11-15.438",
    "date": "2026-12-12",
    "title": "Counties now follow real borders",

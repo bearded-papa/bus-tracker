@@ -759,3 +759,7 @@ html.starting #startup{display:flex;visibility:visible!important;position:fixed;
 #pdata .dmbar .dbtn{flex:0 0 auto}
 .dmlab{width:auto!important;height:auto!important}
 .dmlab span{display:inline-block;transform:translate(-50%,-50%);background:#fffd;color:#0b3d91;padding:1px 7px;border-radius:9px;font:600 12px system-ui;white-space:nowrap}
+
+#pdata .dmap:not(.dmz) .dmcl:not(.dmsel){display:none}
+#pdata .dmap.dmz .dmrl{display:none}
+#pdata .dmcl span{font-size:11px}
