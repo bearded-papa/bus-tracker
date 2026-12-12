@@ -468,7 +468,8 @@ def pois(s, w, n, e, kinds):
     if len(POI_HITS) >= POI_MAX_PER_HOUR: return 429, {"error": "places limit reached for this hour"}
     POI_HITS.append(now)
     box = "%.2f,%.2f,%.2f,%.2f" % (s2, w2, n2, e2)
-    parts = "".join('nwr["%s"~"^(%s)$"](%s);' % (key, vals, box) for k in kinds for key, vals in POI_KINDS[k][1])
+    # exact tag matches (Overpass looks these up quickly) and only named places: much lighter than a pattern match on every object
+    parts = "".join('nwr["%s"="%s"]["name"](%s);' % (key, v, box) for k in kinds for key, vals in POI_KINDS[k][1] for v in vals.split("|"))
     q = "[out:json][timeout:8];(%s);out center %d;" % (parts, POI_MAX_ITEMS * 3)
     with _POI_LOCK:
         wait = _POI_LAST[0] + 1.0 - time.time()
@@ -490,8 +491,9 @@ def pois(s, w, n, e, kinds):
             why = "returned %s" % ex.code
         except json.JSONDecodeError:
             # not JSON: Overpass sends a plain page when it is busy or refuses the request; show its first words
-            snip = re.sub(r"<[^>]+>", " ", raw[:600].decode("utf-8", "replace"))
-            why = "sent something that is not JSON: %s" % (" ".join(snip.split())[:80] or "(empty)")
+            snip = " ".join(re.sub(r"<[^>]+>", " ", raw[:4000].decode("utf-8", "replace")).split())
+            m_err = re.search(r"(runtime error|remark|error)\b.*", snip, re.I)   # the real reason sits after the standard heading
+            why = "sent something that is not JSON: %s" % ((m_err.group(0) if m_err else snip)[:100] or "(empty)")
         except Exception as ex:
             why = type(ex).__name__
         fails.append("%s %s" % (host, why))
