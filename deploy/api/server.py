@@ -474,20 +474,29 @@ def pois(s, w, n, e, kinds):
         wait = _POI_LAST[0] + 1.0 - time.time()
         if wait > 0: time.sleep(wait)
         _POI_LAST[0] = time.time()
-    body, last = urllib.parse.urlencode({"data": q}).encode(), "OpenStreetMap unreachable"
-    data = None
+    body = urllib.parse.urlencode({"data": q}).encode()
+    data, fails = None, []
     t0 = time.time()
     for url in OVERPASS_URLS:
         if time.time() - t0 > 10: break   # the web server in front gives up after 20 s: answer with the reason before that
+        host = urllib.parse.urlparse(url).hostname
         req = urllib.request.Request(url, data=body, headers={"User-Agent": "bus-tracker/1.0 (private journey planner; github.com/bearded-papa/bus-tracker)"})
+        raw = b""
         try:
-            with urllib.request.urlopen(req, timeout=9) as r: data = json.load(r)
+            with urllib.request.urlopen(req, timeout=9) as r: raw = r.read(4_000_000)
+            data = json.loads(raw)
             break
         except urllib.error.HTTPError as ex:
-            last = "Overpass %s returned %s" % (urllib.parse.urlparse(url).hostname, ex.code)
+            why = "returned %s" % ex.code
+        except json.JSONDecodeError:
+            # not JSON: Overpass sends a plain page when it is busy or refuses the request; show its first words
+            snip = re.sub(r"<[^>]+>", " ", raw[:600].decode("utf-8", "replace"))
+            why = "sent something that is not JSON: %s" % (" ".join(snip.split())[:80] or "(empty)")
         except Exception as ex:
-            last = "Overpass %s: %s" % (urllib.parse.urlparse(url).hostname, type(ex).__name__)
-        log("pois:", last)
+            why = type(ex).__name__
+        fails.append("%s %s" % (host, why))
+        log("pois:", fails[-1])
+    last = "Overpass: " + "; ".join(fails) if fails else "OpenStreetMap unreachable"
     if data is None: return 502, {"error": last}
     items, seen = [], set()
     for el in data.get("elements") or []:

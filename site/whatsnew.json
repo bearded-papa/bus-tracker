@@ -985,6 +985,12 @@
    "date": "2026-12-12",
    "title": "Places of interest: no more silent 502",
    "text": "The places layer still showed places 502 with no reason, which means the web server in front gave up or the connection dropped before the API could say why. The API now catches any error in this call and answers with the reason, finishes within 10 to 18 seconds so the 20 second limit is not reached, allows one lookup a second instead of one every two seconds, and the page cancels an older lookup when you pan again. Needs the web image and the API image. Checked with made-up replies through the real HTTP route, not against real Overpass, so if it still fails the Status line will now say why."
+  },
+  {
+   "id": "2026-11-15.456",
+   "date": "2026-12-12",
+   "title": "Places error says what each server sent",
+   "text": "If the places of interest still fail to load, the message now names both map servers and shows the first words of what each one sent back, so we can see why."
   }
  ]
 }
