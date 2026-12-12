@@ -34,6 +34,7 @@ DATA = "/data"
 _log = print
 _LOCK = threading.RLock()
 _STORE = {"mt": None, "tiles": {}, "made": 0}
+PROG = {"running": False, "done": 0, "total": 0, "ok": 0, "failed": 0}      # shown on the Map data page while a download runs
 LAST = {"at": 0, "ok": 0, "failed": 0, "tiles": 0, "error": "", "seconds": 0}
 
 
@@ -167,6 +168,7 @@ RUNNING = threading.Lock()
 def refresh(boxes, progress=None, sleep=time.sleep, now=time.time, fresh=12 * 3600):
     """Fetch every tile touching the boxes, oldest first, within BUDGET seconds; a tile fetched less than `fresh` seconds ago is left alone. Returns the stats; never raises."""
     t0 = now()
+    PROG.update(running=True, done=0, total=0, ok=0, failed=0)
     res = {"at": int(t0), "ok": 0, "failed": 0, "tiles": 0, "error": "", "seconds": 0}
     try:
         need = sorted(tiles_for(boxes))
@@ -175,11 +177,12 @@ def refresh(boxes, progress=None, sleep=time.sleep, now=time.time, fresh=12 * 36
         keys = [tile_key(*t) for t in need]
         order = sorted(zip(need, keys), key=lambda p: (tiles.get(p[1]) or {}).get("at", 0))
         order = [p for p in order if t0 - (tiles.get(p[1]) or {}).get("at", 0) >= fresh]
-        res["tiles"] = len(order); res["skipped"] = len(need) - len(order)
+        res["tiles"] = len(order); res["skipped"] = len(need) - len(order); PROG["total"] = len(order)
         for i, ((iy, ix), key) in enumerate(order):
             if now() - t0 > BUDGET:
                 res["error"] = res["error"] or "ran out of time; %d tiles keep yesterday's places" % (len(order) - i)
                 break
+            PROG["done"] = i
             if progress: progress(i, len(order))
             try:
                 items = fetch_tile(tile_box(iy, ix), sleep)
@@ -187,6 +190,7 @@ def refresh(boxes, progress=None, sleep=time.sleep, now=time.time, fresh=12 * 36
             except Exception as ex:
                 res["failed"] += 1; res["error"] = str(ex)[:300]
                 _log("places: tile", key, "failed:", res["error"])
+            PROG.update(done=i + 1, ok=res["ok"], failed=res["failed"])
             if (i + 1) % 10 == 0: _save(tiles, int(now()))
             sleep(SPACING)
         for key in [k for k in tiles if k not in set(keys)]: del tiles[key]       # tiles no longer inside a downloaded area
@@ -195,6 +199,6 @@ def refresh(boxes, progress=None, sleep=time.sleep, now=time.time, fresh=12 * 36
         res["error"] = ("%s: %s" % (type(ex).__name__, ex))[:300]
         _log("places refresh crashed:", res["error"])
     res["seconds"] = round(now() - t0, 1)
-    LAST.update(res)
+    LAST.update(res); PROG["running"] = False
     _log("places: %d of %d tiles fetched, %d failed, %d already fresh, in %.0f s" % (res["ok"], res["tiles"], res["failed"], res.get("skipped", 0), res["seconds"]))
     return res

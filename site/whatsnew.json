@@ -1003,6 +1003,12 @@
    "date": "2026-12-12",
    "title": "Places of interest saved on your server",
    "text": "The places layer no longer depends on a busy public server. After each map data update, the server downloads the places for the areas you have downloaded, in small squares with retries, and keeps them. A square that fails keeps its old places. Outside your areas the map still asks live. Status shows what is saved."
+  },
+  {
+   "id": "2026-11-15.459",
+   "date": "2026-12-12",
+   "title": "Progress bar for the places download",
+   "text": "The Map data page now shows a progress bar while the places of interest are being downloaded (square n of m, and how many failed), and afterwards how many places are saved."
   }
  ]
 }
