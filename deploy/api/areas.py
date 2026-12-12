@@ -231,7 +231,7 @@ def status():
             "est_update": estimate(rt, [sz(k) for k in inst]), "rate": ({"dl": round(rt["dl"], 2), "build": round(rt["build"], 2)} if rt else None),
             "next": nxt, "due_now": late, "last": max([x["made"] for x in out if x["made"]], default=None),
             "merged_size": merged, "managed_size": managed, "made": mm or (mtime_iso(TT_PATH) if merged else None), "date": md,
-            "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "key": bool(KEY), "now": time.time()}
+            "legacy": bool(merged and not any(x["installed"] for x in out)), "job": job, "places": dict(places.PROG, saved=places.stats()["places"], made=places.stats()["made"], error=places.LAST.get("error", ""), enabled=places.ENABLED), "key": bool(KEY), "now": time.time()}
 
 
 def tom_path(): return os.path.join(os.path.dirname(TT_PATH), "timetable-tomorrow.json")
