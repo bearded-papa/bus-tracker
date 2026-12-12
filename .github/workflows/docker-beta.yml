@@ -1,4 +1,5 @@
-# Builds the two Bus tracker images (web and API) for amd64 and arm64.
+# Runs the tests, then builds the two Bus tracker images (web and API) for amd64 and arm64. The images are only built and pushed if the tests pass.
+# - Tests: the API tests (Python) and the page tests (Node). The BODS address is pointed at a closed local port so they never call the real service.
 # - On a pull request that touches the image files: build only (no push), so a broken Dockerfile shows up before merge.
 # - On a push to main that touches them, or by hand: push to GitHub's registry with the tags "beta", a build number such as "0.1.0-beta.12" and "beta-<short commit>".
 #   The build number is BASE_VERSION plus "-beta." and this workflow's run number, so it goes up on every build. The same number is shown in the app (picture menu, Status, sign-in).
@@ -14,6 +15,7 @@ on:
       - "deploy/Dockerfile.*"
       - "deploy/compose*.yaml"
       - "deploy/api/**"
+      - "deploy/js-tests/**"
       - "deploy/default.conf.template"
       - "site/**"
       - ".github/workflows/docker-beta.yml"
@@ -22,6 +24,7 @@ on:
     paths:
       - "deploy/Dockerfile.*"
       - "deploy/api/**"
+      - "deploy/js-tests/**"
       - "deploy/default.conf.template"
       - "site/**"
       - ".github/workflows/docker-beta.yml"
@@ -36,7 +39,28 @@ permissions:
   packages: write
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      GTFS_URL_TEMPLATE: "http://127.0.0.1:9/{}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: API tests (Python)
+        run: python3 -B -m unittest discover -s deploy/api/tests
+      - name: Page tests (Node)
+        run: node --test deploy/js-tests/*.test.js
+
   images:
+    needs: tests
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

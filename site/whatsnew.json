@@ -919,6 +919,12 @@
    "date": "2026-12-12",
    "title": "Quieter Status and a lighter start",
    "text": "Status now counts only the last 24 hours of problems and shows a repeated one once, with how many times, so old restarts no longer say 'Needs a look'. The 'routes leave your area' banner on Map data no longer shows when you have only whole regions, where it was just noise. The Map data map is taller with a shorter credit line. The app no longer downloads What's new entries older than 21 days at every start (they are kept in the repo). Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.445",
+   "date": "2026-12-12",
+   "title": "Tap the map to fold the operator key",
+   "text": "The list of bus operators on the map now folds when you tap the map, like the map style menu does. Checked only in a headless browser with made-up data."
   }
  ]
 }
