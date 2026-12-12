@@ -645,6 +645,12 @@
    "text": "The admin Status page has a new row, 'Your address, as the server sees it'. Behind a proxy it should show your real address; if it shows the proxy instead, everyone shares one sign-in lock counter. Seen only in a headless browser with a made-up status."
   },
   {
+   "id": "2026-11-15.437",
+   "date": "2026-12-12",
+   "title": "Real region borders on the Map data map",
+   "text": "The nine regions on the Map data map now follow the real borders and coastline (ONS data, simplified), so they no longer overlap, and a tap picks the region you are inside. If the borders cannot load, the old loose outlines are used. Counties are still circles and are not drawn on the map. The region borders show where the regions are, but a region's bus data file can include stops just across its border."
+  },
+  {
    "id": "2026-11-15.435",
    "date": "2026-12-12",
    "title": "Counties, whole regions and a regions map",
