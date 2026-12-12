@@ -411,9 +411,12 @@ def geocode(q, lat=None, lon=None):
     os_items, os_err = _os_places(asked)
     t.join(10)
     osm_items, osm_err = res.get("osm", ([], "OpenStreetMap unreachable"))
-    if not os_items and not osm_items and (os_err and not OSM_ON or osm_err and not OSKEY or os_err and osm_err):
+    try: saved = places.find(q, (lat, lon) if near else None) if places.ENABLED else []     # the places the map layer shows, from the saved county files
+    except Exception as e:
+        log("geocode: saved places failed:", type(e).__name__); saved = []
+    if not os_items and not osm_items and not saved and (os_err and not OSM_ON or osm_err and not OSKEY or os_err and osm_err):
         return 502, {"error": os_err if OSKEY else osm_err}   # nothing could be asked at all (not just "no match")
-    items = geo_merge(os_items, osm_items)
+    items = geo_merge(os_items, saved + osm_items)
     items = geo_rank(list(zip(items, range(len(items)))), asked, (lat, lon) if near else None)[:12]
     if len(GEO_CACHE) > 200: GEO_CACHE.clear()
     GEO_CACHE[ck] = (now, items)

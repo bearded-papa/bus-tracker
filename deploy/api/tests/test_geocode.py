@@ -105,3 +105,30 @@ class Geocode(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SavedPlacesSearch(Geocode):
+    def setUp(self):
+        super().setUp()
+        import places as pl, tempfile
+        self.pl, self.keep = pl, pl.DATA
+        pl.DATA = tempfile.mkdtemp(); pl._STORE.update(mt=None, made=0, slugs={}, items=[], lats=[])
+        pl._save({"west-yorkshire": {"at": 1, "v": pl.KINDS_V, "boxes": [[53.6, -1.85, 53.7, -1.7]], "items": [
+            ["cf", "Pip's Cafe", "cafe", 53.6460, -1.7790], ["cf", "Far Cafe", "cafe", 53.69, -1.71], ["su", "Aldi", "supermarket", 53.640, -1.790]]}})
+    def tearDown(self):
+        self.pl.DATA = self.keep; self.pl._STORE.update(mt=None, made=0, slugs={}, items=[], lats=[]); super().tearDown()
+
+    def test_a_saved_place_is_found_by_name_and_by_kind(self):
+        self.assertEqual([i["name"] for i in self.pl.find("pip")], ["Pip's Cafe"])
+        self.assertEqual({i["name"] for i in self.pl.find("cafe")}, {"Pip's Cafe", "Far Cafe"})
+        self.assertEqual(self.pl.find("cafe", (53.646, -1.779))[0]["name"], "Pip's Cafe")
+        self.assertEqual(self.pl.find("zzz"), [])
+
+    def test_the_place_search_lists_saved_places(self):
+        st, body = m.geocode("Aldi", 53.645, -1.78)
+        self.assertEqual(st, 200); self.assertIn("Aldi", [i["name"] for i in body["items"]])
+
+    def test_saved_places_still_answer_when_both_services_are_down(self):
+        self.osm_down = True; m.OSKEY = ""
+        st, body = m.geocode("Pip's Cafe", 53.645, -1.78)
+        self.assertEqual(st, 200); self.assertEqual(body["items"][0]["name"], "Pip's Cafe")

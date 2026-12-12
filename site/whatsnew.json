@@ -1025,8 +1025,8 @@
   {
    "id": "2026-11-15.462",
    "date": "2026-12-12",
-   "title": "Places show from further out",
-   "text": "Places of interest now appear from zoom 13 instead of 15, so you can see a whole neighbourhood at once. Pins are smaller until zoom 15, and up to 250 places are shown, nearest the middle first."
+   "title": "Places show from further out and can be searched",
+   "text": "Places of interest now appear from zoom 13 instead of 15, so you can see a whole neighbourhood at once. Pins are smaller until zoom 15, and up to 250 places are shown, nearest the middle first. The place search also finds these places by name or kind (for example \"Aldi\" or \"cafe\"), even if the other search services are down."
   }
  ]
 }
