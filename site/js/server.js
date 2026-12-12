@@ -190,8 +190,8 @@ const whoP=api('GET','/auth/status',undefined,true);   // asked at the same time
 whoP.catch(()=>{});api('GET','/state').then(s=>{authDone();document.documentElement.classList.remove('starting');try{sessionStorage.removeItem('bt-wait')}catch(e){}API=true;whoP.then(j=>{srv.me=j.user||null;srv.image=j.image||'';drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe()}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(loginUp)return;const h=document.documentElement;if(!h.classList.contains('starting')){authDone();return}
   // The server is not answering (a redeploy, a restart): wait on the Starting up screen and ask again, rather than showing the old signed-out layout.
   const t=setTimeout(()=>location.reload(),4000),b=document.getElementById('stuse');let t0=0;
-  try{t0=+sessionStorage.getItem('bt-wait')||0;if(!t0){t0=Date.now();sessionStorage.setItem('bt-wait',String(t0))}}catch(e){t0=Date.now()}   // survives the reloads, so the button appears after 8 s in total
-  if(b){setTimeout(()=>{b.hidden=false},Math.max(0,8000-(Date.now()-t0)));b.onclick=()=>{clearTimeout(t);try{sessionStorage.removeItem('bt-wait')}catch(e){}h.classList.remove('starting');authDone()}}   // no signal at all: let the saved timetable open
+  try{t0=+sessionStorage.getItem('bt-wait')||0;if(!t0){t0=Date.now();sessionStorage.setItem('bt-wait',String(t0))}}catch(e){t0=Date.now()}   // survives the reloads, so the button appears after 30 s in total
+  if(b){setTimeout(()=>{b.hidden=false},Math.max(0,30000-(Date.now()-t0)));b.onclick=()=>{clearTimeout(t);try{sessionStorage.removeItem('bt-wait')}catch(e){}h.classList.remove('starting');authDone()}}   // no signal at all: let the saved timetable open
 });
 setInterval(()=>{if(API)loadDis()},300000);
 setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);
