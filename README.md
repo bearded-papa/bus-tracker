@@ -10,6 +10,7 @@ The site is plain HTML and JavaScript with no build step. A small Python service
 - **Stop boards.** Scheduled times for the rest of today and tomorrow, plus a live time when the feed identifies the trip.
 - **Journey planner.** Direct journeys and journeys with changes, sorted by earliest arrival, fewest changes or least walking. The boarding stop is chosen by arrival time first and walking distance second, and you can pick a different one.
 - **Follow mode.** Step-by-step guidance while you walk to the stop and ride, with the approaching bus on the map.
+- **Places of interest.** Optional map pins for stations, pubs, cafes, shops, doctors, post offices, parks and more, grouped in a panel under the saved places button. The place search finds them by name too.
 - **Alerts.** A notification shortly before a chosen bus, a daily alert for each saved repeat journey, and a disruptions page. Browser notifications work while the page is open. Gotify or ntfy reach the phone when it is closed.
 - **Real road lines.** Bus legs follow the shapes in the timetable feed; walks use street routes from OSRM, with openrouteservice as a fallback.
 - **Accounts.** Each person has their own places, alerts, settings and notification details. The first account created is the owner.
@@ -30,7 +31,7 @@ The site is plain HTML and JavaScript with no build step. A small Python service
 
 ## Status
 
-Beta. Real-life testing began on 15 November 2026. Anything not yet checked against the real timetable on a real phone is unverified. One beta container image is published (see "Alternative: use the beta image" below); the main stack still runs on stock images with this repository mounted.
+Beta. Real-life testing began on 15 November 2026. Anything not yet checked against the real timetable on a real phone is unverified. One beta container image is published (see "Alternative: use the beta image" below); the author's own install runs on it, with the web and API containers using the same image.
 
 ## How it fits together
 
@@ -202,6 +203,8 @@ Open the menu, then Settings, then **Map data**. Tick an area to download its ti
 
 The API container needs `site/data` mounted read-write and enough memory to build a regional timetable. A Yorkshire build with shapes took about 10 to 12 minutes on a Pi 4 and peaked at about 730 MB. Only the `yorkshire` region file name has been used so far; the other regions follow the same pattern. `GTFS_URL_TEMPLATE` can point the download somewhere else, which is useful for tests.
 
+**Places of interest.** After each map data update the server also downloads the OpenStreetMap county files (from Geofabrik) for your areas, reads the named places out of them and keeps them in `places.json` in the data folder. Each county is read again about weekly. The Map data page shows a progress bar, and Status shows what is saved. Places that OpenStreetMap draws as relations are not included, and the layer is empty outside your downloaded areas.
+
 If the timetable file is missing or more than 36 hours old, the stop boards show a warning and the API sends one notification a day until it is refreshed.
 
 You can also build the file outside the app. `deploy/make-timetable.py` uses only the standard library:
@@ -277,7 +280,9 @@ The site loads no analytics and no third-party scripts, and Leaflet is served fr
 | OSRM (`routing.openstreetmap.de`) | Walking routes | API container | Start and end coordinates of a walk. Results are cached in `walk-cache.json`. |
 | openrouteservice (`api.heigit.org`) | Fallback walking routes, only if you add a key | API container | The same coordinates, with your key. |
 | OS Names (`api.os.uk`) | Street, village and landmark search, only if you add a key | API container | The text typed in the search box, with your key. |
-| Nominatim (`nominatim.openstreetmap.org`) and postcodes.io | Place and postcode search | Browser | The text typed in the search box, after you pause typing. |
+| Nominatim (`nominatim.openstreetmap.org`) | Shop, cinema and other business search (turn off with `OSM_SEARCH=0`) | API container | The text typed in the search box, and the map centre. |
+| postcodes.io | Postcode search | Browser | The postcode typed in the search box. |
+| Geofabrik (`download.geofabrik.de`) | Places of interest: the OpenStreetMap county files for your downloaded areas, about weekly | API container | The download request only (no personal data). Turn off with `OSM_SEARCH=0`. |
 | Open-Meteo (`api.open-meteo.com`) | Weather forecast | API container | A UK location. No key. |
 | Gotify and ntfy | Notifications to your phone | API container | The notification text, to the server you configure. |
 
@@ -320,6 +325,7 @@ Work is tracked with GitHub milestones: Beta testing (current), After beta: Dock
 | `OS_API_KEY` | Street, village and landmark search (OS Names) | Search finds stops only |
 | `ORS_API_KEY` | Optional. openrouteservice free key, used only if the OSRM walking router is down | No fallback: walks stay straight grey lines if OSRM is unreachable |
 | `WEATHER_URL` | Optional. Forecast service address (default Open-Meteo, no key); only changed for testing | Default used; if the service cannot be reached the page and alerts work without weather |
+| `OSM_SEARCH` | Optional. Set to `0` to turn off OpenStreetMap place search and the places of interest download | On by default |
 | `PUBLIC_URL` | Alert notifications that open the planned journey (`#repeat=...`) | Alerts link to the map instead |
 | `GOTIFY_URL`, `GOTIFY_TOKEN` | Alerts with the page closed | Browser notifications only (page must be open) |
 | `DATA_DIR`, `TIMETABLE`, `ALERT_LEAD_SECONDS`, `POLL_SECONDS`, `GTFS_URL_TEMPLATE`, `DISRUPTIONS_URL`, `DISRUPTIONS_SECONDS`, `PORT` | Paths, timings and test overrides | Defaults in `server.py` |
