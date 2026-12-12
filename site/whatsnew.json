@@ -979,6 +979,12 @@
    "date": "2026-12-12",
    "title": "Places of interest: say why it failed, try a second server",
    "text": "Places of interest showed Could not load places just now and Status only said places 502. The server now says why (which Overpass server and the error), and tries a second public Overpass server when the first fails. Status > Recent problems shows the reason. Needs the web image and the API image. Checked only with made-up replies, so it may still fail if your server cannot reach either one; the reason will now be on Status."
+  },
+  {
+   "id": "2026-11-15.455",
+   "date": "2026-12-12",
+   "title": "Places of interest: no more silent 502",
+   "text": "The places layer still showed places 502 with no reason, which means the web server in front gave up or the connection dropped before the API could say why. The API now catches any error in this call and answers with the reason, finishes within 10 to 18 seconds so the 20 second limit is not reached, allows one lookup a second instead of one every two seconds, and the page cancels an older lookup when you pan again. Needs the web image and the API image. Checked with made-up replies through the real HTTP route, not against real Overpass, so if it still fails the Status line will now say why."
   }
  ]
 }

@@ -469,17 +469,19 @@ def pois(s, w, n, e, kinds):
     POI_HITS.append(now)
     box = "%.2f,%.2f,%.2f,%.2f" % (s2, w2, n2, e2)
     parts = "".join('nwr["%s"~"^(%s)$"](%s);' % (key, vals, box) for k in kinds for key, vals in POI_KINDS[k][1])
-    q = "[out:json][timeout:15];(%s);out center %d;" % (parts, POI_MAX_ITEMS * 3)
+    q = "[out:json][timeout:8];(%s);out center %d;" % (parts, POI_MAX_ITEMS * 3)
     with _POI_LOCK:
-        wait = _POI_LAST[0] + 2.0 - time.time()
+        wait = _POI_LAST[0] + 1.0 - time.time()
         if wait > 0: time.sleep(wait)
         _POI_LAST[0] = time.time()
     body, last = urllib.parse.urlencode({"data": q}).encode(), "OpenStreetMap unreachable"
     data = None
+    t0 = time.time()
     for url in OVERPASS_URLS:
+        if time.time() - t0 > 10: break   # the web server in front gives up after 20 s: answer with the reason before that
         req = urllib.request.Request(url, data=body, headers={"User-Agent": "bus-tracker/1.0 (private journey planner; github.com/bearded-papa/bus-tracker)"})
         try:
-            with urllib.request.urlopen(req, timeout=20) as r: data = json.load(r)
+            with urllib.request.urlopen(req, timeout=9) as r: data = json.load(r)
             break
         except urllib.error.HTTPError as ex:
             last = "Overpass %s returned %s" % (urllib.parse.urlparse(url).hostname, ex.code)
@@ -1628,7 +1630,10 @@ class H(BaseHTTPRequestHandler):
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: s, w, n, e = [float(qs[k][0]) for k in ("s", "w", "n", "e")]
             except (KeyError, ValueError, IndexError): return self.send(400, {"error": "s, w, n and e are needed"})
-            st, body = pois(s, w, n, e, [x for x in qs.get("k", [""])[0].split(",") if x])
+            try: st, body = pois(s, w, n, e, [x for x in qs.get("k", [""])[0].split(",") if x])
+            except Exception as ex:   # an unhandled error here would drop the connection and the page would only see the proxy's 502
+                log("pois crashed:", type(ex).__name__, ex)
+                st, body = 500, {"error": "places failed: %s" % type(ex).__name__}
             return self.send(st, body)
         if self.path.split("?")[0] == "/api/walk":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
