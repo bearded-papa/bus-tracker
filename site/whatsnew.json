@@ -645,6 +645,12 @@
    "text": "The admin Status page has a new row, 'Your address, as the server sees it'. Behind a proxy it should show your real address; if it shows the proxy instead, everyone shares one sign-in lock counter. Seen only in a headless browser with a made-up status."
   },
   {
+   "id": "2026-11-15.428",
+   "date": "2026-12-12",
+   "title": "No more old layout while the server restarts",
+   "text": "After an update, the app showed the old signed-out layout (bottom bar, no picture) until the server was back. It now shows a Starting up screen and tries again every few seconds, then opens normally. After 8 seconds a button lets you open the saved timetable instead, for when you have no signal. Seen only in a headless browser."
+  },
+  {
    "id": "2026-11-15.427",
    "date": "2026-12-12",
    "title": "Image builds get a real number",
