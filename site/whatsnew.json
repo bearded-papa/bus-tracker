@@ -1045,6 +1045,12 @@
    "date": "2026-12-12",
    "title": "Behind the scenes: place search code moved to its own file",
    "text": "The code that looks up places (postcodes, streets, shops) moved out of the planner file into its own file, with tests. Nothing should look or work differently."
+  },
+  {
+   "id": "2026-11-15.466",
+   "date": "2026-12-12",
+   "title": "Behind the scenes: the follow guide code moved to its own file",
+   "text": "The code behind the guide card, following a journey on the map and the get-off stop marker moved out of the planner file into its own file. Nothing should look or work differently."
   }
  ]
 }
