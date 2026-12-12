@@ -3,11 +3,11 @@
 Each area is stored as DATA_DIR/areas/<id>.json; the page loads their merge, written to TIMETABLE (site/data/timetable.json).
 A region's GTFS zip is downloaded to DATA_DIR/tmp, turned into area files by gtfs.py in a separate process, then deleted.
 """
-import datetime, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import datetime, json, math, os, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import gtfs
+import gtfs, places
 
 LON = ZoneInfo("Europe/London")
 URL = os.environ.get("GTFS_URL_TEMPLATE", "https://data.bus-data.dft.gov.uk/timetable/download/gtfs-file/{}/")
@@ -435,6 +435,35 @@ def run_job(ids):
         with LOCK: JOB.update(phase="failed", error=str(e)[:300])
     finally:
         with LOCK: JOB.update(running=False, finished=time.time())
+        try: refresh_places()
+        except Exception as e: _log("places refresh not started:", e)
+
+
+def area_boxes():
+    """(south, west, north, east) of every downloaded area: its border, the borders of its region for a whole-region area, or the circle around it."""
+    out = []
+    for a in all_areas():
+        if not os.path.exists(afile(a["id"])): continue
+        rings = BORDERS.get(a["id"])
+        if not rings and a.get("whole"): rings = [r for c in _CJ if c["region"] == a["region"] for r in c["rings"]]
+        if rings:
+            pts = [p for r in rings for p in r]
+            out.append((min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)))
+        else:
+            dy = a["radius_km"] / 111.0; dx = dy / max(0.2, math.cos(math.radians(a["lat"])))
+            out.append((a["lat"] - dy, a["lon"] - dx, a["lat"] + dy, a["lon"] + dx))
+    return out
+
+
+def refresh_places():
+    """Download the places of interest for the downloaded areas, in the background (the timetable is already live). One run at a time."""
+    if not places.ENABLED or not places.RUNNING.acquire(blocking=False): return False
+    def go():
+        try: places.refresh(area_boxes())
+        except Exception as e: _log("places refresh error:", e)
+        finally: places.RUNNING.release()
+    threading.Thread(target=go, daemon=True).start()
+    return True
 
 
 def start(ids):
