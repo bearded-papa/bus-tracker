@@ -648,7 +648,7 @@
    "id": "2026-11-15.428",
    "date": "2026-12-12",
    "title": "No more old layout while the server restarts",
-   "text": "After an update, the app showed the old signed-out layout (bottom bar, no picture) until the server was back. If you were signed in, it now shows a Starting up screen and tries again every few seconds, then opens normally. After 8 seconds a button lets you open the saved timetable instead, for when you have no signal. Seen only in a headless browser."
+   "text": "After an update, the app showed the old signed-out layout (bottom bar, no picture) until the server was back. It now shows a Starting up screen and tries again every few seconds, then opens normally. After 8 seconds a button lets you open the saved timetable instead, for when you have no signal. Seen only in a headless browser."
   },
   {
    "id": "2026-11-15.427",

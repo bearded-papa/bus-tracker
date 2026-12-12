@@ -14,7 +14,7 @@
 <div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pmsg" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pnotes" hidden></div><div id="pwhere" hidden></div><div id="pstatus" hidden></div><div id="psettings" hidden></div><div id="padmin" hidden></div><div id="pweather" hidden></div></div></div>
 <script>try{var ts=localStorage.getItem("bt-text");if(ts==="s"||ts==="l")document.documentElement.classList.add("ts-"+ts)}catch(e){}</script>
 <script>document.documentElement.classList.add("authwait");setTimeout(function(){document.documentElement.classList.remove("authwait")},6000)</script>
-<script>try{if(localStorage.getItem("bt-was-in")==="1")document.documentElement.classList.add("starting")}catch(e){}</script>
+<script>document.documentElement.classList.add("starting")</script>
 <script src="config.js"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="js/map.js"></script>

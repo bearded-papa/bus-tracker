@@ -40,7 +40,7 @@ const srv={alerts:[],commutes:[],notify:false,cfg:{},me:null};
 // Sign-in screen: shown when the server says nobody is signed in. The very first visit makes the first account, which keeps everything already saved.
 let loginUp=false;
 async function showLogin(){
-  if(loginUp)return;loginUp=true;document.documentElement.classList.remove('starting');try{localStorage.removeItem('bt-was-in')}catch(e){}
+  if(loginUp)return;loginUp=true;document.documentElement.classList.remove('starting');
   let st={};try{st=await (await fetch('api/auth/status',{cache:'no-store'})).json()}catch(e){}
   const first=!!st.setup,canSign=!!st.signups&&!first;let tab='in';
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -160,7 +160,6 @@ async function signOut(){
   try{await api('POST','/auth/logout',{})}catch(e){}
   prefApplying=true;const rm=(window.__lsRaw&&window.__lsRaw.remove)||Storage.prototype.removeItem;
   for(const k of CLEARKEYS){try{rm.call(localStorage,k)}catch(e){}}
-  try{rm.call(localStorage,'bt-was-in')}catch(e){}
   location.reload();
 }
 function demoIsolate(){
@@ -188,8 +187,8 @@ function applySrv(s,first){
 }
 const authDone=()=>document.documentElement.classList.remove('authwait');   // the page stays hidden until we know whether to show the sign-in screen
 const whoP=api('GET','/auth/status',undefined,true);   // asked at the same time as the state, not after it: one less wait on every start
-whoP.catch(()=>{});api('GET','/state').then(s=>{authDone();document.documentElement.classList.remove('starting');try{sessionStorage.removeItem('bt-wait')}catch(e){}API=true;whoP.then(j=>{try{if(j.user)localStorage.setItem('bt-was-in','1');else localStorage.removeItem('bt-was-in')}catch(e){}srv.me=j.user||null;srv.image=j.image||'';drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe()}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(loginUp)return;const h=document.documentElement;if(!h.classList.contains('starting')){authDone();return}
-  // Signed in before and the server is not answering (a redeploy, a restart): wait on the Starting up screen and ask again, rather than showing the signed-out layout.
+whoP.catch(()=>{});api('GET','/state').then(s=>{authDone();document.documentElement.classList.remove('starting');try{sessionStorage.removeItem('bt-wait')}catch(e){}API=true;whoP.then(j=>{srv.me=j.user||null;srv.image=j.image||'';drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe()}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(loginUp)return;const h=document.documentElement;if(!h.classList.contains('starting')){authDone();return}
+  // The server is not answering (a redeploy, a restart): wait on the Starting up screen and ask again, rather than showing the old signed-out layout.
   const t=setTimeout(()=>location.reload(),4000),b=document.getElementById('stuse');let t0=0;
   try{t0=+sessionStorage.getItem('bt-wait')||0;if(!t0){t0=Date.now();sessionStorage.setItem('bt-wait',String(t0))}}catch(e){t0=Date.now()}   // survives the reloads, so the button appears after 8 s in total
   if(b){setTimeout(()=>{b.hidden=false},Math.max(0,8000-(Date.now()-t0)));b.onclick=()=>{clearTimeout(t);try{sessionStorage.removeItem('bt-wait')}catch(e){}h.classList.remove('starting');authDone()}}   // no signal at all: let the saved timetable open
