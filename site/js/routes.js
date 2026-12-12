@@ -258,7 +258,9 @@ function clippedRoutes(){
 // Map of the regions. Each region is one outline drawn loosely around its counties (not a real border) with how many of its counties are downloaded, such as 4/5.
 // Tap a region to pick it, then Download whole region or Delete underneath. The counties themselves are in the list below. The Leaflet map is kept between redraws
 // (the page redraws while a build runs) and only moved into the new card.
-let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapSel='',dmapFit=false,dmapHull={},dmapReg=null,dmapRegTry=false;
+let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapSel='',dmapFit=false,dmapHull={},dmapReg=null,dmapRegTry=false,dmapCty=null,dmapCtyTry=false;
+// County borders (ONS, simplified more than the server's copy): {id:[ring,...]}. Drawn on the map; the server keeps the stops inside the real, finer border.
+function dmapLoadCty(){if(dmapCtyTry)return;dmapCtyTry=true;fetch('assets/counties.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){dmapCty=j;if(pageOpen==='data')drawDataPage()}}).catch(()=>{})}
 // Real region borders (ONS, simplified, in assets/regions.json): {slug:[ring,...]} with each ring a list of [lat,lon]. Until they load, or if they cannot, a loose outline around the counties is used.
 function dmapLoadReg(){if(dmapRegTry)return;dmapRegTry=true;fetch('assets/regions.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){dmapReg=j;dmapFit=false;if(pageOpen==='data')drawDataPage()}}).catch(()=>{})}
 const ringArea=r=>Math.abs(r.reduce((t,p,i)=>{const q=r[(i+1)%r.length];return t+p[0]*q[1]-q[0]*p[1]},0))/2;
@@ -284,37 +286,49 @@ function regInfo(st){
   }
   return out;
 }
-function dmapTap(ll){const rs=regInfo(dataState||{});let best=null,bd=1e9;
-  for(const r of rs){if(!inPoly(ll,r.hull))continue;const d=dmap.distance(ll,r.cen);if(d<bd){bd=d;best=r}}
-  dmapSel=best?(best.slug===dmapSel?'':best.slug):'';drawDataPage()}
+function dmapTap(ll){const rs=regInfo(dataState||{});let hit='';
+  if(dmapCty)for(const r of rs)for(const c of r.cs){const g=dmapCty[c.id];if(g&&inPoly(ll,g)){hit=c.id;break}}
+  if(!hit){let best=null,bd=1e9;for(const r of rs){if(!inPoly(ll,r.hull))continue;const d=dmap.distance(ll,r.cen);if(d<bd){bd=d;best=r}}hit=best?best.slug:''}   // not inside a county: the region, if the tap is inside one
+  dmapSel=hit&&hit!==dmapSel?hit:'';drawDataPage()}
 function areaMapBox(parent,st,busy){
   const w=document.createElement('details');w.className='dcard dmapbox';w.open=window.dmapOpen!==false;   // open unless he closed it
   w.addEventListener('toggle',()=>{window.dmapOpen=w.open;if(w.open&&dmap)setTimeout(()=>dmap.invalidateSize(),50)});
-  const sm=document.createElement('summary');sm.textContent='Map of regions';w.append(sm);parent.append(w);
+  const sm=document.createElement('summary');sm.textContent='Map of counties';w.append(sm);parent.append(w);
   if(typeof L==='undefined')return;
-  if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map of England showing the timetable regions and how many counties of each are downloaded')}
+  if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map of England showing the counties and which are downloaded')}
   w.append(dmapEl);
   if(!dmap){dmap=L.map(dmapEl,{attributionControl:true}).setView([52.9,-1.6],6);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('click',e=>dmapTap(e.latlng))}
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('click',e=>dmapTap(e.latlng));dmap.on('zoomend',()=>dmapEl.classList.toggle('dmz',dmap.getZoom()>=8))}
   // Real coverage: a faint blue blob around every stop in the loaded timetable, so holes show as holes. Built once per timetable.
   const hasTT=typeof TT!=='undefined'&&TT&&TT.stops&&TT.stops.length>0;
   if(hasTT&&dmapCovFor!==TT){dmapCovFor=TT;dmapCov.clearLayers();const rend=L.canvas({padding:.5});
     for(const s of TT.stops){if(typeof s[1]==='number'&&typeof s[2]==='number')L.circle([s[1],s[2]],{renderer:rend,radius:700,stroke:false,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(dmapCov)}
     if(rend._container)rend._container.style.opacity='.3'}   // solid fills inside, then the whole layer faded, so overlaps do not darken
-  dmapLoadReg();dmap.attributionControl.addAttribution('Region borders: ONS, Contains OS data © Crown copyright and database right 2024');   // added once: Leaflet ignores a repeat
+  dmapLoadReg();dmapLoadCty();dmap.attributionControl.addAttribution('Region borders: ONS, Contains OS data © Crown copyright and database right 2024');   // added once: Leaflet ignores a repeat
   const rs=regInfo(st);dmapLayer.clearLayers();
-  for(const r of rs){const sel=r.slug===dmapSel,full=r.got===r.n&&r.n>0;
-    L.polygon(r.hull.map(x=>[x]),{interactive:false,color:sel?'#f29900':r.anyOn?'#1a73e8':'#80868b',weight:sel?4:r.anyOn?2.5:2,dashArray:r.anyOn?null:'6 5',fillColor:full?'#1a73e8':'#80868b',fillOpacity:full?.18:sel?.1:0}).addTo(dmapLayer);   // outlines only: the shading underneath is the real coverage
-    const t=document.createElement('span');t.textContent=r.name.replace(/ and the Humber| of England/,'')+' '+r.got+'/'+r.n+(r.wi?' · whole':'');L.marker(r.cen,{icon:L.divIcon({className:'dmlab',html:t}),interactive:false,keyboard:false}).addTo(dmapLayer)}
+  const lab=(ll,txt,cls)=>{const t=document.createElement('span');t.textContent=txt;L.marker(ll,{icon:L.divIcon({className:'dmlab '+cls,html:t}),interactive:false,keyboard:false}).addTo(dmapLayer)};
+  for(const r of rs){   // a thin outline per region, with how many of its counties are downloaded (shown while zoomed out)
+    L.polygon(r.hull.map(x=>[x]),{interactive:false,color:r.slug===dmapSel?'#f29900':'#80868b',weight:r.slug===dmapSel?3:1.5,fill:false}).addTo(dmapLayer);
+    lab(r.cen,r.name.replace(/ and the Humber| of England/,'')+' '+r.got+'/'+r.n+(r.wi?' · whole':''),'dmrl')}
+  if(dmapCty)for(const r of rs)for(const c of r.cs){const g=dmapCty[c.id];if(!g)continue;const on=c.installed||r.wi,sel=c.id===dmapSel;   // counties on their real borders: solid blue if downloaded, dashed grey if not
+    L.polygon(g.map(x=>[x]),{interactive:false,color:sel?'#f29900':on?'#1a73e8':'#80868b',weight:sel?4:on?2.5:1.5,dashArray:on?null:'5 4',fillColor:'#1a73e8',fillOpacity:on?.15:0}).addTo(dmapLayer);
+    const big=g.reduce((m,x)=>ringArea(x)>ringArea(m)?x:m,g[0]);lab([big.reduce((t,q)=>t+q[0],0)/big.length,big.reduce((t,q)=>t+q[1],0)/big.length],c.name,'dmcl'+(sel?' dmsel':''))}
+  dmapEl.classList.toggle('dmz',dmap.getZoom()>=8);
   setTimeout(()=>{if(!dmap)return;dmap.invalidateSize();if(!dmapFit&&rs.length){dmapFit=true;const on=rs.filter(r=>r.anyOn),use=on.length?on:rs,bb=L.latLngBounds([]);
     for(const r of use)for(const ring of r.hull)for(const p of ring)bb.extend(p);dmap.fitBounds(bb.pad(.1))}},0);   // the shapes are not on the map yet, so the box comes from their points
   const bar=document.createElement('div');bar.className='dmbar';w.append(bar);
-  const sel=rs.find(r=>r.slug===dmapSel);
-  if(sel){const t=document.createElement('span');t.textContent=sel.name+' · '+sel.got+' of '+sel.n+' counties downloaded'+(sel.wi?' (whole region)':'');bar.append(t);
-    if(!sel.wi&&sel.whole){const b=pbtn(bar,'Download whole region',()=>{dataNote='';dataCall('POST','/areas/'+sel.whole.id+'/install')},'dbtn');b.disabled=busy}
-    if(sel.anyOn){const b=pbtn(bar,'Delete',()=>{const ids=[...(sel.whole&&sel.whole.installed?[sel.whole.id]:[]),...sel.cs.filter(a=>a.installed).map(a=>a.id),...sel.extra.filter(a=>a.installed).map(a=>a.id)];
-      if(ids.length&&confirm('Delete everything downloaded for '+sel.name+'?'))dataCall('POST','/areas/delete',{ids})},'dbtn');b.disabled=busy}}
-  else{bar.textContent=(hasTT?'Shaded blue is where your timetable has stops; gaps are real. ':'')+(rs.some(r=>r.real)?'Region borders are from the ONS, simplified. ':'Region outlines are drawn loosely until the real borders load. ')+'Tap a region to download or delete it; the counties are in the list below.'}
+  const selR=rs.find(r=>r.slug===dmapSel),selC=rs.map(r=>({r,c:r.cs.find(c=>c.id===dmapSel)})).find(x=>x.c);
+  const dl=(txt,fn)=>{const b=pbtn(bar,txt,fn,'dbtn');b.disabled=busy};
+  if(selC){const {r,c}=selC,on=c.installed||r.wi,t=document.createElement('span');
+    t.textContent=c.name+' · '+r.name.replace(/ and the Humber| of England/,'')+' · '+(r.wi?'included in the whole region':c.installed?'downloaded, '+fmtB(c.size):'not downloaded');bar.append(t);
+    if(!on)dl('Download '+c.name,()=>{dataNote='';dataCall('POST','/areas/'+c.id+'/install')});
+    if(c.installed)dl('Delete',()=>{if(confirm('Delete the '+c.name+' timetable data?'))dataCall('DELETE','/areas/'+c.id)});
+    if(!r.wi&&r.whole)dl('Whole region',()=>{dataNote='';dataCall('POST','/areas/'+r.whole.id+'/install')})}
+  else if(selR){const sel=selR,t=document.createElement('span');t.textContent=sel.name+' · '+sel.got+' of '+sel.n+' counties downloaded'+(sel.wi?' (whole region)':'');bar.append(t);
+    if(!sel.wi&&sel.whole)dl('Download whole region',()=>{dataNote='';dataCall('POST','/areas/'+sel.whole.id+'/install')});
+    if(sel.anyOn)dl('Delete',()=>{const ids=[...(sel.whole&&sel.whole.installed?[sel.whole.id]:[]),...sel.cs.filter(a=>a.installed).map(a=>a.id),...sel.extra.filter(a=>a.installed).map(a=>a.id)];
+      if(ids.length&&confirm('Delete everything downloaded for '+sel.name+'?'))dataCall('POST','/areas/delete',{ids})})}
+  else{bar.textContent=(hasTT?'Shaded blue is where your timetable has stops; gaps are real. ':'')+'Solid is downloaded, dashed is not. Zoom in for county names, then tap a county to download or delete it. Borders are simplified.'}
 }
 function drawDataPage(){
   const d=document.getElementById('pdata');if(!d||pageOpen!=='data')return;
