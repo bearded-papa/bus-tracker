@@ -41,8 +41,16 @@ services:
     image: busybox:1.37
     container_name: bus-tracker-init
     user: "0:0"
-    restart: "no"
-    command: ["chown", "-R", "1000:1000", "/data", "/site/data"]
+    restart: unless-stopped   # stays running (idle) after the fix, so a stack manager does not show the stack as partly running
+    init: true
+    mem_limit: 8m
+    command: ["sh", "-c", "chown -R 1000:1000 /data /site/data && touch /tmp/done && exec tail -f /dev/null"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/done"]   # healthy once the folders have been fixed; the API waits for this
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -64,7 +72,7 @@ services:
     restart: unless-stopped
     depends_on:
       init-perms:
-        condition: service_completed_successfully
+        condition: service_healthy
     mem_limit: 1536m
     security_opt:
       - no-new-privileges:true
