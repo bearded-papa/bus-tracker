@@ -7,8 +7,15 @@
 name: bus-tracker
 services:
   bus-tracker:
-    image: ghcr.io/bearded-papa/bus-tracker-web:${BUS_TRACKER_TAG:-beta}
+    image: ghcr.io/bearded-papa/bus-tracker:${BUS_TRACKER_TAG:-beta}
     container_name: bus-tracker
+    command: ["web"]   # one image, two jobs: this container runs nginx
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     restart: unless-stopped
     mem_limit: 64m
     security_opt:
@@ -62,8 +69,10 @@ services:
       - site-data:/site/data
 
   bus-tracker-api:
-    image: ghcr.io/bearded-papa/bus-tracker-api:${BUS_TRACKER_TAG:-beta}
+    image: ghcr.io/bearded-papa/bus-tracker:${BUS_TRACKER_TAG:-beta}
     container_name: bus-tracker-api
+    command: ["api"]   # one image, two jobs: this container runs the API
+    user: "1000:1000"  # the API must not run as root (the image refuses to)
     init: true   # a proper PID 1: the API stops straight away on a redeploy instead of after Docker's 10 second wait
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]

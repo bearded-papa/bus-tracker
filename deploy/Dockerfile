@@ -1,0 +1,30 @@
+# The Bus tracker image: ONE image that does both jobs. Each container is told which job to do with its command:
+#   command: ["web"]   nginx: the site files and the proxy to the API (needs to start as root; nginx then runs its workers as "nginx")
+#   command: ["api"]   the Python API (deploy/api, standard library only); run it as user 1000:1000 (user: "1000:1000" in the compose file)
+# Build from the repository root:   docker build -f deploy/Dockerfile -t bus-tracker .
+# The timetable files live in a shared volume: /site/data for the API, /usr/share/nginx/html/data for nginx.
+FROM python:3.13-alpine
+ENV PYTHONUNBUFFERED=1 DATA_DIR=/data TIMETABLE=/site/data/timetable.json PORT=8000 TZ=Europe/London
+# /data (saved places, accounts, keys) and the two timetable folders are volumes; owning them here lets a new named volume start writable.
+RUN apk add --no-cache tzdata nginx \
+ && rm -f /etc/nginx/http.d/default.conf \
+ && mkdir -p /data /site/data /usr/share/nginx/html/data /run/nginx \
+ && chown 1000:1000 /data /site/data /usr/share/nginx/html/data \
+ && ln -sf /dev/stdout /var/log/nginx/access.log && ln -sf /dev/stderr /var/log/nginx/error.log
+WORKDIR /app
+COPY deploy/api/ /app/
+COPY site/ /usr/share/nginx/html/
+COPY deploy/default.conf.template /etc/nginx/http.d/default.conf
+COPY deploy/entrypoint.sh /entrypoint.sh
+RUN chmod 755 /entrypoint.sh
+# Which build this is; the GitHub workflow passes the version tag and commit, a hand build shows "dev". Shown on the Status page and the sign-in screen.
+# The same label goes into version.json for the web side, so Status can tell when the two containers are from different builds.
+ARG BUS_VERSION=dev
+ARG BUS_COMMIT=
+ENV BUS_VERSION=$BUS_VERSION BUS_COMMIT=$BUS_COMMIT
+RUN v="$(printf %s "${BUS_VERSION:-dev}" | cut -c1-40)"; c="$(printf %s "$BUS_COMMIT" | cut -c1-7)"; \
+    if [ -n "$c" ]; then v="$v · $c"; fi; \
+    printf '{"image":"%s"}\n' "$v" > /usr/share/nginx/html/version.json
+EXPOSE 80 8000
+# No health check here: each service in the compose file has its own (the web one asks nginx, the API one asks /api/health).
+ENTRYPOINT ["/entrypoint.sh"]
