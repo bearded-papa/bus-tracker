@@ -9,7 +9,7 @@ class LegacyFlag(unittest.TestCase):
         open(d + "/areas/huddersfield.json", "w").write('{"made":"x","date":"2026-12-12"}')
         rows = {a["id"]: a for a in areas.status()["areas"]}
         self.assertTrue(rows["huddersfield"]["legacy"])
-        self.assertFalse(rows["west_yorks"]["legacy"])
+        self.assertFalse(rows["k_west_yorkshire"]["legacy"])
         self.assertTrue(rows["r_yorkshire"]["whole"])
 
 

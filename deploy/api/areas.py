@@ -13,7 +13,7 @@ LON = ZoneInfo("Europe/London")
 URL = os.environ.get("GTFS_URL_TEMPLATE", "https://data.bus-data.dft.gov.uk/timetable/download/gtfs-file/{}/")
 # BODS regional GTFS files (England). Only "yorkshire" has been used so far; the other names are my best guess at the
 # same pattern, and a wrong one fails with a clear message. Each town is (id, name, lat, lon, radius_km).
-COUNTIES = {
+OLD_COUNTIES = {      # the circle counties of the first version: kept only so an area already downloaded under one of these ids keeps working
     "yorkshire": ("Yorkshire and the Humber", [
         ("west_yorks", "West Yorkshire", 53.78, -1.75, 28), ("south_yorks", "South Yorkshire", 53.50, -1.38, 24),
         ("n_yorks_west", "North Yorkshire (Dales)", 54.15, -1.95, 32), ("n_yorks_east", "North Yorkshire (York and coast)", 54.10, -0.95, 45),
@@ -85,13 +85,23 @@ OLD_TOWNS = {
         ("bath", "Bath", 51.3811, -2.3590, 8), ("swindon", "Swindon", 51.5558, -1.7797, 8), ("bournemouth", "Bournemouth", 50.7192, -1.8808, 10),
         ("gloucester", "Gloucester", 51.8642, -2.2380, 8), ("truro", "Truro", 50.2632, -5.0510, 10)]),
 }
-REGIONS = {k: v[0] for k, v in COUNTIES.items()}
+REGIONS = {k: v[0] for k, v in OLD_COUNTIES.items()}
+# Counties: groups of the ONS counties and unitary authorities (Dec 2024), with their real borders (counties.json, simplified): a county keeps the
+# stops inside its border. Each is {id, name, region, lat, lon, radius_km (a circle around it, only for a rough outline), rings: [[lat, lon], ...]}.
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "counties.json")) as _f: _CJ = json.load(_f)
+except (OSError, ValueError):
+    _CJ = []
+BORDERS = {c["id"]: c["rings"] for c in _CJ}
 # One "whole region" area per region (radius 0 = keep every stop in the region's file), then the counties.
-WHOLE = [{"id": "r_" + k, "name": v[0] + " (whole region)", "region": k, "whole": True, "radius_km": 0,
-          "lat": round(sum(c[2] for c in v[1]) / len(v[1]), 4), "lon": round(sum(c[3] for c in v[1]) / len(v[1]), 4)} for k, v in COUNTIES.items()]
-PRESETS = WHOLE + [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": r} for k, (_, ts) in COUNTIES.items() for i, n, la, lo, r in ts]
-# Towns from the earlier version stay available only where already downloaded, so nobody loses data.
-LEGACY = [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": r, "legacy": True} for k, (_, ts) in OLD_TOWNS.items() for i, n, la, lo, r in ts]
+_CEN = {k: [c for c in _CJ if c["region"] == k] for k in REGIONS}
+WHOLE = [{"id": "r_" + k, "name": REGIONS[k] + " (whole region)", "region": k, "whole": True, "radius_km": 0,
+          "lat": round(sum(c["lat"] for c in v) / len(v), 4) if v else 53.0, "lon": round(sum(c["lon"] for c in v) / len(v), 4) if v else -1.5} for k, v in _CEN.items()]
+PRESETS = WHOLE + [{"id": c["id"], "name": c["name"], "region": c["region"], "lat": c["lat"], "lon": c["lon"], "radius_km": c["radius_km"], "border": True} for c in _CJ]
+_PID = {p["id"] for p in PRESETS}
+# Towns and circle counties from earlier versions stay available only where already downloaded, so nobody loses data.
+LEGACY = [{"id": i, "name": n, "region": k, "lat": la, "lon": lo, "radius_km": r, "legacy": True}
+          for tbl in (OLD_TOWNS, OLD_COUNTIES) for k, (_, ts) in tbl.items() for i, n, la, lo, r in ts if i not in _PID]
 DATA = "/data"; TT_PATH = "/site/data/timetable.json"; KEY = ""
 LOCK = threading.RLock()
 JOB = {"running": False, "phase": "", "done": 0, "total": 0, "region": "", "error": None, "msg": "", "finished": 0,
@@ -394,11 +404,12 @@ def run_job(ids):
                 cur[2] = got          # the real size of this download, kept with the stage so time per MB can be worked out
                 stage("Building today and tomorrow: " + ", ".join(a["name"] for a in lst), "building", got)
                 with LOCK: JOB["msg"] = ", ".join(a["name"] for a in lst)
-                spec = [{"id": a["id"], "lat": a["lat"], "lon": a["lon"], "radius_km": a["radius_km"]} for a in lst]
+                spec = [dict({"id": a["id"], "lat": a["lat"], "lon": a["lon"], "radius_km": a["radius_km"]}, **({"poly": BORDERS[a["id"]]} if a["id"] in BORDERS else {})) for a in lst]
+                sfile = os.path.join(DATA, "tmp", region + ".areas.json"); gtfs.write_json(sfile, spec)     # a file, not the command line: the borders are too long for it
                 os.makedirs(os.path.join(adir(), "tomorrow"), exist_ok=True)
                 # One run builds both days from a single read of the feed. If only tomorrow's fails, the script says so and today's is kept.
                 p = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gtfs.py"), "build", z,
-                                    str(today()), adir(), json.dumps(spec), str(today() + datetime.timedelta(days=1)), os.path.join(adir(), "tomorrow")],
+                                    str(today()), adir(), "@" + sfile, str(today() + datetime.timedelta(days=1)), os.path.join(adir(), "tomorrow")],
                                    capture_output=True, text=True, timeout=3600)
                 if p.returncode:
                     # No message and a negative code means the build process was killed from outside, nearly always the system running out of memory.

@@ -93,6 +93,21 @@ def build_areas(path, areas, day, log=lambda m: None, report=None, shapes_out=No
     return build_days(path, areas, [day], log, report, shapes_out, tag)[day]
 
 
+def inside(la, lo, a):
+    """Is the point inside one of the area's border rings ([[lat, lon], ...])? The box of each ring is worked out once and kept on the area."""
+    bx = a.get("_box")
+    if bx is None:
+        bx = a["_box"] = [(min(p[0] for p in r), max(p[0] for p in r), min(p[1] for p in r), max(p[1] for p in r)) for r in a["poly"]]
+    for r, (y0, y1, x0, x1) in zip(a["poly"], bx):
+        if la < y0 or la > y1 or lo < x0 or lo > x1: continue
+        c = False; j = len(r) - 1
+        for i in range(len(r)):
+            if (r[i][0] > la) != (r[j][0] > la) and lo < (r[j][1] - r[i][1]) * (la - r[i][0]) / (r[j][0] - r[i][0]) + r[i][1]: c = not c
+            j = i
+        if c: return True
+    return False
+
+
 def build_days(path, areas, days, log=lambda m: None, report=None, shapes_out=None, tag=""):
     """The same as build_areas for several days at once (today and tomorrow), reading the big stop_times.txt only twice in total
     instead of twice per day. Returns {day: {id: timetable dict}}. The report is made for the first day. If a later day fails,
@@ -108,7 +123,9 @@ def build_days(path, areas, days, log=lambda m: None, report=None, shapes_out=No
             continue
         for a in areas:
             km = a["radius_km"]
-            if km:      # radius 0 means the whole region: every stop in the file is kept
+            if a.get("poly"):      # a real border: the stop must be inside one of its rings
+                if not inside(la, lo, a): continue
+            elif km:      # radius 0 means the whole region: every stop in the file is kept
                 if abs(la - a["lat"]) > km / 111 or abs(lo - a["lon"]) > km / (111 * math.cos(rad(a["lat"]))): continue
                 if dist_km(a["lat"], a["lon"], la, lo) > km: continue
             near[a["id"]][sid] = len(stops[a["id"]])
@@ -343,6 +360,8 @@ if __name__ == "__main__":
     if len(sys.argv) not in (6, 8) or sys.argv[1] != "build":
         sys.exit(__doc__)
     zpath, day, outdir, ajson = sys.argv[2:6]
+    if ajson.startswith("@"):       # the areas are in a file (county borders make them too long for the command line)
+        with open(ajson[1:]) as f: ajson = f.read()
     jobs = [(datetime.date.fromisoformat(day), outdir)]
     if len(sys.argv) == 8: jobs.append((datetime.date.fromisoformat(sys.argv[6]), sys.argv[7]))   # a second day (tomorrow) from the same read of the feed
     rep = {} if os.path.basename(os.path.abspath(outdir)) == "areas" else None     # only today's build reports, not the tomorrow one
