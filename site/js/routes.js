@@ -255,6 +255,35 @@ function clippedRoutes(){
   }
   return[...by.values()].filter(e=>e.bad*2>=e.n).sort((a,b)=>b.n-a.n);
 }
+// Map of the areas. Each area is a circle (centre and radius): downloaded ones blue, the rest grey and dashed. Tap a circle to pick it (the nearest centre when
+// circles overlap), then Download or Delete underneath. The Leaflet map is kept between redraws (the page redraws while a build runs) and only moved into the new card.
+let dmapEl=null,dmap=null,dmapLayer=null,dmapSel='',dmapFit=false;
+function dmapTap(ll){const as=(dataState&&dataState.areas)||[];let best=null,bd=1e9;
+  for(const a of as){const x=dmap.distance(ll,[a.lat,a.lon])/(a.radius_km*1000);if(x<=1&&x<bd){bd=x;best=a}}
+  dmapSel=best?(best.id===dmapSel?'':best.id):'';drawDataPage()}
+function areaMapBox(parent,st,busy){
+  const w=document.createElement('details');w.className='dcard dmapbox';w.open=window.dmapOpen!==false;   // open unless he closed it
+  w.addEventListener('toggle',()=>{window.dmapOpen=w.open;if(w.open&&dmap)setTimeout(()=>dmap.invalidateSize(),50)});
+  const sm=document.createElement('summary');sm.textContent='Map of areas';w.append(sm);parent.append(w);
+  if(typeof L==='undefined')return;
+  if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map showing the timetable areas as circles')}
+  w.append(dmapEl);
+  if(!dmap){dmap=L.map(dmapEl,{attributionControl:true}).setView(map.getCenter(),8);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('click',e=>dmapTap(e.latlng))}
+  const as=st.areas||[];dmapLayer.clearLayers();
+  for(const a of as){const on=!!a.installed,sel=a.id===dmapSel,c=[a.lat,a.lon];
+    L.circle(c,{radius:a.radius_km*1000,interactive:false,color:sel?'#f29900':on?'#1a73e8':'#80868b',weight:sel?3:2,dashArray:on?null:'6 5',fillColor:on?'#1a73e8':'#80868b',fillOpacity:on?.25:.08}).addTo(dmapLayer);
+    if(on||sel){const t=document.createElement('span');t.textContent=a.name;L.marker(c,{icon:L.divIcon({className:'dmlab',html:t}),interactive:false,keyboard:false}).addTo(dmapLayer)}}
+  setTimeout(()=>{if(!dmap)return;dmap.invalidateSize();if(!dmapFit&&as.length){dmapFit=true;const on=as.filter(a=>a.installed);
+    if(on.length){const bb=L.latLngBounds([]);for(const a of on){const dl=a.radius_km/111.32,dn=dl/Math.max(.2,Math.cos(a.lat*Math.PI/180));bb.extend([a.lat-dl,a.lon-dn]);bb.extend([a.lat+dl,a.lon+dn])}dmap.fitBounds(bb.pad(.1))}}},0);   // the circles are not on the map yet, so the box is worked out from the radius
+  const bar=document.createElement('div');bar.className='dmbar';w.append(bar);
+  const sel=as.find(a=>a.id===dmapSel);
+  if(sel){const t=document.createElement('span');t.textContent=sel.name+' · '+(sel.installed?fmtB(sel.size)+' downloaded':'not downloaded');bar.append(t);
+    const b=pbtn(bar,sel.installed?'Delete':'Download',()=>{
+      if(sel.installed){if(confirm('Delete the '+sel.name+' timetable data?'))dataCall('DELETE','/areas/'+sel.id)}
+      else{dataNote='';dataCall('POST','/areas/'+sel.id+'/install')}},'dbtn');b.disabled=busy}
+  else{bar.textContent='Tap a circle to download or delete it. Blue is downloaded, grey dashed is not.'}
+}
 function drawDataPage(){
   const d=document.getElementById('pdata');if(!d||pageOpen!=='data')return;
   if(!dataState){d.textContent='';const ln=document.createElement('p');ln.className='pdesc';ln.textContent='Loading map data…';d.append(ln);loadData();return}
@@ -307,6 +336,7 @@ function drawDataPage(){
       el('div','dhint',`${cl.length} bus route${cl.length>1?'s':''} leave your downloaded area, so plans using the part outside may be missing. Tick the next town to fix it.`,w);
       for(const e of cl.slice(0,6))el('div','dhint',`${e.line} to ${e.to} stops at ${e.end}`,w);
       if(cl.length>6)el('div','dhint',`…and ${cl.length-6} more`,w)}}
+  areaMapBox(d,st,busy);   // where the areas are: blue circles are downloaded, grey dashed ones are not
   el('h4','','Areas');
   el('div','dhint','Tick a region for all its towns, or open it to choose. Unticking deletes that data.');
   const dl={};for(const g of st.regions||[])dl[g.slug]=g;
