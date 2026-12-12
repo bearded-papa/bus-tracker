@@ -1,6 +1,7 @@
 // Places of interest on the map (stations, cinemas, shops and more), from OpenStreetMap through the server (/api/pois).
 // Off until you turn it on in the panel under the saved places button; drawn from zoom 15 and closer; your choices stay on this device.
-const POIC=[['st','🚉','Stations','t'],['bu','🚌','Bus stations','t'],['ci','🎬','Cinemas, theatres','s'],['sh','🛍️','Shopping centres','s'],['su','🛒','Supermarkets','s'],['pu','🍺','Pubs, cafes','s'],['ho','🏥','Hospitals','g'],['ph','💊','Pharmacies','g'],['sc','🎓','Schools, colleges','g'],['li','📚','Libraries','g'],['ba','🏦','Banks','g']];
+const POIG=[['t','Getting around'],['f','Food and drink'],['s','Shops'],['h','Health and services'],['l','Learning and fun']];
+const POIC=[['st','🚉','Railway stations','t'],['bu','🚌','Bus stations','t'],['pu','🍺','Pubs and bars','f'],['cf','☕','Cafes','f'],['re','🍽️','Restaurants, takeaways','f'],['sh','🛍️','Shopping centres','s'],['su','🛒','Supermarkets','s'],['lo','🥖','Local shops','s'],['ho','🏥','Hospitals','h'],['ph','💊','Pharmacies','h'],['dc','🩺','Doctors, dentists','h'],['po','📮','Post offices','h'],['ba','🏦','Banks','h'],['li','📚','Libraries','l'],['sc','🏫','Schools, colleges','l'],['ci','🎬','Cinemas, theatres','l'],['le','🌳','Leisure, parks','l']];
 const POIZ=15;
 let poiOn=lsGet('bt-poi-on',false),poiK=new Set(lsGet('bt-poi-k',['st','bu','ci']).filter(k=>POIC.some(c=>c[0]===k)));
 const poiLayer=L.layerGroup().addTo(map),poiCache=new Map(),poiBtn=document.getElementById('poi');
@@ -13,15 +14,21 @@ function poiDraw(){
   const tt=document.createElement('b');tt.textContent='Places of interest';
   const sw=document.createElement('label');sw.className='poisw';sw.append('Show ');const mc=document.createElement('input');mc.type='checkbox';mc.checked=poiOn;mc.onchange=()=>{poiOn=mc.checked;poiSave();poiLoad();poiDraw()};sw.append(mc);
   hd.append(tt,sw);
-  const g=document.createElement('div');g.className='poig';
-  for(const [k,ic,name] of POIC){
-    const l=document.createElement('label');l.className='poic';
-    const c=document.createElement('input');c.type='checkbox';c.checked=poiK.has(k);c.disabled=!poiOn;
-    c.onchange=()=>{if(c.checked)poiK.add(k);else poiK.delete(k);poiSave();poiLoad()};
-    const s=document.createElement('span');s.textContent=ic+' '+name;l.append(c,s);g.append(l);
+  const body=document.createElement('div');body.className='poibody';
+  for(const [gk,gn] of POIG){
+    const gh=document.createElement('div');gh.className='poigh';gh.textContent=gn;
+    const g=document.createElement('div');g.className='poig p'+gk;
+    for(const [k,ic,name] of POIC.filter(c=>c[3]===gk)){
+      const l=document.createElement('label');l.className='poic';
+      const c=document.createElement('input');c.type='checkbox';c.checked=poiK.has(k);c.disabled=!poiOn;
+      c.onchange=()=>{if(c.checked)poiK.add(k);else poiK.delete(k);poiSave();poiLoad()};
+      const i=document.createElement('span');i.className='poii';i.textContent=ic;
+      const s=document.createElement('span');s.textContent=name;l.append(c,i,s);g.append(l);
+    }
+    body.append(gh,g);
   }
   const h=document.createElement('p');h.className='poihint';h.textContent=poiHint();
-  poiMenu.append(hd,g,h);
+  poiMenu.append(hd,body,h);
 }
 function poiHint(){
   if(!poiOn)return 'Turn on Show to put these on the map.';

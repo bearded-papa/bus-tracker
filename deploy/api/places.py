@@ -11,19 +11,27 @@ Run as a script ("python places.py parse in.osm.pbf out.json boxes.json") it is 
 import bisect, json, os, struct, subprocess, sys, threading, time, urllib.error, urllib.request, zlib
 
 # category -> (map group, OpenStreetMap tag filters). Groups colour the pins: t transport, s shops and fun, g services.
+# group: t getting around, f food and drink, s shops, h health and services, l learning and fun
 POI_KINDS = {
     "st": ("t", [("railway", "station")]),
     "bu": ("t", [("amenity", "bus_station")]),
-    "ci": ("s", [("amenity", "cinema|theatre")]),
+    "pu": ("f", [("amenity", "pub|bar")]),
+    "cf": ("f", [("amenity", "cafe")]),
+    "re": ("f", [("amenity", "restaurant|fast_food")]),
     "sh": ("s", [("shop", "mall|department_store")]),
     "su": ("s", [("shop", "supermarket")]),
-    "pu": ("s", [("amenity", "pub|cafe|bar")]),
-    "ho": ("g", [("amenity", "hospital")]),
-    "ph": ("g", [("amenity", "pharmacy")]),
-    "sc": ("g", [("amenity", "school|college|university")]),
-    "li": ("g", [("amenity", "library")]),
-    "ba": ("g", [("amenity", "bank")]),
+    "lo": ("s", [("shop", "convenience|bakery|butcher|greengrocer|newsagent|alcohol")]),
+    "ho": ("h", [("amenity", "hospital")]),
+    "ph": ("h", [("amenity", "pharmacy")]),
+    "dc": ("h", [("amenity", "doctors|dentist")]),
+    "po": ("h", [("amenity", "post_office")]),
+    "ba": ("h", [("amenity", "bank")]),
+    "li": ("l", [("amenity", "library")]),
+    "sc": ("l", [("amenity", "school|college|university")]),
+    "ci": ("l", [("amenity", "cinema|theatre")]),
+    "le": ("l", [("leisure", "sports_centre|park")]),
 }
+KINDS_V = 2        # bump when the kinds change: counties saved with an older list are read again once
 INDEX_URL = os.environ.get("GEOFABRIK_INDEX", "https://download.geofabrik.de/index-v1-nogeom.json")
 FILE_URL = os.environ.get("GEOFABRIK_URL_TEMPLATE", "https://download.geofabrik.de/europe/united-kingdom/england/{0}/{0}-latest.osm.pbf")
 ENABLED = os.environ.get("OSM_SEARCH", "1") != "0"
@@ -53,7 +61,7 @@ def poi_kind(tags):
     return None
 
 
-_KEYS = {"amenity", "shop", "railway", "name"}
+_KEYS = {"amenity", "shop", "railway", "leisure", "name"}
 
 
 def _inside(la, lo, boxes):
@@ -243,7 +251,7 @@ def _item(t, la, lo):
     k = poi_kind(t)
     name = (t.get("name") or "").strip()
     if not k or not name: return None
-    kind = next((t.get(a) for a in ("amenity", "shop", "railway") if t.get(a)), "")
+    kind = next((t.get(a) for a in ("amenity", "shop", "railway", "leisure") if t.get(a)), "")
     return [k, name[:80], str(kind).replace("_", " "), round(la, 6), round(lo, 6)]
 
 
@@ -402,7 +410,7 @@ def read_file(path, boxes):
 def _due(by_slug, saved, now, fresh=FRESH):
     """The counties whose places are missing, older than `fresh` seconds, or do not yet cover all their boxes."""
     def covered(sl, boxes): return all(any(b[0] >= o[0] and b[1] >= o[1] and b[2] <= o[2] and b[3] <= o[3] for o in sl.get("boxes") or []) for b in boxes)
-    return [s for s in sorted(by_slug) if s not in saved or now - saved[s].get("at", 0) >= fresh or not covered(saved[s], by_slug[s])]
+    return [s for s in sorted(by_slug) if s not in saved or now - saved[s].get("at", 0) >= fresh or saved[s].get("v") != KINDS_V or not covered(saved[s], by_slug[s])]
 
 
 def is_due(by_slug, now=time.time):
@@ -430,7 +438,7 @@ def refresh(by_slug, urls=None, fresh=FRESH, now=time.time, fetch=download, read
                 fetch(urls.get(slug) or FILE_URL.format(slug), pbf)
                 PROG.update(stage="Reading " + _pretty(slug), done=0, total=100, unit="percent")
                 items = reader(pbf, by_slug[slug])
-                saved[slug] = {"at": int(now()), "boxes": by_slug[slug], "items": items}
+                saved[slug] = {"at": int(now()), "v": KINDS_V, "boxes": by_slug[slug], "items": items}
                 _save(saved); res["ok"] += 1
             except urllib.error.HTTPError as ex:
                 res["failed"] += 1; res["error"] = "%s: the download returned %s" % (_pretty(slug), ex.code)
