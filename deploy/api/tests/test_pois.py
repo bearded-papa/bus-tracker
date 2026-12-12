@@ -78,6 +78,21 @@ class Pois(unittest.TestCase):
         finally: m.OVERPASS_URLS = urls
         self.assertEqual(st, 200); self.assertEqual(len(self.reqs), 2); self.assertTrue(body["items"])
 
+    def test_both_servers_failing_are_named_with_what_they_sent(self):
+        urls = m.OVERPASS_URLS; m.OVERPASS_URLS = ["http://one.invalid/x", "http://two.invalid/x"]
+        class Page(FakeResp):
+            def read(self, *a): return b"<html><body><p>Too many requests, try later</p></body></html>"
+        def fake(req, timeout=0):
+            if "one.invalid" in req.full_url: raise m.urllib.error.HTTPError(req.full_url, 429, "busy", {}, None)
+            return Page(None)
+        m.urllib.request.urlopen = fake
+        try:
+            st, body = m.pois(53.64, -1.80, 53.66, -1.76, ["ci"])
+        finally: m.OVERPASS_URLS = urls
+        self.assertEqual(st, 502)
+        self.assertIn("one.invalid returned 429", body["error"])
+        self.assertIn("two.invalid sent something that is not JSON: Too many requests, try later", body["error"])
+
     def test_switched_off_with_osm_search_0(self):
         m.OSM_ON = False
         self.assertEqual(m.pois(53.64, -1.80, 53.66, -1.76, ["ci"]), (200, {"items": []}))
