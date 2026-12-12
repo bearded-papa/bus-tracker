@@ -4,7 +4,7 @@ const POIC=[['st','🚉','Stations','t'],['bu','🚌','Bus stations','t'],['ci',
 const POIZ=15;
 let poiOn=lsGet('bt-poi-on',false),poiK=new Set(lsGet('bt-poi-k',['st','bu','ci']).filter(k=>POIC.some(c=>c[0]===k)));
 const poiLayer=L.layerGroup().addTo(map),poiCache=new Map(),poiBtn=document.getElementById('poi');
-let poiT=null,poiSeq=0,poiShown=0,poiMsg='';
+let poiT=null,poiSeq=0,poiShown=0,poiMsg='',poiAbort=null;
 const poiSave=()=>{lsSet('bt-poi-on',poiOn);lsSet('bt-poi-k',[...poiK])};
 const poiMenu=document.createElement('div');poiMenu.id='poimenu';poiMenu.hidden=true;document.body.append(poiMenu);
 function poiDraw(){
@@ -56,7 +56,8 @@ async function poiLoad(){
   try{
     let items=poiCache.get(key);
     if(!items){
-      const r=await fetch('/api/pois?s='+s+'&w='+w+'&n='+n+'&e='+e+'&k='+kinds);
+      if(poiAbort)poiAbort.abort();poiAbort=new AbortController();
+      const r=await fetch('/api/pois?s='+s+'&w='+w+'&n='+n+'&e='+e+'&k='+kinds,{signal:poiAbort.signal});
       if(!r.ok){let why='';try{why=(await r.json()).error||''}catch(e2){}throw new Error('places '+r.status+(why?': '+why:''))}
       items=((await r.json()).items)||[];
       if(poiCache.size>40)poiCache.clear();
@@ -64,7 +65,7 @@ async function poiLoad(){
     }
     if(my!==poiSeq)return;
     poiPaint(items);
-  }catch(ex){if(my!==poiSeq)return;poiMsg='Could not load places just now (see Status > Recent problems).';logErr('places',ex&&ex.message||ex)}
+  }catch(ex){if(my!==poiSeq||(ex&&ex.name==='AbortError'))return;poiMsg='Could not load places just now (see Status > Recent problems).';logErr('places',ex&&ex.message||ex)}
   poiState();
 }
 poiBtn.onclick=e=>{e.stopPropagation();poiMenu.hidden=!poiMenu.hidden;if(!poiMenu.hidden){poiDraw();if(typeof laymenu!=='undefined')laymenu.hidden=true}};
