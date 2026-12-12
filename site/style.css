@@ -13,7 +13,7 @@ html,body{height:100%;margin:0;font-family:system-ui,sans-serif}#map{position:ab
 #status{position:fixed;top:52px;left:0;z-index:1000;max-width:75%;background:rgba(255,255,255,.88);color:#333;font-size:14px;padding:6px 10px;border-radius:0 0 8px 0}#status:empty{display:none}
 #ctl{position:fixed;top:68px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:10px}
 #ctl button{width:44px;height:44px;border:2px solid rgba(255,255,255,.85);border-radius:8px;background:#222;color:#fff;font:600 26px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 6px #0007}
-#ctl button:active{background:#555}#ctl #pins:not(.off){background:#1a73e8}
+#ctl button:active{background:#555}#ctl #pins:not(.off),#ctl #poi:not(.off){background:#1a73e8}
 .medot i{display:block;width:16px;height:16px;margin:5px;border-radius:50%;background:#00c8e6;border:3px solid #fff;box-shadow:0 0 0 1.5px #0009,0 1px 5px #0008;animation:mepulse 2s ease-out infinite}@keyframes mepulse{0%{box-shadow:0 0 0 1.5px #0009,0 0 0 0 #00c8e6aa}70%{box-shadow:0 0 0 1.5px #0009,0 0 0 11px #00c8e600}100%{box-shadow:0 0 0 1.5px #0009,0 0 0 0 #00c8e600}}
 .medot.fix i{background:#8a949c;animation:none}.medot.set i{background:#f59e0b;animation:none;border-radius:4px}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -2px 14px #0006;max-height:44vh;display:flex;flex-direction:column}
@@ -303,10 +303,10 @@ html.dark #alerts button.jinfo{background:none;color:#9aa0a6}
 #ctl button{background:#e8f0fe;color:#1a56b8;border:0;border-radius:12px;box-shadow:0 2px 10px #0004}
 #ctl button:hover{background:#d2e3fc}
 #ctl svg{stroke:currentColor}#ctl svg circle[fill]{fill:currentColor}
-#ctl #pins:not(.off){background:#1a73e8;color:#fff}
+#ctl #pins:not(.off),#ctl #poi:not(.off){background:#1a73e8;color:#fff}
 html.dark #ctl button{background:#263756;color:#a8c7fa;box-shadow:0 2px 10px #0008}
 html.dark #ctl button:hover{background:#2f4468}
-html.dark #ctl #pins:not(.off){background:#1a73e8;color:#fff}
+html.dark #ctl #pins:not(.off),html.dark #ctl #poi:not(.off){background:#1a73e8;color:#fff}
 
 /* Button consistency (18 Nov, Paul's option C): Delete is one red outline everywhere, list-row buttons are 44 px, Pin and Report are full-width squares, and the journey sheet actions are a pager row plus icon tiles. */
 #alerts button.jdel{background:transparent;color:#d93025;border:1.5px solid #d93025}
@@ -765,3 +765,14 @@ html.dark #pdata .dmleg,html.dark #pdata .dpbar span{color:#bdc1c6}html.dark #pd
 
 #pdata .dmap:not(.dmz) .dmcl{display:none}
 #pdata .dmcl span{font-size:11px}
+
+/* Places of interest: the panel under the saved places button, the pins and their card */
+#poimenu{position:fixed;top:68px;right:64px;z-index:1050;width:min(310px,calc(100vw - 84px));background:#fff;color:#202124;border-radius:14px;box-shadow:0 8px 28px #0005;padding:10px 12px}#poimenu[hidden]{display:none}
+#poimenu .poihd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:15px}#poimenu .poisw{display:flex;align-items:center;gap:6px;font-size:13px;color:#5f6368}
+#poimenu .poig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#poimenu .poic{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #dadce0;border-radius:10px;font-size:13px;cursor:pointer}#poimenu .poic input,#poimenu .poisw input{margin:0;width:16px;height:16px;flex:none}
+#poimenu .poihint{margin:8px 0 0;font-size:12px;color:#5f6368}
+html.dark #poimenu{background:#252a36;color:#e8eaed}html.dark #poimenu .poic{border-color:#3a4050}html.dark #poimenu .poihint,html.dark #poimenu .poisw{color:#9aa0a6}
+.poipin{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;border:2px solid #fff;box-shadow:0 1px 4px #0006;background:#f1f3f4}.poipin.pt{background:#e8f0fe}.poipin.ps{background:#fef3e0}
+html.dark .poipin{border-color:#252a36;background:#2d3240}html.dark .poipin.pt{background:#223656}html.dark .poipin.ps{background:#3b2f17}
+.poipop small{color:#666}.poipop .poibtns{display:flex;flex-direction:column;gap:6px;margin-top:8px}.poipop .poibtn{border:0;border-radius:10px;background:#e8f0fe;color:#1a73e8;font:600 13px system-ui;padding:10px 12px;text-align:left;cursor:pointer;min-height:40px}
+html.dark .poipop small{color:#9aa0a6}html.dark .poipop .poibtn{background:#223656;color:#8ab4f8}

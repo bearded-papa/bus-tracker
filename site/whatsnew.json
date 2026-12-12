@@ -967,6 +967,12 @@
    "date": "2026-12-12",
    "title": "Icons in place search, and more results",
    "text": "Each place in the search list now has a round badge with an icon for its kind: blue for transport (train, bus), amber for shops, food and fun (cinema, shopping, pub), grey for roads, areas and the rest (road, town, hospital, school). The list still shows 5 results, with a Show more results row for up to 7 more. The icon comes from the type text under the name, so a kind it does not know keeps the pin. Needs the web image (and the API image for the extra results). Checked only in a headless browser with made-up results, in light and dark at phone width and on a wide screen."
+  },
+  {
+   "id": "2026-11-15.453",
+   "date": "2026-12-12",
+   "title": "Places of interest on the map",
+   "text": "New button under the saved places button: Places of interest. Open it to see every kind at once (stations, bus stations, cinemas and theatres, shopping centres, supermarkets, pubs and cafes, hospitals, pharmacies, schools and colleges, libraries, banks), tick the ones you want and switch Show on. They appear as round icon pins (blue transport, amber shops and fun, grey the rest) from zoom 15 and closer, and tapping one opens a card with Plan to here, Plan from here and Use as my location. Off until you turn it on; your ticks stay on this device. The saved places button now has a star icon and the tooltip Saved places on the map. Data comes from OpenStreetMap through your server (cached for hours, one lookup at a time), so it needs the API image as well as the web image. Checked only in a headless browser with made-up places in light and dark at phone width and on a wide screen, not against real OpenStreetMap data."
   }
  ]
 }
