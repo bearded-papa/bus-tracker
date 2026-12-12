@@ -361,7 +361,7 @@ function drawDataPage(){
   const dt=el('details','dhelp');dt.open=!!window.helpOpen;dt.addEventListener('toggle',()=>{window.helpOpen=dt.open});el('summary',null,'How this works',dt);   // stays open when the page redraws during a build
   
   const ul=el('ul',null,null,dt);
-  for(const t of ['Timetables come from the Bus Open Data Service, one file per region of England.','A whole region keeps every stop in it; a county keeps only the stops near it, so it is smaller and quicker.','Ticking several counties in one region downloads that region file once.','Downloaded areas refresh themselves every night after 03:30.','Live bus positions need no download.'])el('li',null,t,ul);
+  for(const t of ['Timetables come from the Bus Open Data Service, one file per region of England.','A whole region keeps every stop in it; a county keeps only the stops inside its border, so it is smaller and quicker.','Ticking several counties in one region downloads that region file once.','Downloaded areas refresh themselves every night after 03:30.','Live bus positions need no download.'])el('li',null,t,ul);
   {const cl=clippedRoutes();   // routes that run on past the edge of what is downloaded
     if(cl.length){const w=el('details','dcard');w.open=!!window.edgeOpen;w.addEventListener('toggle',()=>{window.edgeOpen=w.open});   // one line until tapped; the page redraws while a build runs, so it remembers if it was open
       el('summary',null,`${cl.length} bus route${cl.length>1?'s':''} leave${cl.length>1?'':'s'} your area · tap to see which`,w);
