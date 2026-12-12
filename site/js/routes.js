@@ -257,7 +257,7 @@ function clippedRoutes(){
 }
 // Map of the areas. Each area is a circle (centre and radius): downloaded ones blue, the rest grey and dashed. Tap a circle to pick it (the nearest centre when
 // circles overlap), then Download or Delete underneath. The Leaflet map is kept between redraws (the page redraws while a build runs) and only moved into the new card.
-let dmapEl=null,dmap=null,dmapLayer=null,dmapSel='',dmapFit=false;
+let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapSel='',dmapFit=false;
 function dmapTap(ll){const as=(dataState&&dataState.areas)||[];let best=null,bd=1e9;
   for(const a of as){const x=dmap.distance(ll,[a.lat,a.lon])/(a.radius_km*1000);if(x<=1&&x<bd){bd=x;best=a}}
   dmapSel=best?(best.id===dmapSel?'':best.id):'';drawDataPage()}
@@ -269,10 +269,15 @@ function areaMapBox(parent,st,busy){
   if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map showing the timetable areas as circles')}
   w.append(dmapEl);
   if(!dmap){dmap=L.map(dmapEl,{attributionControl:true}).setView(map.getCenter(),8);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('click',e=>dmapTap(e.latlng))}
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('click',e=>dmapTap(e.latlng))}
+  // Real coverage: a faint blue blob around every stop in the loaded timetable, so holes between areas show as holes. Built once per timetable.
+  const hasTT=typeof TT!=='undefined'&&TT&&TT.stops&&TT.stops.length>0;
+  if(hasTT&&dmapCovFor!==TT){dmapCovFor=TT;dmapCov.clearLayers();const rend=L.canvas({padding:.5});
+    for(const s of TT.stops){if(typeof s[1]==='number'&&typeof s[2]==='number')L.circle([s[1],s[2]],{renderer:rend,radius:700,stroke:false,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(dmapCov)}
+    if(rend._container)rend._container.style.opacity='.3'}   // solid fills inside, then the whole layer faded, so overlaps do not darken
   const as=st.areas||[];dmapLayer.clearLayers();
   for(const a of as){const on=!!a.installed,sel=a.id===dmapSel,c=[a.lat,a.lon];
-    L.circle(c,{radius:a.radius_km*1000,interactive:false,color:sel?'#f29900':on?'#1a73e8':'#80868b',weight:sel?3:2,dashArray:on?null:'6 5',fillColor:on?'#1a73e8':'#80868b',fillOpacity:on?.25:.08}).addTo(dmapLayer);
+    L.circle(c,{radius:a.radius_km*1000,interactive:false,color:sel?'#f29900':on?'#1a73e8':'#80868b',weight:sel?3:on?1.5:1.5,dashArray:on?null:'6 5',fillColor:'#80868b',fillOpacity:sel?.12:0}).addTo(dmapLayer);   // outlines only: the shading underneath is the real coverage
     if(on||sel){const t=document.createElement('span');t.textContent=a.name;L.marker(c,{icon:L.divIcon({className:'dmlab',html:t}),interactive:false,keyboard:false}).addTo(dmapLayer)}}
   setTimeout(()=>{if(!dmap)return;dmap.invalidateSize();if(!dmapFit&&as.length){dmapFit=true;const on=as.filter(a=>a.installed);
     if(on.length){const bb=L.latLngBounds([]);for(const a of on){const dl=a.radius_km/111.32,dn=dl/Math.max(.2,Math.cos(a.lat*Math.PI/180));bb.extend([a.lat-dl,a.lon-dn]);bb.extend([a.lat+dl,a.lon+dn])}dmap.fitBounds(bb.pad(.1))}}},0);   // the circles are not on the map yet, so the box is worked out from the radius
@@ -282,7 +287,7 @@ function areaMapBox(parent,st,busy){
     const b=pbtn(bar,sel.installed?'Delete':'Download',()=>{
       if(sel.installed){if(confirm('Delete the '+sel.name+' timetable data?'))dataCall('DELETE','/areas/'+sel.id)}
       else{dataNote='';dataCall('POST','/areas/'+sel.id+'/install')}},'dbtn');b.disabled=busy}
-  else{bar.textContent='Tap a circle to download or delete it. Blue is downloaded, grey dashed is not.'}
+  else{bar.textContent=(hasTT?'Shaded blue is where your timetable has stops; gaps are real. ':'')+'Tap a circle to download or delete it: solid is downloaded, dashed is not.'}
 }
 function drawDataPage(){
   const d=document.getElementById('pdata');if(!d||pageOpen!=='data')return;

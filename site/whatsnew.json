@@ -645,6 +645,12 @@
    "text": "The admin Status page has a new row, 'Your address, as the server sees it'. Behind a proxy it should show your real address; if it shows the proxy instead, everyone shares one sign-in lock counter. Seen only in a headless browser with a made-up status."
   },
   {
+   "id": "2026-11-15.432",
+   "date": "2026-12-12",
+   "title": "The areas map shows the real coverage",
+   "text": "On Map data the map of areas now shades blue everywhere your timetable has stops, so gaps between areas show as gaps. The circles are now outlines only (solid if downloaded, dashed if not) and still work for Download and Delete. Seen only in a headless browser with made-up stops; the real timetable was not tried."
+  },
+  {
    "id": "2026-11-15.431",
    "date": "2026-12-12",
    "title": "A map of the areas on Map data",
