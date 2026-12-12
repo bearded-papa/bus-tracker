@@ -255,87 +255,76 @@ function clippedRoutes(){
   }
   return[...by.values()].filter(e=>e.bad*2>=e.n).sort((a,b)=>b.n-a.n);
 }
-// Map of the regions. Each region is one outline drawn loosely around its counties (not a real border) with how many of its counties are downloaded, such as 4/5.
-// Tap a region to pick it, then Download whole region or Delete underneath. The counties themselves are in the list below. The Leaflet map is kept between redraws
-// (the page redraws while a build runs) and only moved into the new card.
-let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapSel='',dmapFit=false,dmapHull={},dmapReg=null,dmapRegTry=false,dmapCty=null,dmapCtyTry=false;
-// County borders (ONS, simplified more than the server's copy): {id:[ring,...]}. Drawn on the map; the server keeps the stops inside the real, finer border.
-function dmapLoadCty(){if(dmapCtyTry)return;dmapCtyTry=true;fetch('assets/counties.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){dmapCty=j;if(pageOpen==='data')drawDataPage()}}).catch(()=>{})}
-// Real region borders (ONS, simplified, in assets/regions.json): {slug:[ring,...]} with each ring a list of [lat,lon]. Until they load, or if they cannot, a loose outline around the counties is used.
-function dmapLoadReg(){if(dmapRegTry)return;dmapRegTry=true;fetch('assets/regions.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){dmapReg=j;dmapFit=false;if(pageOpen==='data')drawDataPage()}}).catch(()=>{})}
+// Overview map of what is downloaded. It only draws and cannot be tapped: downloads are picked in the list underneath.
+// Solid blue = downloaded, amber = downloading now, dashed = ticked but not downloaded yet (press Download). Counties are on their real borders.
+// The Leaflet map is kept between redraws (the page redraws while a build runs) and only moved into the new card.
+let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapFitKey=null,dmapCty=null,dmapCtyTry=false;
+const dmapPend=new Set();   // ids ticked in the list but not downloaded yet: counties, or a whole region (r_<region>)
+// County borders (ONS, simplified more than the server's copy): {id:[ring,...]} with each ring a list of [lat,lon]. The server keeps the stops inside the real, finer border.
+function dmapLoadCty(){if(dmapCtyTry)return;dmapCtyTry=true;fetch('assets/counties.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){dmapCty=j;dmapFitKey=null;if(pageOpen==='data')drawDataPage()}}).catch(()=>{})}
 const ringArea=r=>Math.abs(r.reduce((t,p,i)=>{const q=r[(i+1)%r.length];return t+p[0]*q[1]-q[0]*p[1]},0))/2;
-function hullPts(pts){pts=pts.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0]);const cr=(o,a,b)=>(a[1]-o[1])*(b[0]-o[0])-(a[0]-o[0])*(b[1]-o[1]),lo=[],up=[];
-  for(const p of pts){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
-  for(const p of pts.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
-  lo.pop();up.pop();return lo.concat(up)}
-function inRing(ll,h){let c=false;for(let i=0,j=h.length-1;i<h.length;j=i++){const a=h[i],b=h[j];if((a[0]>ll.lat)!==(b[0]>ll.lat)&&ll.lng<(b[1]-a[1])*(ll.lat-a[0])/(b[0]-a[0])+a[1])c=!c}return c}
-const inPoly=(ll,rings)=>rings.some(r=>inRing(ll,r));
-// One entry per region: its counties, the whole-region area, how many counties are downloaded, and the outline.
+// One entry per region: its counties, the whole-region area, how many counties are downloaded, and whether the whole region is ticked.
 function regInfo(st){
   const as=st.areas||[],out=[];
   for(const g of st.regions||[]){
     const cs=as.filter(a=>a.region===g.slug&&!a.whole&&!a.legacy&&!a.custom),whole=as.find(a=>a.region===g.slug&&a.whole),extra=as.filter(a=>a.region===g.slug&&(a.legacy||a.custom));
     if(!cs.length)continue;
-    const key=g.slug+':'+cs.length;let h=dmapHull[key];
-    if(!h){const pts=[];for(const a of cs)for(let i=0;i<16;i++){const t=i*Math.PI/8,dl=a.radius_km/111.32;pts.push([a.lat+dl*Math.sin(t),a.lon+dl*Math.cos(t)/Math.max(.2,Math.cos(a.lat*Math.PI/180))])}
-      h=dmapHull[key]=[hullPts(pts)]}
-    const real=dmapReg&&dmapReg[g.slug];if(real&&real.length)h=real;   // real borders when they have loaded
-    const wi=!!(whole&&whole.installed),got=wi?cs.length:cs.filter(a=>a.installed).length,anyOn=wi||got>0||extra.some(a=>a.installed);
-    const big=h.reduce((a,r)=>ringArea(r)>ringArea(a)?r:a,h[0]);   // the label goes in the biggest piece, not on a small island
-    out.push({slug:g.slug,name:g.name,cs,whole,extra,wi,got,n:cs.length,anyOn,real:h===real,hull:h,cen:[big.reduce((t,p)=>t+p[0],0)/big.length,big.reduce((t,p)=>t+p[1],0)/big.length]});
+    const wi=!!(whole&&whole.installed),got=wi?cs.length:cs.filter(a=>a.installed).length,pw=!!(whole&&dmapPend.has(whole.id));
+    out.push({slug:g.slug,name:g.name,cs,whole,extra,wi,pw,got,n:cs.length,anyOn:wi||got>0||extra.some(a=>a.installed)});
   }
   return out;
 }
-function dmapTap(ll){const rs=regInfo(dataState||{});let hit='';
-  if(dmapCty)for(const r of rs)for(const c of r.cs){const g=dmapCty[c.id];if(g&&inPoly(ll,g)){hit=c.id;break}}
-  if(!hit){let best=null,bd=1e9;for(const r of rs){if(!inPoly(ll,r.hull))continue;const d=dmap.distance(ll,r.cen);if(d<bd){bd=d;best=r}}hit=best?best.slug:''}   // not inside a county: the region, if the tap is inside one
-  dmapSel=hit&&hit!==dmapSel?hit:'';drawDataPage()}
+// Forget ticks that have been downloaded, or that a ticked whole region now covers.
+function dmapPrune(st){
+  const ids=new Set((st.areas||[]).map(a=>a.id));
+  for(const id of [...dmapPend])if(!ids.has(id))dmapPend.delete(id);
+  for(const r of regInfo(st)){
+    if(r.whole&&r.wi)dmapPend.delete(r.whole.id);
+    for(const c of r.cs)if(c.installed||r.wi||r.pw)dmapPend.delete(c.id)}
+}
 function areaMapBox(parent,st,busy){
   const w=document.createElement('details');w.className='dcard dmapbox';w.open=window.dmapOpen!==false;   // open unless he closed it
   w.addEventListener('toggle',()=>{window.dmapOpen=w.open;if(w.open&&dmap)setTimeout(()=>dmap.invalidateSize(),50)});
   const sm=document.createElement('summary');sm.textContent='Map of counties';w.append(sm);parent.append(w);
   if(typeof L==='undefined')return;
-  if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map of England showing the counties and which are downloaded')}
+  if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map of England showing which counties are downloaded')}
   w.append(dmapEl);
   if(!dmap){dmap=L.map(dmapEl,{attributionControl:true}).setView([52.9,-1.6],6);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('click',e=>dmapTap(e.latlng));dmap.on('zoomend',()=>dmapEl.classList.toggle('dmz',dmap.getZoom()>=8))}
-  // Real coverage: a faint blue blob around every stop in the loaded timetable, so holes show as holes. Built once per timetable.
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('zoomend',()=>dmapEl.classList.toggle('dmz',dmap.getZoom()>=8))}
+  // Real coverage: a faint teal blob around every stop in the loaded timetable, so holes show as holes. Built once per timetable.
   const hasTT=typeof TT!=='undefined'&&TT&&TT.stops&&TT.stops.length>0;
   if(hasTT&&dmapCovFor!==TT){dmapCovFor=TT;dmapCov.clearLayers();const rend=L.canvas({padding:.5});
-    for(const s of TT.stops){if(typeof s[1]==='number'&&typeof s[2]==='number')L.circle([s[1],s[2]],{renderer:rend,radius:700,stroke:false,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(dmapCov)}
-    if(rend._container)rend._container.style.opacity='.3'}   // solid fills inside, then the whole layer faded, so overlaps do not darken
-  dmapLoadReg();dmapLoadCty();dmap.attributionControl.addAttribution('Region borders: ONS, Contains OS data © Crown copyright and database right 2024');   // added once: Leaflet ignores a repeat
-  const rs=regInfo(st);dmapLayer.clearLayers();
-  const lab=(ll,txt,cls)=>{const t=document.createElement('span');t.textContent=txt;L.marker(ll,{icon:L.divIcon({className:'dmlab '+cls,html:t}),interactive:false,keyboard:false}).addTo(dmapLayer)};
-  for(const r of rs){   // a thin outline per region, with how many of its counties are downloaded (shown while zoomed out)
-    L.polygon(r.hull.map(x=>[x]),{interactive:false,color:r.slug===dmapSel?'#f29900':'#80868b',weight:r.slug===dmapSel?3:1.5,fill:false}).addTo(dmapLayer);
-    lab(r.cen,r.name.replace(/ and the Humber| of England/,'')+' '+r.got+'/'+r.n+(r.wi?' · whole':''),'dmrl')}
-  if(dmapCty)for(const r of rs)for(const c of r.cs){const g=dmapCty[c.id];if(!g)continue;const on=c.installed||r.wi,sel=c.id===dmapSel;   // counties on their real borders: solid blue if downloaded, dashed grey if not
-    L.polygon(g.map(x=>[x]),{interactive:false,color:sel?'#f29900':on?'#1a73e8':'#80868b',weight:sel?4:on?2.5:1.5,dashArray:on?null:'5 4',fillColor:'#1a73e8',fillOpacity:on?.15:0}).addTo(dmapLayer);
-    const big=g.reduce((m,x)=>ringArea(x)>ringArea(m)?x:m,g[0]);lab([big.reduce((t,q)=>t+q[0],0)/big.length,big.reduce((t,q)=>t+q[1],0)/big.length],c.name,'dmcl'+(sel?' dmsel':''))}
+    for(const s of TT.stops){if(typeof s[1]==='number'&&typeof s[2]==='number')L.circle([s[1],s[2]],{renderer:rend,radius:700,stroke:false,fillColor:'#00897b',fillOpacity:1,interactive:false}).addTo(dmapCov)}
+    if(rend._container)rend._container.style.opacity='.35'}   // solid fills inside, then the whole layer faded, so overlaps do not darken
+  dmapLoadCty();dmap.attributionControl.addAttribution('County borders: ONS, Contains OS data © Crown copyright and database right 2024');   // added once: Leaflet ignores a repeat
+  const job=st.job||{},rs=regInfo(st),building=new Set(busy?(job.ids||[]):[]);
+  dmapLayer.clearLayers();
+  const lab=(ll,txt)=>{const t=document.createElement('span');t.textContent=txt;L.marker(ll,{icon:L.divIcon({className:'dmlab dmcl',html:t}),interactive:false,keyboard:false}).addTo(dmapLayer)};
+  const shown=[];let nDone=0,nBuild=0,nPend=0;
+  if(dmapCty)for(const r of rs)for(const c of r.cs){const g=dmapCty[c.id];if(!g)continue;
+    const bu=building.has(c.id)||(r.whole&&building.has(r.whole.id)),on=c.installed||r.wi,pe=dmapPend.has(c.id)||r.pw;
+    const kind=bu?'build':on?'done':pe?'pend':'';if(!kind)continue;
+    if(kind==='build')nBuild++;else if(kind==='done')nDone++;else nPend++;
+    L.polygon(g.map(x=>[x]),{interactive:false,color:kind==='build'?'#b36b00':'#0b3d91',weight:kind==='pend'?2.5:3,dashArray:kind==='pend'?'6 5':null,fillColor:kind==='build'?'#f29900':'#1a73e8',fillOpacity:kind==='pend'?.08:.25}).addTo(dmapLayer);
+    const big=g.reduce((m,x)=>ringArea(x)>ringArea(m)?x:m,g[0]);lab([big.reduce((t,q)=>t+q[0],0)/big.length,big.reduce((t,q)=>t+q[1],0)/big.length],c.name);
+    for(const ring of g)for(const p of ring)shown.push(p)}
   dmapEl.classList.toggle('dmz',dmap.getZoom()>=8);
-  setTimeout(()=>{if(!dmap)return;dmap.invalidateSize();if(!dmapFit&&rs.length){dmapFit=true;const on=rs.filter(r=>r.anyOn),use=on.length?on:rs,bb=L.latLngBounds([]);
-    for(const r of use)for(const ring of r.hull)for(const p of ring)bb.extend(p);dmap.fitBounds(bb.pad(.1))}},0);   // the shapes are not on the map yet, so the box comes from their points
-  const bar=document.createElement('div');bar.className='dmbar';w.append(bar);
-  const selR=rs.find(r=>r.slug===dmapSel),selC=rs.map(r=>({r,c:r.cs.find(c=>c.id===dmapSel)})).find(x=>x.c);
-  const dl=(txt,fn)=>{const b=pbtn(bar,txt,fn,'dbtn');b.disabled=busy};
-  if(selC){const {r,c}=selC,on=c.installed||r.wi,t=document.createElement('span');
-    t.textContent=c.name+' · '+r.name.replace(/ and the Humber| of England/,'')+' · '+(r.wi?'included in the whole region':c.installed?'downloaded, '+fmtB(c.size):'not downloaded');bar.append(t);
-    if(!on)dl('Download '+c.name,()=>{dataNote='';dataCall('POST','/areas/'+c.id+'/install')});
-    if(c.installed)dl('Delete',()=>{if(confirm('Delete the '+c.name+' timetable data?'))dataCall('DELETE','/areas/'+c.id)});
-    if(!r.wi&&r.whole)dl('Whole region',()=>{dataNote='';dataCall('POST','/areas/'+r.whole.id+'/install')})}
-  else if(selR){const sel=selR,t=document.createElement('span');t.textContent=sel.name+' · '+sel.got+' of '+sel.n+' counties downloaded'+(sel.wi?' (whole region)':'');bar.append(t);
-    if(!sel.wi&&sel.whole)dl('Download whole region',()=>{dataNote='';dataCall('POST','/areas/'+sel.whole.id+'/install')});
-    if(sel.anyOn)dl('Delete',()=>{const ids=[...(sel.whole&&sel.whole.installed?[sel.whole.id]:[]),...sel.cs.filter(a=>a.installed).map(a=>a.id),...sel.extra.filter(a=>a.installed).map(a=>a.id)];
-      if(ids.length&&confirm('Delete everything downloaded for '+sel.name+'?'))dataCall('POST','/areas/delete',{ids})})}
-  else{bar.textContent=(hasTT?'Shaded blue is where your timetable has stops; gaps are real. ':'')+'Solid is downloaded, dashed is not. Zoom in for county names, then tap a county to download or delete it. Borders are simplified.'}
+  // Move the map to what is drawn (or all of England when nothing is) when that changes, not on every redraw, so panning is left alone.
+  const key=shown.length+':'+nDone+':'+nBuild+':'+nPend+':'+[...dmapPend].join(',');
+  setTimeout(()=>{if(!dmap)return;dmap.invalidateSize();if(dmapFitKey===key)return;dmapFitKey=key;
+    if(shown.length){const bb=L.latLngBounds([]);for(const p of shown)bb.extend(p);dmap.fitBounds(bb.pad(.1),{maxZoom:9})}
+    else dmap.fitBounds([[49.9,-6.1],[55.9,1.8]])},0);
+  const leg=document.createElement('div');leg.className='dmleg';w.append(leg);
+  const any=nDone+nBuild+nPend>0||!!(dmapCty===null&&rs.some(r=>r.anyOn));
+  leg.textContent=any?'Solid blue: downloaded.'+(nBuild?' Amber: downloading now.':'')+(nPend?' Dashed: ticked, not downloaded yet.':'')+(hasTT?' Shaded teal: stops in your timetable, gaps are real.':'')+' Borders are simplified.'
+    :'Nothing downloaded yet. Tick a region or county in the list below.';
 }
 function drawDataPage(){
   const d=document.getElementById('pdata');if(!d||pageOpen!=='data')return;
   if(!dataState){d.textContent='';const ln=document.createElement('p');ln.className='pdesc';ln.textContent='Loading map data…';d.append(ln);loadData();return}
   const st=dataState,job=st.job||{},busy=!!job.running,managed=st.areas.some(a=>a.installed);
   if(dataWasRunning&&!busy&&job.phase==='done'){dataNote='Map data ready. Reloading…';setTimeout(()=>location.reload(),1200)}
-  dataWasRunning=busy;
+  dataWasRunning=busy;dmapPrune(st);
   d.innerHTML='';
   const el=(tag,cls,txt,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;(parent||d).append(e);return e};
   hero(d,MAPICO(30),'Map data','Timetables for the stop boards and live arrival times. Download the places you use.','t-teal');{const sc=document.createElement('div');sc.className='setscope';sc.style.cssText='display:flex;gap:10px;align-items:center;margin:8px 0 10px;font-size:13px';const bg=document.createElement('span');bg.className='bdg srv';bg.style.margin='0';bg.textContent='All devices';const tx=document.createElement('span');tx.textContent='Kept on the server, so every device uses the same timetable.';sc.append(bg,tx);d.append(sc)}
@@ -382,9 +371,9 @@ function drawDataPage(){
       el('div','dhint',`${cl.length} bus route${cl.length>1?'s':''} leave your downloaded area, so plans using the part outside may be missing. Tick the next town to fix it.`,w);
       for(const e of cl.slice(0,6))el('div','dhint',`${e.line} to ${e.to} stops at ${e.end}`,w);
       if(cl.length>6)el('div','dhint',`…and ${cl.length-6} more`,w)}}
-  areaMapBox(d,st,busy);   // regions on a map, with how many counties of each are downloaded
+  areaMapBox(d,st,busy);   // overview of what is downloaded (draws only; the list below is where things are picked)
   el('h4','','Areas');
-  el('div','dhint','Tick a region to download all of it, or open it and pick counties. Unticking deletes that data.');
+  el('div','dhint','Tick a region to take all of it, or open it and pick counties, then press Download at the bottom. Unticking something already downloaded deletes it (it asks first).');
   const dl={};for(const g of st.regions||[])dl[g.slug]=g;
   if(!busy&&(st.regions||[]).some(g=>!g.download&&!g.checked)&&dataChecks++<6){clearTimeout(dataTimer);dataTimer=setTimeout(loadData,2500)}
   // One collapsible group per BODS region. Its tick box is the whole region (every stop); open it to pick single counties instead.
@@ -393,7 +382,7 @@ function drawDataPage(){
     const have=list.filter(a=>a.installed);
     const gr=el('div','dgrp');
     const h=el('div','drow dhead',null,gr);
-    const cb=document.createElement('input');cb.type='checkbox';cb.checked=r.wi;cb.indeterminate=!r.wi&&r.anyOn;cb.disabled=busy||!r.whole;h.append(cb);
+    const cb=document.createElement('input');cb.type='checkbox';const jids=busy?(job.ids||[]):[],rb=!!(r.whole&&jids.includes(r.whole.id));cb.checked=r.wi||r.pw||rb;cb.indeterminate=!cb.checked&&(r.anyOn||r.cs.some(c=>dmapPend.has(c.id)));cb.disabled=!r.whole||rb||(busy&&r.wi);h.append(cb);
     const tg=el('button','dtg',null,h);tg.type='button';
     el('span','dar',open?'▾':'▸',tg);
     const n=el('span','dn',null,tg);n.append(g.name);
@@ -403,23 +392,33 @@ function drawDataPage(){
     el('small',null,r.wi?`Whole region · ${fmtB(used)} used · Bus data file ${fs}${ex}`:have.length?`${r.got} of ${r.n} counties downloaded · ${fmtB(used)} used · Bus data file ${fs}${ex}`:`${r.n} counties · Bus data file ${fs}${ex}`,n);
     tg.onclick=()=>{open?dataOpen.delete(r.slug):dataOpen.add(r.slug);drawDataPage()};
     cb.onchange=()=>{
-      if(cb.checked&&r.whole&&!r.wi){dataNote='';dataCall('POST','/areas/'+r.whole.id+'/install')}
+      if(cb.checked&&r.whole&&!r.wi){dataNote='';dmapPend.add(r.whole.id);drawDataPage()}   // only ticks it; Download starts the build
+      else if(!cb.checked&&r.pw){dmapPend.delete(r.whole.id);drawDataPage()}
       else if(!cb.checked&&r.wi&&confirm(`Delete the whole ${g.name} download?`))dataCall('POST','/areas/delete',{ids:[r.whole.id]});
       else drawDataPage();
     };
     if(!open)continue;
     for(const a of list){
-      const inWhole=r.wi&&!a.custom&&!a.legacy;
-      const row=el('label','drow dkid',null,gr);const c2=document.createElement('input');c2.type='checkbox';c2.checked=a.installed||inWhole;c2.disabled=busy||inWhole;row.append(c2);
+      const bu=jids.includes(a.id)||rb,inWhole=(r.wi||r.pw||rb)&&!a.custom&&!a.legacy,pe=dmapPend.has(a.id);
+      const row=el('label','drow dkid',null,gr);const c2=document.createElement('input');c2.type='checkbox';c2.checked=a.installed||inWhole||pe||bu;c2.disabled=inWhole||bu||(busy&&a.installed);row.append(c2);
       const m=el('div','dn',null,row);m.append(a.name+(a.custom?' (yours)':a.legacy?' (town)':''));
-      el('small',null,inWhole?'Included in the whole region':a.installed?`${fmtB(a.size)} · updated ${fmtT(a.made)||'unknown'}`:'Not downloaded',m);
+      el('small',null,bu?'Downloading now':inWhole?(r.wi?'Included in the whole region':'Included in the whole region you ticked'):a.installed?`${fmtB(a.size)} · updated ${fmtT(a.made)||'unknown'}`:pe?'Ticked, not downloaded yet':'Not downloaded',m);
       c2.onchange=()=>{
-        if(c2.checked){dataNote='';dataCall('POST','/areas/'+a.id+'/install')}
+        if(c2.checked&&!a.installed){dmapPend.add(a.id);drawDataPage()}   // only ticks it; Download starts the build
+        else if(!c2.checked&&pe){dmapPend.delete(a.id);drawDataPage()}
         else if(confirm('Delete the '+a.name+' timetable data?'))dataCall('DELETE','/areas/'+a.id);
         else c2.checked=true;
       };
     }
   }
+  if(dmapPend.size){   // what is ticked, with Download and Clear. Sticks to the bottom of the screen while the list scrolls.
+    const ids=[...dmapPend],nm=ids.map(id=>(st.areas.find(a=>a.id===id)||{name:id}).name.replace(/ \(whole region\)/,' (whole region)')),
+      regs=[...new Set(ids.map(id=>(st.areas.find(a=>a.id===id)||{}).region))],sz=regs.every(g=>dl[g]&&dl[g].download)?regs.reduce((t,g)=>t+dl[g].download,0):0;
+    const pb=el('div','dpbar');
+    el('b',null,ids.length+' selected',pb);el('span',null,nm.slice(0,3).join(', ')+(nm.length>3?' and '+(nm.length-3)+' more':'')+(sz?' · bus data to fetch: '+fmtB(sz):''),pb);
+    const row=el('div','dprow',null,pb);
+    const go=pbtn(row,busy?'Wait for the download to finish':'Download',async()=>{dataNote='';dataErr='';await dataCall('POST','/areas/install',{ids});if(!dataErr){dmapPend.clear();drawDataPage()}},'dbtn');go.disabled=busy;
+    pbtn(row,'Clear',()=>{dmapPend.clear();drawDataPage()},'dbtn dclr')}
   if(st.legacy){
     el('h4','','Old timetable');
     const r=el('div','drow');const n=el('div','dn',null,r);n.append('Made by your own script');el('small',null,fmtB(st.merged_size)+'. Replaced when you download your first area.',n);
