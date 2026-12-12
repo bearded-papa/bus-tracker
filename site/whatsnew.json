@@ -925,6 +925,12 @@
    "date": "2026-12-12",
    "title": "Tap the map to fold the operator key",
    "text": "The list of bus operators on the map now folds when you tap the map, like the map style menu does. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.446",
+   "date": "2026-12-12",
+   "title": "Click the map to close a page",
+   "text": "On a laptop or wide screen, pages opened from the picture menu (Settings, Admin, Map data, Plan and the rest) sit beside the map, and clicking the map left them open. Clicking the map now closes the page, as it does the menus. Picking a point on the map for Plan or My location still works as before. Checked only in a headless browser with made-up data, not on your laptop."
   }
  ]
 }

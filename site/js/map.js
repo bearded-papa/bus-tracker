@@ -60,7 +60,8 @@ function drawLayMenu(){
 function setMapStyle(k){if(!STYLES[k]||k===styleKey)return;styleChosen=true;map.removeLayer(STYLES[styleKey].layer);styleKey=k;STYLES[k].layer.addTo(map);try{localStorage.setItem('bt-style',k)}catch(e){}}
 function setTheme(v){themePref=v;try{localStorage.setItem('bt-theme',v)}catch(e){}applyTheme()}
 document.getElementById('lay').onclick=e=>{e.stopPropagation();drawLayMenu();laymenu.hidden=!laymenu.hidden};
-map.on('click',()=>{laymenu.hidden=true;if(menuOpen){menuOpen=false;drawChips()}if(legOpen){legOpen=false;drawLegend(legOps)}});   // a tap on the map also folds the operator key
+map.on('click',()=>{laymenu.hidden=true;if(menuOpen){menuOpen=false;drawChips()}if(legOpen){legOpen=false;drawLegend(legOps)}
+  if(pageOpen&&!pickKey){pageFromMenu=false;pageFromAvatar=false;closePage();drawChips()}});   // a tap on the map also folds the operator key and closes an open page (on a wide screen the page is a side panel and the map stays tappable); not while picking a point on the map
 // Theme: follows the phone (auto) or is forced light/dark. The map style follows too, unless you picked a style yourself.
 let themePref='auto',styleChosen=false;try{themePref=localStorage.getItem('bt-theme')||'auto';styleChosen=!!localStorage.getItem('bt-style')}catch(e){}
 const darkMQ=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):{matches:false};
