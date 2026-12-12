@@ -45,11 +45,11 @@ class Pois(unittest.TestCase):
         m.OSM_ON = False
         self.assertEqual(m.pois(53.64, -1.80, 53.66, -1.76, ["ci"]), (200, {"items": []}))
 
-    def test_at_most_150_places_nearest_first(self):
+    def test_at_most_250_places_nearest_first(self):
         many = [["pu", "Pub %d" % i, "pub", 53.64 + i * 0.00006, -1.78] for i in range(300)]
         store(many)
         body = m.pois(53.64, -1.80, 53.66, -1.76, ["pu"])[1]
-        self.assertEqual(len(body["items"]), 150)
+        self.assertEqual(len(body["items"]), 250)
 
 
 if __name__ == "__main__": unittest.main()

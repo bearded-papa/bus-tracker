@@ -423,8 +423,8 @@ def geocode(q, lat=None, lon=None):
 # ---------- places of interest on the map ----------
 # The places come from the copy the server keeps (places.py, from Geofabrik's county files); there is no live lookup.
 POI_KINDS, poi_kind = places.POI_KINDS, places.poi_kind
-POI_MAX_SPAN = 0.09        # degrees across: about zoom 15 on a phone, so a pan cannot ask for a city at once
-POI_MAX_ITEMS = 150
+POI_MAX_SPAN = 0.12        # degrees across: about zoom 13 on a phone, so a pan cannot ask for a city at once
+POI_MAX_ITEMS = 250
 
 
 def pois(s, w, n, e, kinds):
