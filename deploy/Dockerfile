@@ -6,10 +6,15 @@
 FROM python:3.13-alpine
 ENV PYTHONUNBUFFERED=1 DATA_DIR=/data TIMETABLE=/site/data/timetable.json PORT=8000 TZ=Europe/London
 # /data (saved places, accounts, keys) and the two timetable folders are volumes; owning them here lets a new named volume start writable.
+# nginx starts as root but the web container drops all capabilities except CHOWN, SETUID, SETGID and NET_BIND_SERVICE (no DAC_OVERRIDE), so root can only write
+# where it owns the folder. Alpine's nginx package gives its log and temp folders to the nginx user, which made nginx fail with "Permission denied" there,
+# so they are given to root first (nginx hands its worker temp folders to the nginx user itself), and only then are the log files pointed at the console.
 RUN apk add --no-cache tzdata nginx \
  && rm -f /etc/nginx/http.d/default.conf \
  && mkdir -p /data /site/data /usr/share/nginx/html/data /run/nginx \
  && chown 1000:1000 /data /site/data /usr/share/nginx/html/data \
+ && chown -R root:root /var/lib/nginx /var/log/nginx /run/nginx \
+ && find /var/lib/nginx /var/log/nginx /run/nginx -type d -exec chmod 755 {} + \
  && ln -sf /dev/stdout /var/log/nginx/access.log && ln -sf /dev/stderr /var/log/nginx/error.log
 WORKDIR /app
 COPY deploy/api/ /app/

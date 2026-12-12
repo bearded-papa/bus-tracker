@@ -1033,6 +1033,12 @@
    "date": "2026-12-12",
    "title": "One image for the web and API containers",
    "text": "The web and API containers now run from the same image, so they are always the same build. In the stack, both services use ghcr.io/bearded-papa/bus-tracker; the web service gets command web and the API service gets command api and user 1000:1000. The Status page now says to redeploy both containers together if their versions differ."
+  },
+  {
+   "id": "2026-11-15.464",
+   "date": "2026-12-12",
+   "title": "Fix: web container could not start on the new image",
+   "text": "nginx in the single image could not write to its log and temp folders when the container runs with its capabilities dropped, so the web container kept stopping. Those folders are now owned by root, which the container can write to."
   }
  ]
 }
