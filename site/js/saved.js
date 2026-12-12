@@ -265,10 +265,13 @@ function mkInfo(text,anchor){const b=document.createElement('button');b.type='bu
   return [b,box]}
 
 // Live running for the first bus of each option (Now only): which trips are being tracked and how late they are.
+let LIVEC=null;   // the last live-bus fetch around the start: another search from the same place within 20 s reuses it instead of asking again
 async function liveFor(my){
   LIVE=new Map();const o=jny.fromOpts;if(!o)return;
   try{
-    const buses=await fetchBuses(L.latLngBounds([o.lat-.04,o.lon-.07],[o.lat+.04,o.lon+.07]));
+    const key=o.lat.toFixed(3)+','+o.lon.toFixed(3);let buses;
+    if(LIVEC&&LIVEC.k===key&&Date.now()-LIVEC.t<20000)buses=LIVEC.b;
+    else{buses=await fetchBuses(L.latLngBounds([o.lat-.04,o.lon-.07],[o.lat+.04,o.lon+.07]));LIVEC={k:key,t:Date.now(),b:buses}}
     if(my!==jseq)return;const t0=performance.now();
     for(const f of o.list.slice(0,OPTCAP)){if(performance.now()-t0>600)break;for(const r of rowsFor(f.i,buses))if(r.ok)LIVE.set(r.ti,r.delay)}
   }catch(e){logErr('live delays',e&&e.message||e)}
