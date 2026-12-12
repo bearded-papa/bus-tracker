@@ -45,9 +45,9 @@ services:
     command: ["sh", "-c", "chown -R 1000:1000 /data /site/data && touch /tmp/done && exec tail -f /dev/null"]
     healthcheck:
       test: ["CMD", "test", "-f", "/tmp/done"]   # healthy once the folders have been fixed; the API waits for this
-      interval: 5s
+      interval: 2s
       timeout: 3s
-      retries: 6
+      retries: 10
       start_period: 5s
     security_opt:
       - no-new-privileges:true
@@ -64,6 +64,13 @@ services:
   bus-tracker-api:
     image: ghcr.io/bearded-papa/bus-tracker-api:${BUS_TRACKER_TAG:-beta}
     container_name: bus-tracker-api
+    init: true   # a proper PID 1: the API stops straight away on a redeploy instead of after Docker's 10 second wait
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s   # the web container waits for this to be healthy, so a slow first check (the image default is 60 s) delays the whole restart
+      timeout: 5s
+      retries: 6
+      start_period: 20s
     restart: unless-stopped
     depends_on:
       init-perms:
