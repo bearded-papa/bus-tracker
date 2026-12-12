@@ -17,7 +17,7 @@ def entry(name, kind, town, x, y):
 REPLY = {"results": [
     entry("Station Road", "Named Road", "Drighlington", 421500, 428500),
     entry("Station Road", "Named Road", "Morley", 426000, 427000),
-    entry("Leeds Rail Station", "Railway Station", "Leeds", 429700, 433500),
+    entry("Leeds", "Railway Station", "Leeds", 429700, 433500),
     entry("Station Lane", "Section Of Named Road", "West Ardsley", 427000, 425000),
 ]}
 
@@ -46,15 +46,21 @@ class Geocode(unittest.TestCase):
     def tearDown(self): m.urllib.request.urlopen = self.orig; m.OSKEY = self.key; m.OSM_ON = self.osm_on
 
     def test_train_station_is_asked_as_the_os_name(self):
-        self.assertEqual(m.geo_query("Leeds Train Station"), "Leeds rail station")
-        self.assertEqual(m.geo_query("leeds railway station"), "leeds rail station")
+        self.assertEqual(m.geo_query("Leeds Train Station"), "Leeds railway station")
+        self.assertEqual(m.geo_query("leeds railway station"), "leeds railway station")
         self.assertEqual(m.geo_query("Bus Station"), "Bus Station")
 
     def test_the_real_station_beats_nearer_roads(self):
         st, body = m.geocode("Leeds Train Station", 53.7, -1.75)
         self.assertEqual(st, 200)
-        self.assertEqual(body["items"][0]["name"], "Leeds Rail Station")
-        self.assertTrue(any("rail+station" in u.lower() for u in self.urls if "os.uk" in u))
+        self.assertEqual(body["items"][0]["name"], "Leeds")
+        self.assertTrue(any("railway+station" in u.lower() for u in self.urls if "os.uk" in u))
+
+    def test_railway_station_typed_in_full_still_finds_it(self):
+        self.osm = [{"lat": "53.7950", "lon": "-1.5480", "name": "Leeds Railway Station", "type": "station", "address": {"city": "Leeds", "county": "West Yorkshire"}}]
+        st, body = m.geocode("leeds railway station", 53.7, -1.75)
+        names = [i["name"] for i in body["items"]]
+        self.assertIn("Leeds", names[:2]); self.assertIn("Leeds Railway Station", names[:2])   # both above the Station Roads
 
     def test_without_a_match_nearest_first_as_before(self):
         st, body = m.geocode("Station", 53.7, -1.75)   # every result holds the word: all in one group, nearest first
@@ -76,14 +82,14 @@ class Geocode(unittest.TestCase):
 
     def test_the_same_place_from_both_sources_is_listed_once(self):
         la, lo = m.bng_to_wgs84(429700, 433500)   # the same spot the OS reply gives
-        self.osm = [{"lat": str(la + .0005), "lon": str(lo), "name": "Leeds Rail Station", "type": "station", "address": {"city": "Leeds"}}]
+        self.osm = [{"lat": str(la + .0005), "lon": str(lo), "name": "Leeds", "type": "station", "address": {"city": "Leeds"}}]
         st, body = m.geocode("Leeds Train Station", 53.7, -1.75)
-        self.assertEqual([i["name"] for i in body["items"]].count("Leeds Rail Station"), 1)
+        self.assertEqual([i["name"] for i in body["items"]].count("Leeds"), 1)
 
     def test_openstreetmap_down_the_os_results_still_come(self):
         self.osm_down = True
         st, body = m.geocode("Leeds Train Station", 53.7, -1.75)
-        self.assertEqual(st, 200); self.assertEqual(body["items"][0]["name"], "Leeds Rail Station")
+        self.assertEqual(st, 200); self.assertEqual(body["items"][0]["name"], "Leeds")
 
     def test_nothing_asked_when_openstreetmap_is_switched_off(self):
         m.OSM_ON = False
