@@ -937,6 +937,12 @@
    "date": "2026-12-12",
    "title": "Journey search timings on Status",
    "text": "Status now has a Journey searches section for the device you are on. For each search it shows how long it took in total and in parts (live buses, the search itself, drawing), and how long the street-walk check took afterwards and whether it searched again. It is there to find out why a search feels slow. Nothing changes in how searches work. Checked only in a headless browser with made-up numbers, not on your phone."
+  },
+  {
+   "id": "2026-11-15.448",
+   "date": "2026-12-12",
+   "title": "Faster journey search",
+   "text": "A journey search now asks for the live buses and runs the search at the same time, instead of one after the other. On the numbers from your phone and laptop that should take about a second off the first answer. A second search from the same place within 20 seconds reuses the live buses it just fetched. Status also shows how long the timetable takes to start up on this device (asking the server, reading it, setting it up), so the next speed-up can be based on a measurement. Checked only in a headless browser, not yet on the real timetable."
   }
  ]
 }

@@ -108,7 +108,7 @@ export function initStatus(dep){
     const sm=sec('Journey searches (this device)');
     if(!SRCH.length)sum(sm,'none yet');
     else{sm.parentElement.open=true;sum(sm,'latest: '+sec2(SRCH.filter(x=>x.k==='plan').slice(-1)[0]?.ms));
-      SRCH.slice().reverse().forEach(x=>row(new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+(x.k==='walks'?' street walks':' search'),x.k==='walks'?sec2(x.ms)+(x.redo?', then searched again':', no change'):sec2(x.ms)+' · live buses '+sec2(x.live)+', search '+sec2(x.search)+', drawing '+sec2(x.draw)+(x.stops?', '+x.stops+' stops':'')+(x.quiet?' (repeat)':'')))}
+      SRCH.slice().reverse().forEach(x=>row(new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+(x.k==='walks'?' street walks':x.k==='load'?' timetable start-up':' search'),x.k==='load'?'ask server '+sec2(x.fetch)+', read '+sec2(x.parse)+', set up '+sec2(x.index)+', '+x.stops+' stops':x.k==='walks'?sec2(x.ms)+(x.redo?', then searched again':', no change'):sec2(x.ms)+' · live buses '+sec2(x.live)+', search '+sec2(x.search)+', drawing '+sec2(x.draw)+(x.stops?', '+x.stops+' stops':'')+(x.quiet?' (repeat)':'')))}
   }
   const smPr=sec('Recent problems');sum(smPr,ERRG.length?ERRG.length+' in the last day':'none in the last day');if(ERRG.length)smPr.parentElement.open=true;
   if(!ERRG.length)row('None in the last day','');

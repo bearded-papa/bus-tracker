@@ -662,14 +662,18 @@ async function jBody(my,res,tb){
   // T = leave time on the timetable's own clock. Tomorrow has no timetable of its own, so the loaded day stands in for it.
   const T=jny.day?jny.when:jny.when!=null?jny.when+86400*(kToday>=0&&kToday<=1?kToday:0):null;
   const later=T!=null&&(jny.day||T>nowS+300),arr=later&&jny.arrive;
-  {const l0=performance.now();if(!tb&&!later&&jny.fromOpts)await liveFor(my);if(!tb)JT.live=Math.round(performance.now()-l0)}
-  if(my!==jseq||pageOpen!=='journey')return;
+  // The live buses and the search don't depend on each other (the live delays are only read when the results are drawn), so they run at the same time.
+  const l0=performance.now(),lp=!tb&&!later&&jny.fromOpts?liveFor(my).then(()=>{JT.live=Math.round(performance.now()-l0)}):null;
   if(tb?TOMO&&(TOMO.from||TOMO.to):(jny.fromOpts||jny.toOpts)){
     // Today's plan is searched in the background worker. Tomorrow's still runs on the page: it swaps the page's timetable for the duration, which can't wait.
     let pre=null;
-    if(!tb){const s0=performance.now();pre=await pwSearch(planPrep(T,later,arr,nowS,null,!!jny.more).req);JT.search=Math.round(performance.now()-s0);if(my!==jseq||pageOpen!=='journey')return}
+    if(!tb){const s0=performance.now();pre=await pwSearch(planPrep(T,later,arr,nowS,null,!!jny.more).req);JT.search=Math.round(performance.now()-s0)}
+    if(lp)await lp;
+    if(my!==jseq||pageOpen!=='journey')return;
     {const d0=performance.now(),rr=renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);if(!tb)JT.draw=Math.round(performance.now()-d0);return rr}
   }
+  if(lp)await lp;
+  if(my!==jseq||pageOpen!=='journey')return;
   let cand=[];
   if(later){
     for(const ti of tripsAt.get(jny.from)||[]){const tr=TT.trips[ti],jf=tr[5].indexOf(jny.from),ts=tr[6][jf];if(arr?(ts>T||ts<T-7200):(ts<T||ts>T+3600))continue;cand.push({ti,tr,ts,eta:ts-nowS,ok:false,delay:0,v:null})}
