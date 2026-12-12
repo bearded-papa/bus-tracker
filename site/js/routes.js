@@ -224,7 +224,7 @@ function drawStopsPage(){
   if(d.children.length<2)pempty(d,'⭐','No favourite stops yet','Zoom in, tap a stop on the map, then tap ⭐ Save. To pin a place that is not a stop, press and hold the map.');
 }
 // Map data page: which timetable areas are downloaded (tick to download, untick to delete), sizes, progress.
-const durT=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';
+function durT(t){return t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s'}   // a function, not a const: the Map data page can draw before this line has run
 let dataChecks=0,dataTimer=null,dataState=null,dataOpen=new Set(),dataWasRunning=false,dataNote='',dataErr='';
 const fmtT=iso=>{if(!iso)return '';const d=new Date(iso);if(isNaN(d))return '';const t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),n=new Date(),day=new Date(n);
   if(d.toDateString()===n.toDateString())return 'today '+t;day.setDate(n.getDate()+1);if(d.toDateString()===day.toDateString())return 'tomorrow '+t;day.setDate(n.getDate()-1);if(d.toDateString()===day.toDateString())return 'yesterday '+t;
@@ -258,7 +258,7 @@ function clippedRoutes(){
 // Overview map of what is downloaded. It only draws and cannot be tapped: downloads are picked in the list underneath.
 // Solid blue = downloaded, amber = downloading now, dashed = ticked but not downloaded yet (press Download). Counties are on their real borders.
 // The Leaflet map is kept between redraws (the page redraws while a build runs) and only moved into the new card.
-let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapFitKey=null,dmapCty=null,dmapCtyTry=false;
+let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapFitKey=null,dmapPts=[],dmapUser=false,dmapAuto=false,dmapRO=null,dmapCty=null,dmapCtyTry=false;
 const dmapPend=new Set();   // ids ticked in the list but not downloaded yet: counties, or a whole region (r_<region>)
 // County borders (ONS, simplified more than the server's copy): {id:[ring,...]} with each ring a list of [lat,lon]. The server keeps the stops inside the real, finer border.
 function dmapLoadCty(){if(dmapCtyTry)return;dmapCtyTry=true;fetch('assets/counties.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){dmapCty=j;dmapFitKey=null;if(pageOpen==='data')drawDataPage()}}).catch(()=>{})}
@@ -282,6 +282,12 @@ function dmapPrune(st){
     if(r.whole&&r.wi)dmapPend.delete(r.whole.id);
     for(const c of r.cs)if(c.installed||r.wi||r.pw)dmapPend.delete(c.id)}
 }
+// Fit the map to dmapPts (or England). Waits for a real size: the card is 0 or narrow while the page opens, and a fit then leaves the map zoomed out too far.
+function dmapFit(){
+  if(!dmap)return;dmap.invalidateSize();const z=dmap.getSize();if(z.x<120||z.y<120)return;
+  dmapAuto=true;try{
+    if(dmapPts.length){const bb=L.latLngBounds([]);for(const p of dmapPts)bb.extend(p);dmap.fitBounds(bb.pad(.1),{maxZoom:9,animate:false})}
+    else dmap.fitBounds([[49.9,-6.1],[55.9,1.8]],{animate:false})}finally{dmapAuto=false}}
 function areaMapBox(parent,st,busy){
   const w=document.createElement('details');w.className='dcard dmapbox';w.open=window.dmapOpen!==false;   // open unless he closed it
   w.addEventListener('toggle',()=>{window.dmapOpen=w.open;if(w.open&&dmap)setTimeout(()=>dmap.invalidateSize(),50)});
@@ -290,7 +296,8 @@ function areaMapBox(parent,st,busy){
   if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map of England showing which counties are downloaded')}
   w.append(dmapEl);
   if(!dmap){dmap=L.map(dmapEl,{attributionControl:true}).setView([52.9,-1.6],6);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('zoomend',()=>dmapEl.classList.toggle('dmz',dmap.getZoom()>=8))}
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(dmap);dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('zoomend',()=>dmapEl.classList.toggle('dmz',dmap.getZoom()>=8));dmap.on('movestart',()=>{if(!dmapAuto)dmapUser=true});   // dmapUser: he moved or zoomed it himself, so stop re-fitting
+    if(window.ResizeObserver){dmapRO=new ResizeObserver(()=>{if(!dmapUser)dmapFit()});dmapRO.observe(dmapEl)}}   // the card is narrow while the page slides in, so fit again once its size settles
   // Real coverage: a faint teal blob around every stop in the loaded timetable, so holes show as holes. Built once per timetable.
   const hasTT=typeof TT!=='undefined'&&TT&&TT.stops&&TT.stops.length>0;
   if(hasTT&&dmapCovFor!==TT){dmapCovFor=TT;dmapCov.clearLayers();const rend=L.canvas({padding:.5});
@@ -311,9 +318,8 @@ function areaMapBox(parent,st,busy){
   dmapEl.classList.toggle('dmz',dmap.getZoom()>=8);
   // Move the map to what is drawn (or all of England when nothing is) when that changes, not on every redraw, so panning is left alone.
   const key=shown.length+':'+nDone+':'+nBuild+':'+nPend+':'+[...dmapPend].join(',');
-  setTimeout(()=>{if(!dmap)return;dmap.invalidateSize();if(dmapFitKey===key)return;dmapFitKey=key;
-    if(shown.length){const bb=L.latLngBounds([]);for(const p of shown)bb.extend(p);dmap.fitBounds(bb.pad(.1),{maxZoom:9})}
-    else dmap.fitBounds([[49.9,-6.1],[55.9,1.8]])},0);
+  if(dmapFitKey!==key){dmapFitKey=key;dmapUser=false;dmapPts=shown}
+  setTimeout(()=>{if(dmap&&!dmapUser)dmapFit()},0);
   const leg=document.createElement('div');leg.className='dmleg';w.append(leg);
   const any=nDone+nBuild+nPend>0||!!(dmapCty===null&&rs.some(r=>r.anyOn));
   leg.textContent=any?'Solid blue: downloaded.'+(nBuild?' Amber: downloading now.':'')+(nPend?' Dashed: ticked, not downloaded yet.':'')+(hasTT?' Shaded teal: stops in your timetable, gaps are real.':'')+' Borders are simplified.'

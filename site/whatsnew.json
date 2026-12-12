@@ -2611,6 +2611,12 @@
    "date": "2026-12-12",
    "title": "Status shows each build's own memory",
    "text": "Build peak memory on Status was the highest of every build since the server last started, so a small build could show a big build's number. Each build now reports only its own peak. Needs the API image redeployed; the first build after that gives the first true figure."
+  },
+  {
+   "id": "2026-11-15.443",
+   "date": "2026-12-12",
+   "title": "Map data map fits your downloads",
+   "text": "The map on Map data now zooms to the counties you have downloaded. It used to fit while the card was still narrow and stay one step too far out. It fits again once the card settles, and stops once you move or zoom it yourself. Also a small safeguard against a rare 'durT' error on that page. Checked only in a headless browser with made-up data, not on your phone."
   }
  ]
 }
