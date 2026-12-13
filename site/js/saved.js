@@ -547,7 +547,7 @@ async function csWeather(){
   if(!API||Date.now()-csWxT<900000)return;csWxT=Date.now();
   try{const p=homeWorkPt('home');if(!p)return;const d=await api('GET',`/weather?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}`);if(d&&d.now)csWx=`${d.now.ic||''} ${d.now.temp!=null?Math.round(d.now.temp)+'°C':''}`.trim()}catch(e){logErr('commute weather',e&&e.message||e)}
 }
-function csGap(){try{document.documentElement.style.setProperty('--cs',(csEl&&!csEl.hidden?csEl.offsetHeight+8:0)+'px')}catch(e){}}   // lifts the map's own bottom controls (bus key, scale) above this sheet
+function csGap(){try{const pin=(typeof pinEl!=='undefined'&&pinEl&&!pinEl.hidden)?pinEl:null;if(pin&&csShown)pin.hidden=true;const e=csEl&&!csEl.hidden?csEl:(pin&&!pin.hidden?pin:null);document.documentElement.style.setProperty('--cs',(e?e.offsetHeight+8:0)+'px')}catch(e){}}   // lifts the map's own bottom controls (bus key, scale) above this sheet
 function drawCommute(){
   try{
     if(!csEl){csEl=document.createElement('div');csEl.id='csheet';csEl.hidden=true;document.body.append(csEl)}
