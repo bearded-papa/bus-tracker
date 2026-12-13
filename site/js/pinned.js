@@ -1,5 +1,5 @@
 // Pinned stop card (option A, 13 Dec): when the app opens, a small card over the map shows live departures at the stop of one of your regular trips.
-// Which stop: near the start or end of a saved repeat -> that stop; otherwise, if located, the nearest stop within 550 m ("Nearest stop"); with no location, the time of day picks the start (around your usual leaving time) or the way back (later that day).
+// Which stop: near the start or end of a saved repeat -> that stop; outside that trip's time window (see pinPick) the nearest stop within 550 m ("Nearest stop"); with no location, the time of day picks the start (around your usual leaving time) or the way back (later that day).
 // "Other stop" flips to the other end by hand. Loaded after saved.js (uses savedJ, TT, lastMe, rowsFor, fetchBuses). Plain script.
 var pinEl=null,pinBuses=[],pinFetchT=0,pinFlip=null,pinSi=-1;
 const pinOff=()=>{try{return sessionStorage.getItem('bt-pin-x')==='1'}catch(e){return false}};
@@ -7,7 +7,7 @@ function pinCands(){
   const out=[];
   for(const v of (typeof savedJ!=='undefined'?savedJ:[]).filter(x=>x.kind==='route'&&x.from&&x.to)){
     const k=v.name+'|'+v.from.lat+'|'+v.to.lat,when=v.arrive?null:v.when;
-    out.push({key:k,route:k,name:v.name,end:'out',lat:v.from.lat,lon:v.from.lon,when:when==null?null:when},{key:k+'|b',route:k,name:v.name,end:'back',lat:v.to.lat,lon:v.to.lon,when:null});
+    out.push({key:k,route:k,name:v.name,end:'out',lat:v.from.lat,lon:v.from.lon,when:when==null?null:when},{key:k+'|b',route:k,name:v.name,end:'back',lat:v.to.lat,lon:v.to.lon,when:when==null?null:when});
   }
   return out;
 }

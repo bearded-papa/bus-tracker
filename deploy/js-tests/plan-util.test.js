@@ -70,15 +70,19 @@ test('nextBusFor gives null when no bus fits or a stop is unknown', () => {
   assert.equal(u.nextBusFor(TT, { stop: 'a', to: 'b', route: '', time: 60000 }, 0, 0), null);
 });
 
-test('pinPick: near a regular trip end, else by time of day', () => {
+test('pinPick: only inside a trip\'s time window, else the nearest stop', () => {
   const u = new Function('ukDay', 'localStorage', src + '\nreturn {pinPick};')(() => '', {}), d = (a, b, c, e) => Math.hypot(a - c, b - e) * 111000;
-  const H = 3600, cands = [
-    { key: 'a', route: 'a', end: 'out', lat: 53.64, lon: -1.78, when: 8 * H }, { key: 'a|b', route: 'a', end: 'back', lat: 53.70, lon: -1.70, when: null }];
+  const H = 3600, out = { key: 'a', route: 'a', end: 'out', lat: 53.64, lon: -1.78, when: 8 * H }, back = { key: 'a|b', route: 'a', end: 'back', lat: 53.70, lon: -1.70, when: 8 * H }, cands = [out, back];
+  const atOut = { lat: 53.6401, lon: -1.7801 }, atBack = { lat: 53.7001, lon: -1.7001 };
   assert.equal(u.pinPick([], null, 0, d), null);
-  assert.equal(u.pinPick(cands, { lat: 53.7001, lon: -1.7001 }, 8 * H, d).c.end, 'back');   // near the far end beats the clock
-  assert.equal(u.pinPick(cands, { lat: 53.0, lon: -1.0 }, 7.5 * H, d).why, 'nearest');      // located but far from both: nearest stop
-  assert.equal(u.pinPick([], { lat: 53.0, lon: -1.0 }, 0, d).why, 'nearest');               // no regular trips but located
-  assert.equal(u.pinPick(cands, null, 7.5 * H, d).why, 'time');
-  assert.equal(u.pinPick(cands, null, 17 * H, d).c.end, 'back');                            // hours after the usual leave time: the way back
-  assert.equal(u.pinPick(cands, null, 3 * H, d).c.end, 'out');                              // small hours: next outward trip
+  assert.equal(u.pinPick([], atOut, 0, d).why, 'nearest');                    // no regular trips but located
+  assert.equal(u.pinPick(cands, atOut, 7.5 * H, d).c.end, 'out');             // near the start, 30 min before the usual time
+  assert.equal(u.pinPick(cands, atOut, 12 * H, d).why, 'nearest');            // near the start but hours later: not the right time
+  assert.equal(u.pinPick(cands, atBack, 12 * H, d).c.end, 'back');            // near the far end 4 h after: the way home
+  assert.equal(u.pinPick(cands, atBack, 8 * H, d).why, 'nearest');            // far end at leaving time: not yet
+  assert.equal(u.pinPick(cands, { lat: 53.0, lon: -1.0 }, 7.5 * H, d).why, 'nearest');
+  assert.equal(u.pinPick(cands, null, 7.5 * H, d).why, 'time');               // no location: by time of day
+  assert.equal(u.pinPick(cands, null, 10 * H, d).c.end, 'back');
+  assert.equal(u.pinPick(cands, null, 20 * H, d), null);                      // no location and outside the window: nothing
+  assert.equal(u.pinPick([{ ...out, when: null }], atOut, 20 * H, d).why, 'near');   // a trip with no usual time always counts
 });

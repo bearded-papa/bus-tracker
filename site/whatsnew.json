@@ -1103,8 +1103,8 @@
   {
    "id": "2026-11-15.475",
    "date": "2026-12-13",
-   "title": "Pinned stop shows the nearest stop when you are not at a regular trip",
-   "text": "If you are not near the start or end of a saved repeat, or have none, the pinned card now shows the nearest bus stop to you, labelled Nearest stop. It is hidden if that stop is more than 550 m away, and it needs your location to be on."
+   "title": "Pinned stop follows your regular trips only at the right time, else the nearest stop",
+   "text": "The pinned card shows a saved repeat's stop only around its usual time: the start from 90 minutes before to 30 minutes after you usually leave, and the other end for the next 4 hours (the way home). Otherwise, with location on, it shows the nearest stop, labelled Nearest stop, and hides if that stop is more than 550 m away. Repeats with no usual time always count."
   }
  ]
 }
