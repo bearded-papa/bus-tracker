@@ -34,15 +34,18 @@ function nextBusFor(TT,c,walk,now){
 // A partner has the same name (ignoring case and spaces), is within 150 m, and points the other way (at least 100 degrees round, both directions known), so two bays of a
 // bus station, or two stops on the same side, are not paired. The nearest such stop wins; -1 when there is none.
 function pinPartner(stops,si,bearing,dist){
+  // The other side of the road: a stop that points the opposite way and is close. The two sides are often named differently
+  // ("Longroyd Bridge" / "Longroyd Lane"), so the name only helps: the same name reaches further (200 m, 60 degrees apart),
+  // a different name has to be within 100 m and clearly opposite (90 degrees). The nearest candidate wins, a same-named one by up to 40 m.
   const s=stops[si],nm=x=>String(x[3]||'').trim().toLowerCase().replace(/\s+/g,' '),b0=bearing(si);
   if(b0==null)return -1;
   let best=-1,bd=1e9;
   for(let i=0;i<stops.length;i++){
-    if(i===si)continue;const t=stops[i];if(nm(t)!==nm(s))continue;
-    const d=dist(s[1],s[2],t[1],t[2]);if(d>200||d>=bd)continue;
+    if(i===si)continue;const t=stops[i],same=nm(t)===nm(s);
+    const d=dist(s[1],s[2],t[1],t[2]);const sc=d-(same?40:0);if(d>(same?200:100)||sc>=bd)continue;   // the same name wins a near tie
     const b1=bearing(i);if(b1==null)continue;
     const df=Math.abs(((b0-b1)%360+540)%360-180);   // 0 to 180: how far apart the two directions are
-    if(df>=60){best=i;bd=d}   // a road that bends can leave the two sides under 100° apart
+    if(df>=(same?60:90)){best=i;bd=sc}
   }
   return best;
 }

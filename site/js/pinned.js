@@ -67,7 +67,7 @@ function drawPinned(){
     h.append(t,lbb,x);pinEl.append(h);
     pinEl.append(pinSection(ch.si,ch.d,rowsFor(ch.si,pinBuses),true,false,pinLabel(ch.si,0)));
     if(ch.partner)pinEl.append(pinSection(ch.partner.si,ch.partner.d,rowsFor(ch.partner.si,pinBuses),false,true,pinLabel(ch.partner.si,1)));
-    else pinEl.append(lbMk('div','pnnone','No stop across the road within 200 m.'));
+    else pinEl.append(lbMk('div','pnnone','No stop found across the road.'));
     pinMark(ch);pinEl.hidden=false;csGap();pinRefresh(ch.si).then(()=>{if(pinEl&&!pinEl.hidden&&Date.now()-pinFetchT<2000)drawPinned()});
   }catch(e){logErr('pinned stop',e&&e.message||e)}
 }

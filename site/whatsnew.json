@@ -1165,6 +1165,12 @@
    "date": "2026-12-13",
    "title": "The nearest stop card finds the stop across the road more often",
    "text": "The card now looks up to 200 m for the same-named stop on the other side, and accepts roads that bend, where the two stops point less than 100 degrees apart. Before, it could say there was no stop across the road when there was one."
+  },
+  {
+   "id": "2026-11-15.486",
+   "date": "2026-12-13",
+   "title": "The nearest stop card pairs stops with different names",
+   "text": "The two sides of a road are often named differently, like Longroyd Bridge and Longroyd Lane. The card now pairs the nearest stop with the closest stop within 100 m that points the opposite way, whatever it is called. The same name still helps: it can reach 200 m and wins a near tie."
   }
  ]
 }
