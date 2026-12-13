@@ -835,3 +835,5 @@ html.dark #pinned .pnsec.pnnear{background:rgba(138,180,248,.10)}
 #pinned .pnsh{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.85;padding:2px 0}#pinned .pnsh b{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pinned .pnnb{font-size:10px;font-weight:700;color:#1a73e8;margin-left:6px}html.dark #pinned .pnnb{color:#8ab4f8}
 #pinned .pnsec .pndep{border-top:0;padding:5px 0}
+/* A hidden map button must really be hidden: the #ctl button rules above set display:flex, which beats the hidden attribute (the pinned stop's reopen button showed all the time) */
+#ctl button[hidden]{display:none}
