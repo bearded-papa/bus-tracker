@@ -1171,6 +1171,12 @@
    "date": "2026-12-13",
    "title": "The nearest stop card pairs stops with different names",
    "text": "The two sides of a road are often named differently, like Longroyd Bridge and Longroyd Lane. The card now pairs the nearest stop with the closest stop within 100 m that points the opposite way, whatever it is called. The same name still helps: it can reach 200 m and wins a near tie."
+  },
+  {
+   "id": "2026-11-15.487",
+   "date": "2026-12-14",
+   "title": "The location button goes back to your real GPS position",
+   "text": "After you set your location by hand, tapping the round location button on the map now clears that place and finds you by GPS again. Before, it kept taking you back to the place you had chosen and the only way out was the My location page."
   }
  ]
 }
