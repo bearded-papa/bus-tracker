@@ -1140,7 +1140,7 @@
    "id": "2026-11-15.481",
    "date": "2026-12-13",
    "title": "A pin button brings the nearest stop card back",
-   "text": "After closing the nearest stop card with its cross there was no way to open it again until you restarted the app. A pin button now appears in the buttons down the right-hand side whenever the card is closed and would otherwise show; tap it to bring the card back."
+   "text": "After closing the nearest stop card with its cross there was no way to open it again until you restarted the app. A bus stop sign button now appears in the buttons down the right-hand side whenever the card is closed and would otherwise show; tap it to bring the card back."
   }
  ]
 }
