@@ -837,3 +837,7 @@ html.dark #pinned .pnsec.pnnear{background:rgba(138,180,248,.10)}
 #pinned .pnsec .pndep{border-top:0;padding:5px 0}
 /* A hidden map button must really be hidden: the #ctl button rules above set display:flex, which beats the hidden attribute (the pinned stop's reopen button showed all the time) */
 #ctl button[hidden]{display:none}
+/* Last bus: a smaller, lighter pill so the stop name gets more room (the tap area stays 44 px tall through the ::after) */
+#pinned .pnsw.pnlb{position:relative;min-height:30px;padding:0 10px;border-radius:15px;background:transparent;border:1px solid rgba(26,115,232,.45);font-size:12px;font-weight:600}
+#pinned .pnsw.pnlb::after{content:'';position:absolute;inset:-8px -4px}
+html.dark #pinned .pnsw.pnlb{background:transparent;border-color:rgba(138,180,248,.5)}
