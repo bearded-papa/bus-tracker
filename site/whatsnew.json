@@ -1141,6 +1141,12 @@
    "date": "2026-12-13",
    "title": "A pin button brings the nearest stop card back",
    "text": "After closing the nearest stop card with its cross there was no way to open it again until you restarted the app. A bus stop sign button now appears in the buttons down the right-hand side whenever the card is closed and would otherwise show; tap it to bring the card back."
+  },
+  {
+   "id": "2026-11-15.482",
+   "date": "2026-12-13",
+   "title": "The stop sign button only shows when the stop card is closed",
+   "text": "The new stop sign button in the right-hand buttons was showing all the time, even with the nearest stop card open, because the button style overrode its hidden state. It is now really hidden until you close the card. The same fix makes the Regular trips clock button hide itself when you have no saved repeats."
   }
  ]
 }
