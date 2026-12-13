@@ -1123,6 +1123,12 @@
    "date": "2026-12-13",
    "title": "Pause all alerts until a time you pick",
    "text": "In Settings, Alerts, Pause all alerts, the fixed Until 06:00 button is now Until a time. Tap it, pick a time (it starts at 06:00) and tap Pause until then. If that time has already passed today it means tomorrow. Alerts are still kept and sent when the pause ends if their bus has not gone. This needs the API container redeployed as well as the page."
+  },
+  {
+   "id": "2026-11-15.479",
+   "date": "2026-12-13",
+   "title": "Pause all alerts now highlights the button in use",
+   "text": "In Settings, Alert settings, Pause all alerts, the button for the pause that is running is now highlighted: Rest of today, Until a time (with that time shown in the box) or Until I resume. Off is highlighted when nothing is paused."
   }
  ]
 }

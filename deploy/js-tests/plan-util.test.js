@@ -104,3 +104,13 @@ test('lbWarnState: wait, warn 45 minutes before, then gone', () => {
   assert.equal(u.lbWarnState(leave, leave + 5 * M, L), 'warn');
   assert.equal(u.lbWarnState(leave, leave + 11 * M, L), 'gone');
 });
+
+test('pauseKind: which Pause all alerts button a running pause belongs to', () => {
+  const u = new Function('ukDay', 'localStorage', src + '\nreturn {pauseKind};')(() => '', {});
+  const now = Date.parse('2026-12-13T21:50:00Z');                                   // 21:50 UK (GMT in December)
+  assert.deepEqual(u.pauseKind(-1, now), { kind: 'forever' });
+  assert.equal(u.pauseKind(Date.parse('2026-12-14T00:00:00Z') / 1000, now).kind, 'today');   // the next midnight
+  assert.deepEqual(u.pauseKind(Date.parse('2026-12-14T06:30:00Z') / 1000, now), { kind: 'at', time: '06:30' });
+  assert.deepEqual(u.pauseKind(Date.parse('2026-12-14T00:00:00Z') / 1000 + 86400, now), { kind: 'at', time: '00:00' });   // a midnight over a day away is a chosen time
+  assert.equal(u.pauseKind(Date.parse('2026-07-14T23:00:00Z') / 1000, Date.parse('2026-07-14T10:00:00Z')).kind, 'today');   // British Summer Time midnight is 23:00 UTC
+});

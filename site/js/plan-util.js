@@ -46,3 +46,10 @@ function pinPick(cands,me,nowS,dist){
 }
 // Last bus: where a one-off "leave by" stands. 'wait' until the warning time (leave minus lead), 'warn' from then until 10 minutes after the leave time, then 'gone'.
 function lbWarnState(leaveMs,nowMs,leadMs){return nowMs>leaveMs+600000?'gone':nowMs>=leaveMs-leadMs?'warn':'wait'}
+// Pause all alerts: which button a running pause belongs to, worked out from the end time the server keeps (seconds, or -1 until you resume).
+// Midnight within a day is Rest of today; any other time is Until a time, with that UK clock time.
+function pauseKind(until,nowMs){
+  if(until===-1)return{kind:'forever'};
+  const t=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/London'}).format(new Date(until*1000));
+  return t==='00:00'&&until*1000-nowMs<=90000000?{kind:'today'}:{kind:'at',time:t};
+}
