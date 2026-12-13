@@ -13,13 +13,23 @@ function pinChoice(){
 }
 async function pinRefresh(si){
   if(Date.now()-pinFetchT<(C.REFRESH_SECONDS||10)*1000-500)return;pinFetchT=Date.now();
-  const st=TT.stops[si];try{pinBuses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}   // the partner is within 150 m, so one fetch covers both
+  const st=TT.stops[si];try{pinBuses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}   // the partner is within 200 m, so one fetch covers both
 }
-function pinSection(si,d,rows,first,across){
+// Marks on the map for the stops the card shows: a blue ring with a letter (the stop's own platform letter when it has one, else 1 and 2) that matches the badge on the card.
+const pinLayer2=L.layerGroup().addTo(map);let pinMarkKey='';
+function pinLabel(si,i){const c=String(TT.stops[si][4]||'').trim();return /^[A-Za-z0-9]{1,2}$/.test(c)&&!/^\d{3,}$/.test(c)?c.toUpperCase():String(i+1)}
+function pinMark(ch){
+  const labs=ch?[[ch.si,pinLabel(ch.si,0),true]].concat(ch.partner?[[ch.partner.si,pinLabel(ch.partner.si,1),false]]:[]):[];
+  if(labs.length===2&&labs[0][1]===labs[1][1]){labs[0][1]='1';labs[1][1]='2'}   // two stops with the same platform letter would be confusing
+  const key=labs.map(x=>x.join(':')).join('|');if(key===pinMarkKey)return;pinMarkKey=key;pinLayer2.clearLayers();
+  for(const [si,lab,near] of labs){const st=TT.stops[si];
+    L.marker([st[1],st[2]],{icon:L.divIcon({className:'pinmk',html:`<span class="pnring"></span><span class="pnbadge${near?'':' o'}">${lab}</span>`,iconSize:[44,44],iconAnchor:[22,22]}),interactive:false,keyboard:false,zIndexOffset:900}).addTo(pinLayer2)}
+}
+function pinSection(si,d,rows,first,across,lab){
   const st=TT.stops[si],sec=lbMk('div','pnsec'+(first?' pnnear':'')),sh=lbMk('div','pnsh');
   const code=st[4]&&!/^\d{5,}$/.test(String(st[4]))?'Stop '+st[4]:'This side';
   const to=rows[0]?' · towards '+rows[0].tr[1]:stopHead(si);
-  const l=lbMk('b','',code+to);if(first)l.append(lbMk('span','pnnb','NEAREST'));
+  const l=lbMk('b','',code+to);l.prepend(lbMk('span','pnbadge'+(first?'':' o'),lab));if(first)l.append(lbMk('span','pnnb','NEAREST'));
   sh.append(l,lbMk('span','',(across?'across the road · ':'')+Math.round(d)+' m'));sec.append(sh);
   sec.onclick=()=>{goStop(st[0])};
   if(!rows.length){sec.append(lbMk('div','pnnone','No buses in the next hour.'))}
@@ -44,10 +54,10 @@ function drawPinned(){
     if(!pinEl){pinEl=document.createElement('div');pinEl.id='pinned';pinEl.hidden=true;document.body.append(pinEl)}
     pinButton();
     const hide=pinOff()||csShown||csBusy(),ch=hide?null:pinChoice();
-    if(!hide&&lbMode==='result'&&lbRes){lbRender(ch);return}   // a Last bus result stays up even where no stop would be pinned
-    if(!ch){pinEl.hidden=true;csGap();return}
+    if(!hide&&lbMode==='result'&&lbRes){pinMark(null);lbRender(ch);return}   // a Last bus result stays up even where no stop would be pinned
+    if(!ch){pinMark(null);pinEl.hidden=true;csGap();return}
     if(ch.si!==pinSi){pinSi=ch.si;pinBuses=[];pinFetchT=0}
-    if(lbMode==='choose'){pinEl.hidden=false;csGap();return}   // do not rebuild the chooser while it is being used
+    if(lbMode==='choose'){pinMark(null);pinEl.hidden=false;csGap();return}   // do not rebuild the chooser while it is being used
     const st=TT.stops[ch.si];
     pinEl.replaceChildren();
     const h=lbMk('div','pnhd'),t=lbMk('button','pntt','📌 '+st[3]);t.type='button';t.append(lbMk('small','',ch.partner?'Both sides of the road':'Nearest stop'));t.onclick=()=>{goStop(st[0])};
@@ -55,10 +65,10 @@ function drawPinned(){
     x.onclick=()=>{try{sessionStorage.setItem('bt-pin-x','1')}catch(e){}drawPinned()};   // hidden until the pin button is tapped or the app is reopened
     const lbb=lbMk('button','pnsw pnlb','🌙 Last bus');lbb.type='button';lbb.onclick=()=>{lbMode='choose';lbDest=null;lbFrom=lastMe?'me':'stop';lbStopPt=null;lbErr='';lbSug=[];lbChoose(ch)};
     h.append(t,lbb,x);pinEl.append(h);
-    pinEl.append(pinSection(ch.si,ch.d,rowsFor(ch.si,pinBuses),true,false));
-    if(ch.partner)pinEl.append(pinSection(ch.partner.si,ch.partner.d,rowsFor(ch.partner.si,pinBuses),false,true));
-    else pinEl.append(lbMk('div','pnnone','No stop across the road within 150 m.'));
-    pinEl.hidden=false;csGap();pinRefresh(ch.si).then(()=>{if(pinEl&&!pinEl.hidden&&Date.now()-pinFetchT<2000)drawPinned()});
+    pinEl.append(pinSection(ch.si,ch.d,rowsFor(ch.si,pinBuses),true,false,pinLabel(ch.si,0)));
+    if(ch.partner)pinEl.append(pinSection(ch.partner.si,ch.partner.d,rowsFor(ch.partner.si,pinBuses),false,true,pinLabel(ch.partner.si,1)));
+    else pinEl.append(lbMk('div','pnnone','No stop across the road within 200 m.'));
+    pinMark(ch);pinEl.hidden=false;csGap();pinRefresh(ch.si).then(()=>{if(pinEl&&!pinEl.hidden&&Date.now()-pinFetchT<2000)drawPinned()});
   }catch(e){logErr('pinned stop',e&&e.message||e)}
 }
 setInterval(drawPinned,10000);setTimeout(drawPinned,5000);setTimeout(drawPinned,15000);

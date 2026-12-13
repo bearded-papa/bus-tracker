@@ -76,10 +76,12 @@ test('pinPartner: the stop across the road', () => {
   const brg = { 0: 40, 1: 220, 2: 45, 3: 220, 4: 220 };
   assert.equal(u.pinPartner(stops, 0, i => brg[i], d), 1);          // same name (case and spaces ignored), opposite way; the same-way stop 'c' is skipped
   assert.equal(u.pinPartner(stops, 1, i => brg[i], d), 2);          // from the other side both 'a' and 'c' face the other way: the nearer one wins
-  assert.equal(u.pinPartner(stops, 3, i => brg[i], d), -1);         // the only same-named stop opposite is 200 m+ away
+  assert.equal(u.pinPartner(stops, 3, i => brg[i], d), -1);         // the only same-named stop opposite is far away
   assert.equal(u.pinPartner(stops, 0, i => (i === 1 ? null : brg[i]), d), -1);   // a partner with no known direction is not used
   assert.equal(u.pinPartner(stops, 0, i => (i === 0 ? null : brg[i]), d), -1);   // nor when this stop's own direction is unknown
   assert.equal(u.pinPartner(stops.slice(0, 1), 0, i => brg[i], d), -1);
+  assert.equal(u.pinPartner(stops, 0, i => ({ 0: 40, 1: 110, 2: 45, 3: 220, 4: 220 })[i], d), 1);   // a bending road: 70° apart still counts
+  assert.equal(u.pinPartner(stops, 0, i => ({ 0: 40, 1: 80, 2: 45, 3: 220, 4: 220 })[i], d), -1);   // 40° apart is the same way
   assert.equal(u.pinPartner(stops, 4, i => brg[i], d), -1);          // a different name is never a partner
 });
 

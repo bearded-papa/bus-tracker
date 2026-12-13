@@ -39,10 +39,10 @@ function pinPartner(stops,si,bearing,dist){
   let best=-1,bd=1e9;
   for(let i=0;i<stops.length;i++){
     if(i===si)continue;const t=stops[i];if(nm(t)!==nm(s))continue;
-    const d=dist(s[1],s[2],t[1],t[2]);if(d>150||d>=bd)continue;
+    const d=dist(s[1],s[2],t[1],t[2]);if(d>200||d>=bd)continue;
     const b1=bearing(i);if(b1==null)continue;
     const df=Math.abs(((b0-b1)%360+540)%360-180);   // 0 to 180: how far apart the two directions are
-    if(df>=100){best=i;bd=d}
+    if(df>=60){best=i;bd=d}   // a road that bends can leave the two sides under 100° apart
   }
   return best;
 }

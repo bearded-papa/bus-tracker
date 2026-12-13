@@ -841,3 +841,11 @@ html.dark #pinned .pnsec.pnnear{background:rgba(138,180,248,.10)}
 #pinned .pnsw.pnlb{position:relative;min-height:30px;padding:0 10px;border-radius:15px;background:transparent;border:1px solid rgba(26,115,232,.45);font-size:12px;font-weight:600}
 #pinned .pnsw.pnlb::after{content:'';position:absolute;inset:-8px -4px}
 html.dark #pinned .pnsw.pnlb{background:transparent;border-color:rgba(138,180,248,.5)}
+/* Map marks for the stops the pinned card shows (js/pinned.js): a blue ring with a letter matching the card's badge; taps pass through to the stop underneath */
+.pinmk{pointer-events:none!important;background:none;border:0}
+.pinmk .pnring{position:absolute;inset:0;border-radius:50%;border:3px solid #1a73e8;background:rgba(26,115,232,.18);box-sizing:border-box}
+.pinmk .pnbadge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.pnbadge{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:22px;height:22px;box-sizing:border-box;padding:0 4px;border-radius:11px;background:#1a73e8;color:#fff;font:700 12px system-ui,sans-serif;margin-right:6px;vertical-align:middle}
+.pnbadge.o{background:#fff;color:#1a73e8;border:2px solid #1a73e8}
+html.dark .pnbadge.o{background:#1f2326;color:#8ab4f8;border-color:#8ab4f8}
+html.dark .pinmk .pnring{border-color:#8ab4f8;background:rgba(138,180,248,.18)}

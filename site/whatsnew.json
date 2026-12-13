@@ -1153,6 +1153,18 @@
    "date": "2026-12-13",
    "title": "Smaller Last bus button on the stop card",
    "text": "The Last bus button on the nearest stop card is now a smaller, lighter outlined pill, so the stop name gets more room. It is still easy to tap."
+  },
+  {
+   "id": "2026-11-15.484",
+   "date": "2026-12-13",
+   "title": "The map shows which stops the nearest stop card is using",
+   "text": "The nearest stop and the stop across the road now get a blue ring with a letter on the map, and the same letter appears on their rows in the card. The letter is the stop's own platform letter when it has one, otherwise 1 and 2. The rings go when the card is closed. Taps still reach the stop underneath."
+  },
+  {
+   "id": "2026-11-15.485",
+   "date": "2026-12-13",
+   "title": "The nearest stop card finds the stop across the road more often",
+   "text": "The card now looks up to 200 m for the same-named stop on the other side, and accepts roads that bend, where the two stops point less than 100 degrees apart. Before, it could say there was no stop across the road when there was one."
   }
  ]
 }
