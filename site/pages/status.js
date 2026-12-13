@@ -63,12 +63,13 @@ export function initStatus(dep){
       if(s.image)row('Image',s.image);
       {const u=s.update;   // is there a newer release? (the API asks GitHub every 6 hours; Check now asks again)
        const r=document.createElement('div');r.className='strow';const a=document.createElement('span');a.textContent='Update check';const b=document.createElement('b');r.append(a,b);
+       const chk=()=>{const c=document.createElement('button');c.className='stchk';c.textContent='Check now';c.onclick=async()=>{c.disabled=true;try{const n=await api('GET','/status?update=1');say(n.update)}catch(e){b.textContent='could not ask the server'}};return c};
        const say=u=>{b.textContent='';b.className='';
-         if(!u||!u.ok){b.textContent=(u&&u.why)||'not checked yet';return}
+         if(!u||!u.ok){b.textContent=(u&&u.why)||'not checked yet';b.append(' ',chk());return}
          if(u.update){b.className='stup';b.append('Update available: ');if(String(u.url).indexOf('https://github.com/')===0){const l=document.createElement('a');l.href=u.url;l.target='_blank';l.rel='noopener';l.textContent=u.tag+' (release notes)';b.append(l)}else b.append(u.tag);b.append(' · update the image and redeploy both containers')}
          else{b.className='stok';b.textContent='up to date (latest release '+u.tag+(u.date?', '+u.date:'')+')'}
-         const c=document.createElement('button');c.className='stchk';c.textContent='Check now';c.onclick=async()=>{c.disabled=true;try{const n=await api('GET','/status?update=1');say(n.update)}catch(e){b.textContent='could not ask the server'}};b.append(' ',c)};
-       say(u);cur.append(r);L.push('Update check: '+(u?(u.ok?(u.update?'update available '+u.tag:'up to date ('+u.tag+')'):u.why):'not checked yet'))}
+         b.append(' ',chk())};
+       say(u);cur.append(r);{const ir=[...cur.querySelectorAll('.strow')].find(x=>x.firstChild&&x.firstChild.textContent==='Image');if(ir){const ar=document.createElement('button');ar.type='button';ar.className='verchk';ar.textContent='↻';ar.title='Check for a newer release';ar.setAttribute('aria-label','Check for a newer release');ar.onclick=()=>{const c=r.querySelector('.stchk');if(c)c.click()};ir.lastChild.append(' ',ar)}};L.push('Update check: '+(u?(u.ok?(u.update?'update available '+u.tag:'up to date ('+u.tag+')'):u.why):'not checked yet'))}
       if(s.seen_as)row('Your address, as the server sees it',s.seen_as.ip+(s.seen_as.proxy?' (passed on by the proxy in front)':' (no proxy header: behind a proxy this would be the proxy itself, and everyone would share one sign-in lock counter)'));
       {const dc=s.data_check||[],bd=dc.filter(d=>!d.ok);   // can the app write to its folders? (a wrong owner shows up here, not only as a failed sign-in)
        for(const d of bd)row('Data folder '+d.path,'cannot be written ('+d.why+'). Run chown -R 1000:1000 on the folder behind it (docker inspect shows it under Mounts), then restart the API.','stbad');

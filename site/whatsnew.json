@@ -1075,6 +1075,18 @@
    "date": "2026-12-13",
    "title": "Update notice ignores releases that change nothing in the image",
    "text": "The Update available link now only shows when the newer release changed the app or the server. A release that only changed workflows or docs no longer shows it, so it clears after you redeploy."
+  },
+  {
+   "id": "2026-11-15.471",
+   "date": "2026-12-13",
+   "title": "Check now is always there on the Update check row",
+   "text": "On Status, the Update check row now has its Check now button even when the last check failed (for example a missing GITHUB_TOKEN), so you can try again after fixing it."
+  },
+  {
+   "id": "2026-11-15.472",
+   "date": "2026-12-13",
+   "title": "A small arrow next to the build number checks for updates",
+   "text": "Next to the build number in the picture menu, on the sign-in screen and on Status there is now a small circular arrow. Tap it to look for a newer release straight away: it shows the Update available link, or says Up to date."
   }
  ]
 }

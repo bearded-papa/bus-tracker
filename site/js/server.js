@@ -39,6 +39,14 @@ setInterval(()=>{if(!near.hidden)nearTick()},C.REFRESH_SECONDS*1000);
 const srv={alerts:[],commutes:[],notify:false,cfg:{},me:null};
 // A newer release exists than this image (the API checks GitHub): a small link to its notes under the build number. u is {tag,url} or null.
 function verUpdate(box,u){try{if(!u||!u.tag||String(u.url).indexOf('https://github.com/')!==0)return;const a=document.createElement('a');a.className='verup';a.href=u.url;a.target='_blank';a.rel='noopener';a.textContent='Update available: '+u.tag+' · release notes';box.append(a)}catch(e){}}
+// The small circular arrow next to a build number: ask the server to look for a newer release now, then redraw the link under it. after(u) is optional.
+function verRefresh(box,after){const b=document.createElement('button');b.type='button';b.className='verchk';b.textContent='↻';b.title='Check for a newer release';b.setAttribute('aria-label','Check for a newer release');
+  b.onclick=async e=>{e.stopPropagation();b.disabled=true;b.classList.add('spin');let j=null;try{j=await (await fetch('api/auth/status?update=1',{cache:'no-store'})).json()}catch(x){}
+    b.disabled=false;b.classList.remove('spin');box.querySelectorAll('.verup,.verok').forEach(n=>n.remove());
+    if(!j){const m=document.createElement('span');m.className='verok';m.textContent='Could not ask the server';box.append(m);setTimeout(()=>m.remove(),4000);return}
+    srv.update=j.update||null;if(j.update)verUpdate(box,j.update);else{const m=document.createElement('span');m.className='verok';m.textContent=j.update_ok===false?'Could not check (see Status)':'Up to date';box.append(m);setTimeout(()=>m.remove(),4000)}
+    if(after)after(j.update||null)};
+  box.append(b)}
 // Sign-in screen: shown when the server says nobody is signed in. The very first visit makes the first account, which keeps everything already saved.
 let loginUp=false;
 async function showLogin(){
@@ -68,7 +76,7 @@ async function showLogin(){
     sh.append(mk('div','lgfoot',mode==='login'?'Forgotten your password? Ask an admin to reset it.':mode==='signup'?'Your account works straight away. An admin is told when someone makes one.':''));
     if(mode==='login'&&st.demo){const db=mk('button','lgdemo','Try the demo');db.type='button';db.onclick=async()=>{db.disabled=true;err.textContent='';try{const r=await fetch('api/auth/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const j=await r.json().catch(()=>({}));if(r.ok){location.reload();return}err.textContent=j.error||('Could not start the demo ('+r.status+')')}catch(x){err.textContent='Could not reach the server.'}db.disabled=false};sh.append(mk('div','lgfoot','No account? See how it works. The demo is read-only and resets every day.'),db)}
     if(mode==='login')sh.append(feat());
-    if(st.image){const lv=mk('div','lgver','Bus tracker '+st.image);verUpdate(lv,st.update);sh.append(lv)}   // small and last, out of the way
+    if(st.image){const lv=mk('div','lgver','Bus tracker '+st.image);lv.append(' ');verRefresh(lv);verUpdate(lv,st.update);sh.append(lv)}   // small and last, out of the way
     nm.focus();
     const lockCount=n=>{   // "Too many tries. Try again in 1 min 05 s." counting down; the Sign in button comes back at zero
       go.disabled=true;const end=Date.now()+n*1000,t=setInterval(()=>{
