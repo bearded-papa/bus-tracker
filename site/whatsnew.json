@@ -1087,6 +1087,12 @@
    "date": "2026-12-13",
    "title": "A small arrow next to the build number checks for updates",
    "text": "Next to the build number in the picture menu, on the sign-in screen and on Status there is now a small circular arrow. Tap it to look for a newer release straight away: it shows the Update available link, or says Up to date."
+  },
+  {
+   "id": "2026-11-15.473",
+   "date": "2026-12-13",
+   "title": "Road lines come back after leaving the app, and set-off alerts open the plan",
+   "text": "Coming back to the app from another one, a plan could stay drawn as a straight line and the bus's route took a minute to appear, because the first road lookup failed while the phone's network was waking up. The app now retries after 5, 15 and 60 seconds and also straight away when you come back or the network returns. A Get ready to leave notification now opens today's plan instead of only the map."
   }
  ]
 }
