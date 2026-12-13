@@ -13,7 +13,7 @@ function pinChoice(){
 }
 async function pinRefresh(si){
   if(Date.now()-pinFetchT<(C.REFRESH_SECONDS||10)*1000-500)return;pinFetchT=Date.now();
-  const st=TT.stops[si];try{pinBuses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}   // the partner is within 150 m, so one fetch covers both
+  const st=TT.stops[si];try{pinBuses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}   // the partner is within 200 m, so one fetch covers both
 }
 // Marks on the map for the stops the card shows: a blue ring with a letter (the stop's own platform letter when it has one, else 1 and 2) that matches the badge on the card.
 const pinLayer2=L.layerGroup().addTo(map);let pinMarkKey='';
@@ -67,7 +67,7 @@ function drawPinned(){
     h.append(t,lbb,x);pinEl.append(h);
     pinEl.append(pinSection(ch.si,ch.d,rowsFor(ch.si,pinBuses),true,false,pinLabel(ch.si,0)));
     if(ch.partner)pinEl.append(pinSection(ch.partner.si,ch.partner.d,rowsFor(ch.partner.si,pinBuses),false,true,pinLabel(ch.partner.si,1)));
-    else pinEl.append(lbMk('div','pnnone','No stop across the road within 150 m.'));
+    else pinEl.append(lbMk('div','pnnone','No stop across the road within 200 m.'));
     pinMark(ch);pinEl.hidden=false;csGap();pinRefresh(ch.si).then(()=>{if(pinEl&&!pinEl.hidden&&Date.now()-pinFetchT<2000)drawPinned()});
   }catch(e){logErr('pinned stop',e&&e.message||e)}
 }
