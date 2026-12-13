@@ -30,3 +30,17 @@ function nextBusFor(TT,c,walk,now){
   }
   return best;
 }
+// Pinned stop card: which end of which regular trip to show. cands are {key,route,end:'out'|'back',lat,lon,when} (when = seconds after midnight the trip is usually
+// made, or null); 'out' is the saved start, 'back' the saved end. me is {lat,lon} or null, dist(lat1,lon1,lat2,lon2) metres. Returns {c,why} or null.
+// 1) Close to the start or end of a regular trip (700 m): that stop. 2) Otherwise the time of day: near a usual leaving time the start, later that day the way back.
+function pinPick(cands,me,nowS,dist){
+  if(!cands||!cands.length)return null;
+  if(me){let best=null;for(const c of cands){const d=dist(me.lat,me.lon,c.lat,c.lon);if(d<=700&&(!best||d<best.d))best={c,d}}if(best)return{c:best.c,why:'near'}}
+  const outs=cands.filter(c=>c.end==='out'),timed=outs.filter(c=>c.when!=null);
+  if(!timed.length)return{c:outs[0]||cands[0],why:'usual'};
+  let best=null;
+  for(const c of timed){const s=((nowS-c.when)%86400+86400)%86400,since=s>43200?s-86400:s,a=Math.abs(since);if(!best||a<best.a)best={c,a,since}}
+  if(best.since>-5400&&best.since<=1800)return{c:best.c,why:'time'};   // from 90 min before to 30 min after the usual leaving time
+  if(best.since>1800&&best.since<=43200){const back=cands.find(c=>c.route===best.c.route&&c.end==='back');if(back)return{c:back,why:'back'}}
+  return{c:best.c,why:'time'};
+}

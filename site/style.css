@@ -800,3 +800,18 @@ html.dark #poimenu .poichips span{border-color:#8ab4f8;background:#223656;color:
 .verchk{border:0;background:none;color:inherit;font:inherit;font-size:13px;line-height:1;padding:0 4px;margin-left:2px;cursor:pointer;opacity:.7;vertical-align:baseline}.verchk:hover{opacity:1}.verchk:disabled{opacity:.4}
 .verchk.spin{display:inline-block;animation:verspin .8s linear infinite}@keyframes verspin{to{transform:rotate(360deg)}}
 .verok{display:block;margin-top:3px;font-weight:600;color:#188038}html.dark .verok{color:#81c995}
+/* Pinned stop card (js/pinned.js): same place and look as the Commutes sheet; hidden while that sheet, a page, a stop sheet or the guide is open */
+#pinned{position:fixed;left:8px;right:8px;bottom:calc(var(--nav,0px) + env(safe-area-inset-bottom,0px) + 8px);z-index:1140;background:#fff;color:#1a1a1a;border-radius:16px;box-shadow:0 -2px 14px rgba(0,0,0,.35);padding:2px 12px 6px}
+#pinned[hidden]{display:none}
+#pinned .pnhd{display:flex;align-items:center;gap:8px;min-height:48px;padding-top:4px}
+#pinned .pntt{flex:1;min-width:0;border:0;background:none;color:inherit;font:600 14px system-ui,sans-serif;text-align:left;cursor:pointer;padding:4px 0;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pinned .pntt small{display:block;font-weight:500;font-size:12px;opacity:.7;overflow:hidden;text-overflow:ellipsis}
+#pinned .pnsw{min-height:44px;border:0;border-radius:10px;background:rgba(26,115,232,.12);color:#1a73e8;font:600 13px system-ui,sans-serif;padding:0 10px;cursor:pointer;white-space:nowrap}
+#pinned .pnx{min-width:36px;min-height:44px;border:0;background:none;color:inherit;opacity:.6;font-size:16px;cursor:pointer}
+#pinned .pndep{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid rgba(128,128,128,.25);cursor:pointer}
+#pinned .pndep .rt{min-width:34px;text-align:center;color:#fff;border-radius:8px;padding:2px 8px;font-size:14px}
+#pinned .pnto{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pinned .pnto small{opacity:.65;margin-left:4px}
+#pinned .pndep em{font-style:normal;font-weight:700;font-size:14px}
+#pinned .pnnone{padding:8px 0;border-top:1px solid rgba(128,128,128,.25);font-size:13px;opacity:.8}
+html.dark #pinned{background:#2a2f33;color:#eee}html.dark #pinned .pnsw{background:rgba(138,180,248,.18);color:#8ab4f8}
+@media (min-width:820px){#pinned{left:12px;right:auto;width:400px;bottom:12px}}

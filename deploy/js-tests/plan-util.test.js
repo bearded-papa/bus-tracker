@@ -69,3 +69,15 @@ test('nextBusFor gives null when no bus fits or a stop is unknown', () => {
   assert.equal(u.nextBusFor(TT, { stop: 'zz', to: 'a', route: '', time: 30000 }, 0, 0), null);
   assert.equal(u.nextBusFor(TT, { stop: 'a', to: 'b', route: '', time: 60000 }, 0, 0), null);
 });
+
+test('pinPick: near a regular trip end, else by time of day', () => {
+  const u = new Function('ukDay', 'localStorage', src + '\nreturn {pinPick};')(() => '', {}), d = (a, b, c, e) => Math.hypot(a - c, b - e) * 111000;
+  const H = 3600, cands = [
+    { key: 'a', route: 'a', end: 'out', lat: 53.64, lon: -1.78, when: 8 * H }, { key: 'a|b', route: 'a', end: 'back', lat: 53.70, lon: -1.70, when: null }];
+  assert.equal(u.pinPick([], null, 0, d), null);
+  assert.equal(u.pinPick(cands, { lat: 53.7001, lon: -1.7001 }, 8 * H, d).c.end, 'back');   // near the far end beats the clock
+  assert.equal(u.pinPick(cands, { lat: 53.0, lon: -1.0 }, 7.5 * H, d).c.end, 'out');        // far from both: time of day
+  assert.equal(u.pinPick(cands, null, 7.5 * H, d).why, 'time');
+  assert.equal(u.pinPick(cands, null, 17 * H, d).c.end, 'back');                            // hours after the usual leave time: the way back
+  assert.equal(u.pinPick(cands, null, 3 * H, d).c.end, 'out');                              // small hours: next outward trip
+});

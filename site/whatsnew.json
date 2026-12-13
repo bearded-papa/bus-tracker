@@ -1093,6 +1093,12 @@
    "date": "2026-12-13",
    "title": "Road lines come back after leaving the app, and set-off alerts open the plan",
    "text": "Coming back to the app from another one, a plan could stay drawn as a straight line and the bus's route took a minute to appear, because the first road lookup failed while the phone's network was waking up. The app now retries after 5, 15 and 60 seconds and also straight away when you come back or the network returns. A Get ready to leave notification now opens today's plan instead of only the map."
+  },
+  {
+   "id": "2026-11-15.474",
+   "date": "2026-12-13",
+   "title": "Pinned stop: live departures as soon as the app opens",
+   "text": "A small card over the map now shows the next three buses at the stop of one of your regular trips. Near the start or end of a saved repeat it shows that stop; otherwise it goes by the time of day, the start around your usual leaving time and the way back later. Tap Other stop to flip to the other end, tap a bus to open the stop, or ✕ to hide it until you reopen the app."
   }
  ]
 }
