@@ -70,31 +70,17 @@ test('nextBusFor gives null when no bus fits or a stop is unknown', () => {
   assert.equal(u.nextBusFor(TT, { stop: 'a', to: 'b', route: '', time: 60000 }, 0, 0), null);
 });
 
-test('pinPick: only inside a trip\'s time window, else the nearest stop', () => {
-  const u = new Function('ukDay', 'localStorage', src + '\nreturn {pinPick};')(() => '', {}), d = (a, b, c, e) => Math.hypot(a - c, b - e) * 111000;
-  const H = 3600, out = { key: 'a', route: 'a', end: 'out', lat: 53.64, lon: -1.78, when: 8 * H }, back = { key: 'a|b', route: 'a', end: 'back', lat: 53.70, lon: -1.70, when: 8 * H }, cands = [out, back];
-  const atOut = { lat: 53.6401, lon: -1.7801 }, atBack = { lat: 53.7001, lon: -1.7001 };
-  assert.equal(u.pinPick([], null, 0, d), null);
-  assert.equal(u.pinPick([], atOut, 0, d).why, 'nearest');                    // no regular trips but located
-  assert.equal(u.pinPick(cands, atOut, 7.5 * H, d).c.end, 'out');             // near the start, 30 min before the usual time
-  assert.equal(u.pinPick(cands, atOut, 12 * H, d).why, 'nearest');            // near the start but hours later: not the right time
-  assert.equal(u.pinPick(cands, atBack, 12 * H, d).c.end, 'back');            // near the far end 4 h after: the way home
-  assert.equal(u.pinPick(cands, atBack, 8 * H, d).why, 'nearest');            // far end at leaving time: not yet
-  assert.equal(u.pinPick(cands, { lat: 53.0, lon: -1.0 }, 7.5 * H, d).why, 'nearest');
-  assert.equal(u.pinPick(cands, null, 7.5 * H, d).why, 'time');               // no location: by time of day
-  assert.equal(u.pinPick(cands, null, 10 * H, d).c.end, 'back');
-  assert.equal(u.pinPick(cands, null, 20 * H, d), null);                      // no location and outside the window: nothing
-  assert.equal(u.pinPick([{ ...out, when: null }], atOut, 20 * H, d).why, 'near');   // a trip with no usual time always counts
-});
-
-test('pinPick: an arrive-by trip is anchored on its arrival time', () => {
-  const u = new Function('ukDay', 'localStorage', src + '\nreturn {pinPick};')(() => '', {}), d = (a, b, c, e) => Math.hypot(a - c, b - e) * 111000, H = 3600;
-  const out = { key: 'a', route: 'a', end: 'out', arrive: true, lat: 53.64, lon: -1.78, when: 7.5 * H }, back = { ...out, key: 'a|b', end: 'back', lat: 53.70, lon: -1.70 };
-  const atOut = { lat: 53.6401, lon: -1.7801 };
-  assert.equal(u.pinPick([out, back], atOut, 21.5 * H, d).why, 'nearest');   // 21:30 at home: not the time, so the nearest stop
-  assert.equal(u.pinPick([out, back], atOut, 6.75 * H, d).c.end, 'out');     // 06:45, before the 07:30 arrival
-  assert.equal(u.pinPick([out, back], atOut, 8 * H, d).why, 'nearest');      // after arriving
-  assert.equal(u.pinPick([out, back], null, 21.5 * H, d), null);             // no location at night: no card
+test('pinPartner: the stop across the road', () => {
+  const u = new Function('ukDay', 'localStorage', src + '\nreturn {pinPartner};')(() => '', {}), d = (a, b, c, e) => Math.hypot(a - c, b - e) * 111000;
+  const stops = [['a', 53.6450, -1.7800, 'Leeds Road'], ['b', 53.6452, -1.7803, ' leeds  road '], ['c', 53.6451, -1.7801, 'Leeds Road'], ['d', 53.6450, -1.7500, 'Leeds Road'], ['e', 53.6453, -1.7802, 'Other Street']];
+  const brg = { 0: 40, 1: 220, 2: 45, 3: 220, 4: 220 };
+  assert.equal(u.pinPartner(stops, 0, i => brg[i], d), 1);          // same name (case and spaces ignored), opposite way; the same-way stop 'c' is skipped
+  assert.equal(u.pinPartner(stops, 1, i => brg[i], d), 2);          // from the other side both 'a' and 'c' face the other way: the nearer one wins
+  assert.equal(u.pinPartner(stops, 3, i => brg[i], d), -1);         // the only same-named stop opposite is 200 m+ away
+  assert.equal(u.pinPartner(stops, 0, i => (i === 1 ? null : brg[i]), d), -1);   // a partner with no known direction is not used
+  assert.equal(u.pinPartner(stops, 0, i => (i === 0 ? null : brg[i]), d), -1);   // nor when this stop's own direction is unknown
+  assert.equal(u.pinPartner(stops.slice(0, 1), 0, i => brg[i], d), -1);
+  assert.equal(u.pinPartner(stops, 4, i => brg[i], d), -1);          // a different name is never a partner
 });
 
 test('lbWarnState: wait, warn 45 minutes before, then gone', () => {
@@ -103,4 +89,14 @@ test('lbWarnState: wait, warn 45 minutes before, then gone', () => {
   assert.equal(u.lbWarnState(leave, leave - 45 * M, L), 'warn');
   assert.equal(u.lbWarnState(leave, leave + 5 * M, L), 'warn');
   assert.equal(u.lbWarnState(leave, leave + 11 * M, L), 'gone');
+});
+
+test('pauseKind: which Pause all alerts button a running pause belongs to', () => {
+  const u = new Function('ukDay', 'localStorage', src + '\nreturn {pauseKind};')(() => '', {});
+  const now = Date.parse('2026-12-13T21:50:00Z');                                   // 21:50 UK (GMT in December)
+  assert.deepEqual(u.pauseKind(-1, now), { kind: 'forever' });
+  assert.equal(u.pauseKind(Date.parse('2026-12-14T00:00:00Z') / 1000, now).kind, 'today');   // the next midnight
+  assert.deepEqual(u.pauseKind(Date.parse('2026-12-14T06:30:00Z') / 1000, now), { kind: 'at', time: '06:30' });
+  assert.deepEqual(u.pauseKind(Date.parse('2026-12-14T00:00:00Z') / 1000 + 86400, now), { kind: 'at', time: '00:00' });   // a midnight over a day away is a chosen time
+  assert.equal(u.pauseKind(Date.parse('2026-07-14T23:00:00Z') / 1000, Date.parse('2026-07-14T10:00:00Z')).kind, 'today');   // British Summer Time midnight is 23:00 UTC
 });

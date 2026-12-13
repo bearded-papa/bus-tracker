@@ -1123,6 +1123,18 @@
    "date": "2026-12-13",
    "title": "Pause all alerts until a time you pick",
    "text": "In Settings, Alerts, Pause all alerts, the fixed Until 06:00 button is now Until a time. Tap it, pick a time (it starts at 06:00) and tap Pause until then. If that time has already passed today it means tomorrow. Alerts are still kept and sent when the pause ends if their bus has not gone. This needs the API container redeployed as well as the page."
+  },
+  {
+   "id": "2026-11-15.479",
+   "date": "2026-12-13",
+   "title": "Pause all alerts now highlights the button in use",
+   "text": "In Settings, Alert settings, Pause all alerts, the button for the pause that is running is now highlighted: Rest of today, Until a time (with that time shown in the box) or Until I resume. Off is highlighted when nothing is paused."
+  },
+  {
+   "id": "2026-11-15.480",
+   "date": "2026-12-13",
+   "title": "Pinned stop is now the nearest stop, with the other side of the road under it",
+   "text": "The pinned card now only follows your location: it shows the nearest stop (within 550 m) with the next two buses, and under it the stop across the road (same name, within 150 m, going the other way) with two more, nearer side first. The saved-repeat time windows and the Other stop button are gone, and there is no card without a location. Last bus is unchanged."
   }
  ]
 }

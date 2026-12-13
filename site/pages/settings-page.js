@@ -215,15 +215,16 @@ export function initSettings(dep){
     const pl=document.createElement('b');pl.textContent='Pause all alerts';
     const ps=document.createElement('small');ps.className='setnote';ps.textContent='Nothing is sent until the time you choose. Your alerts are kept and send when it ends, if their bus has not gone.';
     const pseg=document.createElement('div');pseg.className='setseg';
-    const on=s.pause&&s.pause.on;
+    const on=s.pause&&s.pause.on,pz=on?pauseKind(s.pause.until,Date.now()):null,pk=!on?'off':pz.kind==='forever'?'forever':pz.kind;   // the button to highlight
     // "Until a time" opens a time box (06:00 to start with); a time that has already passed today means tomorrow, which the server works out.
     const ptime=document.createElement('div');ptime.className='setrow';ptime.hidden=true;
     const pti=document.createElement('input');pti.type='time';pti.value='06:00';pti.className='cstin';pti.setAttribute('aria-label','Pause alerts until this time');pti.style.cssText='font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid rgba(128,128,128,.5);background:transparent;color:inherit';
     const ptg=document.createElement('button');ptg.type='button';ptg.textContent='Pause until then';ptg.className='setrs';ptg.style.minHeight='44px';
     ptg.onclick=()=>{if(!/^\d\d:\d\d$/.test(pti.value)){toastMsg('Pick a time first');return}ptg.disabled=true;post({pause:'at:'+pti.value},'Alerts paused')};
     ptime.style.cssText='display:flex;gap:10px;align-items:center;margin-top:8px';ptime.append(pti,ptg);
+    if(pz&&pz.kind==='at'){pti.value=pz.time;ptime.hidden=false}   // a pause to a chosen time shows that time in the box
     for(const [v,t] of [['off','Off'],['today','Rest of today'],['at','Until a time…'],['forever','Until I resume']]){
-      const b=document.createElement('button');b.type='button';b.textContent=t;b.className=(v==='off'&&!on?'on':'')+(v==='off'?' def':'');
+      const b=document.createElement('button');b.type='button';b.textContent=t;b.className=(v===pk?'on':'')+(v==='off'?' def':'');
       b.onclick=()=>{if(v==='at'){ptime.hidden=!ptime.hidden;return}b.disabled=true;post({pause:v},v==='off'?'Alerts are on':'Alerts paused')};pseg.append(b);
     }
     pc.append(pl,ps,pseg,ptime);
