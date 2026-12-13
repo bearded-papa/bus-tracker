@@ -298,7 +298,8 @@ function drawWherePage(){
   d.append(row);
 }
 const locate=()=>{if(manualLoc){setMyPlace(manualLoc.lat,manualLoc.lon,manualLoc.name);return}status.textContent='Finding you…';map.locate({setView:true,maxZoom:wide()?18:16,enableHighAccuracy:true,timeout:15000})};
-document.getElementById('loc').onclick=locate;
+// The GPS button is also how you leave a place you set by hand: it goes back to the real device location.
+document.getElementById('loc').onclick=()=>{if(manualLoc){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;liveT=0;say('Using your device location again');maybeAutoWatch()}locate()};
 // The Home-and-Work-only choice for saved pins now lives in the Layers panel (pois.js, poiDraw).
 // Once you have allowed location, open on you (unless the page was opened from a shared link).
 if(!fromLink&&C.START_ON_ME!==false&&navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')locate()}).catch(()=>{});
