@@ -1063,6 +1063,12 @@
    "date": "2026-12-12",
    "title": "The follow guide carries on after the page reloads",
    "text": "If your phone dropped the page while you were in another app and reloaded it, the follow guide used to be gone. It is now remembered for the day and carries on when the page comes back, until you tap End or the last bus arrives. Automatic reloads (a new version, the nightly timetable) also wait while the guide is showing."
+  },
+  {
+   "id": "2026-11-15.469",
+   "date": "2026-12-13",
+   "title": "Update available notice with a link to the release notes",
+   "text": "The server now checks GitHub every 6 hours for a newer release than the image you are running. When there is one, a small Update available link to its release notes shows under the build number in the picture menu, on the sign-in screen and on Status. Status also has an Update check row with a Check now button. While the repository is private the server needs a read-only GITHUB_TOKEN to ask; Status says if it is missing."
   }
  ]
 }

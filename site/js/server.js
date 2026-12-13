@@ -37,6 +37,8 @@ async function nearTick(){
 setInterval(()=>{if(!near.hidden)nearTick()},C.REFRESH_SECONDS*1000);
 // ---- Optional server (deploy/api): saved routes and alerts shared between devices, alerts pushed through Gotify ----
 const srv={alerts:[],commutes:[],notify:false,cfg:{},me:null};
+// A newer release exists than this image (the API checks GitHub): a small link to its notes under the build number. u is {tag,url} or null.
+function verUpdate(box,u){try{if(!u||!u.tag||String(u.url).indexOf('https://github.com/')!==0)return;const a=document.createElement('a');a.className='verup';a.href=u.url;a.target='_blank';a.rel='noopener';a.textContent='Update available: '+u.tag+' · release notes';box.append(a)}catch(e){}}
 // Sign-in screen: shown when the server says nobody is signed in. The very first visit makes the first account, which keeps everything already saved.
 let loginUp=false;
 async function showLogin(){
@@ -66,7 +68,7 @@ async function showLogin(){
     sh.append(mk('div','lgfoot',mode==='login'?'Forgotten your password? Ask an admin to reset it.':mode==='signup'?'Your account works straight away. An admin is told when someone makes one.':''));
     if(mode==='login'&&st.demo){const db=mk('button','lgdemo','Try the demo');db.type='button';db.onclick=async()=>{db.disabled=true;err.textContent='';try{const r=await fetch('api/auth/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const j=await r.json().catch(()=>({}));if(r.ok){location.reload();return}err.textContent=j.error||('Could not start the demo ('+r.status+')')}catch(x){err.textContent='Could not reach the server.'}db.disabled=false};sh.append(mk('div','lgfoot','No account? See how it works. The demo is read-only and resets every day.'),db)}
     if(mode==='login')sh.append(feat());
-    if(st.image)sh.append(mk('div','lgver','Bus tracker '+st.image));   // small and last, out of the way
+    if(st.image){const lv=mk('div','lgver','Bus tracker '+st.image);verUpdate(lv,st.update);sh.append(lv)}   // small and last, out of the way
     nm.focus();
     const lockCount=n=>{   // "Too many tries. Try again in 1 min 05 s." counting down; the Sign in button comes back at zero
       go.disabled=true;const end=Date.now()+n*1000,t=setInterval(()=>{
@@ -187,7 +189,7 @@ function applySrv(s,first){
 }
 const authDone=()=>document.documentElement.classList.remove('authwait');   // the page stays hidden until we know whether to show the sign-in screen
 const whoP=api('GET','/auth/status',undefined,true);   // asked at the same time as the state, not after it: one less wait on every start
-whoP.catch(()=>{});api('GET','/state').then(s=>{authDone();document.documentElement.classList.remove('starting');try{sessionStorage.removeItem('bt-wait')}catch(e){}API=true;whoP.then(j=>{srv.me=j.user||null;srv.image=j.image||'';drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe()}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(loginUp)return;const h=document.documentElement;if(!h.classList.contains('starting')){authDone();return}
+whoP.catch(()=>{});api('GET','/state').then(s=>{authDone();document.documentElement.classList.remove('starting');try{sessionStorage.removeItem('bt-wait')}catch(e){}API=true;whoP.then(j=>{srv.me=j.user||null;srv.image=j.image||'';srv.update=j.update||null;drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe()}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(loginUp)return;const h=document.documentElement;if(!h.classList.contains('starting')){authDone();return}
   // The server is not answering (a redeploy, a restart): wait on the Starting up screen and ask again, rather than showing the old signed-out layout.
   const t=setTimeout(()=>location.reload(),4000),b=document.getElementById('stuse');let t0=0;
   try{t0=+sessionStorage.getItem('bt-wait')||0;if(!t0){t0=Date.now();sessionStorage.setItem('bt-wait',String(t0))}}catch(e){t0=Date.now()}   // survives the reloads, so the button appears after 60 s in total
