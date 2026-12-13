@@ -23,9 +23,14 @@ def _get(path):
         return json.loads(r.read().decode("utf-8"))
 
 
-def decide(release, compare_status):
-    """(update available?) from the latest release and GitHub's compare status of release...running commit."""
-    return bool(release) and compare_status == "behind"
+IMAGE_PATHS = ("site/", "deploy/")   # a release that only changed other files (workflows, docs) makes the same image: not an update
+
+
+def decide(release, compare_status, files=None):
+    """(update available?) from the latest release and GitHub's compare of release...running commit: behind, and the difference touches the image."""
+    if not release or compare_status != "behind": return False
+    if files is None: return True
+    return any(str(f.get("filename") or "").startswith(IMAGE_PATHS) for f in files)
 
 
 def check(commit=None, get=_get):
@@ -40,8 +45,9 @@ def check(commit=None, get=_get):
             if not rels: out["why"] = "no releases yet"
             else:
                 rel = rels[0]; tag = str(rel.get("tag_name") or "")[:40]
-                st = str(get("/compare/" + tag + "..." + commit).get("status") or "")
-                out.update(ok=True, tag=tag, url=str(rel.get("html_url") or "")[:200], date=str(rel.get("published_at") or "")[:10], update=decide(rel, st))
+                cmp_ = get("/compare/" + tag + "..." + commit); st = str(cmp_.get("status") or "")
+                files = cmp_.get("files") if isinstance(cmp_.get("files"), list) and len(cmp_.get("files")) < 300 else None   # GitHub lists up to 300 files; more than that counts as changed
+                out.update(ok=True, tag=tag, url=str(rel.get("html_url") or "")[:200], date=str(rel.get("published_at") or "")[:10], update=decide(rel, st, files))
     except urllib.error.HTTPError as e:
         out["why"] = ("GitHub says not found: the repository is private, so set GITHUB_TOKEN (read access to its contents)" if e.code in (401, 403, 404) and not os.environ.get("GITHUB_TOKEN")
                       else "GitHub answered " + str(e.code))
