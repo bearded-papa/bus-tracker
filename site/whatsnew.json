@@ -1135,6 +1135,12 @@
    "date": "2026-12-13",
    "title": "Pinned stop is now the nearest stop, with the other side of the road under it",
    "text": "The pinned card now only follows your location: it shows the nearest stop (within 550 m) with the next two buses, and under it the stop across the road (same name, within 150 m, going the other way) with two more, nearer side first. The saved-repeat time windows and the Other stop button are gone, and there is no card without a location. Last bus is unchanged."
+  },
+  {
+   "id": "2026-11-15.481",
+   "date": "2026-12-13",
+   "title": "A pin button brings the nearest stop card back",
+   "text": "After closing the nearest stop card with its cross there was no way to open it again until you restarted the app. A pin button now appears in the buttons down the right-hand side whenever the card is closed and would otherwise show; tap it to bring the card back."
   }
  ]
 }
