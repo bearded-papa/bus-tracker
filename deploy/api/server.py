@@ -1373,7 +1373,8 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         tok = self.cookie_token(); me = accounts.user_for(tok)
         if path == "/api/auth/status" and method == "GET":
-            self.send_auth(200, {"image": IMAGE, "update": updatecheck.public(), "setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
+            if "update=1" in self.path: updatecheck.refresh(True)   # the small arrow next to the build number: look again now (at most once a minute)
+            self.send_auth(200, {"image": IMAGE, "update": updatecheck.public(), "update_ok": updatecheck.INFO["ok"], "setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
         if path in ("/api/auth/setup", "/api/auth/login", "/api/auth/signup") and method == "POST":
             try: b = self.body()
             except ValueError: self.send_auth(400, {"error": "bad request"}); return True
