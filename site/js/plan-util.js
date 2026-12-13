@@ -30,19 +30,21 @@ function nextBusFor(TT,c,walk,now){
   }
   return best;
 }
-// Pinned stop card: which stop to show. cands are {key,route,end:'out'|'back',lat,lon,when} (when = seconds after midnight the trip is usually made, or null);
-// 'out' is the saved start, 'back' the saved end. me is {lat,lon} or null, dist(lat1,lon1,lat2,lon2) metres. Returns {c,why} or null.
-// A regular trip's stops only count inside its window: the start from PIN_BEFORE before to PIN_AFTER after the usual leaving time, the end from then until PIN_BACK later (the way home).
-// Trips with no usual time always count. Located and near a counted stop (700 m): that stop. Located but not: {c:null,why:'nearest'} (the page shows the nearest stop, or nothing over 550 m).
-// No location: the counted trip's stop by time of day, or null.
-const PIN_BEFORE=5400,PIN_AFTER=1800,PIN_BACK=14400,PIN_ARRIVE=7200;   // an arrive-by trip (when = the arrival time) shows its start up to 2 h before arriving
-function pinPick(cands,me,nowS,dist){
-  if(!cands||!cands.length)return me?{c:null,why:'nearest'}:null;
-  const ok=cands.filter(c=>{if(c.when==null)return true;const s=((nowS-c.when)%86400+86400)%86400,since=s>43200?s-86400:s;return c.end==='out'?(since>=-(c.arrive?PIN_ARRIVE:PIN_BEFORE)&&since<=(c.arrive?0:PIN_AFTER)):(since>PIN_AFTER&&since<=PIN_BACK)});
-  if(me){let best=null;for(const c of ok){const d=dist(me.lat,me.lon,c.lat,c.lon);if(d<=700&&(!best||d<best.d))best={c,d}}return best?{c:best.c,why:'near'}:{c:null,why:'nearest'}}
-  if(!ok.length)return null;
-  const c=ok.find(x=>x.when!=null&&x.end==='out')||ok.find(x=>x.when!=null)||ok[0];
-  return{c,why:c.when==null?'usual':c.end==='back'?'back':'time'};
+// Pinned stop card: the partner of a stop, the one across the road. stops are [id,lat,lon,name,...]; bearing(i) is the direction of travel at stop i in degrees (or null); dist is metres.
+// A partner has the same name (ignoring case and spaces), is within 150 m, and points the other way (at least 100 degrees round, both directions known), so two bays of a
+// bus station, or two stops on the same side, are not paired. The nearest such stop wins; -1 when there is none.
+function pinPartner(stops,si,bearing,dist){
+  const s=stops[si],nm=x=>String(x[3]||'').trim().toLowerCase().replace(/\s+/g,' '),b0=bearing(si);
+  if(b0==null)return -1;
+  let best=-1,bd=1e9;
+  for(let i=0;i<stops.length;i++){
+    if(i===si)continue;const t=stops[i];if(nm(t)!==nm(s))continue;
+    const d=dist(s[1],s[2],t[1],t[2]);if(d>150||d>=bd)continue;
+    const b1=bearing(i);if(b1==null)continue;
+    const df=Math.abs(((b0-b1)%360+540)%360-180);   // 0 to 180: how far apart the two directions are
+    if(df>=100){best=i;bd=d}
+  }
+  return best;
 }
 // Last bus: where a one-off "leave by" stands. 'wait' until the warning time (leave minus lead), 'warn' from then until 10 minutes after the leave time, then 'gone'.
 function lbWarnState(leaveMs,nowMs,leadMs){return nowMs>leaveMs+600000?'gone':nowMs>=leaveMs-leadMs?'warn':'wait'}

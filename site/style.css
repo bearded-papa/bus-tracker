@@ -828,3 +828,10 @@ html.dark #pinned{background:#2a2f33;color:#eee}html.dark #pinned .pnsw{backgrou
 #pinned .lbrow{padding:4px 0 8px}#pinned .lbbig{font-size:22px;font-weight:700}
 #pinned .lbwarn{background:rgba(245,166,35,.18);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px}
 #pinned .lbagain{border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:6px 4px}
+/* Pinned stop, stacked sections (nearest stop, then the one across the road) */
+#pinned .pnsec{border-top:1px solid rgba(128,128,128,.25);padding:4px 0 2px;cursor:pointer}
+#pinned .pnsec.pnnear{background:rgba(26,115,232,.10);border-radius:10px;padding:4px 8px 2px;margin:0 -8px;border-top:0}
+html.dark #pinned .pnsec.pnnear{background:rgba(138,180,248,.10)}
+#pinned .pnsh{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.85;padding:2px 0}#pinned .pnsh b{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pinned .pnnb{font-size:10px;font-weight:700;color:#1a73e8;margin-left:6px}html.dark #pinned .pnnb{color:#8ab4f8}
+#pinned .pnsec .pndep{border-top:0;padding:5px 0}
