@@ -30,9 +30,19 @@ function pinSection(si,d,rows,first,across){
   }
   return sec;
 }
+// After the card is closed with its cross, a pin button in the right-hand stack brings it back (shown only when the card would otherwise show).
+var pinBtn=null;
+function pinButton(){
+  const ctl=document.getElementById('ctl');if(!ctl)return;
+  if(!pinBtn){pinBtn=document.createElement('button');pinBtn.id='pinbtn';pinBtn.type='button';pinBtn.hidden=true;pinBtn.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M12 13v8M9 21h6"/><path d="M9 8h6"/></svg>';   // a bus stop sign, drawn like the other buttons' icons
+  pinBtn.title='Show the nearest stop again';pinBtn.setAttribute('aria-label','Show the nearest stop card again');
+    pinBtn.onclick=()=>{try{sessionStorage.removeItem('bt-pin-x')}catch(e){}pinBtn.hidden=true;drawPinned()};ctl.append(pinBtn)}
+  pinBtn.hidden=!(pinOff()&&!csShown&&!csBusy()&&pinChoice());
+}
 function drawPinned(){
   try{
     if(!pinEl){pinEl=document.createElement('div');pinEl.id='pinned';pinEl.hidden=true;document.body.append(pinEl)}
+    pinButton();
     const hide=pinOff()||csShown||csBusy(),ch=hide?null:pinChoice();
     if(!hide&&lbMode==='result'&&lbRes){lbRender(ch);return}   // a Last bus result stays up even where no stop would be pinned
     if(!ch){pinEl.hidden=true;csGap();return}
@@ -41,8 +51,8 @@ function drawPinned(){
     const st=TT.stops[ch.si];
     pinEl.replaceChildren();
     const h=lbMk('div','pnhd'),t=lbMk('button','pntt','📌 '+st[3]);t.type='button';t.append(lbMk('small','',ch.partner?'Both sides of the road':'Nearest stop'));t.onclick=()=>{goStop(st[0])};
-    const x=lbMk('button','pnx','✕');x.type='button';x.setAttribute('aria-label','Hide the pinned stop until the app is reopened');
-    x.onclick=()=>{try{sessionStorage.setItem('bt-pin-x','1')}catch(e){}drawPinned()};
+    const x=lbMk('button','pnx','✕');x.type='button';x.setAttribute('aria-label','Hide the nearest stop card (the pin button brings it back)');
+    x.onclick=()=>{try{sessionStorage.setItem('bt-pin-x','1')}catch(e){}drawPinned()};   // hidden until the pin button is tapped or the app is reopened
     const lbb=lbMk('button','pnsw pnlb','🌙 Last bus');lbb.type='button';lbb.onclick=()=>{lbMode='choose';lbDest=null;lbFrom=lastMe?'me':'stop';lbStopPt=null;lbErr='';lbSug=[];lbChoose(ch)};
     h.append(t,lbb,x);pinEl.append(h);
     pinEl.append(pinSection(ch.si,ch.d,rowsFor(ch.si,pinBuses),true,false));
