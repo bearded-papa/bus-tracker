@@ -282,6 +282,7 @@ The site loads no analytics and no third-party scripts, and Leaflet is served fr
 | OS Names (`api.os.uk`) | Street, village and landmark search, only if you add a key | API container | The text typed in the search box, with your key. |
 | Nominatim (`nominatim.openstreetmap.org`) | Shop, cinema and other business search (turn off with `OSM_SEARCH=0`) | API container | The text typed in the search box, and the map centre. |
 | postcodes.io | Postcode search | Browser | The postcode typed in the search box. |
+| GitHub (`api.github.com`) | Update check: the latest release of the repository | API container | The repository name and this image's commit only. Turn off with `UPDATE_CHECK=0`. |
 | Geofabrik (`download.geofabrik.de`) | Places of interest: the OpenStreetMap county files for your downloaded areas, about weekly | API container | The download request only (no personal data). Turn off with `OSM_SEARCH=0`. |
 | Open-Meteo (`api.open-meteo.com`) | Weather forecast | API container | A UK location. No key. |
 | Gotify and ntfy | Notifications to your phone | API container | The notification text, to the server you configure. |
@@ -326,6 +327,7 @@ Work is tracked with GitHub milestones: Beta testing (current), After beta: Dock
 | `ORS_API_KEY` | Optional. openrouteservice free key, used only if the OSRM walking router is down | No fallback: walks stay straight grey lines if OSRM is unreachable |
 | `WEATHER_URL` | Optional. Forecast service address (default Open-Meteo, no key); only changed for testing | Default used; if the service cannot be reached the page and alerts work without weather |
 | `OSM_SEARCH` | Optional. Set to `0` to turn off OpenStreetMap place search and the places of interest download | On by default |
+| `GITHUB_TOKEN`, `GITHUB_REPO`, `UPDATE_CHECK` | Optional. The app asks GitHub (every 6 hours) whether a newer release exists and shows an Update available link under the build number. A private repository needs a read-only `GITHUB_TOKEN` (Contents: read); `GITHUB_REPO` defaults to `bearded-papa/bus-tracker`; `UPDATE_CHECK=0` turns it off | No update notice; Status says why |
 | `PUBLIC_URL` | Alert notifications that open the planned journey (`#repeat=...`) | Alerts link to the map instead |
 | `GOTIFY_URL`, `GOTIFY_TOKEN` | Alerts with the page closed | Browser notifications only (page must be open) |
 | `DATA_DIR`, `TIMETABLE`, `ALERT_LEAD_SECONDS`, `POLL_SECONDS`, `GTFS_URL_TEMPLATE`, `DISRUPTIONS_URL`, `DISRUPTIONS_SECONDS`, `PORT` | Paths, timings and test overrides | Defaults in `server.py` |

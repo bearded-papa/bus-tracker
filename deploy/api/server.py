@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, places, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, places, updatecheck, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -267,7 +267,7 @@ def data_check():
     return out
 
 
-def status_info():
+def status_info(force_update=False):
     """Health and counts for the app's Status page. No keys or personal data: only numbers and yes/no flags."""
     def mt(p):
         try: return int(os.path.getmtime(p))
@@ -276,10 +276,11 @@ def status_info():
     except OSError: nshp = 0
     try: ttd = (timetable() or {}).get("date") or ""
     except Exception: ttd = ""
+    upd = updatecheck.refresh(force_update)   # a web call to GitHub at most every 6 hours (a minute when asked): never while holding LOCK
     with LOCK:
         today = time.strftime("%Y-%m-%d")
         counts = {k: len(STATE.get(k) or []) for k in ("alerts", "commutes", "notes")}
-        out = {"image": IMAGE, "data_check": data_check(), "now": int(time.time()), "uptime": int(time.time() - START_T), "python": sys.version.split()[0],
+        out = {"image": IMAGE, "update": upd, "data_check": data_check(), "now": int(time.time()), "uptime": int(time.time() - START_T), "python": sys.version.split()[0],
                "timetable_built": mt(TT_PATH), "tomorrow_built": mt(os.path.join(os.path.dirname(TT_PATH), "timetable-tomorrow.json")),
                "walk": {"today": WALK_DAY[1] if WALK_DAY[0] == today else 0, "cap_day": WALK_MAX_PER_DAY, "cap_min": WALK_MAX_PER_MIN,
                         "cached": len(WALK_CACHE), "providers": {k: dict(v) for k, v in WALK_STATS.items()}},
@@ -1372,7 +1373,7 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         tok = self.cookie_token(); me = accounts.user_for(tok)
         if path == "/api/auth/status" and method == "GET":
-            self.send_auth(200, {"image": IMAGE, "setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
+            self.send_auth(200, {"image": IMAGE, "update": updatecheck.public(), "setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
         if path in ("/api/auth/setup", "/api/auth/login", "/api/auth/signup") and method == "POST":
             try: b = self.body()
             except ValueError: self.send_auth(400, {"error": "bad request"}); return True
@@ -1582,7 +1583,8 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/notes":
             with LOCK: return self.send(200, {"items": list(STATE["notes"])})
         if self.path.split("?")[0] == "/api/health": return self.send(200, {"ok": True})
-        if self.path.split("?")[0] == "/api/status": return self.send(200, dict(status_info(), seen_as={"ip": self.client_ip(), "proxy": bool(self.headers.get("X-Forwarded-For"))}))
+        if self.path.split("?")[0] == "/api/status":
+            return self.send(200, dict(status_info("update=1" in self.path), seen_as={"ip": self.client_ip(), "proxy": bool(self.headers.get("X-Forwarded-For"))}))
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
         self.send(404, {"error": "not found"})
 
@@ -1912,6 +1914,7 @@ if __name__ == "__main__":
     threading.Thread(target=watcher, daemon=True).start()
     threading.Thread(target=areas.nightly_loop, daemon=True).start()
     threading.Thread(target=disruptions.loop, daemon=True).start()
+    threading.Thread(target=updatecheck.loop, daemon=True).start()
     threading.Thread(target=warm_shapes, daemon=True).start()
     threading.Thread(target=demo_loop, daemon=True).start()
     log(f"bus-tracker API on :{port}; Gotify {'on' if gurl() and gtok() else 'NOT configured'}; ntfy {'on' if nurl() and ntopic() else 'off'}; BODS key {'set' if KEY else 'MISSING'}")
