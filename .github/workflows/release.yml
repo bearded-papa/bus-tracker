@@ -1,0 +1,66 @@
+# Makes the next beta release on main: a GitHub pre-release with your notes, then builds and publishes that exact image version.
+# Start it from the Actions tab (Release > Run workflow) or ask Claude to run it. Nothing here runs by itself.
+# - version: leave empty for the next number (for example v0.3.0-beta.5 after v0.3.0-beta.4; the first of a new BASE_VERSION line is beta.1). Or give one such as v0.3.0-beta.9.
+# - notes: the release notes (Markdown).
+# The tag is made on the latest commit of main. Releases and tags made with the built-in token do not start other workflows, so this workflow starts "Docker beta images" on the new tag itself.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Release notes (Markdown)"
+        required: true
+        type: string
+      version:
+        description: "Tag to make, such as v0.3.0-beta.5 (leave empty for the next number)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Work out the tag
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IN_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          base=$(sed -n 's/^  BASE_VERSION: "\(.*\)"/\1/p' .github/workflows/docker-beta.yml | head -1)
+          if [ -n "$IN_VERSION" ]; then
+            tag="$IN_VERSION"; case "$tag" in v*) ;; *) tag="v$tag";; esac
+          else
+            last=$(gh api "repos/${GITHUB_REPOSITORY}/tags?per_page=100" --jq '.[].name' | sed -n "s/^v${base}-beta\.\([0-9][0-9]*\)$/\1/p" | sort -n | tail -1)
+            tag="v${base}-beta.$(( ${last:-0} + 1 ))"
+          fi
+          echo "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' || { echo "Not a version tag: $tag"; exit 1; }
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then echo "$tag already exists"; exit 1; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag on $(git rev-parse --short HEAD)"
+      - name: Make the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          printf '%s\n' "$NOTES" > notes.md
+          gh release create "$TAG" --target main --title "$TAG" --notes-file notes.md --prerelease
+      - name: Build and publish the image for the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: gh workflow run docker-beta.yml --ref "$TAG"
