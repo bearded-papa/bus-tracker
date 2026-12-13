@@ -44,3 +44,5 @@ function pinPick(cands,me,nowS,dist){
   const c=ok.find(x=>x.when!=null&&x.end==='out')||ok.find(x=>x.when!=null)||ok[0];
   return{c,why:c.when==null?'usual':c.end==='back'?'back':'time'};
 }
+// Last bus: where a one-off "leave by" stands. 'wait' until the warning time (leave minus lead), 'warn' from then until 10 minutes after the leave time, then 'gone'.
+function lbWarnState(leaveMs,nowMs,leadMs){return nowMs>leaveMs+600000?'gone':nowMs>=leaveMs-leadMs?'warn':'wait'}

@@ -1111,6 +1111,12 @@
    "date": "2026-12-13",
    "title": "Pinned stop no longer shows an arrive-by trip all day",
    "text": "A saved repeat with an arrive-by time (for example Home to Work, arrive by 07:30) showed its stop at any hour. It now counts only from 2 hours before that arrival time until you arrive, and the other end for 4 hours after. At other times the card shows the nearest stop instead."
+  },
+  {
+   "id": "2026-11-15.477",
+   "date": "2026-12-13",
+   "title": "Last bus: find the latest you can leave tonight",
+   "text": "The pinned stop card has a new Last bus button. Pick where you need to get to (Home, Work, a saved place, a stop or a search) and where you start from (your location, the pinned stop, or any stop). It finds the last journey that still gets you there tonight, including the walk and any change, and shows Leave by with a countdown. It is a one-off and is not saved. A warning comes 45 minutes before while the app is open."
   }
  ]
 }

@@ -96,3 +96,11 @@ test('pinPick: an arrive-by trip is anchored on its arrival time', () => {
   assert.equal(u.pinPick([out, back], atOut, 8 * H, d).why, 'nearest');      // after arriving
   assert.equal(u.pinPick([out, back], null, 21.5 * H, d), null);             // no location at night: no card
 });
+
+test('lbWarnState: wait, warn 45 minutes before, then gone', () => {
+  const u = new Function('ukDay', 'localStorage', src + '\nreturn {lbWarnState};')(() => '', {}), M = 60000, L = 45 * M, leave = 1e12;
+  assert.equal(u.lbWarnState(leave, leave - 60 * M, L), 'wait');
+  assert.equal(u.lbWarnState(leave, leave - 45 * M, L), 'warn');
+  assert.equal(u.lbWarnState(leave, leave + 5 * M, L), 'warn');
+  assert.equal(u.lbWarnState(leave, leave + 11 * M, L), 'gone');
+});
