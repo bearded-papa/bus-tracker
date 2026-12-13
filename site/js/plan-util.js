@@ -32,10 +32,10 @@ function nextBusFor(TT,c,walk,now){
 }
 // Pinned stop card: which end of which regular trip to show. cands are {key,route,end:'out'|'back',lat,lon,when} (when = seconds after midnight the trip is usually
 // made, or null); 'out' is the saved start, 'back' the saved end. me is {lat,lon} or null, dist(lat1,lon1,lat2,lon2) metres. Returns {c,why} or null.
-// 1) Close to the start or end of a regular trip (700 m): that stop. 2) Otherwise the time of day: near a usual leaving time the start, later that day the way back.
+// 1) Close to the start or end of a regular trip (700 m): that stop. 2) Located but not near one (or no regular trips): {c:null,why:'nearest'}. 3) No location: the time of day: near a usual leaving time the start, later that day the way back.
 function pinPick(cands,me,nowS,dist){
-  if(!cands||!cands.length)return null;
-  if(me){let best=null;for(const c of cands){const d=dist(me.lat,me.lon,c.lat,c.lon);if(d<=700&&(!best||d<best.d))best={c,d}}if(best)return{c:best.c,why:'near'}}
+  if(!cands||!cands.length)return me?{c:null,why:'nearest'}:null;   // no regular trips: with a location the nearest stop is used, without one there is nothing to show
+  if(me){let best=null;for(const c of cands){const d=dist(me.lat,me.lon,c.lat,c.lon);if(d<=700&&(!best||d<best.d))best={c,d}}if(best)return{c:best.c,why:'near'};return{c:null,why:'nearest'}}   // located but not near a regular trip: the nearest stop (the page hides the card if that is over 550 m away)
   const outs=cands.filter(c=>c.end==='out'),timed=outs.filter(c=>c.when!=null);
   if(!timed.length)return{c:outs[0]||cands[0],why:'usual'};
   let best=null;
