@@ -431,6 +431,9 @@ class Watcher(Base):
         self.assertEqual(m.pause_until("off"), 0); self.assertEqual(m.pause_until("forever"), -1)
         now = m.datetime.datetime.now(LON).timestamp()   # the test clock, not the real one
         self.assertGreater(m.pause_until("morning"), now); self.assertGreater(m.pause_until("today"), now)
+        a = m.pause_until("at:06:30"); self.assertGreater(a, now); self.assertLessEqual(a, now + 86400 + 60)   # the next 06:30, never more than a day away
+        self.assertEqual(datetime.datetime.fromtimestamp(a, m.LON).strftime("%H:%M"), "06:30")
+        for bad in ("at:25:00", "at:ab", "at:12:61", "nonsense"): self.assertEqual(m.pause_until(bad), 0)
 
     def test_cfg_ignores_bad_values_and_view_shows_defaults(self):
         m.STATE["settings"] = {"alerts": {"lead": 7, "early": 99, "prio": {"leave": "shout"}, "getoff": "yes"}}

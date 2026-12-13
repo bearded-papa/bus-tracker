@@ -875,6 +875,12 @@ def pause_until(mode):
         end = now.replace(hour=6, minute=0, second=0, microsecond=0)
         if end <= now: end += datetime.timedelta(days=1)
     elif mode == "forever": return -1
+    elif isinstance(mode, str) and mode.startswith("at:"):   # "at:HH:MM": the next time the clock shows that (tomorrow if it has already passed today)
+        try: h, m = (int(x) for x in mode[3:].split(":"))
+        except ValueError: return 0
+        if not (0 <= h < 24 and 0 <= m < 60): return 0
+        end = now.replace(hour=h, minute=m, second=0, microsecond=0)
+        if end <= now: end += datetime.timedelta(days=1)
     else: return 0
     return int(end.timestamp())
 
@@ -1680,7 +1686,7 @@ class H(BaseHTTPRequestHandler):
                     if "on" in qh and not isinstance(qh["on"], bool): return self.send(400, {"error": "on must be true or false"})
                     if any(k in qh and not _hhmm_ok(qh[k]) for k in ("from", "to")): return self.send(400, {"error": "times must look like 22:00"})
                     with LOCK: STATE.setdefault("settings", {}).setdefault("quiet", {}).update(qh); save_state(STATE)
-                if pz is not None:   # {"pause": "off" | "today" | "morning" | "forever"}
+                if pz is not None:   # {"pause": "off" | "today" | "morning" | "at:HH:MM" | "forever"}
                     if pz not in ("off", "today", "morning", "forever"): return self.send(400, {"error": "pause must be off, today, morning or forever"})
                     with LOCK: STATE.setdefault("settings", {})["pause"] = pause_until(pz); save_state(STATE)
                 if ac is not None:   # {"alerts": {"lead": secs, "early": secs, "prio": {"leave"|"coming"|"off": "quiet"|"normal"|"loud"}, "getoff": bool}}: only the keys sent change
