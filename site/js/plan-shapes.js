@@ -2,7 +2,7 @@
 // Uses page globals only when called (API, logErr, jLayer); sliceAlong is pure and tested in deploy/js-tests/plan-shapes.test.js.
 // ---- Real road lines for bus legs (the server saves them from the timetable feed; a trip's 8th item is its shape key) ----
 // Trips without a shape, or a failed fetch, keep the old straight stop-to-stop line.
-const SHPC=new Map(),SHPBAD=new Set();let shpOff=0;
+const SHPC=new Map(),SHPBAD=new Set();let shpOff=0,shpFail=0,lastShp=null;   // shpFail counts failed fetches in a row: the pause grows 5 s, 15 s, then 60 s (a phone that has just woken often has no network for a moment)
 async function loadShapes(keys){
   if(!API||Date.now()<shpOff)return;
   const need=[...new Set(keys.filter(k=>k&&!SHPC.has(k)&&!SHPBAD.has(k)))];
@@ -11,7 +11,8 @@ async function loadShapes(keys){
     try{
       const j=await api('GET','/shapes?ids='+encodeURIComponent(part.join(',')));
       for(const k of part){const f=j[k];if(f&&f.length>=4){const pl=[];for(let q=0;q+1<f.length;q+=2)pl.push([f[q],f[q+1]]);SHPC.set(k,pl)}else SHPBAD.add(k)}
-    }catch(e){shpOff=Date.now()+6e4;return}
+    }catch(e){shpFail++;shpOff=Date.now()+[5e3,15e3,6e4][Math.min(shpFail-1,2)];return}
+    shpFail=0;shpOff=0;
   }
 }
 // The part of a shape between two stops (each [lat,lon]); null if either stop is more than 80 m from the line or they are the wrong way round.
@@ -34,6 +35,7 @@ function sliceAlong(p,A,B){
 }
 // list: [{key,A,B,pls:[polyline,...]}]; once the shapes arrive each polyline is redrawn along the road, if the layer is still showing.
 function upgradeShapes(list,g,again){
+  lastShp={list,g};
   const keys=list.map(x=>x.key).filter(Boolean);
   if(!API){return}
   loadShapes(keys).then(()=>{
@@ -48,6 +50,10 @@ function upgradeShapes(list,g,again){
       else if(SHPBAD.has(x.key))logErr('shape',`Bus ${nm}: the server has no road shape for this trip (drawn straight)`);
       else{retry=true;logErr('shape',`Bus ${nm}: road shape could not be fetched (drawn straight)`)}
     }
-    if(retry&&!again)setTimeout(()=>{if(jLayer===g)upgradeShapes(list,g,true)},65000);   // the fetch failed: try once more after the pause
+    const n=again|0;if(retry&&n<3)setTimeout(()=>{if(jLayer===g)upgradeShapes(list,g,n+1)},Math.max(2000,shpOff-Date.now()+500));   // the fetch failed: try again after the pause, up to three more times
   });
 }
+
+// Coming back to the page (from another app) or getting the network back: forget the pause and draw the plan along the road at once.
+function shapesWake(){if(document.hidden)return;shpOff=0;if(lastShp&&typeof jLayer!=='undefined'&&jLayer===lastShp.g)upgradeShapes(lastShp.list,lastShp.g,1);try{if(typeof routeM!=='undefined'&&routeM&&typeof drawRoute==='function')drawRoute()}catch(e){}}   // and the followed bus's own route line
+if(typeof document!=='undefined'){document.addEventListener('visibilitychange',shapesWake);window.addEventListener('online',shapesWake)}

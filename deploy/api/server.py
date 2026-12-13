@@ -1044,7 +1044,7 @@ def check_alerts():
             elif bus and PUBLIC:
                 link = f"{PUBLIC}/#map=17/{bus['lat']:.5f}/{bus['lon']:.5f}&route={urllib.parse.quote(trip[0])}" + (f"&follow={urllib.parse.quote(bus['id'])}" if bus.get("id") else "")
             elif PUBLIC:
-                st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}"
+                st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}&plan=1"   # plan=1: the app reopens today's kept plan for this route (a "Get ready to leave" alert has no bus to follow yet)
             else:
                 link = None
             if notify("Get ready to leave" if al.get("walk") is not None else "Get off soon" if al.get("off") else "Time to leave" if al.get("lead") else "Bus coming", msg, link, *prio_of("leave" if al.get("walk") is not None else "off" if al.get("off") else "coming")):   # ntfy priority 4 (plays once). 5 would ring until dismissed, and the ntfy app keeps ringing after a tap on the notification
