@@ -1069,6 +1069,12 @@
    "date": "2026-12-13",
    "title": "Update available notice with a link to the release notes",
    "text": "The server now checks GitHub every 6 hours for a newer release than the image you are running. When there is one, a small Update available link to its release notes shows under the build number in the picture menu, on the sign-in screen and on Status. Status also has an Update check row with a Check now button. While the repository is private the server needs a read-only GITHUB_TOKEN to ask; Status says if it is missing."
+  },
+  {
+   "id": "2026-11-15.470",
+   "date": "2026-12-13",
+   "title": "Update notice ignores releases that change nothing in the image",
+   "text": "The Update available link now only shows when the newer release changed the app or the server. A release that only changed workflows or docs no longer shows it, so it clears after you redeploy."
   }
  ]
 }

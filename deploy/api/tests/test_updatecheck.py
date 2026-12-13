@@ -3,10 +3,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import updatecheck as u
 
 
-def fake(rels, status):
+def fake(rels, status, files=None):
     def get(path):
         if path.startswith("/releases"): return rels
-        return {"status": status}
+        return {"status": status} if files is None else {"status": status, "files": [{"filename": f} for f in files]}
     return get
 
 
@@ -18,6 +18,10 @@ class UpdateCheck(unittest.TestCase):
         r = u.check("abc1234", fake(REL, "behind"))
         self.assertTrue(r["ok"] and r["update"]); self.assertEqual(r["tag"], "v0.3.0-beta.5"); self.assertEqual(r["date"], "2026-12-13")
         self.assertEqual(u.public(), {"tag": "v0.3.0-beta.5", "url": REL[0]["html_url"]})
+
+    def test_release_that_only_changed_workflows_is_not_an_update(self):
+        r = u.check("abc1234", fake(REL, "behind", [".github/workflows/release.yml", "README.md"])); self.assertTrue(r["ok"]); self.assertFalse(r["update"])
+        r = u.check("abc1234", fake(REL, "behind", [".github/workflows/release.yml", "site/js/map.js"])); self.assertTrue(r["update"])
 
     def test_identical_or_ahead_is_up_to_date(self):
         for st in ("identical", "ahead", "diverged"):
