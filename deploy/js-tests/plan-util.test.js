@@ -86,3 +86,13 @@ test('pinPick: only inside a trip\'s time window, else the nearest stop', () => 
   assert.equal(u.pinPick(cands, null, 20 * H, d), null);                      // no location and outside the window: nothing
   assert.equal(u.pinPick([{ ...out, when: null }], atOut, 20 * H, d).why, 'near');   // a trip with no usual time always counts
 });
+
+test('pinPick: an arrive-by trip is anchored on its arrival time', () => {
+  const u = new Function('ukDay', 'localStorage', src + '\nreturn {pinPick};')(() => '', {}), d = (a, b, c, e) => Math.hypot(a - c, b - e) * 111000, H = 3600;
+  const out = { key: 'a', route: 'a', end: 'out', arrive: true, lat: 53.64, lon: -1.78, when: 7.5 * H }, back = { ...out, key: 'a|b', end: 'back', lat: 53.70, lon: -1.70 };
+  const atOut = { lat: 53.6401, lon: -1.7801 };
+  assert.equal(u.pinPick([out, back], atOut, 21.5 * H, d).why, 'nearest');   // 21:30 at home: not the time, so the nearest stop
+  assert.equal(u.pinPick([out, back], atOut, 6.75 * H, d).c.end, 'out');     // 06:45, before the 07:30 arrival
+  assert.equal(u.pinPick([out, back], atOut, 8 * H, d).why, 'nearest');      // after arriving
+  assert.equal(u.pinPick([out, back], null, 21.5 * H, d), null);             // no location at night: no card
+});

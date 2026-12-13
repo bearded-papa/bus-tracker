@@ -6,8 +6,8 @@ const pinOff=()=>{try{return sessionStorage.getItem('bt-pin-x')==='1'}catch(e){r
 function pinCands(){
   const out=[];
   for(const v of (typeof savedJ!=='undefined'?savedJ:[]).filter(x=>x.kind==='route'&&x.from&&x.to)){
-    const k=v.name+'|'+v.from.lat+'|'+v.to.lat,when=v.arrive?null:v.when;
-    out.push({key:k,route:k,name:v.name,end:'out',lat:v.from.lat,lon:v.from.lon,when:when==null?null:when},{key:k+'|b',route:k,name:v.name,end:'back',lat:v.to.lat,lon:v.to.lon,when:when==null?null:when});
+    const k=v.name+'|'+v.from.lat+'|'+v.to.lat,when=v.when==null?null:v.when,ar=!!v.arrive&&when!=null;   // an arrive-by trip is anchored on its arrival time
+    out.push({key:k,route:k,name:v.name,end:'out',arrive:ar,lat:v.from.lat,lon:v.from.lon,when},{key:k+'|b',route:k,name:v.name,end:'back',arrive:ar,lat:v.to.lat,lon:v.to.lon,when});
   }
   return out;
 }
