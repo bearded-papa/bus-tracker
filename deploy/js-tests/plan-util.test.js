@@ -89,6 +89,20 @@ test('pinPartner: the stop across the road', () => {
   assert.equal(u.pinPartner(diff, 1, i => bd[i], d), 3);            // nearest opposite-facing stop wins, a same-way stop is skipped
 });
 
+test('pinSide: the stop on your side of the road, not just the nearest', () => {
+  const u = new Function('ukDay', 'localStorage', src + '\nreturn {pinSide};')(() => '', {});
+  // A road running north to south. Stop A (heading north, at the left kerb) is on the west side, stop B (heading south) on the east side.
+  const A = { lat: 53.6500, lon: -1.78010 }, B = { lat: 53.6504, lon: -1.77990 };   // B is further along the road
+  assert.equal(u.pinSide(A, B, { lat: 53.6502, lon: -1.78030 }, 0), 'a');   // standing on the west side: A is yours
+  assert.equal(u.pinSide(A, B, { lat: 53.6502, lon: -1.77970 }, 0), 'b');   // standing on the east side: B is yours
+  // On the east side but nearer to A (A is about 33 m away, B is 36 m away): distance alone would pick the wrong one.
+  const me = { lat: 53.65005, lon: -1.77985 };
+  assert.equal(u.pinSide(A, B, me, 0), 'b');
+  assert.equal(u.pinSide(A, B, { lat: 53.6502, lon: -1.78000 }, 0), null);   // on the middle line: no claim
+  assert.equal(u.pinSide(A, B, me, null), null);                              // no direction known: no claim
+  assert.equal(u.pinSide(B, A, me, 180), 'a');                               // same road described from B's side: first argument is now B, and east is B's left
+});
+
 test('lbWarnState: wait, warn 45 minutes before, then gone', () => {
   const u = new Function('ukDay', 'localStorage', src + '\nreturn {lbWarnState};')(() => '', {}), M = 60000, L = 45 * M, leave = 1e12;
   assert.equal(u.lbWarnState(leave, leave - 60 * M, L), 'wait');

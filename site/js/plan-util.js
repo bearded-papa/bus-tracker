@@ -49,6 +49,16 @@ function pinPartner(stops,si,bearing,dist){
   }
   return best;
 }
+// Which of two stops on opposite sides of a road is on YOUR side. The nearest stop by distance can be on the far kerb (stops sit at different points along the road),
+// so use the road itself: A's direction of travel runs along it, buses keep left, so a stop is at the left kerb. If you stand to the left of A's direction, measured from the
+// middle of the pair, you are on A's side. Returns 'a', 'b', or null when you are about on the middle line or A's direction is unknown.
+function pinSide(a,b,me,bearingA){
+  if(bearingA==null)return null;
+  const cl=Math.cos(((a.lat+b.lat)/2)*Math.PI/180),mlat=(a.lat+b.lat)/2,mlon=(a.lon+b.lon)/2;
+  const ux=(me.lon-mlon)*cl*111320,uy=(me.lat-mlat)*110540,r=bearingA*Math.PI/180,dx=Math.sin(r),dy=Math.cos(r);
+  const left=-dy*ux+dx*uy;   // metres to the left of A's direction of travel (negative = to the right)
+  return Math.abs(left)<3?null:left>0?'a':'b';
+}
 // Last bus: where a one-off "leave by" stands. 'wait' until the warning time (leave minus lead), 'warn' from then until 10 minutes after the leave time, then 'gone'.
 function lbWarnState(leaveMs,nowMs,leadMs){return nowMs>leaveMs+600000?'gone':nowMs>=leaveMs-leadMs?'warn':'wait'}
 // Pause all alerts: which button a running pause belongs to, worked out from the end time the server keeps (seconds, or -1 until you resume).

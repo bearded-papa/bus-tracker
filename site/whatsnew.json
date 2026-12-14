@@ -1213,6 +1213,12 @@
    "date": "2026-12-14",
    "title": "The stop across the road is labelled Other side",
    "text": "On the nearest stop card, the stop across the road said This side as well, so the two rows looked the same. The nearest stop keeps This side and the one across the road now says Other side. A stop with its own letter or code still shows that."
+  },
+  {
+   "id": "2026-11-15.494",
+   "date": "2026-12-14",
+   "title": "The nearest stop card puts your side of the road first",
+   "text": "The stop that was shown as This side could be across the road from you when the other kerb was a few metres nearer. The card now works out which side of the road you are on from the way the buses travel, puts that stop first as This side, and calls the other Other side. When it cannot tell, it says Nearest stop and Other stop instead of claiming a side."
   }
  ]
 }
