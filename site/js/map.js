@@ -126,6 +126,8 @@ function closeSheet(){const m=sheetOwner;if(!m)return;sheetOwner=null;sheet.hidd
 function sheetify(m,fn){
   m._sheetFn=fn;
   m.on('click',e=>{
+    // While you are picking a stop on the map, a tap on a stop is a pick of that stop (it used to open the stop's board and the pick never ran)
+    if(m._isStop&&typeof pickKey!=='undefined'&&pickKey){map.fire('click',{latlng:m.getLatLng(),originalEvent:e&&e.originalEvent});return}
     // a bus is drawn above the stop under it, so a tap on both opens the bus
     if(m._isStop&&e&&e.latlng){const b=busAt(e.latlng);if(b){b.fire('click',{latlng:e.latlng,originalEvent:e.originalEvent});return}}
     lastMarkerTap=Date.now();openSheet(m)});
