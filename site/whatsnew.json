@@ -1261,6 +1261,12 @@
    "date": "2026-12-14",
    "title": "Safer sign-in",
    "text": "New passwords now need 12 characters (existing passwords keep working). Sign-ups are limited to a few tries an hour per address, and the sign-in, sign-up and demo calls are rate-limited by the web server too. The sign-in screen no longer shows the build number; it appears once you are signed in."
+  },
+  {
+   "id": "2026-11-15.502",
+   "date": "2026-12-14",
+   "title": "Fix: web container failed to start",
+   "text": "The previous update could stop the web container from starting (a setting for the app's manifest file was written in a way nginx rejects). That is fixed, and every build now checks the web server's settings before it is published, so a broken one cannot ship again."
   }
  ]
 }

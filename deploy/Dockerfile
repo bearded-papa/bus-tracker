@@ -20,6 +20,8 @@ WORKDIR /app
 COPY deploy/api/ /app/
 COPY site/ /usr/share/nginx/html/
 COPY deploy/default.conf.template /etc/nginx/http.d/default.conf
+# Check the web server's settings while the image builds, so a bad one fails the build (and the pull request check) instead of crash-looping the container.
+RUN nginx -t
 COPY deploy/entrypoint.sh /entrypoint.sh
 RUN chmod 755 /entrypoint.sh
 # Which build this is; the GitHub workflow passes the version tag and commit, a hand build shows "dev". Shown on the Status page and the sign-in screen.

@@ -17,10 +17,24 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    # The manifest is served as application/manifest+json (the stock mime.types has no entry for .webmanifest).
-    types { include /etc/nginx/mime.types; application/manifest+json webmanifest; }
-
     location / {
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://api.postcodes.io https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        try_files $uri $uri/ =404;
+        add_header Cache-Control "no-cache";
+        gzip on;
+        gzip_vary on;
+        gzip_min_length 1024;
+        gzip_comp_level 6;
+        gzip_types application/json application/manifest+json text/css application/javascript image/svg+xml;
+    }
+
+    # The manifest gets its own location only to set its file type; the headers are the same as the root location.
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;   # the stock mime.types has no entry for .webmanifest (a nested types{} include stops nginx starting)
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "SAMEORIGIN" always;
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
