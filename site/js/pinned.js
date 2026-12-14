@@ -27,7 +27,7 @@ function pinMark(ch){
 }
 function pinSection(si,d,rows,first,across,lab){
   const st=TT.stops[si],sec=lbMk('div','pnsec'+(first?' pnnear':'')),sh=lbMk('div','pnsh');
-  const code=st[4]&&!/^\d{5,}$/.test(String(st[4]))?'Stop '+st[4]:'This side';
+  const code=st[4]&&!/^\d{5,}$/.test(String(st[4]))?'Stop '+st[4]:(across?'Other side':'This side');
   const to=rows[0]?' · towards '+rows[0].tr[1]:stopHead(si);
   const l=lbMk('b','',code+to);l.prepend(lbMk('span','pnbadge'+(first?'':' o'),lab));if(first)l.append(lbMk('span','pnnb','NEAREST'));
   sh.append(l,lbMk('span','',(across?'across the road · ':'')+Math.round(d)+' m'));sec.append(sh);

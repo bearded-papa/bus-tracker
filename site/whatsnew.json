@@ -1207,6 +1207,12 @@
    "date": "2026-12-14",
    "title": "Tapping a blue dot in Pick stop on map works",
    "text": "While you are picking a stop on the map, a tap on a stop, or on the blue dot over it, now picks that stop. Before, it opened the stop's board instead and nothing was picked. This also fixes picking a stop directly for From, To and Start from."
+  },
+  {
+   "id": "2026-11-15.493",
+   "date": "2026-12-14",
+   "title": "The stop across the road is labelled Other side",
+   "text": "On the nearest stop card, the stop across the road said This side as well, so the two rows looked the same. The nearest stop keeps This side and the one across the road now says Other side. A stop with its own letter or code still shows that."
   }
  ]
 }
