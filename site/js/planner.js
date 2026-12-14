@@ -5,12 +5,18 @@ function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{c
 function placeHint(q,again){const b=document.createElement('button');b.className='jit';b.innerHTML='<span>🔍</span><b></b><small>Searches OpenStreetMap</small>';b.children[1].textContent='Search places for “'+q+'”';b.onclick=again;return b}
 // Pick on map: close the page, show a bar, and the next tap on the map chooses the nearest stop.
 let pickKey=null;const pickbar=document.createElement('div');pickbar.id='pickbar';pickbar.hidden=true;pickbar.innerHTML='<span></span><button>Cancel</button>';document.body.append(pickbar);
-function startPick(key){pickKey=key;pickbar.lastChild.textContent='Cancel';closePage();closeSheet();pickbar.firstChild.textContent=key==='pin'?'Tap the map to pin a place':key==='me'?'Tap the map to set where you are':key==='from'?'Tap the map to set where you leave from':'Tap the map to set where you are going';pickbar.hidden=false;document.body.classList.add('picking')}
+function startPick(key){pickKey=key;pickbar.lastChild.textContent='Cancel';closePage();closeSheet();pickbar.firstChild.textContent=key==='pin'?'Tap the map to pin a place':key==='me'?'Tap the map to set where you are':key==='start'?'Tap the stop you want to start from':key==='from'?'Tap the map to set where you leave from':'Tap the map to set where you are going';pickbar.hidden=false;document.body.classList.add('picking')}
 function endPick(){const k=pickKey;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');if(k!=='pin')openPage(k==='me'?'where':'journey')}
 pickbar.lastChild.onclick=endPick;
 map.on('click',e=>{
   if(pickKey==='pin'){const ll=e.latlng;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');setTimeout(()=>pinHere(ll),60);return}
   if(pickKey==='me'){const ll=e.latlng;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');setMyPlace(ll.lat,ll.lng,'Picked on the map');return}
+  if(pickKey==='start'&&TT){   // Start from: tap a stop on the map and the planner boards there
+    const ns=nearestStopTo(e.latlng.lat,e.latlng.lng),fo=jny.fromOpts;
+    if(ns.d>200){say('No bus stop there. Tap closer to a stop.');return}
+    if(fo&&fo.lat!=null&&distM(fo.lat,fo.lon,TT.stops[ns.i][1],TT.stops[ns.i][2])>1500){say('That stop is over a mile from where you start. Pick a closer one.');return}
+    const n=stopName(ns.i);jny.useStop=n;try{localStorage.setItem('jstart',n)}catch(err){}jny.setOpen=true;
+    setTimeout(()=>{endPick();jRun(true)},0);return}
   if(!pickKey||!TT)return;
   const key=pickKey,ns=nearestStopTo(e.latlng.lat,e.latlng.lng);
   if(ns.d>3000){say('No bus stop within 3 km of there. Tap closer to a stop.');return}

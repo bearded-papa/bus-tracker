@@ -1177,6 +1177,12 @@
    "date": "2026-12-14",
    "title": "The location button goes back to your real GPS position",
    "text": "After you set your location by hand, tapping the round location button on the map now clears that place and finds you by GPS again. Before, it kept taking you back to the place you had chosen and the only way out was the My location page."
+  },
+  {
+   "id": "2026-11-15.488",
+   "date": "2026-12-14",
+   "title": "Pick your start stop on the map",
+   "text": "In the planner's settings, the Start from list now ends with Pick stop on map. Choose it, tap the stop on the map and the planner boards there, even if that stop was not in the list. It works for stops within a mile of where you start."
   }
  ]
 }
