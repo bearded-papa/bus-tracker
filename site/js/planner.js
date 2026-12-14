@@ -1,6 +1,9 @@
 // ---- Plan a journey: direct buses from one stop to another in the next hour ----
 function ttStale(){try{const n=TT&&TT.date?dayDiff(ukToday(),TT.date):0;return n>=2?n:0}catch(e){return 0}}
 const jny={go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',sort:'arr',maxWalk:0,direct:false,more:false,board:{},useStop:savedStart(),maxWait:60};let jseq=0,TOMO=null,jPaint=null,jcol=false,jstep=0,LIVE=new Map();
+// Stops with the same name within 300 m are the stands of one station.
+const sameStation=(a,b)=>{const x=TT.stops[a],y=TT.stops[b];return String(x[3]||'').trim().toLowerCase()===String(y[3]||'').trim().toLowerCase()&&distM(x[1],x[2],y[1],y[2])<=300};
+function standGroup(si){const s=TT.stops[si],out=[];TT.stops.forEach((x,i)=>{if(sameStation(si,i))out.push({i,d:distM(s[1],s[2],x[1],x[2])})});return out.sort((a,b)=>a.d-b.d)}
 function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{const dd=distM(lat,lon,x[1],x[2]);if(dd<bd){bd=dd;bi=i}});return{i:bi,d:bd}}
 function placeHint(q,again){const b=document.createElement('button');b.className='jit';b.innerHTML='<span>🔍</span><b></b><small>Searches OpenStreetMap</small>';b.children[1].textContent='Search places for “'+q+'”';b.onclick=again;return b}
 // Pick on map: close the page, show a bar, and the next tap on the map chooses the nearest stop.
@@ -93,7 +96,7 @@ async function drawJourney(){
   const mk=(key,label,ph,into)=>{
     const w=document.createElement('div');w.className='jf';
     const l=document.createElement('small');l.className='jl';l.textContent=label;
-    const inp=document.createElement('input');inp.className='jin';inp.placeholder=ph;inp.autocomplete='off';inp.enterKeyHint='search';
+    const inp=document.createElement('input');inp.className='jin';inp.placeholder=ph;inp.setAttribute('aria-label',key==='from'?'Leaving from: place, postcode or stop name':'Going to: place, postcode or stop name');inp.autocomplete='off';inp.enterKeyHint='search';
     const sg=document.createElement('div');sg.className='jsg';
     const ob=document.createElement('div');ob.className='jsg jopts';ob.hidden=true;optBox[key]=ob;
     const nt=document.createElement('small');nt.className='jnote';notes[key]=nt;fields[key]=inp;
@@ -109,7 +112,12 @@ async function drawJourney(){
       const ref=lastMe||map.getCenter(),out=[];
       TT.stops.forEach((x,i)=>{if((x[3]+' '+(x[4]||'')).toLowerCase().includes(q))out.push({i,d:distM(ref.lat,ref.lng,x[1],x[2])})});
       out.sort((a,b)=>a.d-b.d);
-      for(const o of out.slice(0,4))item('🚏',stopName(o.i),(o.d<1000?Math.round(o.d/10)*10+' m':(o.d/1000).toFixed(1)+' km')+stopHead(o.i),()=>choose(key,o.i,null,''));
+      // Stands of one station (Huddersfield Bus Station (1), (A), (D), (J)) are one result; as a destination any stand will do.
+      const shown=[];for(const o of out){if(shown.length>=4)break;if(!shown.some(k=>sameStation(k.i,o.i)))shown.push(o)}
+      for(const o of shown){const grp=key==='to'?standGroup(o.i):[];
+        item('🚏',grp.length>1?TT.stops[o.i][3]+' (any stand)':stopName(o.i),(o.d<1000?Math.round(o.d/10)*10+' m':(o.d/1000).toFixed(1)+' km')+(grp.length>1?' · '+grp.length+' stands':stopHead(o.i)),()=>{
+          if(grp.length>1){const st=TT.stops[grp[0].i],lab=st[3]+' (any stand)';jny.toOpts={lat:st[1],lon:st[2],label:lab,list:grp.map(g=>({i:g.i,d:0}))};choose(key,grp[0].i,lab,'',true)}
+          else choose(key,o.i,null,'')})}
       if(q.length<3)return;
       clearTimeout(inp._t);inp._t=setTimeout(async()=>{
         try{

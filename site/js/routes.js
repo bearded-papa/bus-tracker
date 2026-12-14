@@ -70,7 +70,9 @@ if(avatarBtn)avatarBtn.onclick=e=>{
    sub('🧭','Set-up guide','t-green',()=>{if(typeof wizReplay==='function')wizReplay()});
    sub('🎓','Take the tour','t-green',()=>startTour());
    sub('🆕','What’s new','t-blue',page('whatsnew'));
-   hb.onclick=()=>{hs.hidden=!hs.hidden;hb.setAttribute('aria-expanded',String(!hs.hidden));hb.classList.toggle('open',!hs.hidden);if(!hs.hidden)hs.scrollIntoView({block:'nearest'})}}
+   hb.onclick=()=>{hs.hidden=!hs.hidden;hb.setAttribute('aria-expanded',String(!hs.hidden));hb.classList.toggle('open',!hs.hidden);if(!hs.hidden){hs.scrollIntoView({block:'nearest'});
+     // the sticky Log out bar sits over the bottom of the list: scroll the opened rows clear of it
+     const lo=m.querySelector('.amout');if(lo){const over=hs.getBoundingClientRect().bottom-(lo.getBoundingClientRect().top-4);if(over>0)m.scrollTop+=over}}}}
   if(srv.image){const v=document.createElement('div');v.className='amver';v.textContent='Bus tracker '+srv.image+' ';verRefresh(v);verUpdate(v,srv.update);m.append(v)}   // which image build this is
   row('↪️','Log out','t-red','',signOut,'amout');
   document.body.append(m);avatarMenu=m;m.classList.toggle('scr',m.scrollHeight>m.clientHeight+1);   // the shadow above Log out only shows when the list scrolls
@@ -397,7 +399,7 @@ function drawDataPage(){
     const have=list.filter(a=>a.installed);
     const gr=el('div','dgrp');
     const h=el('div','drow dhead',null,gr);
-    const cb=document.createElement('input');cb.type='checkbox';const jids=busy?(job.ids||[]):[],rb=!!(r.whole&&jids.includes(r.whole.id));cb.checked=r.wi||r.pw||rb;cb.indeterminate=!cb.checked&&(r.anyOn||r.cs.some(c=>dmapPend.has(c.id)));cb.disabled=!r.whole||rb||(busy&&r.wi);h.append(cb);
+    const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('aria-label','Download all of '+((dl[r.slug]||{name:r.name}).name));const jids=busy?(job.ids||[]):[],rb=!!(r.whole&&jids.includes(r.whole.id));cb.checked=r.wi||r.pw||rb;cb.indeterminate=!cb.checked&&(r.anyOn||r.cs.some(c=>dmapPend.has(c.id)));cb.disabled=!r.whole||rb||(busy&&r.wi);h.append(cb);
     const tg=el('button','dtg',null,h);tg.type='button';
     el('span','dar',open?'▾':'▸',tg);
     const n=el('span','dn',null,tg);n.append(g.name);

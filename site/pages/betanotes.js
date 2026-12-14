@@ -8,7 +8,7 @@ export function initBetaNotes(dep){
   const d=document.getElementById('pnotes');d.innerHTML='';
   hero(d,'📝','Beta notes',API?'Reports and notes are kept on the server, so the phone and laptop share one list.':'Reports and notes are kept on this device (the server could not be reached).','t-purple');
   {const sm=outcomeSummary();if(sm){const p=document.createElement('div');p.className='ntsum';p.textContent=sm;d.append(p)}}
-  const ta=document.createElement('textarea');ta.className='jin';ta.id='notetext';ta.value=noteDraft;ta.oninput=()=>{dep.setDraft(ta.value)};ta.placeholder='Add a note: layout, odd behaviour, an idea…';d.append(ta);
+  const ta=document.createElement('textarea');ta.className='jin';ta.id='notetext';ta.setAttribute('aria-label','Add a note');ta.value=noteDraft;ta.oninput=()=>{dep.setDraft(ta.value)};ta.placeholder='Add a note: layout, odd behaviour, an idea…';d.append(ta);
   const bar=document.createElement('div');bar.className='ntbar';d.append(bar);
   const btn=(t,fn)=>{const b=document.createElement('button');b.className='jtool';b.textContent=t;b.onclick=fn;bar.append(b);return b};
   btn('＋ Add note',()=>{const v=ta.value.trim();if(!v){ta.focus();return}

@@ -279,7 +279,7 @@ function drawWherePage(){
   const d=document.getElementById('pwhere');d.innerHTML='';
   hero(d,'📍','My location','If your browser puts you in the wrong place (common on laptops), set where you are yourself.','t-green');
   const cur=document.createElement('div');cur.className='jnote';cur.textContent=manualLoc?'Set by you: '+manualLoc.name:'Using your device location.';d.append(cur);
-  const inp=document.createElement('input');inp.className='jin';inp.placeholder='Place, street or postcode';inp.autocomplete='off';inp.enterKeyHint='search';d.append(inp);
+  const inp=document.createElement('input');inp.className='jin';inp.placeholder='Place, street or postcode';inp.setAttribute('aria-label','Place, street or postcode');inp.autocomplete='off';inp.enterKeyHint='search';d.append(inp);
   const sg=document.createElement('div');sg.className='jsg';d.append(sg);
   let seq=0;inp.oninput=()=>{
     const q=inp.value.trim(),my=++seq;sg.innerHTML='';clearTimeout(inp._t);if(q.length<3)return;

@@ -523,7 +523,7 @@ function showOptionsMap(items,ends,W){
       }
       for(const w of (x.legs.length>2?legWalks(x.legs):[x.walk])){if(!w)continue;const wp=L.polyline([st(w[0]),st(w[1])],{color:'#5f6368',weight:3,dashArray:'2 7'}).addTo(g);WLK.push({A:st(w[0]),B:st(w[1]),pl:wp})}
       const lg0=x.legs[0],p0=st(lg0.tr[5][lg0.a]);
-      L.marker(p0,{zIndexOffset:800+i,icon:L.divIcon({className:'jopt-ico',iconSize:[26,26],iconAnchor:[13,13],html:`<span style="background:${col}">${i+1}</span>`})})
+      L.marker(p0,{zIndexOffset:800+i,title:'Option '+(i+1),icon:L.divIcon({className:'jopt-ico',iconSize:[26,26],iconAnchor:[13,13],html:`<span style="background:${col}">${i+1}</span>`})})
         .bindTooltip(`${i+1}: ${lg0.tr[0]} from ${stopName(x.f.i)}`,{direction:'top',offset:[0,-12]}).on('click',()=>W(()=>showJourney(x.legs,x.walk,ends,optNav(items,i,ends,W)))).addTo(g);
     });
     for(const [pt,col,txt] of [[ends.f,'#1e8e3e','Start'],[ends.t,'#d93025','Destination']]){
