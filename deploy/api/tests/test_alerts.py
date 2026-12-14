@@ -544,3 +544,61 @@ class SavedLogs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EarlySetOff(Base):
+    """'Set off earlier' notice: leave-at 20:00, 12 min walk. Buses at the stop: 20:08 (needs a 19:54 set-off with the 2 min spare), 20:13 (19:59), 20:31."""
+    def setUp(self):
+        super().setUp()
+        self.d = load([stop("A", "Fartown Bar"), stop("B", "Home", 53.7, -1.7)],
+                      [trip("363", 0, [0, 1], [hms(20, 8), hms(20, 30)]), trip("363", 1, [0, 1], [hms(20, 31), hms(20, 50)]), trip("363", 2, [0, 1], [hms(20, 13), hms(20, 40)])])
+        self.base = dict(mode="depart", time=hms(20), lead=17 * 60, walk=12 * 60, early=True, early_win=600, early_gap=900)
+
+    def r(self, **k): return rule(**{**self.base, **k})
+
+    def test_bus_that_needs_an_earlier_set_off_is_found(self):
+        # normal bus = first reachable at 20:00 (>= 20:14) = 20:31; the 20:13 needs leave 19:59 (1 min earlier), the 20:08 leave 19:54; the latest candidate is the 20:13
+        f = m.early_find(self.r(), self.d, hms(18))
+        self.assertEqual((f["leave"], f["ts"], f["next"]), (hms(19, 59), hms(20, 13), hms(20, 31)))
+
+    def test_gap_hides_it_when_the_normal_bus_is_close(self):
+        f = m.early_find(self.r(early_gap=30 * 60), self.d, hms(18))
+        self.assertIsNone(f)                                  # normal bus is only 18 min after the 20:13
+        self.assertIsNotNone(m.early_find(self.r(early_gap=0), self.d, hms(18)))   # 0 = always
+
+    def test_window_limits_how_far_back_it_looks(self):
+        self.assertEqual(m.early_find(self.r(early_win=300), self.d, hms(18))["ts"], hms(20, 13))   # 5 min: only the 20:13 (1 min earlier) fits
+        d2 = load([stop("A", "Fartown Bar"), stop("B", "Home", 53.7, -1.7)], [trip("363", 0, [0, 1], [hms(20, 8), hms(20, 30)]), trip("363", 1, [0, 1], [hms(20, 31), hms(20, 50)])])
+        self.assertIsNone(m.early_find(self.r(early_win=300), d2, hms(18)))      # the 20:08 needs 6 min earlier: outside a 5 min window
+        self.assertEqual(m.early_find(self.r(early_win=600), d2, hms(18))["ts"], hms(20, 8))
+
+    def test_off_arrive_by_and_no_set_off_alert_do_nothing(self):
+        for k in (dict(early=False), dict(mode="arrive", to="B"), dict(lead=0)):
+            self.assertIsNone(m.early_find(self.r(**k), self.d, hms(18)))
+
+    def test_nothing_when_the_set_off_time_has_passed(self):
+        self.assertIsNone(m.early_find(self.r(), self.d, hms(19, 59, 30)))
+
+    def test_notice_is_sent_once_an_hour_before_and_only_once(self):
+        r = self.r(); m.STATE["commutes"] = [r]
+        m._early_try.clear(); CLOCK.t = hms(18, 30); m.check_commutes()
+        self.assertFalse(self.sent)                                              # leave 19:59: the notice is due from 18:59
+        self.assertEqual(r["early_now"]["leave"], hms(19, 59)); self.assertFalse(r["early_now"]["sent"])   # but the card already knows
+        m._early_try.clear(); CLOCK.t = hms(19, 0); m.check_commutes()
+        self.assertEqual(len(self.sent), 1); self.assertTrue(self.sent[0][0].startswith("Set off earlier today"))
+        self.assertIn("Leave by 19:59 (not 20:00)", self.sent[0][1]); self.assertIn("The next bus is 20:31", self.sent[0][1])
+        m._early_try.clear(); CLOCK.t = hms(19, 10); m.check_commutes()
+        self.assertEqual(len(self.sent), 1)                                      # not again
+
+    def test_under_an_hour_away_it_goes_at_once(self):
+        r = self.r(early_win=600); m.STATE["commutes"] = [r]
+        m._early_try.clear(); CLOCK.t = hms(19, 40); m.check_commutes()
+        self.assertEqual(len(self.sent), 1)
+
+    def test_paused_or_quiet_waits_and_tries_again(self):
+        m.STATE["settings"] = {"quiet": {"on": True, "from": "18:00", "to": "19:30"}}
+        r = self.r(); m.STATE["commutes"] = [r]
+        m._early_try.clear(); CLOCK.t = hms(19, 0); m.check_commutes()
+        self.assertFalse(self.sent); self.assertFalse(r["early_now"]["sent"])
+        m._early_try.clear(); CLOCK.t = hms(19, 40); m.check_commutes()
+        self.assertEqual(len(self.sent), 1); m.STATE["settings"] = {}
