@@ -1189,6 +1189,18 @@
    "date": "2026-12-14",
    "title": "Pick the stop you board at on the map",
    "text": "The Board at list on each journey result now ends with Pick stop on map. Choose it and the map shows every stop that bus calls at before yours. Tap the one you use and the result is planned from there, even when it was not in the list. Stops further along are now kept in the list when you pick them."
+  },
+  {
+   "id": "2026-11-15.490",
+   "date": "2026-12-14",
+   "title": "Pick stop on map: the blue circles sit above the stops",
+   "text": "When you pick a boarding stop on the map, the blue circles now show on top of the stop markers instead of hiding underneath them."
+  },
+  {
+   "id": "2026-11-15.491",
+   "date": "2026-12-14",
+   "title": "Pick stop on map checks the real walk",
+   "text": "When you pick a boarding stop on the map, the check now uses the street walking route when it is available and wants the bus at least 2 minutes after you arrive. If it will not work, the message says how long the walk is, when the bus goes and when you would need to set off."
   }
  ]
 }
