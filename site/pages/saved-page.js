@@ -28,7 +28,7 @@ export function initSaved(dep){
       if(sv.kind==='route'){
         b.textContent='★ '+sv.name+(sv.when!=null?` · ${sv.arrive?'arrive by ':'leave at '}${hhmm(sv.when)}`:'');
         const ed=document.createElement('button');ed.className='jx';ed.textContent='✎';ed.setAttribute('aria-label','Rename');
-        ed.onclick=e=>{e.stopPropagation();const i=document.createElement('input');i.className='jin';i.value=sv.name;i.maxLength=60;hd.replaceChildren(i);i.focus();i.select();
+        ed.onclick=e=>{e.stopPropagation();const i=document.createElement('input');i.className='jin';i.setAttribute('aria-label','Name for this trip');i.value=sv.name;i.maxLength=60;hd.replaceChildren(i);i.focus();i.select();
           const done=()=>{const v=i.value.trim();if(v)sv.name=v;saveJ();again()};i.onkeydown=k=>{if(k.key==='Enter')done()};i.onblur=done;i.onclick=k=>k.stopPropagation()};
         ed.textContent='✎ Rename';x.textContent='🗑 Delete';x.setAttribute('aria-label','Delete this repeat');ed.classList.add('jlbl');x.classList.add('jlbl','del');ed.setAttribute('aria-label','Rename this repeat');
         hd.append(b);c.append(hd);
@@ -91,7 +91,7 @@ export function initSaved(dep){
               let leave=true;const kr=document.createElement('div');kr.className='jsavrow';
               const k1=document.createElement('button'),k2=document.createElement('button');k1.textContent='🔔 3 min before the bus';k2.textContent='🚶 Leave alert (walk + '+dep.ready()/60+' min)';
               const upk=()=>{k1.classList.toggle('sel',!leave);k2.classList.toggle('sel',leave)};k1.onclick=()=>{leave=false;upk()};k2.onclick=()=>{leave=true;upk()};upk();kr.append(k1,k2);
-              const tm=document.createElement('input');tm.type='time';tm.value=hhmm24(sv.when!=null?sv.when:7.5*3600).slice(0,5);
+              const tm=document.createElement('input');tm.type='time';tm.setAttribute('aria-label','Alert time');tm.value=hhmm24(sv.when!=null?sv.when:7.5*3600).slice(0,5);
               const sb2=document.createElement('button');sb2.textContent='Save alerts';sb2.className='jtool';demoOff(sb2);
               sb2.onclick=async()=>{
                 const all=mode==='rota'?wk:[wk[0]];

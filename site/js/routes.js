@@ -399,7 +399,7 @@ function drawDataPage(){
     const have=list.filter(a=>a.installed);
     const gr=el('div','dgrp');
     const h=el('div','drow dhead',null,gr);
-    const cb=document.createElement('input');cb.type='checkbox';const jids=busy?(job.ids||[]):[],rb=!!(r.whole&&jids.includes(r.whole.id));cb.checked=r.wi||r.pw||rb;cb.indeterminate=!cb.checked&&(r.anyOn||r.cs.some(c=>dmapPend.has(c.id)));cb.disabled=!r.whole||rb||(busy&&r.wi);h.append(cb);
+    const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('aria-label','Download all of '+((dl[r.slug]||{name:r.name}).name));const jids=busy?(job.ids||[]):[],rb=!!(r.whole&&jids.includes(r.whole.id));cb.checked=r.wi||r.pw||rb;cb.indeterminate=!cb.checked&&(r.anyOn||r.cs.some(c=>dmapPend.has(c.id)));cb.disabled=!r.whole||rb||(busy&&r.wi);h.append(cb);
     const tg=el('button','dtg',null,h);tg.type='button';
     el('span','dar',open?'▾':'▸',tg);
     const n=el('span','dn',null,tg);n.append(g.name);

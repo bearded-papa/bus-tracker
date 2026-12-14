@@ -96,7 +96,7 @@ async function drawJourney(){
   const mk=(key,label,ph,into)=>{
     const w=document.createElement('div');w.className='jf';
     const l=document.createElement('small');l.className='jl';l.textContent=label;
-    const inp=document.createElement('input');inp.className='jin';inp.placeholder=ph;inp.autocomplete='off';inp.enterKeyHint='search';
+    const inp=document.createElement('input');inp.className='jin';inp.placeholder=ph;inp.setAttribute('aria-label',key==='from'?'Leaving from: place, postcode or stop name':'Going to: place, postcode or stop name');inp.autocomplete='off';inp.enterKeyHint='search';
     const sg=document.createElement('div');sg.className='jsg';
     const ob=document.createElement('div');ob.className='jsg jopts';ob.hidden=true;optBox[key]=ob;
     const nt=document.createElement('small');nt.className='jnote';notes[key]=nt;fields[key]=inp;

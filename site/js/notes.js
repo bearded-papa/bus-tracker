@@ -84,7 +84,7 @@ function reportDialog(lines,opts){
   const o=document.createElement('div');o.id='rdlg';const p=document.createElement('div');p.className='rdbox';
   const h=document.createElement('b');h.textContent=opts.title||'Report a problem';
   const sm=document.createElement('small');sm.textContent=opts.sub||'The journey, stops, walks, times and app details are added for you. Say what looked wrong if you want to.';
-  const ta=document.createElement('textarea');ta.className='jin';ta.rows=3;ta.placeholder='What looked wrong? (optional)';
+  const ta=document.createElement('textarea');ta.className='jin';ta.rows=3;ta.placeholder='What looked wrong? (optional)';ta.setAttribute('aria-label','What looked wrong? (optional)');
   const bar=document.createElement('div');bar.className='rdbar';
   const sv=document.createElement('button');sv.className='pri';sv.textContent='Save report';
   const cn=document.createElement('button');cn.textContent='Cancel';

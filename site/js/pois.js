@@ -73,7 +73,7 @@ function poiPaint(items){
   for(const it of items){
     const sm=map.getZoom()<15,z=sm?22:30;
     const html='<div class="poipin p'+it.g+(sm?' poismall':'')+'">'+(POIC.find(c=>c[0]===it.k)||['','📍'])[1]+'</div>';
-    L.marker([it.lat,it.lon],{icon:L.divIcon({className:'',html,iconSize:[z,z],iconAnchor:[z/2,z/2]}),zIndexOffset:200}).addTo(poiLayer).bindPopup(()=>poiPopup(it));
+    L.marker([it.lat,it.lon],{icon:L.divIcon({className:'',html,iconSize:[z,z],iconAnchor:[z/2,z/2]}),title:(POIC.find(c=>c[0]===it.k)||[])[2]||it.name||'Place of interest',alt:(POIC.find(c=>c[0]===it.k)||[])[2]||it.name||'Place of interest',zIndexOffset:200}).addTo(poiLayer).bindPopup(()=>poiPopup(it));
   }
 }
 async function poiLoad(){

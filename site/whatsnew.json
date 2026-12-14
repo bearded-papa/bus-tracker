@@ -1249,6 +1249,12 @@
    "date": "2026-12-14",
    "title": "Small accessibility and server fixes",
    "text": "The Stop following button always has a name, the web manifest is served with the right file type, and API answers no longer send the no-store header twice."
+  },
+  {
+   "id": "2026-11-15.500",
+   "date": "2026-12-14",
+   "title": "Names for every field, icon and marker for screen readers",
+   "text": "The search box, the planner's From and To boxes, the My location box, the note boxes, the trip rename and alert time fields, the whole-region tick on Map data, the weather icons, places of interest and option markers on the map now have names a screen reader can read. The map tile pictures stay marked as decoration."
   }
  ]
 }
