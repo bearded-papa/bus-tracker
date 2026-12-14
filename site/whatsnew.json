@@ -1297,6 +1297,12 @@
    "date": "2026-12-14",
    "title": "Daily alerts use the start stop you chose",
    "text": "If you picked a Start from stop in the planner (for example Fartown Bar), a repeat's daily alert now plans from that stop only, instead of switching to another stop that had a quicker journey with a change. The confirmation message now names the stop. Set the alert again for the repeat to pick this up."
+  },
+  {
+   "id": "2026-11-15.508",
+   "date": "2026-12-14",
+   "title": "Tell me to set off earlier",
+   "text": "A leave-at repeat with a set-off alert can now warn you when a bus you would just miss at your usual time is worth setting off a little earlier for. Switch on Early notice on the repeat's card on the Alerts page, then choose how much earlier to look (5 to 30 min) and how much later the bus you would normally catch has to be (or Always). The card shows \"Earlier than usual today: leave 19:56, not 20:00\" and the notice comes an hour before that earlier time, or straight away if it is sooner. It is off until you switch it on."
   }
  ]
 }

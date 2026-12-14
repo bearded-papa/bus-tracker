@@ -1237,6 +1237,88 @@ def test_commutes():
     return out
 
 
+EARLY_SPARE = 120   # the planner wants you at the stop at least 2 minutes before the bus
+EARLY_WINS = (5, 10, 15, 20, 30)   # minutes: how much earlier than the time you set a set-off may be suggested
+EARLY_GAPS = (0, 10, 15, 20, 30)   # minutes: only tell me if the bus I would normally catch is at least this much later (0 = always)
+_early_try = {}
+
+
+def _commute_buses(r, d):
+    """Every bus of a daily alert's stop (and line / destination, as _commute_find reads them) today, as (time at stop, trip, arrival, arrival stop, boarding stop), earliest first. No time window."""
+    to = r.get("to") or ""
+    want = {x.lower() for x in re.split(r"[ ,]+", r.get("route", "")) if x}
+    follow = bool(r.get("follow")) and r.get("mode", "depart") == "depart" and bool(want)
+    si = TT.stops.get(r["stop"]); tsi = TT.stops.get(to) if to and not follow else None
+    if si is None or (to and not follow and tsi is None): return []
+    sset = _same_place(d, si); tset = _same_place(d, tsi) if tsi is not None else None
+    out = []
+    for t in d["trips"]:
+        if want and str(t[0]).lower() not in want: continue
+        j = next((k for k, x in enumerate(t[5]) if x in sset), None)
+        if j is None: continue
+        arr = ai = None
+        if tset is not None:
+            k = next((k for k in range(j + 1, len(t[5])) if t[5][k] in tset), None)
+            if k is None: continue
+            arr = t[6][k]; ai = t[5][k]
+        out.append((t[6][j], t, arr, ai, t[5][j]))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def early_find(r, d, now):
+    """The 'set off earlier' check for a leave-at daily alert with a set-off alert. The bus you would normally catch is the first one you can reach if you leave at your time
+    (walk + 2 min spare). If a bus just before it needs you to set off up to the rule's window earlier, and the normal bus is at least the rule's gap later, return what to tell you
+    (dict) or None. Nothing is sent here."""
+    if r.get("mode", "depart") != "depart" or not r.get("lead") or not r.get("early"): return None
+    walk = rule_walk(r)
+    if walk <= 0: return None
+    win = int(r.get("early_win") or 600); gap = int(r.get("early_gap") if r.get("early_gap") is not None else 900)
+    buses = _commute_buses(r, d)
+    need = int(r["time"]) + walk + EARLY_SPARE            # a bus at or after this is reachable if you leave at your time
+    normal = next((b for b in buses if b[0] >= need and b[0] <= need + 45 * 60), None)
+    cands = [b for b in buses if need - win <= b[0] < need]
+    if not cands: return None
+    c = cands[-1]                                          # the latest of them: the smallest change to your plans
+    leave = c[0] - walk - EARLY_SPARE
+    if int(r["time"]) - leave < 60 or leave <= now: return None
+    if normal is not None and normal[0] - c[0] < gap: return None
+    si = c[4]
+    return {"leave": int(leave), "time": int(r["time"]), "ts": int(c[0]), "line": str(c[1][0])[:12], "stop": d["stops"][si][3], "stopid": d["stops"][si][0],
+            "next": int(normal[0]) if normal else None, "lat": d["stops"][si][1], "lon": d["stops"][si][2]}
+
+
+def check_early(r, d, now, today):
+    """Keep r['early_now'] (shown on the repeat's card) up to date and send the 'set off earlier' notice once, one hour before the earlier set-off time (at once if that is under an hour away)."""
+    if not r.get("early") or r.get("last") == today or not r.get("on", True): return
+    if time.time() - _early_try.get(r["id"], 0) < 60: return
+    _early_try[r["id"]] = time.time()
+    cur = r.get("early_now") if (r.get("early_now") or {}).get("day") == today else None
+    f = early_find(r, d, now)
+    if f is None:
+        if cur is not None or r.get("early_now") is not None: _set_early(r["id"], None)
+        return
+    sent = bool(cur and cur.get("sent") and cur.get("leave") == f["leave"] and cur.get("ts") == f["ts"])
+    if not sent and now >= f["leave"] - 3600:
+        link = f"{PUBLIC}/#map=17/{f['lat']:.5f}/{f['lon']:.5f}&route={urllib.parse.quote(f['line'])}" if PUBLIC else None
+        msg = (f"Leave by {_hm(f['leave'])} (not {_hm(f['time'])}) to reach {f['stop']} for the {f['line']} due {_hm(f['ts'])}. "
+               + (f"The next bus is {_hm(f['next'])}." if f["next"] is not None else "I can see no later bus."))
+        if not (paused() or quiet_now()) and notify(f"Set off earlier today: {str(r.get('name', ''))[:30]}", msg, link, 8, 4):   # paused or quiet: try again on the next check, until the set-off time passes
+            sent = True
+            _cn(r["id"], f"early notice sent: leave {_hm(f['leave'])} for the {_hm(f['ts'])} {f['line']} (usual {_hm(f['time'])}, next bus {_hm(f['next']) if f['next'] is not None else 'none'})")
+    new = {"day": today, "leave": f["leave"], "time": f["time"], "ts": f["ts"], "line": f["line"], "stop": f["stop"], "next": f["next"], "sent": sent}
+    if cur != new: _set_early(r["id"], new)
+
+
+def _set_early(rid, val):
+    with LOCK:
+        for x in STATE["commutes"]:
+            if x["id"] == rid:
+                if val is None: x.pop("early_now", None)
+                else: x["early_now"] = val
+        save_state(STATE)
+
+
 def check_commutes():
     d = timetable()
     with LOCK: rules = [dict(r) for r in STATE["commutes"]]
@@ -1252,6 +1334,8 @@ def check_commutes():
         if not r.get("on", True): _cn(r["id"], "paused"); continue
         if r.get("last") == today: _cn(r["id"], "alert already made today"); continue
         if not rule_runs(r, nowdt.date()): _cn(r["id"], "not a day this one runs"); continue
+        try: check_early(r, d, now, today)
+        except Exception as e: log("early set-off check failed:", repr(e))
         mode, lo, hi, walk = _commute_window(r)
         if now < lo or now > hi: _cn(r["id"], f"waiting: looks for a bus {_hm(lo)} to {_hm(hi)}"); continue
         if time.time() - _last_try.get(r["id"], 0) < 60: continue
@@ -1760,6 +1844,17 @@ class H(BaseHTTPRequestHandler):
                 with LOCK:
                     if len(STATE["commutes"]) >= lim("commutes"): return self.send(400, {"error": "too many commutes"})
                     STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"weeks": weeks, "anchor": anchor.isoformat()} if weeks else {}), **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"walk": walk} if walk is not None else {}), **({"follow": True} if follow else {}), **({"then": then} if then else {})}); save_state(STATE)
+                return self.send(200, self.view())
+            if self.path.startswith("/api/commutes/") and self.path.endswith("/early"):   # a daily alert's "set off earlier" notice: on/off, window and gap (minutes)
+                cid = self.path.split("/")[3]; b = self.body()
+                on = bool(b.get("on")); win = int(b.get("win", 10)); gap = int(b.get("gap", 15))
+                if win not in EARLY_WINS or gap not in EARLY_GAPS: raise ValueError
+                with LOCK:
+                    for x in STATE["commutes"]:
+                        if x["id"] == cid:
+                            if on and (x.get("mode", "depart") != "depart" or not x.get("lead")): return self.send(400, {"error": "Only a leave-at set-off alert can warn you to set off earlier"})
+                            x["early"] = on; x["early_win"] = win * 60; x["early_gap"] = gap * 60; x.pop("early_now", None)
+                    save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
                 cid = self.path.split("/")[3]

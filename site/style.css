@@ -859,3 +859,14 @@ html.dark #amenu .amsearch input{background:#2d3240}
 #amenu .amrow[hidden],#amenu .amsec[hidden],#amenu .amnone[hidden]{display:none}
 #amenu .amnone{font-size:13px;opacity:.7;padding:10px 8px}
 @media (min-width:820px){#amenu{width:320px}}
+
+/* Daily alert card: early set-off notice (amber note for today, the settings row, the settings panel) */
+.cearlynote{margin-top:8px;background:#fef3d7;color:#7a4e00;border-radius:10px;padding:8px 10px;font-weight:600;font-size:13px}
+#alerts .cearlyrow{box-sizing:border-box;flex-direction:row;height:auto;white-space:normal;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:8px;padding:9px 10px;min-height:44px;border:0;border-radius:10px;background:#e8f0fe;color:#1a73e8;font:600 13px system-ui,sans-serif;text-align:left;cursor:pointer}
+#alerts .arow .cearlyrow[aria-expanded=true] .cearlych{transform:rotate(90deg)}#alerts .arow .cearlyrow .cearlych{font-size:18px;line-height:1;transition:transform .15s;flex:0 0 20px;width:20px;display:inline-block;text-align:center}#alerts .arow .cearlyrow>span:first-child{flex:1;min-width:0;text-align:left}
+.cearlypanel{margin-top:6px;border:1px solid rgba(128,128,128,.4);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px}
+.cearlysw{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;min-height:36px}
+.cearlyf label{display:block;font-weight:600;font-size:13px}.cearlyf small{display:block;opacity:.7;margin:1px 0 4px;font-size:12px}
+.cearlyf select{width:100%;min-height:44px;border-radius:10px;border:1px solid rgba(128,128,128,.5);padding:0 10px;font:inherit;background:#fff;color:#202124}
+.cearlyf select:disabled{opacity:.5}
+html.dark .cearlynote{background:#3d3216;color:#f5d48a}html.dark #alerts .cearlyrow{background:#26324a;color:#8ab4f8}html.dark .cearlyf select{background:#2d3240;color:#e8eaed}
