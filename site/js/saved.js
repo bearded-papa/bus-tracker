@@ -100,7 +100,7 @@ function routeStatus(sr){
 // Alerts for a saved journey: the server makes a commute rule (first bus after / before your time, on the days you pick).
 // With "Leave alert" it messages you walk-to-the-stop + 5 min before that bus instead of 3 min before. Direct buses only.
 // Which stop a daily alert watches, and (for a leave-at journey with a change) the line to follow. If the planner's remembered "Start from"
-// stop (jny.useStop, e.g. Fartown Bar) is within 1500 m of the start, use it, so the alert allows the walk you really make; else the nearest stop.
+// stop (jny.useStop, e.g. Fartown Bar) is within 1500 m of the start, use it (the journey search runs from that stop only, even when another stop has a better journey), so the alert allows the walk you really make; else the nearest stop.
 // If the planner's best journey from the stop needs a change, follow the first bus of it. If not, and a direct bus runs from the stop to the stop nearest the end, no line is needed (the server's own test).
 function alertStart(sv,secs){
   const sj={f:jny.from,t:jny.to,fo:jny.fromOpts,to:jny.toOpts,mw:jny.maxWalk,d:jny.direct,u:jny.useStop};
@@ -116,7 +116,8 @@ function alertStart(sv,secs){
     let items=[];
     if(ok){
       jny.fromOpts={lat:sv.from.lat,lon:sv.from.lon,label:sv.from.label,list:[...C,...fo.filter(x=>!C.some(c=>c.i===x.i))]};jny.toOpts={lat:sv.to.lat,lon:sv.to.lon,label:sv.to.label,list:to};
-      jny.from=fo[0].i;jny.to=z;jny.maxWalk=0;jny.direct=false;jny.useStop=null;
+      jny.from=fo[0].i;jny.to=z;jny.maxWalk=0;jny.direct=false;
+      if(!C.length)jny.useStop=null;   // a start stop you chose (within 1500 m): plan from that stop only, like the planner does (planPrep), so the alert watches the stop you really walk to
       items=planOptions(Math.max(secs+off,nowS),true,false,nowS,null);
     }
     const chg=it=>{const lg=it.legs,cs=String(stopName(lg[0].tr[5][lg[0].b])||'').replace(/[^A-Za-z0-9 ,.'&()-]/g,'').slice(0,40);   // the planned change, kept as a hint for the set-off message
@@ -128,7 +129,7 @@ function alertStart(sv,secs){
     if(dc){if(ok)logErr('alert',`daily alert is direct-only: the planner's best journey has ${items[0]?'no change':'no options'} (${items.length} options)`);return{st:dc,line:''}}
     const it=items.find(x=>x.legs.length>1);if(it)return chg(it);
     if(ok)logErr('alert',`daily alert: no direct bus and no change journey found (${items.length} options)`);
-    return{st:fo[0],line:''};
+    return{st:C[0]||fo[0],line:''};   // no journey found: still the stop you chose, if you chose one
   }catch(e){return null}finally{jny.from=sj.f;jny.to=sj.t;jny.fromOpts=sj.fo;jny.toOpts=sj.to;jny.maxWalk=sj.mw;jny.direct=sj.d;jny.useStop=sj.u}
 }
 async function saveJourneyAlerts(sv,o){
@@ -145,7 +146,7 @@ async function saveJourneyAlerts(sv,o){
     if(secs!=null){o.line=r?r.line:'';o.then=r?r.then||'':''}
     const res=await api('POST','/commutes',{name:String(sv.name).slice(0,30),stop:TT.stops[a.i][0],to:TT.stops[tl[0].i][0],mode:sv.arrive?'arrive':'depart',days:o.days,...(o.weeks?{weeks:o.weeks,anchor:o.anchor}:{}),time:o.time,jid:sv.id,...(o.line?{route:o.line,follow:true}:{}),...(o.then?{then:o.then}:{}),...(o.leave?{lead:wmin*60+readySecs(),walk:wmin*60}:{})});
     srv.commutes=res.commutes;
-    toastMsg(`Alerts set for ${o.weeks?weeksText({weeks:o.weeks}):o.days.map(d=>DAYN[d]).join(' ')}${o.line?` on the first ${o.line}`:''}: ${o.leave?`I'll message you ${wmin+readySecs()/60} min before the bus (${wmin} min walk + ${readySecs()/60})`:'about 3 min before the bus'}. They show on Alerts as the day comes.`);
+    toastMsg(`Alerts set for ${o.weeks?weeksText({weeks:o.weeks}):o.days.map(d=>DAYN[d]).join(' ')}${o.line?` on the first ${o.line}`:''} from ${stopName(a.i)}: ${o.leave?`I'll message you ${wmin+readySecs()/60} min before the bus (${wmin} min walk + ${readySecs()/60})`:'about 3 min before the bus'}. They show on Alerts as the day comes.`);
     return true;
   }catch(e){toastMsg('Could not set the alerts: '+(e&&e.message||'error'));return false}
 }

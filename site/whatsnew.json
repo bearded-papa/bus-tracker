@@ -1291,6 +1291,12 @@
    "date": "2026-12-14",
    "title": "No more doubled menu entries",
    "text": "Map data, Status, Beta notes and Set-up guide are admin tools, so they now live only on the Admin page instead of also being in the main menu. Searching the menu for any of them shows the Admin row."
+  },
+  {
+   "id": "2026-11-15.507",
+   "date": "2026-12-14",
+   "title": "Daily alerts use the start stop you chose",
+   "text": "If you picked a Start from stop in the planner (for example Fartown Bar), a repeat's daily alert now plans from that stop only, instead of switching to another stop that had a quicker journey with a change. The confirmation message now names the stop. Set the alert again for the repeat to pick this up."
   }
  ]
 }
