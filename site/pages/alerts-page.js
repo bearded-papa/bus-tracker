@@ -77,7 +77,7 @@ export function initAlerts(dep){
         const win=Math.round((c.early_win||600)/60),gap=Math.round((c.early_gap==null?900:c.early_gap)/60),on=!!c.early;
         const er=document.createElement('button');er.type='button';er.className='cearlyrow';demoOff(er);
         er.setAttribute('aria-expanded',String(earlyOpen.has(c.id)));
-        const et=document.createElement('span');et.textContent=on?`⏰ Early notice: up to ${win} min earlier, ${gap?`if next bus is ${gap}+ min later`:'always'}`:'⏰ Early notice: off';const ec=document.createElement('span');ec.textContent='›';ec.className='cearlych';er.append(et,ec);
+        const et=document.createElement('span');et.textContent=on?`⏰ Early notice: up to ${win} min earlier, ${gap?`if it saves a ${gap}+ min wait`:'always'}`:'⏰ Early notice: off';const ec=document.createElement('span');ec.textContent='›';ec.className='cearlych';er.append(et,ec);
         er.onclick=()=>{earlyOpen.has(c.id)?earlyOpen.delete(c.id):earlyOpen.add(c.id);drawAlerts()};t.append(er);
         if(earlyOpen.has(c.id)){
           const pn=document.createElement('div');pn.className='cearlypanel';
@@ -86,7 +86,7 @@ export function initAlerts(dep){
           const mkSel=(lab,hint,opts,cur,fn)=>{const f=document.createElement('div');f.className='cearlyf';const l=document.createElement('label');l.textContent=lab;const h=document.createElement('small');h.textContent=hint;const sl=document.createElement('select');sl.setAttribute('aria-label',lab);sl.disabled=!on;for(const [v,tx] of opts){const o=document.createElement('option');o.value=v;o.textContent=tx;if(v===cur)o.selected=true;sl.append(o)}sl.onchange=()=>fn(+sl.value);f.append(l,h,sl);return f};
           pn.append(sw,
             mkSel('Look up to this much earlier',`The earliest set-off I may suggest, before ${hhmm(c.time)}`,[5,10,15,20,30].map(v=>[v,v+' min']),win,v=>save(on,v,gap)),
-            mkSel('Only tell me if it is worth it','Notice when the bus you would normally catch is at least this much later, or choose Always',[[0,'Always'],[10,'10 min later'],[15,'15 min later'],[20,'20 min later'],[30,'30 min later']],gap,v=>save(on,win,v)));
+            mkSel('Only if it saves me a wait','Tell me only if my normal bus is at least this much later than the earlier one',[[0,'Always'],[10,"If I'd wait 10+ min longer"],[15,"If I'd wait 15+ min longer"],[20,"If I'd wait 20+ min longer"],[30,"If I'd wait 30+ min longer"]],gap,v=>save(on,win,v)));
           t.append(pn)}
       }
       const tg=document.createElement('button');tg.textContent=c.on===false?'Resume':'Pause';demoOff(tg);
