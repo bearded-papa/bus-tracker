@@ -457,7 +457,7 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
       {const om=document.createElement('option');om.value='__map';om.textContent='🚏 Pick stop on map…';sel.append(om)}
       sel.onclick=e=>e.stopPropagation();sel.onchange=()=>{
         if(sel.value==='__map'){sel.value=x.f.i;pickBoard={x};startPick('board');pickKey='board';   // startPick closes the page; draw this bus's stops so you can see which to tap
-          const lg=x.legs[0];for(let j=0;j<lg.b;j++){const st=TT.stops[lg.tr[5][j]];L.circleMarker([st[1],st[2]],{radius:8,weight:3,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(pickMarks)}
+          const lg=x.legs[0];for(let j=0;j<lg.b;j++){const st=TT.stops[lg.tr[5][j]];L.circleMarker([st[1],st[2]],{pane:'pickpane',radius:8,weight:3,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(pickMarks)}
           if(pickMarks.getLayers().length)map.fitBounds(L.latLngBounds(pickMarks.getLayers().map(m=>m.getLatLng())).pad(.3),{animate:false});return}
         jny.board[x.key]=+sel.value;jRun(true)}; // plan again, so tomorrow's timetable is set up the same way as the first time
       row.append(lb,sel);card.append(row);

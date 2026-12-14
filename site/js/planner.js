@@ -6,6 +6,7 @@ function placeHint(q,again){const b=document.createElement('button');b.className
 // Pick on map: close the page, show a bar, and the next tap on the map chooses the nearest stop.
 let pickKey=null;const pickbar=document.createElement('div');pickbar.id='pickbar';pickbar.hidden=true;pickbar.innerHTML='<span></span><button>Cancel</button>';document.body.append(pickbar);
 function startPick(key){pickKey=key;pickbar.lastChild.textContent='Cancel';closePage();closeSheet();pickbar.firstChild.textContent=key==='pin'?'Tap the map to pin a place':key==='me'?'Tap the map to set where you are':key==='board'?'Tap a stop this bus uses to board there':key==='start'?'Tap the stop you want to start from':key==='from'?'Tap the map to set where you leave from':'Tap the map to set where you are going';pickbar.hidden=false;document.body.classList.add('picking')}
+map.createPane('pickpane').style.zIndex=620;   // above the stop markers (600), below the buses (650)
 const pickMarks=L.layerGroup().addTo(map);let pickBoard=null;
 function endPick(){const k=pickKey;pickMarks.clearLayers();pickBoard=null;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');if(k!=='pin')openPage(k==='me'?'where':'journey')}
 pickbar.lastChild.onclick=endPick;
