@@ -42,6 +42,8 @@ permissions:
 
 jobs:
   tests:
+    # A version tag is always made on a main commit whose tests already passed, so they are not run a second time for the tag.
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -63,6 +65,7 @@ jobs:
 
   images:
     needs: tests
+    if: ${{ !cancelled() && (needs.tests.result == 'success' || needs.tests.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

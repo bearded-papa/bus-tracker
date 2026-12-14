@@ -2,6 +2,7 @@
 # Start it from the Actions tab (Release > Run workflow) or ask Claude to run it. Nothing here runs by itself.
 # - version: leave empty for the next number (for example v0.3.0-beta.5 after v0.3.0-beta.4; the first of a new BASE_VERSION line is beta.1). Or give one such as v0.3.0-beta.9.
 # - notes: the release notes (Markdown).
+# This run waits for the image build and only finishes green when the image is built and pushed, so one green Release run means the release is ready.
 # The tag is made on the latest commit of main. Releases and tags made with the built-in token do not start other workflows, so this workflow starts "Docker beta images" on the new tag itself.
 name: Release
 
@@ -28,6 +29,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -64,3 +66,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.ver.outputs.tag }}
         run: gh workflow run docker-beta.yml --ref "$TAG"
+      - name: Wait for the image build, so this run's result is the release's result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          id=""
+          for i in $(seq 1 24); do
+            id=$(gh run list --workflow docker-beta.yml --branch "$TAG" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$id" ] && break
+            sleep 5
+          done
+          [ -n "$id" ] || { echo "Could not find the image build for $TAG"; exit 1; }
+          echo "Image build: https://github.com/${GITHUB_REPOSITORY}/actions/runs/$id"
+          gh run watch "$id" --exit-status --interval 15
