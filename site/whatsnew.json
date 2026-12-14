@@ -1201,6 +1201,12 @@
    "date": "2026-12-14",
    "title": "Pick stop on map checks the real walk",
    "text": "When you pick a boarding stop on the map, the check now uses the street walking route when it is available and wants the bus at least 2 minutes after you arrive. If it will not work, the message says how long the walk is, when the bus goes and when you would need to set off."
+  },
+  {
+   "id": "2026-11-15.492",
+   "date": "2026-12-14",
+   "title": "Tapping a blue dot in Pick stop on map works",
+   "text": "While you are picking a stop on the map, a tap on a stop, or on the blue dot over it, now picks that stop. Before, it opened the stop's board instead and nothing was picked. This also fixes picking a stop directly for From, To and Start from."
   }
  ]
 }
