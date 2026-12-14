@@ -69,7 +69,7 @@ async function showLogin(){
     if(canSign){const tb=mk('div','lgtabs');for(const [k,t] of [['in','Sign in'],['up','Create account']]){const b=mk('button',k===tab?'on':'',t);b.type='button';b.onclick=()=>{tab=k;draw()};tb.append(b)}sh.append(tb)}
     else sh.append(mk('div','lgtitle',first?'Create the first account':'Sign in'));
     if(first)sh.append(mk('div','lgt','It keeps everything already saved on this server (places, alerts and settings). You can add other people later in Settings.'));
-    const nm=field('User name','text','username'),pw=field(mode==='login'?'Password':'Password (8+ characters)','password',mode==='login'?'current-password':'new-password'),pw2=field('Repeat the password','password','new-password');
+    const nm=field('User name','text','username'),pw=field(mode==='login'?'Password':'Password (12+ characters)','password',mode==='login'?'current-password':'new-password'),pw2=field('Repeat the password','password','new-password');
     sh.append(nm,withShow(pw));if(mode!=='login')sh.append(pw2);
     let keep=null;if(mode==='login'){const l=mk('label','lgkeep');keep=document.createElement('input');keep.type='checkbox';keep.checked=true;l.append(keep,' Keep me signed in on this device');sh.append(l)}
     const go=mk('button','lgbtn',mode==='login'?'Sign in':'Create account');go.type='submit';sh.append(err,go);

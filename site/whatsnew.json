@@ -1255,6 +1255,12 @@
    "date": "2026-12-14",
    "title": "Names for every field, icon and marker for screen readers",
    "text": "The search box, the planner's From and To boxes, the My location box, the note boxes, the trip rename and alert time fields, the whole-region tick on Map data, the weather icons, places of interest and option markers on the map now have names a screen reader can read. The map tile pictures stay marked as decoration."
+  },
+  {
+   "id": "2026-11-15.501",
+   "date": "2026-12-14",
+   "title": "Safer sign-in",
+   "text": "New passwords now need 12 characters (existing passwords keep working). Sign-ups are limited to a few tries an hour per address, and the sign-in, sign-up and demo calls are rate-limited by the web server too. The sign-in screen no longer shows the build number; it appears once you are signed in."
   }
  ]
 }

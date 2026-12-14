@@ -11,7 +11,7 @@ LOCK = threading.RLock()
 SESSION_DAYS = 30
 ITER = 200_000
 NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{1,29}")
-MIN_PW = 8
+MIN_PW = 12   # new passwords only: signing in never checks the length, so older shorter passwords still work
 _FAILS = {}   # ("name", lower-case name, client address) or ("ip", client address) -> [wrong tries, locked-until, last wrong try]: slows down guessing a password
 FAIL_FORGET = 900   # wrong tries are forgotten after 15 quiet minutes
 IP_LIMIT = 20       # wrong tries from one address (any names) before that address is locked out
@@ -75,6 +75,7 @@ def set_signups(on):
 
 # ----- the demo account: one shared read-only user that anyone who can reach the sign-in screen may try; the server wipes it every 24 hours -----
 DEMO_EVERY = 24 * 3600
+_SIGNUP_HITS = {}   # address -> sign-ups made in the last hour
 _DEMO_HITS = {}   # address -> times it started a demo in the last hour
 
 
@@ -102,6 +103,18 @@ def demo_try(ip, limit=30):
         h.append(now); _DEMO_HITS[ip] = h
         if len(_DEMO_HITS) > 2000:
             for k in [k for k, v in _DEMO_HITS.items() if not v or now - v[-1] >= 3600]: _DEMO_HITS.pop(k, None)
+        return True
+
+
+def signup_try(ip, limit=5):
+    """False once an address has made `limit` sign-up attempts in an hour (counts every try, good or bad)."""
+    now = time.time()
+    with LOCK:
+        h = [t for t in _SIGNUP_HITS.get(ip, []) if now - t < 3600]
+        if len(h) >= limit: _SIGNUP_HITS[ip] = h; return False
+        h.append(now); _SIGNUP_HITS[ip] = h
+        if len(_SIGNUP_HITS) > 2000:
+            for k in [k for k, v in _SIGNUP_HITS.items() if not v or now - v[-1] >= 3600]: _SIGNUP_HITS.pop(k, None)
         return True
 
 
