@@ -307,7 +307,7 @@ function optTools(){
      const s=document.createElement('select');s.setAttribute('aria-label','Start from this stop');
      const o0=document.createElement('option');o0.value='';o0.textContent='Nearest stop';s.append(o0);
      for(const [n,dd] of list){const o=document.createElement('option');o.value=n;o.textContent=`${n} · ${walkMin(dd)} min`;if(n===jny.useStop)o.selected=true;s.append(o)}
-     {const om=document.createElement('option');om.value='__map';om.textContent='📍 Pick stop on map…';s.append(om)}
+     {const om=document.createElement('option');om.value='__map';om.textContent='🚏 Pick stop on map…';s.append(om)}
      s.onchange=()=>{if(s.value==='__map'){s.value=jny.useStop||'';startPick('start');return}jny.useStop=s.value||null;try{localStorage.setItem('jstart',s.value)}catch(e){}jRun(true)};gs.append(s);
    }}
   // What has been changed from the defaults (shown on the button, and enables Reset).
