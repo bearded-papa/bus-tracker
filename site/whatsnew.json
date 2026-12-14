@@ -1219,6 +1219,36 @@
    "date": "2026-12-14",
    "title": "The nearest stop card puts your side of the road first",
    "text": "The stop that was shown as This side could be across the road from you when the other kerb was a few metres nearer. The card now works out which side of the road you are on from the way the buses travel, puts that stop first as This side, and calls the other Other side. When it cannot tell, it says Nearest stop and Other stop instead of claiming a side."
+  },
+  {
+   "id": "2026-11-15.495",
+   "date": "2026-12-14",
+   "title": "Bus station stands count as one destination",
+   "text": "Searching for a station such as Huddersfield Bus Station now gives one result, Huddersfield Bus Station (any stand), and the planner looks at buses to any of its stands. Before, you had to pick one stand and got No direct bus when your bus used another."
+  },
+  {
+   "id": "2026-11-15.496",
+   "date": "2026-12-14",
+   "title": "Picking on the map hides the nearest stop card",
+   "text": "While you pick a place or a stop on the map, the nearest stop card steps out of the way, so the prompt no longer sits on top of it and the map is not half covered."
+  },
+  {
+   "id": "2026-11-15.497",
+   "date": "2026-12-14",
+   "title": "The planner's four steps fit on a desktop",
+   "text": "On a wide screen the Plan a journey step buttons (From, To, Day, Time) were cut off once a destination was set. They now sit two by two like on a phone."
+  },
+  {
+   "id": "2026-11-15.498",
+   "date": "2026-12-14",
+   "title": "The menu's Help list is not hidden by Log out",
+   "text": "On a short window, opening Help in the menu left the last row, What's new, under the Log out bar. The list now scrolls clear of it."
+  },
+  {
+   "id": "2026-11-15.499",
+   "date": "2026-12-14",
+   "title": "Small accessibility and server fixes",
+   "text": "The Stop following button always has a name, the web manifest is served with the right file type, and API answers no longer send the no-store header twice."
   }
  ]
 }
