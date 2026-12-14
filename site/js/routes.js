@@ -42,40 +42,48 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   const off=(ic,t,tone)=>{const x=document.createElement('button');x.type='button';x.className='amrow amoff';x.disabled=true;const i=document.createElement('span');i.className='amic '+(tone||'');i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;const g=document.createElement('small');g.textContent='Not available in the demo';l.append(g);x.append(i,l);m.append(x)};   // the demo user sees every option, greyed out
   const toSettings=()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('settings')};
   const page=k=>()=>{near.hidden=true;openPage(k)};
-  // The four tabs that used to run along the bottom are the tiles at the top; the bottom bar is hidden when signed in.
-  {const q=document.createElement('div'),cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;q.className='amq';
-   const tile=(ic,t,on,fn)=>{const x=document.createElement('button');x.type='button';x.className='amqt'+(on?' on':'');const i=document.createElement('span');i.textContent=ic;x.append(i,t);x.onclick=()=>{closeAvatarMenu();viaAvatar(fn)};q.append(x)};
-   tile('🗺','Map',!pageOpen&&near.hidden,()=>{pageFromMenu=false;pageFromAvatar=false;near.hidden=true;closePage();drawChips()});
-   tile('📍','Near me',!pageOpen&&!near.hidden,()=>{if(pageOpen)closePage();toggleNear();drawChips()});
-   tile('🧭','Plan',cur==='journey',page('journey'));
-   tile('⭐','Saved',cur==='saved',()=>{near.hidden=true;openPage(savedTab)});
-   m.append(q)}
-  if(places.home&&places.work)row('🚌',commuteKind()==='home'?'To work':'To home','t-green','',()=>goStop(places[commuteKind()]));
-  sec('UPDATES');
-  if(API)row('🌦','Weather','t-blue','',page('weather'));
-  row('🔔','Alerts','t-amber',(()=>{try{const n=inboxUnseen().length+disNow().filter(d=>!isRead(dkey(d))).length;return n>9?'9+':n||''}catch(e){return ''}})(),()=>{near.hidden=true;let un=0;try{un=inboxUnseen().length}catch(e){}openPage(un?'messages':'alerts');if(API)loadInbox()});
-  
-  sec('ACCOUNT');
+  // One list in groups (Get around, My stuff, Settings and tools, Help) with a search box on top that hides the rows that do not match.
+  // rw(keywords, ...row arguments): the same as row(), plus extra words the search also looks at.
+  const rw=(kw,...a)=>{row(...a);m.lastChild.dataset.kw=kw};
   const toAccount=()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();if(window.drawSettingsPage&&drawSettingsPage.open)drawSettingsPage.open('account');openPage('settings')};   // photo, password and sign out of every device live on this page
-  if(!me.demo)row('👤','My account','t-blue','',toAccount);
-  row('⚙️','Settings','t-purple','',toSettings);
-  if(me.admin&&!me.demo)row('🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
+  const sbox=document.createElement('div');sbox.className='amsearch';const sin=document.createElement('input');sin.type='search';sin.placeholder='Find a page or setting…';sin.setAttribute('aria-label','Find a page or setting');sin.autocomplete='off';sin.enterKeyHint='go';sbox.append(sin);m.append(sbox);
+  const cur=pageOpen&&SAVED_TABS.some(t=>t[0]===pageOpen)?'saved':pageOpen;
+  sec('GET AROUND');
+  rw('home screen back',  '🗺','Map','t-green','',()=>{pageFromMenu=false;pageFromAvatar=false;near.hidden=true;closePage();drawChips()});
+  rw('closest nearest stops location','📍','Near me','t-red','',()=>{if(pageOpen)closePage();toggleNear();drawChips()});
+  rw('planner journey route directions leave arrive','🧭','Plan a journey','t-blue','',page('journey'));
+  rw('favourites places stops repeats trips','⭐','Saved','t-amber','',()=>{near.hidden=true;openPage(savedTab)});
+  if(places.home&&places.work)rw('commute usual home work','🚌',commuteKind()==='home'?'To work':'To home','t-green','',()=>goStop(places[commuteKind()]));
+  sec('MY STUFF');
+  rw('messages disruptions road works my alerts bell notifications','🔔','Alerts','t-amber',(()=>{try{const n=inboxUnseen().length+disNow().filter(d=>!isRead(dkey(d))).length;return n>9?'9+':n||''}catch(e){return ''}})(),()=>{near.hidden=true;let un=0;try{un=inboxUnseen().length}catch(e){}openPage(un?'messages':'alerts');if(API)loadInbox()});
+  if(API)rw('forecast rain temperature','🌦','Weather','t-blue','',page('weather'));
+  sec('SETTINGS AND TOOLS');
+  if(!me.demo)rw('photo password devices sign out profile','👤','My account','t-blue','',toAccount);
+  rw('notifications theme dark clock walking pace backup alerts quiet hours gotify ntfy','⚙️','Settings','t-purple','',toSettings);
+  if(me.admin&&!me.demo){
+    rw('timetable areas download regions','🧩','Map data','t-green','',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('data')});
+    rw('health server timetable age problems logs','🩺','Status','t-blue','',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('status')});
+    rw('reports photos feedback send to claude','📝','Beta notes','t-amber','',()=>openPage('notes'));
+    rw('people users keys sign-ups server','🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
+  }
   if(me.demo){const n=document.createElement('div');n.className='amdemo';n.textContent='You are in the demo. What you save is shared and wiped every 24 hours. Only the look, clock and walking pace settings are open.';m.append(n)}
-  // Help is one row that opens inline (Manual, Take the tour, What's new) so the menu stays short.
-  {const hb=document.createElement('button');hb.type='button';hb.className='amrow';hb.setAttribute('aria-expanded','false');
-   const hi=document.createElement('span');hi.className='amic t-amber';hi.textContent='❓';const ht=document.createElement('span');ht.className='amtx';ht.textContent='Help';const hc=document.createElement('span');hc.className='amch';hc.textContent='›';hb.append(hi,ht,hc);m.append(hb);
-   const hs=document.createElement('div');hs.className='amsub';hs.hidden=true;m.append(hs);
-   const sub=(ic,t,tone,fn)=>{const x=document.createElement('button');x.type='button';x.className='amrow';const i=document.createElement('span');i.className='amic '+tone;i.textContent=ic;const l=document.createElement('span');l.className='amtx';l.textContent=t;x.append(i,l);x.onclick=()=>{closeAvatarMenu();viaAvatar(fn)};hs.append(x)};
-   sub('📖','Manual','t-amber',()=>{location.href='manual.html'});
-   sub('🧭','Set-up guide','t-green',()=>{if(typeof wizReplay==='function')wizReplay()});
-   sub('🎓','Take the tour','t-green',()=>startTour());
-   sub('🆕','What’s new','t-blue',page('whatsnew'));
-   hb.onclick=()=>{hs.hidden=!hs.hidden;hb.setAttribute('aria-expanded',String(!hs.hidden));hb.classList.toggle('open',!hs.hidden);if(!hs.hidden){hs.scrollIntoView({block:'nearest'});
-     // the sticky Log out bar sits over the bottom of the list: scroll the opened rows clear of it
-     const lo=m.querySelector('.amout');if(lo){const over=hs.getBoundingClientRect().bottom-(lo.getBoundingClientRect().top-4);if(over>0)m.scrollTop+=over}}}}
+  sec('HELP');
+  rw('how it works guide','📖','Manual','t-amber','',()=>{location.href='manual.html'});
+  rw('first time set-up wizard','🧭','Set-up guide','t-green','',()=>{if(typeof wizReplay==='function')wizReplay()});
+  rw('tutorial walkthrough','🎓','Take the tour','t-green','',()=>startTour());
+  rw('changes updates release notes','🆕','What’s new','t-blue','',page('whatsnew'));
   if(srv.image){const v=document.createElement('div');v.className='amver';v.textContent='Bus tracker '+srv.image+' ';verRefresh(v);verUpdate(v,srv.update);m.append(v)}   // which image build this is
   row('↪️','Log out','t-red','',signOut,'amout');
-  document.body.append(m);avatarMenu=m;m.classList.toggle('scr',m.scrollHeight>m.clientHeight+1);   // the shadow above Log out only shows when the list scrolls
+  const none=document.createElement('div');none.className='amnone';none.textContent='Nothing matches. Try a shorter word.';none.hidden=true;m.insertBefore(none,m.querySelector('.amver')||m.querySelector('.amout'));
+  const filt=()=>{const q=sin.value.trim().toLowerCase();let first=null,shown=0,sect=null,sectN=0;
+    const endSect=()=>{if(sect)sect.hidden=!!q&&!sectN};
+    for(const el of m.querySelectorAll('.amsec,.amrow:not(.amout)')){
+      if(el.classList.contains('amsec')){endSect();sect=el;sectN=0;continue}
+      const hit=!q||((el.querySelector('.amtx')||el).textContent+' '+(el.dataset.kw||'')).toLowerCase().includes(q);
+      el.hidden=!hit;if(hit){sectN++;shown++;if(!first)first=el}}
+    endSect();none.hidden=!q||shown>0;m.classList.toggle('amfind',!!q);return first};
+  sin.oninput=filt;sin.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=filt();if(f)f.click()}};
+  document.body.append(m);avatarMenu=m;if(window.matchMedia('(min-width:820px)').matches)sin.focus();m.classList.toggle('scr',m.scrollHeight>m.clientHeight+1);   // the shadow above Log out only shows when the list scrolls
 };
 // Any tap or press anywhere else closes the menu. Pointer events in the capture phase, because the map swallows ordinary clicks.
 for(const ev of ['pointerdown','touchstart','mousedown'])document.addEventListener(ev,e=>{if(avatarMenu&&!avatarMenu.contains(e.target)&&e.target!==avatarBtn&&!avatarBtn.contains(e.target))closeAvatarMenu()},true);

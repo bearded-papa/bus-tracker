@@ -851,3 +851,11 @@ html.dark #pinned .pnsw.pnlb{background:transparent;border-color:rgba(138,180,24
 .pnbadge.o{background:#fff;color:#1a73e8;border:2px solid #1a73e8}
 html.dark .pnbadge.o{background:#1f2326;color:#8ab4f8;border-color:#8ab4f8}
 html.dark .pinmk .pnring{border-color:#8ab4f8;background:rgba(138,180,248,.18)}
+
+/* Picture menu: one grouped list with a search box (the Map, Near me, Plan and Saved tiles are now rows under GET AROUND) */
+#amenu .amsearch{margin:2px 0 4px}
+#amenu .amsearch input{width:100%;min-height:42px;border:1px solid rgba(128,128,128,.4);border-radius:12px;background:#f1f3f4;color:inherit;font:500 14px system-ui,sans-serif;padding:0 12px}
+html.dark #amenu .amsearch input{background:#2d3240}
+#amenu .amrow[hidden],#amenu .amsec[hidden],#amenu .amnone[hidden]{display:none}
+#amenu .amnone{font-size:13px;opacity:.7;padding:10px 8px}
+@media (min-width:820px){#amenu{width:320px}}

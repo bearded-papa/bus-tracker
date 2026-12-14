@@ -1273,6 +1273,12 @@
    "date": "2026-12-14",
    "title": "Map scale stays put on desktop",
    "text": "On a wide screen the map scale no longer jumps up when the nearest stop card or the Saved sheet is open. They sit at the left and never cover it. On a phone nothing changes."
+  },
+  {
+   "id": "2026-11-15.504",
+   "date": "2026-12-14",
+   "title": "One grouped menu with search",
+   "text": "The picture menu is now one list in groups: Get around (Map, Near me, Plan, Saved), My stuff (Alerts, Weather), Settings and tools (My account, Settings, and for admins Map data, Status, Beta notes and Admin) and Help. A search box at the top hides everything that does not match, and Enter opens the first match."
   }
  ]
 }
