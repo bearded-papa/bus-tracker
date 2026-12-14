@@ -553,7 +553,9 @@ html.dark #login .lgin{background:#2d3240;color:#e8eaed;border-color:#464d5d}htm
 #rideq .rqy{background:#fff;color:#174ea6}#rideq .rqn{background:#0d2d6b;color:#fff}
 
 /* Commutes sheet (10 Dec): the bus key, scale and map buttons sit above it, not under it */
-html #legend{bottom:calc(var(--nav,0px) + 24px + var(--cs,0px))}html #tobus{bottom:calc(var(--nav,0px) + 76px + var(--cs,0px))}html #unfollow{bottom:calc(var(--nav,0px) + 24px + var(--cs,0px))}html .leaflet-control-scale{margin-bottom:calc(var(--nav,0px) + 26px + var(--cs,0px))!important}
+/* The stop card lifts the bottom controls only on a phone, where it spans the width. On a wide screen it sits at the left (400 px), clear of the scale, bus key and Follow buttons. */
+@media (max-width:819px){html #legend{bottom:calc(var(--nav,0px) + 24px + var(--cs,0px))}html #tobus{bottom:calc(var(--nav,0px) + 76px + var(--cs,0px))}html #unfollow{bottom:calc(var(--nav,0px) + 24px + var(--cs,0px))}html .leaflet-control-scale{margin-bottom:calc(var(--nav,0px) + 26px + var(--cs,0px))!important}}
+@media (min-width:820px){html .leaflet-control-scale{margin-bottom:calc(var(--nav,0px) + 26px)!important}}
 #ctl #trips.on{background:#1a73e8;color:#fff}
 
 /* Account avatar (10 Dec): round picture or initial at the right end of the top bar, with a small menu */

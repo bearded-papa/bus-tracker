@@ -1267,6 +1267,12 @@
    "date": "2026-12-14",
    "title": "Fix: web container failed to start",
    "text": "The previous update could stop the web container from starting (a setting for the app's manifest file was written in a way nginx rejects). That is fixed, and every build now checks the web server's settings before it is published, so a broken one cannot ship again."
+  },
+  {
+   "id": "2026-11-15.503",
+   "date": "2026-12-14",
+   "title": "Map scale stays put on desktop",
+   "text": "On a wide screen the map scale no longer jumps up when the nearest stop card or the Saved sheet is open. They sit at the left and never cover it. On a phone nothing changes."
   }
  ]
 }
