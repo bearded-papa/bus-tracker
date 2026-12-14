@@ -1379,8 +1379,10 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         tok = self.cookie_token(); me = accounts.user_for(tok)
         if path == "/api/auth/status" and method == "GET":
-            if "update=1" in self.path: updatecheck.refresh(True)   # the small arrow next to the build number: look again now (at most once a minute)
-            self.send_auth(200, {"image": IMAGE, "update": updatecheck.public(), "update_ok": updatecheck.INFO["ok"], "setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
+            if me and "update=1" in self.path: updatecheck.refresh(True)   # the small arrow next to the build number: look again now (at most once a minute)
+            # The build label and update state are only for signed-in people (the sign-in screen shows no version line).
+            ver = {"image": IMAGE, "update": updatecheck.public(), "update_ok": updatecheck.INFO["ok"]} if me else {}
+            self.send_auth(200, {**ver, "setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
         if path in ("/api/auth/setup", "/api/auth/login", "/api/auth/signup") and method == "POST":
             try: b = self.body()
             except ValueError: self.send_auth(400, {"error": "bad request"}); return True
@@ -1391,6 +1393,7 @@ class H(BaseHTTPRequestHandler):
                     adopt_old_data(u["id"])
                 elif path.endswith("signup"):
                     if not accounts.has_users() or not accounts.config()["signups"]: self.send_auth(403, {"error": "Sign-ups are switched off. Ask an admin to make you an account."}); return True
+                    if not accounts.signup_try(self.client_ip()): self.send_auth(429, {"error": "Too many sign-up attempts from this address. Try again later."}); return True
                     u = accounts.create(str(b.get("name", "")), str(b.get("password", "")))   # sign-ups on = no approval step: the account works at once
                     accounts.audit(u["name"], "made an account (sign-ups are on)")
                     threading.Thread(target=tell_admins_new_account, args=(u["name"],), daemon=True).start()

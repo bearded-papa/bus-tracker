@@ -1,5 +1,14 @@
 # Copied as-is into the image (nginx http.d). No keys or variables are needed here.
 
+# Sign-in rate limit (this file is included inside nginx's http block, so limit_req_zone can sit here).
+# The key is the visitor's address as the proxy in front reports it (last X-Forwarded-For entry, the same rule the API uses), else the socket address.
+map $http_x_forwarded_for $bt_client {
+    default $binary_remote_addr;
+    "~(?<last>[^,\s]+)\s*$" $last;
+}
+limit_req_zone $bt_client zone=bt_auth:10m rate=10r/m;
+limit_req_status 429;
+
 # Security headers (#764). The CSP still allows inline scripts and styles ('unsafe-inline') because index.html and the pages use them;
 # everything else is limited to this site plus the two map tile hosts and the two address-lookup services the page calls directly.
 # HSTS has no includeSubDomains or preload on purpose (other sites share the domain); browsers ignore it on plain http.
@@ -34,6 +43,24 @@ server {
         proxy_connect_timeout 2s;
         proxy_read_timeout 20s;
         client_max_body_size 64k;
+        proxy_hide_header Cache-Control;   # the API sends its own no-store: without this the header is doubled
+        add_header Cache-Control "no-store";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://api.postcodes.io https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+    }
+
+    # Sign in, sign up and demo: at most 10 a minute per address (a burst of 10 first), on top of the API's own lock-out and sign-up limit.
+    location ~ ^/api/auth/(login|signup|demo)$ {
+        limit_req zone=bt_auth burst=10 nodelay;
+        resolver 127.0.0.11 valid=10s;
+        set $api http://bus-tracker-api:8000;
+        proxy_pass $api;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 20s;
+        client_max_body_size 16k;
         proxy_hide_header Cache-Control;   # the API sends its own no-store: without this the header is doubled
         add_header Cache-Control "no-store";
         add_header X-Content-Type-Options "nosniff" always;

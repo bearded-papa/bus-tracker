@@ -127,7 +127,7 @@ export function initSettings(dep){
     try{draw(await api('GET','/users'))}catch(e){list.append(mk('small','setnote','Could not load the people list.'))}
     ac.append(mk('b','','Add a person'));ac.lastChild.style.cssText='display:block;margin-top:12px';
     const nn=mk('input','jin');nn.placeholder='User name';nn.autocomplete='off';nn.setAttribute('aria-label','New user name');nn.style.marginTop='8px';
-    const np=pin('Their first password (8 or more characters)','new-password'),adm=mk('label','setnote');const cb=document.createElement('input');cb.type='checkbox';adm.append(cb,' Admin (can manage people, map data, status and logs)');adm.style.cssText='display:block;margin-top:8px';
+    const np=pin('Their first password (12 or more characters)','new-password'),adm=mk('label','setnote');const cb=document.createElement('input');cb.type='checkbox';adm.append(cb,' Admin (can manage people, map data, status and logs)');adm.style.cssText='display:block;margin-top:8px';
     const add=mk('button','jmain','Add person');add.type='button';
     add.onclick=async()=>{add.disabled=true;try{draw(await api('POST','/users',{name:nn.value,password:np.value,admin:cb.checked}));show(nn.value+' added. Give them the password; they can change it under Account.',true);nn.value=np.value=''}catch(e){show(String(e&&(e.detail||e.message)||e),false)}add.disabled=false};
     const ab=mk('div','setbar');ab.append(add);ac.append(nn,np,adm,ab);
@@ -182,7 +182,7 @@ export function initSettings(dep){
     out.onclick=()=>{if(typeof signOut==='function')signOut();else api('POST','/auth/logout',{}).catch(()=>{}).then(()=>location.reload())};
     const bar=mk('div','setbar');bar.append(out);card.append(bar);
     const pc=mk('div','wncard');d.append(pc);pc.append(mk('b','','Change password'));
-    const o=pin('Current password','current-password'),n=pin('New password (8 or more characters)','new-password'),ch=mk('button','jmain','Change password');ch.type='button';
+    const o=pin('Current password','current-password'),n=pin('New password (12 or more characters)','new-password'),ch=mk('button','jmain','Change password');ch.type='button';
     ch.onclick=async()=>{ch.disabled=true;try{await api('POST','/auth/password',{old:o.value,new:n.value});o.value=n.value='';show('Password changed. Other devices have been signed out.',true)}catch(e){show(String(e&&(e.detail||e.message)||e),false)}ch.disabled=false};
     const pb=mk('div','setbar');pb.append(ch);pc.append(o,n,pb);
     d.append(res);

@@ -24,10 +24,21 @@ class Accounts(unittest.TestCase):
         self.assertNotIn("Errno", str(c.exception)); self.assertIsInstance(c.exception, Exception); self.assertNotIsInstance(c.exception, PermissionError)
 
     def test_rules_and_duplicates(self):
-        for n, pw in (("x", "longenough"), ("Paul", "short"), ("bad/name", "longenough")):
+        for n, pw in (("x", "longenough12"), ("Paul", "short"), ("bad/name", "longenough12")):
             with self.assertRaises(ValueError): a.create(n, pw)
-        a.create("Paul", "longenough")
-        with self.assertRaises(ValueError): a.create("paul", "longenough")
+        a.create("Paul", "longenough12")
+        with self.assertRaises(ValueError): a.create("paul", "longenough12")
+
+    def test_new_passwords_need_12_characters_but_old_short_ones_still_sign_in(self):
+        with self.assertRaises(ValueError): a.create("Paul", "elevenchars")
+        a.create("Paul", "twelvechars!")
+        us = a.users(); us[0]["hash"] = a._hash("short1", us[0]["salt"]); a._write("users.json", {"users": us})   # an account made when 8 was enough
+        self.assertTrue(a.verify("Paul", "short1"))
+
+    def test_signup_tries_are_limited_per_address(self):
+        a._SIGNUP_HITS.clear()
+        self.assertTrue(all(a.signup_try("1.2.3.4") for _ in range(5)))
+        self.assertFalse(a.signup_try("1.2.3.4")); self.assertTrue(a.signup_try("5.6.7.8"))
 
     def test_password_is_not_stored_and_login_works(self):
         a.create("Paul", "correct horse")

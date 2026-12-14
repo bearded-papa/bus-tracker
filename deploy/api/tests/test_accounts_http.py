@@ -98,8 +98,11 @@ class Http(unittest.TestCase):
 
     def test_image_version_is_on_the_sign_in_status_and_the_admin_status(self):
         _, d, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
-        st, d, _, _ = self.call("GET", "/api/auth/status"); self.assertEqual(st, 200); self.assertTrue(d["image"])
-        st, d2, _, _ = self.call("GET", "/api/status", cookie=p); self.assertEqual(d2["image"], d["image"])
+        st, d, _, _ = self.call("GET", "/api/auth/status"); self.assertEqual(st, 200)
+        for k in ("image", "update", "update_ok"): self.assertNotIn(k, d)   # signed-out callers learn no build or update state
+        self.assertIn("setup", d); self.assertIn("signups", d); self.assertIn("demo", d)
+        st, d1, _, _ = self.call("GET", "/api/auth/status", cookie=p); self.assertTrue(d1["image"]); self.assertIn("update_ok", d1)
+        st, d2, _, _ = self.call("GET", "/api/status", cookie=p); self.assertEqual(d2["image"], d1["image"])
         self.assertIn("ip", d2["seen_as"]); self.assertIn("proxy", d2["seen_as"])
         import os
         os.environ["BUS_VERSION"] = "0.1.0-beta.1"; os.environ["BUS_COMMIT"] = "4c1a9e2f00ddee"
