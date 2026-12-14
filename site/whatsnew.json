@@ -1195,6 +1195,12 @@
    "date": "2026-12-14",
    "title": "Pick stop on map: the blue circles sit above the stops",
    "text": "When you pick a boarding stop on the map, the blue circles now show on top of the stop markers instead of hiding underneath them."
+  },
+  {
+   "id": "2026-11-15.491",
+   "date": "2026-12-14",
+   "title": "Pick stop on map checks the real walk",
+   "text": "When you pick a boarding stop on the map, the check now uses the street walking route when it is available and wants the bus at least 2 minutes after you arrive. If it will not work, the message says how long the walk is, when the bus goes and when you would need to set off."
   }
  ]
 }

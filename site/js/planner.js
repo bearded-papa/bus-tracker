@@ -17,11 +17,16 @@ map.on('click',e=>{
     const lg=pickBoard.x.legs[0],tr=lg.tr;let bj=-1,bd=1e9;
     for(let j=0;j<lg.b;j++){const st=TT.stops[tr[5][j]],dd=distM(e.latlng.lat,e.latlng.lng,st[1],st[2]);if(dd<bd){bd=dd;bj=j}}
     if(bj<0||bd>200){say('The '+tr[0]+' does not stop there. Tap one of the marked stops.');return}
-    const si=tr[5][bj],st=TT.stops[si],fo=jny.fromOpts,o=fo&&fo.lat!=null?[fo.lat,fo.lon]:[TT.stops[pickBoard.x.f.i][1],TT.stops[pickBoard.x.f.i][2]];
-    const wf=Math.round(distM(o[0],o[1],st[1],st[2])/WALKSPD),leave=pickBoard.x.ts-Math.round(pickBoard.x.f.d/WALKSPD);
-    if(tr[6][bj]<leave+wf){say('You would not reach '+stopName(si)+' in time for this bus.');return}
-    jny.board[pickBoard.x.key]=si;
-    setTimeout(()=>{endPick();jRun(true)},0);return}
+    const si=tr[5][bj],st=TT.stops[si],fo=jny.fromOpts,px=pickBoard.x,o=fo&&fo.lat!=null?[fo.lat,fo.lon]:[TT.stops[px.f.i][1],TT.stops[px.f.i][2]];
+    const leave=px.ts-Math.round(px.f.d/WALKSPD),busT=tr[6][bj],pk=pickBoard;
+    // The walk is the street route when the server can give one (the straight line runs short), and the bus must be at least 2 minutes after you arrive, as in the planner's changes.
+    (async()=>{
+      let wsec=Math.round(distM(o[0],o[1],st[1],st[2])/WALKSPD),street=false;
+      try{const wr=await walkRoute(o,[st[1],st[2]]);if(wr&&wr.dist){wsec=Math.round(wr.dist/WALKSPD);street=true}}catch(err){}
+      if(pickBoard!==pk)return;
+      if(busT<leave+wsec+120){say(`${stopName(si)} is a ${Math.max(1,Math.round(wsec/60))} min walk${street?'':' (straight line)'} and the ${tr[0]} goes at ${hhmm(busT)}. You would need to set off by ${hhmm(busT-wsec-120)}.`);return}
+      jny.board[px.key]=si;endPick();jRun(true)})();
+    return}
   if(pickKey==='start'&&TT){   // Start from: tap a stop on the map and the planner boards there
     const ns=nearestStopTo(e.latlng.lat,e.latlng.lng),fo=jny.fromOpts;
     if(ns.d>200){say('No bus stop there. Tap closer to a stop.');return}
