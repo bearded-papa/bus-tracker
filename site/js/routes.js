@@ -60,16 +60,11 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   sec('SETTINGS AND TOOLS');
   if(!me.demo)rw('photo password devices sign out profile','👤','My account','t-blue','',toAccount);
   rw('notifications theme dark clock walking pace backup alerts quiet hours gotify ntfy','⚙️','Settings','t-purple','',toSettings);
-  if(me.admin&&!me.demo){
-    rw('timetable areas download regions','🧩','Map data','t-green','',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('data')});
-    rw('health server timetable age problems logs','🩺','Status','t-blue','',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('status')});
-    rw('reports photos feedback send to claude','📝','Beta notes','t-amber','',()=>openPage('notes'));
-    rw('people users keys sign-ups server','🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
-  }
+  // Map data, Status, Beta notes and Set-up guide are admin tools: they live only on the Admin page (the keywords here let search find them and open Admin).
+  if(me.admin&&!me.demo)rw('map data timetable areas download regions status health server logs beta notes reports feedback set-up guide wizard people users keys sign-ups','🔑','Admin','t-purple',adminPend||'',()=>{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();openPage('admin')});
   if(me.demo){const n=document.createElement('div');n.className='amdemo';n.textContent='You are in the demo. What you save is shared and wiped every 24 hours. Only the look, clock and walking pace settings are open.';m.append(n)}
   sec('HELP');
   rw('how it works guide','📖','Manual','t-amber','',()=>{location.href='manual.html'});
-  rw('first time set-up wizard','🧭','Set-up guide','t-green','',()=>{if(typeof wizReplay==='function')wizReplay()});
   rw('tutorial walkthrough','🎓','Take the tour','t-green','',()=>startTour());
   rw('changes updates release notes','🆕','What’s new','t-blue','',page('whatsnew'));
   if(srv.image){const v=document.createElement('div');v.className='amver';v.textContent='Bus tracker '+srv.image+' ';verRefresh(v);verUpdate(v,srv.update);m.append(v)}   // which image build this is
