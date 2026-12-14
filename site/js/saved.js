@@ -379,25 +379,24 @@ function planOptions(T,later,arr,nowS,ov,pre,more){
   // Other stops on the same bus: read straight off its route, so they never depend on the search above reaching them.
   // Stops up to about 15 minutes' extra walk from where you start, in the order the bus calls, before the stop you get off at.
   const org=x=>fo&&fo.lat!=null?[fo.lat,fo.lon]:[TT.stops[x.f.i][1],TT.stops[x.f.i][2]];
-  const altsFor=x=>{
+  const altsFor=(x,pk)=>{
     const lg=x.legs[0],tr=lg.tr,o=org(x),out=[];
     for(let j=0;j<lg.b;j++){
       const si=tr[5][j];if(si===x.f.i)continue;
       const st=TT.stops[si],d=distM(o[0],o[1],st[1],st[2]);
-      if(d>x.f.d+1000||d>lim)continue;
+      if(si!==pk&&(d>x.f.d+1000||d>lim))continue;   // a stop picked on the map is kept wherever it is
       const wf=Math.round(d/WALKSPD),ts=tr[6][j];
       if(!arr&&ts<t0+wf)continue;
       const y={...x,f:{i:si,d,o:si},ts,legs:[{...lg,a:j},...x.legs.slice(1)],alts:null,sc:arr?-(ts-wf):x.sc};
       if(x.c)y.c={...x.c,r:{...x.c.r,ts}};
       out.push(y);
     }
-    return out.slice(0,8);
+    const r=out.slice(0,8),p=out.find(y=>y.f.i===pk);if(p&&!r.includes(p))r.push(p);return r;
   };
   const fin=[];
   for(const [key,x0] of best){
     let x=x0;const k=(ov?'T':'')+key;
-    x0.alts=altsFor(x0);
-    const pk=jny.board[k];
+    const pk=jny.board[k];x0.alts=altsFor(x0,pk);
     if(pk!=null&&pk!==x0.f.i){const a=x0.alts.find(y=>y.f.i===pk);if(a){a.alts=[x0,...x0.alts.filter(y=>y!==a)];x=a}}
     x.key=k;fin.push(x);
   }
@@ -455,7 +454,12 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
       const row=document.createElement('div');row.className='jopt';const lb=document.createElement('small');lb.textContent='Board at';
       const sel=document.createElement('select');sel.setAttribute('aria-label','Choose where to board this bus');
       for(const y of [x,...x.alts].sort((a,b)=>a.ts-b.ts)){const o=document.createElement('option');o.value=y.f.i;o.textContent=`${stopName(y.f.i)} · ${walkMin(y.f.d)} min walk (${Math.max(10,Math.round(y.f.d/10)*10)} m) · bus ${hhmm(y.ts)}`;if(y===x)o.selected=true;sel.append(o)}
-      sel.onclick=e=>e.stopPropagation();sel.onchange=()=>{jny.board[x.key]=+sel.value;jRun(true)}; // plan again, so tomorrow's timetable is set up the same way as the first time
+      {const om=document.createElement('option');om.value='__map';om.textContent='🚏 Pick stop on map…';sel.append(om)}
+      sel.onclick=e=>e.stopPropagation();sel.onchange=()=>{
+        if(sel.value==='__map'){sel.value=x.f.i;pickBoard={x};startPick('board');pickKey='board';   // startPick closes the page; draw this bus's stops so you can see which to tap
+          const lg=x.legs[0];for(let j=0;j<lg.b;j++){const st=TT.stops[lg.tr[5][j]];L.circleMarker([st[1],st[2]],{radius:8,weight:3,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(pickMarks)}
+          if(pickMarks.getLayers().length)map.fitBounds(L.latLngBounds(pickMarks.getLayers().map(m=>m.getLatLng())).pad(.3),{animate:false});return}
+        jny.board[x.key]=+sel.value;jRun(true)}; // plan again, so tomorrow's timetable is set up the same way as the first time
       row.append(lb,sel);card.append(row);
     }
     if(x.legs.length===1){

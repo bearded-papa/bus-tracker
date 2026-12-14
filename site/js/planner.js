@@ -5,12 +5,22 @@ function nearestStopTo(lat,lon){let bi=-1,bd=Infinity;TT.stops.forEach((x,i)=>{c
 function placeHint(q,again){const b=document.createElement('button');b.className='jit';b.innerHTML='<span>🔍</span><b></b><small>Searches OpenStreetMap</small>';b.children[1].textContent='Search places for “'+q+'”';b.onclick=again;return b}
 // Pick on map: close the page, show a bar, and the next tap on the map chooses the nearest stop.
 let pickKey=null;const pickbar=document.createElement('div');pickbar.id='pickbar';pickbar.hidden=true;pickbar.innerHTML='<span></span><button>Cancel</button>';document.body.append(pickbar);
-function startPick(key){pickKey=key;pickbar.lastChild.textContent='Cancel';closePage();closeSheet();pickbar.firstChild.textContent=key==='pin'?'Tap the map to pin a place':key==='me'?'Tap the map to set where you are':key==='start'?'Tap the stop you want to start from':key==='from'?'Tap the map to set where you leave from':'Tap the map to set where you are going';pickbar.hidden=false;document.body.classList.add('picking')}
-function endPick(){const k=pickKey;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');if(k!=='pin')openPage(k==='me'?'where':'journey')}
+function startPick(key){pickKey=key;pickbar.lastChild.textContent='Cancel';closePage();closeSheet();pickbar.firstChild.textContent=key==='pin'?'Tap the map to pin a place':key==='me'?'Tap the map to set where you are':key==='board'?'Tap a stop this bus uses to board there':key==='start'?'Tap the stop you want to start from':key==='from'?'Tap the map to set where you leave from':'Tap the map to set where you are going';pickbar.hidden=false;document.body.classList.add('picking')}
+const pickMarks=L.layerGroup().addTo(map);let pickBoard=null;
+function endPick(){const k=pickKey;pickMarks.clearLayers();pickBoard=null;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');if(k!=='pin')openPage(k==='me'?'where':'journey')}
 pickbar.lastChild.onclick=endPick;
 map.on('click',e=>{
   if(pickKey==='pin'){const ll=e.latlng;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');setTimeout(()=>pinHere(ll),60);return}
   if(pickKey==='me'){const ll=e.latlng;pickKey=null;pickbar.hidden=true;document.body.classList.remove('picking');setMyPlace(ll.lat,ll.lng,'Picked on the map');return}
+  if(pickKey==='board'&&TT&&pickBoard){   // Board at: tap one of the stops this bus calls at, before the stop you get off at
+    const lg=pickBoard.x.legs[0],tr=lg.tr;let bj=-1,bd=1e9;
+    for(let j=0;j<lg.b;j++){const st=TT.stops[tr[5][j]],dd=distM(e.latlng.lat,e.latlng.lng,st[1],st[2]);if(dd<bd){bd=dd;bj=j}}
+    if(bj<0||bd>200){say('The '+tr[0]+' does not stop there. Tap one of the marked stops.');return}
+    const si=tr[5][bj],st=TT.stops[si],fo=jny.fromOpts,o=fo&&fo.lat!=null?[fo.lat,fo.lon]:[TT.stops[pickBoard.x.f.i][1],TT.stops[pickBoard.x.f.i][2]];
+    const wf=Math.round(distM(o[0],o[1],st[1],st[2])/WALKSPD),leave=pickBoard.x.ts-Math.round(pickBoard.x.f.d/WALKSPD);
+    if(tr[6][bj]<leave+wf){say('You would not reach '+stopName(si)+' in time for this bus.');return}
+    jny.board[pickBoard.x.key]=si;
+    setTimeout(()=>{endPick();jRun(true)},0);return}
   if(pickKey==='start'&&TT){   // Start from: tap a stop on the map and the planner boards there
     const ns=nearestStopTo(e.latlng.lat,e.latlng.lng),fo=jny.fromOpts;
     if(ns.d>200){say('No bus stop there. Tap closer to a stop.');return}

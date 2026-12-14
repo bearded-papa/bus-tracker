@@ -1183,6 +1183,12 @@
    "date": "2026-12-14",
    "title": "Pick your start stop on the map",
    "text": "In the planner's settings, the Start from list now ends with Pick stop on map. Choose it, tap the stop on the map and the planner boards there, even if that stop was not in the list. It works for stops within a mile of where you start."
+  },
+  {
+   "id": "2026-11-15.489",
+   "date": "2026-12-14",
+   "title": "Pick the stop you board at on the map",
+   "text": "The Board at list on each journey result now ends with Pick stop on map. Choose it and the map shows every stop that bus calls at before yours. Tap the one you use and the result is planned from there, even when it was not in the list. Stops further along are now kept in the list when you pick them."
   }
  ]
 }
