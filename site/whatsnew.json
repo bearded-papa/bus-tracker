@@ -1303,6 +1303,12 @@
    "date": "2026-12-14",
    "title": "Tell me to set off earlier",
    "text": "A leave-at repeat with a set-off alert can now warn you when a bus you would just miss at your usual time is worth setting off a little earlier for. Switch on Early notice on the repeat's card on the Alerts page, then choose how much earlier to look (5 to 30 min) and how much later the bus you would normally catch has to be (or Always). The card shows \"Earlier than usual today: leave 19:56, not 20:00\" and the notice comes an hour before that earlier time, or straight away if it is sooner. It is off until you switch it on."
+  },
+  {
+   "id": "2026-11-15.509",
+   "date": "2026-12-14",
+   "title": "Clearer early notice setting",
+   "text": "The early notice setting that said \"Only tell me if it is worth it\" now reads \"Only if it saves me a wait\": choose Always, or tell me only if I'd wait 10, 15, 20 or 30+ min longer for my normal bus than for the earlier one. It works exactly as before."
   }
  ]
 }
