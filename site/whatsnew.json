@@ -1279,6 +1279,12 @@
    "date": "2026-12-14",
    "title": "One grouped menu with search",
    "text": "The picture menu is now one list in groups: Get around (Map, Near me, Plan, Saved), My stuff (Alerts, Weather), Settings and tools (My account, Settings, and for admins Map data, Status, Beta notes and Admin) and Help. A search box at the top hides everything that does not match, and Enter opens the first match."
+  },
+  {
+   "id": "2026-11-15.505",
+   "date": "2026-12-14",
+   "title": "Stricter script safety",
+   "text": "The page's own start-up code moved out of index.html into two files, so the web server can refuse any script that is not one of the app's files. Nothing looks different. If a page ever fails to start after an update, hard-refresh once."
   }
  ]
 }

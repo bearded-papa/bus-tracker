@@ -12,9 +12,7 @@
 <div id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="loc" title="Centre on my location" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="lay" title="Layers: saved places, places of interest, map style" aria-label="Layers: saved places, places of interest, map style"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 16 10 5 10-5"/></svg></button></div>
 <div id="sheet" hidden><div id="sgrab"></div><button id="scol" aria-label="Collapse or expand">⌄</button><button id="sclose" aria-label="Close">✕</button><div id="sbody"></div></div><button id="tobus" hidden>Back to bus ⌖</button><button id="unfollow" hidden>Stop following bus ✕</button><div id="legend" hidden></div>
 <div id="page" hidden><div id="phead"><button id="pback" aria-label="Back to the map">← Map</button><b id="ptitle"></b><button id="pclose" aria-label="Close and go back to the map">✕</button></div><div id="pbody"><div id="pstops" hidden></div><div id="proutes" hidden></div><div id="alerts" hidden></div><div id="pdata" hidden></div><div id="pjourney" hidden></div><div id="psaved" hidden></div><div id="ptrips" hidden></div><div id="pmsg" hidden></div><div id="pdis" hidden></div><div id="pwn" hidden></div><div id="pnotes" hidden></div><div id="pwhere" hidden></div><div id="pstatus" hidden></div><div id="psettings" hidden></div><div id="padmin" hidden></div><div id="pweather" hidden></div></div></div>
-<script>try{var ts=localStorage.getItem("bt-text");if(ts==="s"||ts==="l")document.documentElement.classList.add("ts-"+ts)}catch(e){}</script>
-<script>document.documentElement.classList.add("authwait");setTimeout(function(){document.documentElement.classList.remove("authwait")},6000)</script>
-<script>document.documentElement.classList.add("starting")</script>
+<script src="js/boot.js"></script>
 <script src="config.js"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="js/map.js"></script>
@@ -34,32 +32,4 @@
 <script src="js/server.js"></script>
 <script src="js/wizard.js"></script>
 <script src="js/start.js"></script>
-<script type="module">
-// Weather lives in its own file (the first piece of the later split). If it fails to load, the rest of the page works without it.
-import {initWeather} from './pages/weather.js';
-import {initSaved} from './pages/saved-page.js';
-// The Saved page lives in saved-page.js (step 3 of the split); saved data and the journey functions stay in js/saved.js.
-window.drawSavedPage=initSaved({dayWord:(...a)=>dayWord(...a),distM:(...a)=>distM(...a),hhmm:(...a)=>hhmm(...a),mkInfo:(...a)=>mkInfo(...a),openPage:(...a)=>openPage(...a),openSavedRoute:(...a)=>openSavedRoute(...a),pbtn:(...a)=>pbtn(...a),pempty:(...a)=>pempty(...a),pruneSaved:(...a)=>pruneSaved(...a),routeStatus:(...a)=>routeStatus(...a),saveJ:(...a)=>saveJ(...a),tabsBar:(...a)=>tabsBar(...a),ukToday:(...a)=>ukToday(...a),ukTomorrow:(...a)=>ukTomorrow(...a),API:()=>API,DAYN:()=>DAYN,LEAVE_BUFFER:()=>LEAVE_BUFFER,ready:()=>readySecs(),ruleWalk:c=>ruleWalk(c),SAVED_TABS:()=>SAVED_TABS,TT:()=>TT,pageOpen:()=>pageOpen,savedJ:()=>savedJ,srv:()=>srv,setSavedJ:v=>{savedJ=v}});
-import {initAlerts} from './pages/alerts-page.js';
-// The Alerts page lives in alerts-page.js (step 3 of the split); alert timers and polling stay in js/alerts.js.
-window.drawAlerts=initAlerts({alertTabs:(...a)=>alertTabs(...a),disOnly:()=>disOnly,hero:(...a)=>hero(...a),alertCount:(...a)=>alertCount(...a),api:(...a)=>api(...a),bnEnable:(...a)=>bnEnable(...a),bnOn:(...a)=>bnOn(...a),bnPoll:(...a)=>bnPoll(...a),drawChips:drawChips,drawDisPage:(...a)=>drawDisPage(...a),hhmm:(...a)=>hhmm(...a),mkInfo:(...a)=>mkInfo(...a),openPage:(...a)=>openPage(...a),pbtn:(...a)=>pbtn(...a),pdesc:(...a)=>pdesc(...a),pempty:(...a)=>pempty(...a),say:(...a)=>say(...a),ukSecs:(...a)=>ukSecs(...a),ukToday:(...a)=>ukToday(...a),updateWake:(...a)=>updateWake(...a),API:()=>API,srv:()=>srv,TT:()=>TT,status:()=>status,watches:()=>watches,DAYN:()=>DAYN,LEAVE_BUFFER:()=>LEAVE_BUFFER,ready:()=>readySecs(),ruleWalk:c=>ruleWalk(c),scrollDis:()=>scrollDis,setScrollDis:v=>{scrollDis=v}});
-import {initBetaNotes} from './pages/betanotes.js';
-// The Beta notes page lives in betanotes.js (step 3 of the split); the note data and its functions stay in js/notes.js.
-window.drawNotesPage=initBetaNotes({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),noteNo:(...a)=>noteNo(...a),notesAdd:(...a)=>notesAdd(...a),notesAll:(...a)=>notesAll(...a),notesPhoto:(...a)=>notesPhoto(...a),notesSave:(...a)=>notesSave(...a),notesShare:(...a)=>notesShare(...a),outcomeSummary:()=>outcomeSummary(),pempty:(...a)=>pempty(...a),toastMsg:(...a)=>toastMsg(...a),API:()=>API,NOTES:()=>NOTES,TT:()=>TT,pageOpen:()=>pageOpen,draft:()=>noteDraft,setDraft:v=>{noteDraft=v},setNotes:v=>{NOTES=v}});
-import {initSettings} from './pages/settings-page.js';
-// The Settings page lives in settings-page.js: choices kept on the server, shown from the More menu.
-window.drawSettingsPage=initSettings({api:(...a)=>api(...a),bnEnable:(...a)=>bnEnable(...a),bnOn:()=>bnOn(),bnPoll:(...a)=>bnPoll(...a),hero:(...a)=>hero(...a),toastMsg:(...a)=>toastMsg(...a),openPage:(...a)=>openPage(...a),API:()=>API,me:()=>srv.me,dev:{pace:()=>WALKSPD,paceBase:WALKBASE,setPace:v=>{WALKSPD=+v;try{localStorage.setItem('bt-pace',String(WALKSPD))}catch(e){}},theme:()=>themePref,setTheme:v=>setTheme(v),style:()=>styleKey,styleList:()=>Object.entries(STYLES).map(([k,v])=>[k,v.name]),setStyle:k=>setMapStyle(k),resetStyle:()=>{try{localStorage.removeItem('bt-style')}catch(e){}styleChosen=false;setMapStyle('street');try{localStorage.removeItem('bt-style')}catch(e){}},loc:()=>manualLoc,useDevice:()=>useDevicePlace()}});
-// Settings > This device: open on Planner or Saved instead of the map (only when no link was followed)
-try{const sp=localStorage.getItem('bt-start');if((sp==='plan'||sp==='saved')&&!location.hash)setTimeout(()=>openPage(sp==='plan'?'journey':'saved'),1200)}catch(e){}
-import {initStatus} from './pages/status.js';
-// The Status page lives in status.js (step 3 of the split). It is set up here, after the classic scripts, and reached by the name drawStatusPage.
-window.drawStatusPage=initStatus({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),reportDialog:(...a)=>reportDialog(...a),toastMsg:(...a)=>toastMsg(...a),ttStale:()=>ttStale(),API:()=>API,ERRL:()=>ERRL,SRCH:()=>SRCH,WALKSPD:()=>WALKSPD,TT:()=>TT,clearErrors:()=>{ERRL=[];try{localStorage.removeItem('bt-errs')}catch(e){}}});
-window.WX=initWeather({
-  api:(m,p)=>api(m,p),
-  places:()=>['home','work'].map(k=>{const p=homeWorkPt(k);return p?{key:k,label:(myPlaces.find(x=>x.role===k)||{}).label||(k==='home'?'Home':'Work'),lat:p.lat,lon:p.lon}:null}).filter(Boolean),
-  here:()=>{const g=manualLoc?{lat:manualLoc.lat,lon:manualLoc.lon,name:manualLoc.name}:lastMe?{lat:lastMe.lat,lon:lastMe.lng,name:''}:null;
-    if(g&&!g.name){try{if(TT){const n=nearestStopTo(g.lat,g.lon);if(n.i>=0)g.name='Near '+stopName(n.i).replace(/\s*\([a-z0-9]{6,10}\)\s*$/i,'')}}catch(e){}}return g},
-  search:q=>placeSearch(q,true),
-  open:()=>openPage('weather')
-});
-</script></body></html>
+<script type="module" src="js/main.js"></script></body></html>
