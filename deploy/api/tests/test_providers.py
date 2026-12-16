@@ -1,5 +1,5 @@
 """Telegram, Pushover and email alert routes (providers.py): checks on what is typed, the Apprise address, one-time codes, hourly caps."""
-import os, sys, unittest
+import importlib.util, os, sys, types, unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -40,20 +40,27 @@ class Checks(Base):
         self.assertEqual(p.build_url("email", {"to": "me@example.com&to=x@y.com\nBcc: z@z.com"}), "")
         self.assertEqual(p.build_url("email", {"host": "evil.example", "to": ""}), "")
 
+    @unittest.skipUnless(importlib.util.find_spec("apprise"), "the real Apprise is only installed in the image (deploy/api/requirements.txt), not in the CI test job")
     def test_apprise_accepts_every_address(self):
         import apprise
         for n, f in (("telegram", {"chat": "42"}), ("pushover", {"user": KEY}), ("email", {"to": "me@example.com"})):
             self.assertTrue(apprise.Apprise().add(p.build_url(n, f)), n)
 
     def test_send_goes_through_apprise_and_hides_secrets(self):
-        import apprise
-        with mock.patch.object(apprise.Apprise, "notify", return_value=True) as nt:
+        apprise = types.ModuleType("apprise")   # a stand-in, so this runs where the real one is not installed
+        class Apprise:
+            def add(self, url): return bool(url)
+            def notify(self, title="", body=""): return True
+        apprise.Apprise = Apprise
+        patch = mock.patch.dict(sys.modules, {"apprise": apprise}); patch.start(); self.addCleanup(patch.stop)
+        with mock.patch.object(Apprise, "notify", return_value=True) as nt:
             self.assertEqual(p.send("telegram", "Leave now", "The 384 is due", "https://x.example/t", {"chat": "42"}), (True, "sent"))
             self.assertEqual(nt.call_args.kwargs["title"], "Leave now"); self.assertIn("https://x.example/t", nt.call_args.kwargs["body"])
         self.assertEqual(p.send("pushover", "t", "m", None, {"user": ""}), (False, "not set up"))
         def boom(*a, **k): raise RuntimeError("failed with " + TOKEN)
-        with mock.patch.object(apprise.Apprise, "notify", boom):
+        with mock.patch.object(Apprise, "notify", boom):
             ok, why = p.send("telegram", "t", "m", None, {"chat": "42"}); self.assertFalse(ok); self.assertNotIn(TOKEN, why)
+        with mock.patch.dict(sys.modules, {"apprise": None}): self.assertEqual(p.send("telegram", "t", "m", None, {"chat": "42"})[0], False)   # not installed: says so, never raises
 
     def test_hourly_cap(self):
         for i in range(30): self.assertTrue(p.allow("u1", "email", 1000 + i))
