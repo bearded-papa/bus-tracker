@@ -874,3 +874,11 @@ html.dark .cearlynote{background:#3d3216;color:#f5d48a}html.dark #alerts .cearly
 /* A live bus the timetable cannot place: say why there are no stop times (16 Dec) */
 .nomatch{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(245,166,35,.14);color:#7a4a00;font-size:12px;line-height:1.35}
 html.dark .nomatch{background:rgba(245,166,35,.16);color:#f3c677}
+
+/* Two-factor sign-in (16 Dec) */
+#login .lglink{background:none;border:0;color:#1a73e8;font:600 14px system-ui,sans-serif;padding:8px;cursor:pointer}html.dark #login .lglink{color:#8ab4f8}
+.tfa small{display:block;margin-top:4px;opacity:.8}.tfa .tfaqr{display:flex;justify-content:center;margin:10px 0}.tfa .tfaqr svg{border-radius:8px;max-width:100%;height:auto;border:1px solid rgba(128,128,128,.3)}
+.tfa .tfakey{font:600 14px ui-monospace,monospace;letter-spacing:.06em;word-break:break-all;padding:8px;border-radius:8px;background:rgba(128,128,128,.14);user-select:all;margin:6px 0}
+.tfa .tfacodes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.tfa .tfacodes span{font:600 15px ui-monospace,monospace;padding:7px 8px;border-radius:8px;background:rgba(128,128,128,.14);text-align:center;user-select:all}
+.tfa .tfawarn{padding:8px 10px;border-radius:8px;background:rgba(245,166,35,.16);font-size:13px;line-height:1.35}
+.tfa .setbar{flex-wrap:wrap}

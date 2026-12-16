@@ -64,6 +64,27 @@ async function showLogin(){
   const feat=()=>{const w=mk('div','lgfx');w.append(mk('div','lgline'),mk('div','lgbus','🚍'));
     for(const [e,h,t] of [['🚌','Live map','Buses in real time, tap one for its route.'],['🧭','Planner','Plan trips, save regular ones, follow them.'],['🔔','Alerts','Told when your bus is close, late or disrupted.']]){const c=mk('div','lgcard'),d=mk('div');d.append(mk('b','',h),t);c.append(mk('span','',e),d);w.append(c)}
     return w};
+  // Second step when the account has two-factor sign-in on: an authenticator code (or a backup code) for the ticket the password step gave.
+  function codeStep(ticket){
+    sh.replaceChildren();const err=mk('div','lgerr');
+    sh.append(mk('div','lgtitle','Two-factor code'),mk('div','lgt','Open your authenticator app and type the 6-digit code for Bus tracker. If you have lost your phone, type one of your backup codes instead.'));
+    const cd=field('6-digit code or backup code','text','one-time-code');cd.autocapitalize='off';cd.spellcheck=false;cd.maxLength=20;
+    const go=mk('button','lgbtn','Sign in');go.type='submit';
+    const again=mk('button','lglink','Start again');again.type='button';again.onclick=()=>draw();
+    sh.append(cd,err,go,again);cd.focus();
+    sh.onsubmit=async e=>{
+      e.preventDefault();err.textContent='';go.disabled=true;
+      try{
+        const r=await fetch('api/auth/login2fa',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket,code:cd.value})});
+        const j=await r.json().catch(()=>({}));
+        if(r.ok){location.reload();return}
+        if(r.status===429){err.textContent=j.error||'Too many tries. Wait a little.';setTimeout(()=>{go.disabled=false},Math.min(3600,Math.max(1,j.retry||5))*1000);return}
+        if(r.status===401&&j.again===false){err.textContent='That code is not right, and the sign-in has timed out. Tap Start again.';return}
+        err.textContent=r.status===401?'That code is not right. Try the next one the app shows.':(j.error||'Could not sign in ('+r.status+')');
+      }catch(x){err.textContent='Could not reach the server.'}
+      go.disabled=false;cd.select();
+    };
+  }
   function draw(){
     sh.replaceChildren();const mode=first?'setup':tab==='up'?'signup':'login',err=mk('div','lgerr');
     if(canSign){const tb=mk('div','lgtabs');for(const [k,t] of [['in','Sign in'],['up','Create account']]){const b=mk('button',k===tab?'on':'',t);b.type='button';b.onclick=()=>{tab=k;draw()};tb.append(b)}sh.append(tb)}
@@ -93,6 +114,7 @@ async function showLogin(){
         const r=await fetch('api/auth/'+(mode==='login'?'login':mode),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm.value,password:pw.value,remember:keep?keep.checked:true})});
         const j=await r.json().catch(()=>({}));
         if(r.ok&&j.pending){sh.replaceChildren(mk('div','lgtitle','Request sent'),mk('div','lgt','Thanks. An admin needs to approve your account. Come back and sign in once they have.'));return}
+        if(r.ok&&j.need2fa){codeStep(j.ticket);return}
         if(r.ok){location.reload();return}
         if(r.status===429&&j.retry>0){lockCount(j.retry);return}   // locked out: count the time down on the button and the message
         err.textContent=j.error||('Could not sign in ('+r.status+')');

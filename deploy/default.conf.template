@@ -67,7 +67,7 @@ server {
     }
 
     # Sign in, sign up and demo: at most 10 a minute per address (a burst of 10 first), on top of the API's own lock-out and sign-up limit.
-    location ~ ^/api/auth/(login|signup|demo)$ {
+    location ~ ^/api/auth/(login|login2fa|signup|demo)$ {
         limit_req zone=bt_auth burst=10 nodelay;
         resolver 127.0.0.11 valid=10s;
         set $api http://bus-tracker-api:8000;
