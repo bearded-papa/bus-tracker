@@ -1,3 +1,4 @@
+import base64, json, time
 import os, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -113,3 +114,81 @@ class Accounts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TwoFactor(unittest.TestCase):
+    """Authenticator codes (RFC 6238), one-time backup codes, the sign-in ticket and its lock."""
+    def setUp(self):
+        a.DATA = tempfile.mkdtemp(); a._FAILS.clear(); a._TICKETS.clear()
+        self.u = a.create("Paul", "correct horse"); self.uid = self.u["id"]
+
+    def on(self):
+        s = a.tfa_begin(self.uid)["secret"]; self.secret = s
+        self.codes = a.tfa_enable(self.uid, a.totp_at(s, int(time.time() // 30)))
+        return a.get(self.uid)
+
+    def test_codes_match_the_rfc_6238_examples(self):
+        sec = base64.b32encode(b"12345678901234567890").decode()
+        for t, want in ((59, "287082"), (1111111109, "081804"), (2000000000, "279037")): self.assertEqual(a.totp_at(sec, t // 30), want)
+
+    def test_a_slow_clock_by_one_step_is_fine_but_not_two_and_a_code_works_once(self):
+        sec = base64.b32encode(b"12345678901234567890").decode(); now = 1111111109
+        self.assertEqual(a.totp_check(sec, "081804", 0, now), now // 30)
+        self.assertEqual(a.totp_check(sec, "081804", 0, now + 25), now // 30)       # a step later: the previous step still counts
+        self.assertIsNone(a.totp_check(sec, "081804", 0, now + 70))                # two steps on: too old
+        self.assertIsNone(a.totp_check(sec, "081804", now // 30, now))             # already used
+        self.assertIsNone(a.totp_check(sec, "08180", 0, now)); self.assertIsNone(a.totp_check(sec, "abcdef", 0, now))
+        self.assertEqual(a.totp_check(sec, " 081 804 ", 0, now), now // 30)
+
+    def test_setup_needs_a_right_code_before_it_turns_on(self):
+        info = a.tfa_begin(self.uid)
+        self.assertIn("otpauth://totp/", info["uri"]); self.assertIn("secret=" + info["secret"], info["uri"])
+        self.assertFalse(a.tfa_on(a.get(self.uid)))
+        with self.assertRaises(ValueError): a.tfa_enable(self.uid, "000000")
+        self.assertFalse(a.tfa_on(a.get(self.uid)))
+        codes = a.tfa_enable(self.uid, a.totp_at(info["secret"], int(time.time() // 30)))
+        self.assertEqual(len(codes), 10); self.assertTrue(a.tfa_on(a.get(self.uid)))
+        with self.assertRaises(ValueError): a.tfa_begin(self.uid)                   # already on
+
+    def test_backup_codes_are_stored_hashed_and_each_works_once(self):
+        u = self.on()
+        self.assertNotIn(self.codes[0].replace("-", ""), json.dumps(u)); self.assertNotIn(self.codes[0], json.dumps(u))
+        self.assertEqual(a.tfa_use(self.uid, self.codes[0].upper()), "backup")      # case and the dash do not matter
+        self.assertIsNone(a.tfa_use(self.uid, self.codes[0]))
+        self.assertEqual(a.public(a.get(self.uid))["backup_left"], 9)
+
+    def test_sign_in_needs_the_ticket_and_a_right_code(self):
+        self.on()
+        t = a.tfa_ticket(a.get(self.uid), True)
+        self.assertIsNone(a.tfa_login(t, "123456"))
+        r = a.tfa_login(t, self.codes[1]); self.assertEqual((r[0]["id"], r[1], r[2]), (self.uid, True, "backup"))
+        self.assertIsNone(a.tfa_login(t, self.codes[2]))                            # a ticket is used once
+        self.assertIsNone(a.tfa_login("nonsense", self.codes[2]))
+        t2 = a.tfa_ticket(a.get(self.uid), False)
+        self.assertEqual(a.tfa_login(t2, a.totp_at(self.secret, int(time.time() // 30) + 1))[2], "app")
+
+    def test_wrong_codes_lock_only_the_address_that_knows_the_password(self):
+        self.on(); u = a.get(self.uid)
+        for _ in range(5):
+            t = a.tfa_ticket(u, True, "1.1.1.1") if not a._locked((a._tfa_key(u, "1.1.1.1"),), time.time()) else None
+            if t: a.tfa_login(t, "000000", "1.1.1.1")
+        with self.assertRaises(a.LockedOut): a.tfa_ticket(u, True, "1.1.1.1")
+        self.assertTrue(a.tfa_ticket(u, True, "2.2.2.2"))                           # someone else's address is not locked
+        self.assertTrue(a.verify("Paul", "correct horse", "3.3.3.3"))              # and guessing codes never locks the password step for others
+
+    def test_a_ticket_dies_after_five_wrong_codes(self):
+        self.on(); t = a.tfa_ticket(a.get(self.uid), True, "9.9.9.9")
+        for _ in range(4): self.assertIsNone(a.tfa_login(t, "000000", "9.9.9.9")); self.assertTrue(a.ticket_alive(t))
+        a._FAILS.clear(); self.assertIsNone(a.tfa_login(t, "000000", "9.9.9.9")); self.assertFalse(a.ticket_alive(t))
+
+    def test_turning_off_and_new_codes_need_the_password_and_a_code(self):
+        self.on()
+        with self.assertRaises(ValueError): a.tfa_disable(self.uid, "wrong password", self.codes[3])
+        with self.assertRaises(ValueError): a.tfa_disable(self.uid, "correct horse", "000000")
+        new = a.tfa_new_codes(self.uid, "correct horse", self.codes[3]); self.assertEqual(len(new), 10)
+        self.assertIsNone(a.tfa_use(self.uid, self.codes[4]))                       # the old backup codes no longer work
+        a.tfa_disable(self.uid, "correct horse", new[0]); self.assertFalse(a.tfa_on(a.get(self.uid)))
+
+    def test_an_admin_reset_switches_it_off_and_signs_the_person_out(self):
+        self.on(); tok = a.new_session(self.uid); a.tfa_reset(self.uid)
+        self.assertFalse(a.tfa_on(a.get(self.uid))); self.assertIsNone(a.user_for(tok))

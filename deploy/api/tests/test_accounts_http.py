@@ -338,3 +338,30 @@ class Http(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_two_factor_sign_in_end_to_end(self):
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
+        _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
+        st, info, _, _ = self.call("POST", "/api/auth/2fa/begin", {}, s); self.assertEqual(st, 200)
+        code = lambda: m.accounts.totp_at(info["secret"], int(time.time() // 30))
+        self.assertEqual(self.call("POST", "/api/auth/2fa/enable", {"code": "000000"}, s)[0], 400)
+        st, en, _, _ = self.call("POST", "/api/auth/2fa/enable", {"code": code()}, s)
+        self.assertEqual((st, len(en["codes"]), en["user"]["tfa"]), (200, 10, True))
+        # signing in now: password alone gives a ticket and no cookie
+        st, d, tok, sc = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
+        self.assertEqual((st, d.get("need2fa"), tok), (200, True, "")); self.assertNotIn("user", d)
+        self.assertEqual(self.call("GET", "/api/state")[0], 401)
+        st, d, _, _ = self.call("POST", "/api/auth/login2fa", {"ticket": d["ticket"], "code": "000000"}); self.assertEqual((st, d["again"]), (401, True))
+        _, d, _, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
+        st, ok, tok, sc = self.call("POST", "/api/auth/login2fa", {"ticket": d["ticket"], "code": en["codes"][0]})
+        self.assertEqual(st, 200); self.assertTrue(tok); self.assertEqual(ok["user"]["backup_left"], 9)
+        self.assertEqual(self.call("GET", "/api/state", cookie=tok)[0], 200)
+        # Paul (no two-factor) is unchanged
+        self.assertTrue(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "correct horse"})[2])
+        # turning off needs the password and a code; an admin can reset
+        self.assertEqual(self.call("POST", "/api/auth/2fa/disable", {"password": "another long one", "code": "000000"}, tok)[0], 400)
+        sid = [u for u in self.call("GET", "/api/users", cookie=p)[1]["users"] if u["name"] == "Sam"][0]
+        self.assertTrue(sid["tfa"])
+        self.assertEqual(self.call("POST", "/api/users/" + sid["id"] + "/tfa-reset", {}, p)[0], 200)
+        self.assertTrue(self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})[2])

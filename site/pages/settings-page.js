@@ -97,7 +97,7 @@ export function initSettings(dep){
       for(const u of v.users){
         if(u.demo)continue;   // the Demo account tick-box above is its only control
         const r=mk('div','ppl');r.style.cssText='display:block;padding:8px 0;border-top:1px solid rgba(128,128,128,.25)';
-        const tags=[u.demo?'demo account':u.owner?'owner':u.admin?'admin':'',u.pending?'waiting for approval':'',u.disabled?'switched off':''].filter(Boolean).join(' · ');
+        const tags=[u.demo?'demo account':u.owner?'owner':u.admin?'admin':'',u.pending?'waiting for approval':'',u.disabled?'switched off':'',u.tfa?'two-factor on':''].filter(Boolean).join(' · ');
         r.append(mk('b','',u.name),mk('small','setnote',(tags?tags+' · ':'')+'last sign-in '+ago(u.last)));r.lastChild.style.display='block';
         const bar=mk('div','setbar');
         const btn=(txt,fn,cls)=>{const b=mk('button',cls||'',txt);b.type='button';b.onclick=async()=>{try{draw(await fn())}catch(e){show(String(e&&(e.detail||e.message)||e),false)}};bar.append(b);return b};
@@ -106,6 +106,7 @@ export function initSettings(dep){
         const rp=mk('button','','Reset password');rp.type='button';if(!u.demo)bar.append(rp);
         rp.onclick=()=>{const i=pin('New password for '+u.name,'new-password');const ok=mk('button','jmain','Save');ok.type='button';r.append(i,ok);rp.disabled=true;
           ok.onclick=async()=>{try{await api('POST','/users/'+u.id+'/password',{password:i.value});show('Password reset for '+u.name+'. They are signed out everywhere.',true);i.remove();ok.remove();rp.disabled=false}catch(e){show(String(e&&(e.detail||e.message)||e),false)}}};
+        if(u.tfa&&u.id!==me.id)btn('Switch off two-factor',()=>api('POST','/users/'+u.id+'/tfa-reset',{}));
         const rn=mk('button','','Rename');rn.type='button';bar.append(rn);
         rn.onclick=()=>{const i=mk('input','jin');i.value=u.name;i.setAttribute('aria-label','New name for '+u.name);const ok=mk('button','jmain','Save');ok.type='button';r.append(i,ok);rn.disabled=true;
           ok.onclick=async()=>{try{draw(await api('POST','/users/'+u.id+'/rename',{name:i.value}));show('Renamed to '+i.value+'.',true)}catch(e){show(String(e&&(e.detail||e.message)||e),false)}}};
@@ -185,6 +186,50 @@ export function initSettings(dep){
     const o=pin('Current password','current-password'),n=pin('New password (12 or more characters)','new-password'),ch=mk('button','jmain','Change password');ch.type='button';
     ch.onclick=async()=>{ch.disabled=true;try{await api('POST','/auth/password',{old:o.value,new:n.value});o.value=n.value='';show('Password changed. Other devices have been signed out.',true)}catch(e){show(String(e&&(e.detail||e.message)||e),false)}ch.disabled=false};
     const pb=mk('div','setbar');pb.append(ch);pc.append(o,n,pb);
+    // Two-factor sign-in: authenticator app codes, plus backup codes for a lost phone. Off until you turn it on.
+    const tc=mk('div','wncard tfa');d.append(tc);
+    const tmsg=(box,t)=>{let e=box.querySelector('.tfaerr');if(!e){e=mk('div','tfaerr stbad');e.style.cssText='margin-top:8px;font-size:14px';box.append(e)}e.textContent=t||''};
+    const cin=(ph,type)=>{const i=mk('input','jin');i.type=type||'text';i.placeholder=ph;i.setAttribute('aria-label',ph);i.autocomplete=type==='password'?'current-password':'one-time-code';i.style.marginTop='8px';if(type!=='password'){i.autocapitalize='off';i.spellcheck=false}return i};
+    const apiErr=e=>String(e&&(e.detail||e.message)||e);
+    const showCodes=(codes,then)=>{
+      tc.replaceChildren(mk('b','','Your backup codes'));
+      tc.append(mk('div','tfawarn','Save these now. They are shown only once. Each one works once if you lose your phone.'));
+      const g=mk('div','tfacodes');codes.forEach(c=>g.append(mk('span','',c)));tc.append(g);
+      const bar=mk('div','setbar'),cp=mk('button','jmain','Copy all');cp.type='button';cp.onclick=async()=>{try{await navigator.clipboard.writeText(codes.join('\n'));cp.textContent='Copied'}catch(e){cp.textContent='Select and copy them by hand'}};
+      const dn=mk('button','jmain','I have saved them');dn.type='button';dn.onclick=then;bar.append(cp,dn);tc.append(bar);
+    };
+    const drawTfa=()=>{
+      tc.replaceChildren(mk('b','','Two-factor sign-in'));
+      if(me.tfa){
+        tc.append(mk('small','setnote','On. Signing in asks for a code from your authenticator app after your password. Backup codes left: '+(me.backup_left||0)+'.'));tc.lastChild.style.display='block';
+        const bar=mk('div','setbar'),nb=mk('button','jmain','New backup codes'),off=mk('button','','Turn off');nb.type=off.type='button';bar.append(nb,off);tc.append(bar);
+        const confirm=(title,go)=>{
+          tc.replaceChildren(mk('b','',title),mk('small','setnote','Type your password and a code from your authenticator app (or one backup code).'));tc.lastChild.style.display='block';
+          const pw=cin('Password','password'),cd=cin('Code');const b2=mk('div','setbar'),ok=mk('button','jmain','Continue'),no=mk('button','','Cancel');ok.type=no.type='button';b2.append(ok,no);tc.append(pw,cd,b2);
+          no.onclick=drawTfa;ok.onclick=async()=>{ok.disabled=true;try{await go(pw.value,cd.value)}catch(e){tmsg(tc,apiErr(e));ok.disabled=false}};
+        };
+        nb.onclick=()=>confirm('New backup codes',async(pw,code)=>{const r=await api('POST','/auth/2fa/codes',{password:pw,code});me.backup_left=r.user.backup_left;showCodes(r.codes,drawTfa)});
+        off.onclick=()=>confirm('Turn off two-factor sign-in',async(pw,code)=>{const r=await api('POST','/auth/2fa/disable',{password:pw,code});me.tfa=false;me.backup_left=0;show('Two-factor sign-in is off.',true);drawTfa()});
+        return;
+      }
+      tc.append(mk('small','setnote','Adds a second step when you sign in: a 6-digit code from an authenticator app such as Google Authenticator or Aegis. Off until you turn it on, and you get backup codes in case you lose your phone.'));tc.lastChild.style.display='block';
+      const bar=mk('div','setbar'),on=mk('button','jmain','Set up…');on.type='button';bar.append(on);tc.append(bar);
+      on.onclick=async()=>{
+        on.disabled=true;
+        try{
+          const [info,qr]=await Promise.all([api('POST','/auth/2fa/begin',{}),import('./qr.js')]);
+          tc.replaceChildren(mk('b','','Set up two-factor sign-in'));
+          tc.append(mk('small','setnote','1. In your authenticator app choose to add an account and scan this code.'));tc.lastChild.style.display='block';
+          const qb=mk('div','tfaqr');qb.innerHTML=qr.qrSvg(info.uri,220);tc.append(qb);
+          tc.append(mk('small','setnote','Cannot scan it? Add an account by typing this key (time based, 6 digits):'));tc.lastChild.style.display='block';
+          tc.append(mk('div','tfakey',info.secret.replace(/(.{4})/g,'$1 ').trim()));
+          tc.append(mk('small','setnote','2. Type the 6-digit code the app shows now, to check it works.'));tc.lastChild.style.display='block';
+          const cd=cin('6-digit code');cd.inputMode='numeric';cd.maxLength=7;const b2=mk('div','setbar'),ok=mk('button','jmain','Turn on'),no=mk('button','','Cancel');ok.type=no.type='button';b2.append(ok,no);tc.append(cd,b2);
+          no.onclick=drawTfa;ok.onclick=async()=>{ok.disabled=true;try{const r=await api('POST','/auth/2fa/enable',{code:cd.value});me.tfa=true;me.backup_left=r.user.backup_left;showCodes(r.codes,()=>{show('Two-factor sign-in is on.',true);drawTfa()})}catch(e){tmsg(tc,apiErr(e));ok.disabled=false}};
+        }catch(e){show(apiErr(e),false);on.disabled=false}
+      };
+    };
+    drawTfa();
     d.append(res);
   }
 
