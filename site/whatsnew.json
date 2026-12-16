@@ -1315,6 +1315,12 @@
    "date": "2026-12-16",
    "title": "Nearest stop now means the shortest walk",
    "text": "The pinned stop card now picks the stop by the street walk, not the straight line, so a stop across a railway or cutting no longer beats the one you really walk to. It shows the walk time and metres, and looks further up the road (about 250 m) for the stop going the other way, so it should always show one for each direction when there is one. Until the street route arrives it shows an estimate marked \"about\"."
+  },
+  {
+   "id": "2026-11-15.511",
+   "date": "2026-12-16",
+   "title": "Last bus warning reaches your phone",
+   "text": "The Last bus warning is now kept on the server and sent through Gotify and ntfy 45 minutes before you need to leave, like your other alerts, so it arrives even with the app closed. The card says so when it is set up. Pausing alerts or quiet hours hold it back until they end, as long as the leave time has not passed. Needs the API container redeployed."
   }
  ]
 }

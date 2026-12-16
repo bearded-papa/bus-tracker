@@ -602,3 +602,53 @@ class EarlySetOff(Base):
         self.assertFalse(self.sent); self.assertFalse(r["early_now"]["sent"])
         m._early_try.clear(); CLOCK.t = hms(19, 40); m.check_commutes()
         self.assertEqual(len(self.sent), 1); m.STATE["settings"] = {}
+
+
+class LastBusReminder(Base):
+    """The Last bus warning is held on the server and sent once, 45 min before the leave-by time (Gotify/ntfy via notify)."""
+    NOW = 1_800_000_000
+
+    def setUp(self):
+        super().setUp()
+        m.STATE["reminders"] = []; self._paused, self._quiet = m.paused, m.quiet_now
+        m.paused = lambda: False; m.quiet_now = lambda: False
+
+    def tearDown(self):
+        m.paused, m.quiet_now = self._paused, self._quiet
+
+    def rem(self, **k):
+        return m.clean_reminder({"leave": self.NOW + 3600, "dest": "John's", "stop": "Fartown Bar", "walk": 420, "line": "363", "bus": self.NOW + 3900, **k}, self.NOW)
+
+    def test_clean_checks_and_caps(self):
+        r = self.rem(dest="x" * 200, line="L" * 40, walk=99999)
+        self.assertEqual((len(r["dest"]), len(r["line"]), r["walk"]), (60, 12, 3600))
+        for bad in ({"leave": "soon"}, {"leave": self.NOW - 3000}, {"leave": self.NOW + 40 * 3600}, {"dest": " "}):
+            with self.assertRaises(ValueError): self.rem(**bad)
+        self.assertEqual(self.rem(bus=5)["bus"], 0)        # a bus time far from now is ignored, not trusted
+
+    def test_nothing_before_the_warning_time_then_one_message(self):
+        m.STATE["reminders"] = [dict(self.rem(), id="r")]
+        m.check_reminders(self.NOW)                          # leave is an hour away: the warning is due in 15 min
+        self.assertEqual(self.sent, [])
+        m.check_reminders(self.NOW + 16 * 60)
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("Leave by", self.sent[0][1]); self.assertIn("last bus to John's", self.sent[0][1]); self.assertIn("Walk 7 min to Fartown Bar", self.sent[0][1])
+        m.check_reminders(self.NOW + 20 * 60)
+        self.assertEqual(len(self.sent), 1)                  # sent only once
+
+    def test_sent_at_once_when_the_warning_time_has_passed_and_dropped_after_the_leave_time(self):
+        m.STATE["reminders"] = [dict(self.rem(leave=self.NOW + 600), id="r")]
+        m.check_reminders(self.NOW)
+        self.assertEqual(len(self.sent), 1)
+        m.check_reminders(self.NOW + 600 + 601)
+        self.assertEqual(m.STATE["reminders"], [])
+
+    def test_paused_or_quiet_waits_and_a_failed_send_is_retried(self):
+        m.STATE["reminders"] = [dict(self.rem(), id="r")]
+        m.paused = lambda: True
+        m.check_reminders(self.NOW + 30 * 60); self.assertEqual(self.sent, [])
+        m.paused = lambda: False
+        m.notify = lambda *a, **k: False
+        m.check_reminders(self.NOW + 31 * 60); self.assertFalse(m.STATE["reminders"][0].get("sent"))
+        m.notify = lambda title, message, link=None, priority=8, nprio=4: self.sent.append((title, message)) or True
+        m.check_reminders(self.NOW + 32 * 60); self.assertEqual(len(self.sent), 1)

@@ -449,7 +449,7 @@ def load_state(path=None):
             s = json.load(f)
     except Exception:
         s = {}
-    s.setdefault("prefs", {}); s.setdefault("favs", []); s.setdefault("alerts", []); s.setdefault("places", {}); s.setdefault("commutes", []); s.setdefault("journeys", {"items": [], "myplaces": [], "recents": []}); s.setdefault("notes", []); s.setdefault("settings", {})
+    s.setdefault("prefs", {}); s.setdefault("favs", []); s.setdefault("alerts", []); s.setdefault("places", {}); s.setdefault("commutes", []); s.setdefault("journeys", {"items": [], "myplaces": [], "recents": []}); s.setdefault("notes", []); s.setdefault("reminders", []); s.setdefault("settings", {})
     # Beta note numbers are permanent, never reused after a delete or Clear all. The first beta used BT-001... (counter "seq");
     # from 16 Nov new notes are numbered FT-001... (counter "fseq", prefix "pfx") so they never clash with the BT numbers on record.
     s["seq"] = max(int(s.get("seq", 0) or 0), max([n.get("num", 0) for n in s["notes"] if n.get("pfx") != "FT"] or [0]))
@@ -1288,6 +1288,48 @@ def early_find(r, d, now):
             "next": int(normal[0]) if normal else None, "lat": d["stops"][si][1], "lon": d["stops"][si][2]}
 
 
+REMIND_LEAD = 45 * 60   # the Last bus warning goes out this long before the leave-by time
+
+
+def _hm_at(ts): return datetime.datetime.fromtimestamp(ts, LON).strftime("%H:%M")
+
+
+def clean_reminder(b, now):
+    """A one-off Last bus warning from the page: only plain fields are taken and the message is built here. Raises ValueError with what is wrong."""
+    try: leave = int(b["leave"])
+    except (KeyError, TypeError, ValueError): raise ValueError("leave must be a time")
+    if not now - 600 < leave < now + 36 * 3600: raise ValueError("leave must be within the next day and a half")
+    dest = re.sub(r"[\x00-\x1f]", " ", str(b.get("dest", ""))).strip()[:60]
+    if not dest: raise ValueError("dest needed")
+    out = {"kind": "lastbus", "leave": leave, "dest": dest, "stop": re.sub(r"[\x00-\x1f]", " ", str(b.get("stop", ""))).strip()[:50],
+           "line": re.sub(r"[\x00-\x1f]", " ", str(b.get("line", ""))).strip()[:12]}
+    for k, hi in (("walk", 3600), ("bus", None)):
+        try: v = int(b.get(k) or 0)
+        except (TypeError, ValueError): raise ValueError(k + " must be a number")
+        out[k] = max(0, min(hi, v)) if hi else (v if now - 3600 < v < now + 40 * 3600 else 0)
+    return out
+
+
+def check_reminders(now=None):
+    """Sends each one-off reminder (the Last bus warning) once, REMIND_LEAD before its leave time (at once if that has passed), then drops it ten minutes after the leave time.
+    Paused or quiet: tried again on the next check, until the leave time passes."""
+    now = time.time() if now is None else now
+    with LOCK: items = list(STATE.get("reminders") or [])
+    if not items: return
+    keep = []; changed = False
+    for r in items:
+        if now > r["leave"] + 600: changed = True; continue
+        if not r.get("sent") and now >= r["leave"] - REMIND_LEAD and not (paused() or quiet_now()):
+            msg = f"Leave by {_hm_at(r['leave'])} to catch the last bus to {r['dest']}."
+            if r.get("walk"): msg += f" Walk {max(1, round(r['walk'] / 60))} min" + (f" to {r['stop']}." if r.get("stop") else ".")
+            if r.get("bus"): msg += f" The {r['line'] + ' ' if r.get('line') else ''}bus is due at {_hm_at(r['bus'])}."
+            ok = notify(f"Last bus to {r['dest'][:40]}", msg, PUBLIC or None, 8, 4)
+            if ok: r = dict(r, sent=True); changed = True
+        keep.append(r)
+    if changed:
+        with LOCK: STATE["reminders"] = keep; save_state(STATE)
+
+
 def check_early(r, d, now, today):
     """Keep r['early_now'] (shown on the repeat's card) up to date and send the 'set off earlier' notice once, one hour before the earlier set-off time (at once if that is under an hour away)."""
     if not r.get("early") or r.get("last") == today or not r.get("on", True): return
@@ -1392,6 +1434,8 @@ def watcher():
             try: check_commutes()
             except Exception as e:
                 log("commute check error:", repr(e)); COMMUTE_ERR[:] = [int(time.time()), repr(e)[:200]]
+            try: check_reminders()
+            except Exception as e: log("reminder check error:", repr(e))
             if cur_owner():   # the stale timetable warning is for the first account only
                 try: check_timetable_age()
                 except Exception as e: log("timetable age check error:", repr(e))
@@ -1746,6 +1790,12 @@ class H(BaseHTTPRequestHandler):
                             return self.send(200, self.view())
                     al["id"] = uuid.uuid4().hex[:10]; STATE["alerts"].append(al); save_state(STATE)
                 return self.send(200, self.view())
+            if self.path == "/api/reminders":   # {"leave": epoch seconds, "dest", "stop", "walk": secs, "line", "bus": epoch seconds}: the Last bus warning; one per account, a new one replaces it
+                try: rem = clean_reminder(self.body(), time.time())
+                except ValueError as e: return self.send(400, {"error": str(e)})
+                rem["id"] = uuid.uuid4().hex[:10]
+                with LOCK: STATE["reminders"] = [rem]; save_state(STATE)
+                return self.send(200, {"ok": True, "warn": rem["leave"] - REMIND_LEAD, "notify": bool(gurl() and gtok()) or bool(nurl() and ntopic())})
             if self.path == "/api/notify/test":
                 ch = self.body().get("channel")
                 return self.send(200, notify_one(ch) if ch else {"results": notify_test()})
@@ -1934,6 +1984,9 @@ class H(BaseHTTPRequestHandler):
                     if nid is None or n["id"] == nid: rm_imgs(n)
                 STATE["notes"] = [n for n in STATE["notes"] if nid is not None and n["id"] != nid]; save_state(STATE)
                 return self.send(200, {"items": list(STATE["notes"])})
+        if self.path == "/api/reminders":
+            with LOCK: STATE["reminders"] = []; save_state(STATE)
+            return self.send(200, {"ok": True})
         if self.path.startswith("/api/alerts/"):
             aid = self.path.rsplit("/", 1)[-1]
             with LOCK:

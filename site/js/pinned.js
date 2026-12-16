@@ -164,11 +164,18 @@ function lbRun(ch){
   if(r.err){lbErr=r.err;lbChoose(ch);return}
   const legs=r.x.legs.map(lg=>({line:String(lg.tr[0]),dep:lg.tr[6][lg.a],from:stopName(lg.tr[5][lg.a]),arr:lg.tr[6][lg.b],to:stopName(lg.tr[5][lg.b])}));
   lbRes={dest:lbDest.label,from:fp.label,leaveMs:Date.now()+(r.leave-r.nowS)*1000,leave:r.leave,walk:r.walk,walkTo:stopName(r.x.f.i),legs,warned:false};
-  lbSave();lbMode='result';lbErr='';drawPinned();
+  lbSave();lbMode='result';lbErr='';drawPinned();lbRemind();
 }
+// The warning is also kept on the server (one per account), which sends it through Gotify or ntfy like the other alerts, so it arrives with the app closed. The page's own banner stays as well.
+async function lbRemind(){
+  const r=lbRes;if(!r||!API||!(srv&&srv.me))return;
+  try{const lg=r.legs[0],o=await api('POST','/reminders',{leave:Math.round(r.leaveMs/1000),dest:r.dest,stop:r.walkTo,walk:r.walk,line:lg?lg.line:'',bus:lg?Math.round(r.leaveMs/1000+lg.dep-r.leave):0},true);
+    if(lbRes===r&&o&&o.ok){r.srv=o.notify?2:1;lbSave();if(lbMode==='result')drawPinned()}}catch(e){}
+}
+function lbUnremind(){if(API&&srv&&srv.me)api('DELETE','/reminders',undefined,true).catch(()=>{})}
 function lbSave(){try{localStorage.setItem('bt-lastbus',JSON.stringify(lbRes))}catch(e){}}
 try{const j=JSON.parse(localStorage.getItem('bt-lastbus')||'null');if(j&&lbWarnState(j.leaveMs,Date.now(),LB_LEAD)!=='gone'){lbRes=j;lbMode='result'}else localStorage.removeItem('bt-lastbus')}catch(e){}
-function lbClear(){lbRes=null;lbMode=null;try{localStorage.removeItem('bt-lastbus')}catch(e){}}
+function lbClear(){if(lbRes&&lbRes.srv)lbUnremind();lbRes=null;lbMode=null;try{localStorage.removeItem('bt-lastbus')}catch(e){}}
 function lbRender(ch){
   const r=lbRes;if(!r||lbWarnState(r.leaveMs,Date.now(),LB_LEAD)==='gone'){lbClear();drawPinned();return}
   pinEl.replaceChildren();
@@ -178,7 +185,7 @@ function lbRender(ch){
   const row=lbMk('div','lbrow'),b=lbMk('div','');b.append(lbMk('span','lbbig','Leave by '+hhmm(r.leave)),lbMk('br'),lbMk('span','lbsm',`${inT} · walk ${Math.max(1,Math.round(r.walk/60))} min to ${r.walkTo}`));row.append(b);pinEl.append(row);
   for(const lg of r.legs){const d=lbMk('div','pndep'),a=lbMk('b','rt',lg.line);a.style.background=tagCol(lg.line);const m=lbMk('span','pnto',`${hhmm(lg.dep)} ${lg.from} → ${lg.to}`);const e=lbMk('em','',hhmm(lg.arr));d.append(a,m,e);pinEl.append(d)}
   const st=lbWarnState(r.leaveMs,Date.now(),LB_LEAD);
-  pinEl.append(lbMk('div','lbwarn',st==='warn'?'🔔 Time to get ready: leave '+inT+'.':'🔔 Warning at '+hhmm(r.leave-LB_LEAD/1000)+' (45 min before). Works while the app is open.'));
+  pinEl.append(lbMk('div','lbwarn',st==='warn'?'🔔 Time to get ready: leave '+inT+'.':'🔔 Warning at '+hhmm(r.leave-LB_LEAD/1000)+' (45 min before). '+(r.srv===2?'Also sent to your phone, even if the app is closed.':'Works while the app is open.')));
   const ag=lbMk('button','lbagain','Change');ag.type='button';ag.onclick=()=>{lbMode='choose';lbChoose(ch)};pinEl.lastChild.append(' ',ag);
   pinEl.hidden=false;csGap();
 }
