@@ -49,6 +49,23 @@ function pinPartner(stops,si,bearing,dist){
   }
   return best;
 }
+// Pinned stop card (16 Dec): choose by street walk, and find a stop for the other direction. c = candidate stops near you [{si, lat, lon, name, b (direction of travel in degrees or null), cost (metres to walk: the street route, else the straight line x 1.25)}].
+// The one with the shortest walk wins (it must be within maxCost). The other direction is the cheapest walk among the stops that point the other way (90 degrees round, 60 if the name is the same) and are within maxApart metres of the winner,
+// which reaches past the old 100 m so a stop up the road still counts. p is null when there is none. dist is metres between two points.
+function pinPick(c,dist,maxCost,maxApart){
+  maxCost=maxCost||700;maxApart=maxApart||250;
+  const nm=x=>String(x.name||'').trim().toLowerCase().replace(/\s+/g,' ');
+  let a=null;for(const x of c)if(x.cost<=maxCost&&(!a||x.cost<a.cost))a=x;
+  if(!a)return null;
+  let p=null,ps=1e9;
+  if(a.b!=null)for(const x of c){
+    if(x===a||x.b==null)continue;const ap=dist(a.lat,a.lon,x.lat,x.lon),same=nm(x)===nm(a);
+    if(ap>maxApart)continue;
+    const df=Math.abs(((a.b-x.b)%360+540)%360-180);if(df<(same?60:90))continue;
+    const sc=x.cost-(same?40:0);if(sc<ps){p=x;ps=sc}
+  }
+  return{a,p,apart:p?dist(a.lat,a.lon,p.lat,p.lon):0};
+}
 // Which of two stops on opposite sides of a road is on YOUR side. The nearest stop by distance can be on the far kerb (stops sit at different points along the road),
 // so use the road itself: A's direction of travel runs along it, buses keep left, so a stop is at the left kerb. If you stand to the left of A's direction, measured from the
 // middle of the pair, you are on A's side. Returns 'a', 'b', or null when you are about on the middle line or A's direction is unknown.
