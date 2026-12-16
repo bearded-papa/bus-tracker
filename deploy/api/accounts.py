@@ -4,7 +4,8 @@ Users live in DATA/users.json (name, salt, password hash, admin flag, owner flag
 token is kept). The first account created is the owner: it adopts everything saved before accounts existed and keeps the stack-variable
 fallbacks (Gotify, ntfy). Each account's own data lives in DATA/users/<id>/ (see server.py).
 """
-import hashlib, hmac, json, os, re, secrets, threading, time
+import base64, hashlib, hmac, json, os, re, secrets, struct, threading, time
+import urllib.parse
 
 DATA = os.environ.get("DATA_DIR", "/data")
 LOCK = threading.RLock()
@@ -60,7 +61,7 @@ def limits(u):
     return {k: max(0, min(LIMIT_MAX[k], int(got.get(k, d)))) for k, d in DEFAULT_LIMITS.items()}
 
 
-def public(u): return {"id": u["id"], "name": u["name"], "admin": bool(u.get("admin")), "owner": bool(u.get("owner")), "disabled": bool(u.get("disabled")), "pending": bool(u.get("pending")), "last": u.get("last", 0), "created": u.get("created", 0), "demo": bool(u.get("demo")), "limits": limits(u), "setup": u.get("setup") or {}}
+def public(u): return {"id": u["id"], "name": u["name"], "admin": bool(u.get("admin")), "owner": bool(u.get("owner")), "disabled": bool(u.get("disabled")), "pending": bool(u.get("pending")), "last": u.get("last", 0), "created": u.get("created", 0), "demo": bool(u.get("demo")), "limits": limits(u), "setup": u.get("setup") or {}, "tfa": tfa_on(u), "backup_left": len((u.get("tfa") or {}).get("backup") or [])}
 
 
 # ----- settings that belong to the whole server (admin): are sign-ups open? -----
@@ -208,6 +209,174 @@ def verify(name, pw, ip=""):
         if len(_FAILS) > 5000:   # never grow without limit: drop what has been forgotten
             for k in [k for k, v in _FAILS.items() if now - v[2] >= FAIL_FORGET and v[1] <= now]: _FAILS.pop(k, None)
         return None
+
+
+# ----- two-factor sign-in (16 Dec): authenticator-app codes (TOTP, RFC 6238) and one-time backup codes, standard library only -----
+# A user record gets "tfa": {"secret" (base32), "backup": [sha256 of each unused backup code], "last": the newest time step used}. While it is being set up the record holds
+# "tfa_setup": {"secret", "exp", "fails"} instead. After a right password the sign-in hands out a short-lived ticket (kept in memory, so a restart just means signing in again),
+# and the code is checked against that ticket. Wrong codes are counted under their own key, which a right password does not clear, and only someone who already has the password
+# can reach it, so nobody can lock another person out by guessing codes for their name.
+TFA_STEP = 30
+TICKET_LIFE = 300
+TICKET_TRIES = 5
+BACKUP_COUNT = 10
+_BACKUP_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"   # no 0/o, 1/l/i
+_TICKETS = {}   # sha256(ticket) -> {"uid", "exp", "rem", "fails"}
+
+
+def tfa_on(u): return bool((u or {}).get("tfa"))
+
+
+def totp_at(secret, counter):
+    d = hmac.new(base64.b32decode(secret), struct.pack(">Q", counter), "sha1").digest()
+    o = d[-1] & 15
+    return "%06d" % ((struct.unpack(">I", d[o:o + 4])[0] & 0x7FFFFFFF) % 1_000_000)
+
+
+def totp_check(secret, code, last=0, now=None):
+    """The time step a 6-digit code belongs to (this step, or one either side for a slow clock), if it is newer than the last one used; else None."""
+    code = re.sub(r"\s", "", str(code or ""))
+    if not re.fullmatch(r"[0-9]{6}", code): return None
+    c0 = int((time.time() if now is None else now) // TFA_STEP); found = None
+    for c in (c0 - 1, c0, c0 + 1):
+        if hmac.compare_digest(totp_at(secret, c), code) and c > last: found = c
+    return found
+
+
+def _norm_backup(code): return re.sub(r"[^a-z0-9]", "", str(code or "").lower())
+def _hash_backup(code): return hashlib.sha256(_norm_backup(code).encode()).hexdigest()
+
+
+def _new_backup_codes():
+    codes = []
+    for _ in range(BACKUP_COUNT):
+        c = "".join(secrets.choice(_BACKUP_CHARS) for _ in range(10)); codes.append(c[:5] + "-" + c[5:])
+    return codes
+
+
+def _set_user(uid, fn):
+    with LOCK:
+        us = users(); u = next((x for x in us if x["id"] == uid), None)
+        if not u: raise ValueError("No such user")
+        fn(u); _write("users.json", {"users": us}); return u
+
+
+def tfa_begin(uid):
+    """Start setting up: a new secret to scan or type. Nothing is switched on until a code from it has been checked."""
+    u = get(uid)
+    if not u or u.get("demo"): raise ValueError("Not available for this account")
+    if tfa_on(u): raise ValueError("Two-factor sign-in is already on")
+    secret = base64.b32encode(secrets.token_bytes(20)).decode()
+    _set_user(uid, lambda x: x.__setitem__("tfa_setup", {"secret": secret, "exp": int(time.time()) + 900, "fails": 0}))
+    label = urllib.parse.quote("Bus tracker:" + u["name"], safe=":")
+    return {"secret": secret, "uri": "otpauth://totp/%s?secret=%s&issuer=Bus%%20tracker&algorithm=SHA1&digits=6&period=30" % (label, secret)}
+
+
+def tfa_enable(uid, code):
+    """Switch it on once a right code from the new secret is given. Returns the backup codes, which are never shown again."""
+    out = {}
+    def go(x):
+        s = x.get("tfa_setup")
+        if not s or s["exp"] < time.time(): raise ValueError("The set-up timed out. Start again.")
+        c = totp_check(s["secret"], code)
+        if c is None:
+            s["fails"] = s.get("fails", 0) + 1
+            if s["fails"] >= 10: x.pop("tfa_setup", None)
+            out["bad"] = True; return
+        out["codes"] = _new_backup_codes()
+        x["tfa"] = {"secret": s["secret"], "backup": [_hash_backup(k) for k in out["codes"]], "last": c, "since": int(time.time())}
+        x.pop("tfa_setup", None)
+    _set_user(uid, go)
+    if out.get("bad"): raise ValueError("That code is not right. Check the clock on your phone and try the next code.")
+    return out["codes"]
+
+
+def tfa_use(uid, code):
+    """Check a code for this account: 'app' for a good authenticator code, 'backup' for an unused backup code (which is then used up), else None."""
+    with LOCK:
+        us = users(); u = next((x for x in us if x["id"] == uid), None); t = (u or {}).get("tfa")
+        if not t: return None
+        c = totp_check(t["secret"], code, t.get("last", 0))
+        if c is not None:
+            t["last"] = c; _write("users.json", {"users": us}); return "app"
+        n = _norm_backup(code); h = hashlib.sha256(n.encode()).hexdigest()
+        if len(n) == 10 and h in t.get("backup", []):
+            t["backup"].remove(h); _write("users.json", {"users": us}); return "backup"
+        return None
+
+
+def _tfa_key(u, ip): return ("tfa", u["name"].lower(), ip or "")
+
+
+def _tfa_guard(u, ip, now):
+    k = _tfa_key(u, ip)
+    if _locked((k, ("ip", ip or "")), now): raise LockedOut(_left((k, ("ip", ip or "")), now))
+
+
+def _tfa_wrong(u, ip, now):
+    _strike(_tfa_key(u, ip), 5, now); _strike(("ip", ip or ""), IP_LIMIT, now)
+
+
+def tfa_ticket(u, rem, ip=""):
+    """After a right password for an account with two-factor on: a one-time ticket for the code step."""
+    now = time.time(); _tfa_guard(u, ip, now)
+    t = secrets.token_urlsafe(24)
+    with LOCK:
+        for k in [k for k, v in _TICKETS.items() if v["exp"] < now]: _TICKETS.pop(k, None)
+        if len(_TICKETS) > 2000: _TICKETS.clear()
+        _TICKETS[_tok(t)] = {"uid": u["id"], "exp": now + TICKET_LIFE, "rem": bool(rem), "fails": 0}
+    return t
+
+
+def ticket_alive(ticket):
+    t = _TICKETS.get(_tok(ticket or "")); return bool(t and t["exp"] >= time.time())
+
+
+def tfa_login(ticket, code, ip=""):
+    """(user, stay signed in, how) for a right code on a good ticket; None for a wrong code or a dead ticket. Raises LockedOut after too many wrong codes."""
+    now = time.time(); k = _tok(ticket or "")
+    with LOCK:
+        t = _TICKETS.get(k)
+        if not t or t["exp"] < now: _TICKETS.pop(k, None); return None
+        u = get(t["uid"])
+        if not u or not tfa_on(u) or u.get("disabled") or u.get("pending"): _TICKETS.pop(k, None); return None
+        _tfa_guard(u, ip, now)
+        how = tfa_use(u["id"], code)
+        if how:
+            _TICKETS.pop(k, None); _FAILS.pop(_tfa_key(u, ip), None)
+            try: _set_user(u["id"], lambda x: x.__setitem__("last", int(now)))
+            except Exception: pass
+            return get(u["id"]), t["rem"], how
+        t["fails"] += 1; _tfa_wrong(u, ip, now)
+        if t["fails"] >= TICKET_TRIES: _TICKETS.pop(k, None)
+        return None
+
+
+def _tfa_confirm(uid, pw, code, ip):
+    """Password and a code, for the changes that weaken or renew two-factor. Wrong ones count against the same lock."""
+    now = time.time(); u = get(uid)
+    if not u or not tfa_on(u): raise ValueError("Two-factor sign-in is not on")
+    with LOCK:
+        _tfa_guard(u, ip, now)
+        if hmac.compare_digest(_hash(pw or "", u["salt"]), u["hash"]) and tfa_use(uid, code): return u
+        _tfa_wrong(u, ip, now)
+    raise ValueError("Your password or code is wrong")
+
+
+def tfa_disable(uid, pw, code, ip=""):
+    _tfa_confirm(uid, pw, code, ip)
+    _set_user(uid, lambda x: (x.pop("tfa", None), x.pop("tfa_setup", None)))
+
+
+def tfa_new_codes(uid, pw, code, ip=""):
+    _tfa_confirm(uid, pw, code, ip); codes = _new_backup_codes()
+    _set_user(uid, lambda x: x["tfa"].__setitem__("backup", [_hash_backup(k) for k in codes]))
+    return codes
+
+
+def tfa_reset(uid):
+    """An admin switches it off for someone who lost their phone and backup codes; that person is signed out everywhere."""
+    _set_user(uid, lambda x: (x.pop("tfa", None), x.pop("tfa_setup", None))); end_all(uid)
 
 
 def new_session(uid, days=SESSION_DAYS):

@@ -1528,11 +1528,26 @@ class H(BaseHTTPRequestHandler):
                 else:
                     u = accounts.verify(str(b.get("name", "")), str(b.get("password", "")), self.client_ip())
                     if not u: self.send_auth(401, {"error": "Wrong name or password"}); return True
+                    if accounts.tfa_on(u):   # right password, two-factor on: no session yet, a ticket for the code step
+                        self.send_auth(200, {"need2fa": True, "ticket": accounts.tfa_ticket(u, b.get("remember", True) is not False, self.client_ip())}); return True
             except accounts.DataFolderError as e: self.send_auth(500, {"error": str(e)}); return True
             except accounts.LockedOut as e: self.send_auth(429, {"error": str(e), "retry": e.seconds}); return True   # "retry" = seconds left, the sign-in screen counts down
             except PermissionError as e: self.send_auth(429, {"error": str(e)}); return True
             except ValueError as e: self.send_auth(400, {"error": str(e)}); return True
             rem = b.get("remember", True) is not False
+            try: t = accounts.new_session(u["id"], accounts.SESSION_DAYS if rem else 1)
+            except accounts.DataFolderError as e: self.send_auth(500, {"error": str(e)}); return True
+            self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t, remember=rem)); return True
+        if path == "/api/auth/login2fa" and method == "POST":   # {"ticket", "code"}: the second step of signing in, an authenticator code or a backup code
+            try:
+                b = self.body(); tk = str(b.get("ticket", ""))
+                r = accounts.tfa_login(tk, str(b.get("code", "")), self.client_ip())
+            except ValueError: self.send_auth(400, {"error": "bad request"}); return True
+            except accounts.LockedOut as e: self.send_auth(429, {"error": str(e), "retry": e.seconds}); return True
+            except accounts.DataFolderError as e: self.send_auth(500, {"error": str(e)}); return True
+            if not r: self.send_auth(401, {"error": "That code is not right.", "again": accounts.ticket_alive(tk)}); return True
+            u, rem, how = r
+            if how == "backup": accounts.audit(u["name"], "signed in with a backup code (%d left)" % len(u["tfa"]["backup"]))
             try: t = accounts.new_session(u["id"], accounts.SESSION_DAYS if rem else 1)
             except accounts.DataFolderError as e: self.send_auth(500, {"error": str(e)}); return True
             self.send_auth(200, {"user": accounts.public(u)}, self.set_cookie(t, remember=rem)); return True
@@ -1551,6 +1566,16 @@ class H(BaseHTTPRequestHandler):
                     b = self.body(); u = accounts.verify(me["name"], str(b.get("old", "")), self.client_ip())
                     if not u: self.send_auth(400, {"error": "Your current password is wrong"}); return True
                     accounts.set_password(me["id"], str(b.get("new", ""))); accounts.end_all(me["id"], keep=tok); self.send_auth(200, {}); return True
+                if path.startswith("/api/auth/2fa/") and method == "POST":   # two-factor set-up for your own account: begin, enable, disable, codes
+                    b = self.body(); act = path.rsplit("/", 1)[-1]; ip = self.client_ip()
+                    try:
+                        if act == "begin": out = accounts.tfa_begin(me["id"])
+                        elif act == "enable": out = {"codes": accounts.tfa_enable(me["id"], str(b.get("code", "")))}; accounts.audit(me["name"], "turned two-factor sign-in on")
+                        elif act == "disable": accounts.tfa_disable(me["id"], str(b.get("password", "")), str(b.get("code", "")), ip); out = {}; accounts.audit(me["name"], "turned two-factor sign-in off")
+                        elif act == "codes": out = {"codes": accounts.tfa_new_codes(me["id"], str(b.get("password", "")), str(b.get("code", "")), ip)}; accounts.audit(me["name"], "made new backup codes")
+                        else: self.send_auth(404, {"error": "not found"}); return True
+                    except accounts.LockedOut as e: self.send_auth(429, {"error": str(e), "retry": e.seconds}); return True
+                    out["user"] = accounts.public(accounts.get(me["id"])); self.send_auth(200, out); return True
                 if path == "/api/auth/ask-areas" and method == "POST":   # a person who finds no map areas can tell the admins (once an hour)
                     if not accounts.try_ask(me["id"]): self.send_auth(429, {"error": "You already told the admins. Give them a little while."}); return True
                     threading.Thread(target=tell_admins, args=("Map areas needed", f"{me['name']} says no map areas have been added yet. Add the areas people need under Admin, Map data."), daemon=True).start()
@@ -1601,6 +1626,7 @@ class H(BaseHTTPRequestHandler):
                         if tgt and tgt["id"] == me["id"] and on: raise ValueError("You cannot switch off your own account")
                         accounts.set_disabled(uid, on); accounts.audit(me["name"], ("switched off " if on else "switched on ") + nm)
                     elif method == "POST" and len(parts) == 5 and parts[4] == "approve": accounts.approve(uid); accounts.audit(me["name"], "approved " + nm)
+                    elif method == "POST" and len(parts) == 5 and parts[4] == "tfa-reset": accounts.tfa_reset(uid); accounts.audit(me["name"], "switched off two-factor sign-in for " + nm)
                     else: self.send_auth(404, {"error": "not found"}); return True
                     self.send_auth(200, view()); return True
             except ValueError as e: self.send_auth(400, {"error": str(e)}); return True
