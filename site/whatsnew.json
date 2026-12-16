@@ -1309,6 +1309,12 @@
    "date": "2026-12-14",
    "title": "Clearer early notice setting",
    "text": "The early notice setting that said \"Only tell me if it is worth it\" now reads \"Only if it saves me a wait\": choose Always, or tell me only if I'd wait 10, 15, 20 or 30+ min longer for my normal bus than for the earlier one. It works exactly as before."
+  },
+  {
+   "id": "2026-11-15.510",
+   "date": "2026-12-16",
+   "title": "Nearest stop now means the shortest walk",
+   "text": "The pinned stop card now picks the stop by the street walk, not the straight line, so a stop across a railway or cutting no longer beats the one you really walk to. It shows the walk time and metres, and looks further up the road (about 250 m) for the stop going the other way, so it should always show one for each direction when there is one. Until the street route arrives it shows an estimate marked \"about\"."
   }
  ]
 }

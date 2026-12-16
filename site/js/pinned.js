@@ -1,19 +1,34 @@
 // Pinned stop card (13 Dec, stacked): a small card over the map with live departures at the stop nearest to you, and under it the partner stop across the road, so you can see both directions.
-// Needs your location (a fix from the last 5 minutes, or a place you set yourself); no card when the nearest stop is over 550 m away. Loaded after saved.js (uses TT, lastMe, rowsFor, fetchBuses). Plain script.
+// Needs your location (a fix from the last 5 minutes, or a place you set yourself); no card when the nearest stop is over about 700 m of walking away. Loaded after saved.js (uses TT, lastMe, rowsFor, fetchBuses). Plain script.
 var pinEl=null,pinBuses=[],pinFetchT=0,pinSi=-1;
 var lbMode=null,lbDest=null,lbFrom='me',lbStopPt=null,lbRes=null,lbErr='',lbSug=[];   // Last bus panel state (mode null | 'choose' | 'result')
 const LB_LEAD=45*60000;
 const pinOff=()=>{try{return sessionStorage.getItem('bt-pin-x')==='1'}catch(e){return false}};
+// Street walks to the nearest stops (16 Dec). The nearest stop by straight line can be across a cutting or a railway, so the stops near you are ranked by the walking route.
+// Routes are asked for in the background (walkRoute caches them) from an anchor point; until one arrives, the straight line x 1.25 stands in. The anchor moves when you are over 40 m from it.
+var pinAnchor=null,pinWalks=new Map(),pinWait=0;
+function pinWalkOf(si,me){
+  if(!pinAnchor||distM(me.lat,me.lon,pinAnchor.lat,pinAnchor.lon)>40){pinAnchor={lat:me.lat,lon:me.lon};pinWalks.clear()}
+  if(!pinWalks.has(si)){
+    pinWalks.set(si,null);const st=TT.stops[si],an=pinAnchor;
+    walkRoute([an.lat,an.lon],[st[1],st[2]]).then(w=>{if(pinAnchor!==an)return;pinWalks.set(si,w&&w.dist?w.dist:0);clearTimeout(pinWait);pinWait=setTimeout(drawPinned,150)}).catch(()=>{if(pinAnchor===an)pinWalks.set(si,0)});
+  }
+  return pinWalks.get(si)||0;   // metres by street, or 0 while unknown or when there is no street route
+}
 function pinChoice(){
   if(!TT)return null;
   const me=lastMe&&(manualLoc||Date.now()-liveT<300000)?{lat:lastMe.lat,lon:lastMe.lng}:null;if(!me)return null;
-  const n=stopsNear(me.lat,me.lon)[0];if(!n||n.d>550)return null;
-  const pj=pinPartner(TT.stops,n.i,i=>{try{return stopBrg(i)}catch(e){return null}},distM),ps=pj>=0?TT.stops[pj]:null;
-  const near={si:n.i,d:n.d},other=ps?{si:pj,d:distM(me.lat,me.lon,ps[1],ps[2])}:null;
-  // The stop on your side of the road goes first (the nearest by distance can be on the far kerb).
-  let side=null;if(other){try{const a=TT.stops[n.i];side=pinSide({lat:a[1],lon:a[2]},{lat:ps[1],lon:ps[2]},me,stopBrg(n.i))}catch(e){}}
-  if(side==='b')return{si:other.si,d:other.d,partner:near,known:true};
-  return{si:near.si,d:near.d,partner:other,known:side==='a'};
+  const c=stopsNear(me.lat,me.lon).filter(x=>x.d<=600).slice(0,6).map(x=>{
+    const st=TT.stops[x.i],m=pinWalkOf(x.i,me);let b=null;try{b=stopBrg(x.i)}catch(e){}
+    return{si:x.i,lat:st[1],lon:st[2],name:st[3],b,d:x.d,street:m>0,m:m>0?Math.max(m,x.d):x.d*1.25,cost:m>0?Math.max(m,x.d):x.d*1.25};
+  });
+  const r=pinPick(c,distM,700,250);if(!r)return null;
+  const mk=x=>({si:x.si,d:x.m,mins:walkMin(x.m),street:x.street});
+  const near=mk(r.a),other=r.p?Object.assign(mk(r.p),{apart:r.apart}):null;
+  // For a pair across a road (within 120 m) the stop on your side of the road goes first; a stop further up the road is simply ordered by its walk.
+  let side=null;if(other&&other.apart<=120){try{const a=TT.stops[near.si],ps=TT.stops[other.si];side=pinSide({lat:a[1],lon:a[2]},{lat:ps[1],lon:ps[2]},me,r.a.b)}catch(e){}}
+  if(side==='b')return Object.assign({},other,{partner:Object.assign({},near,{apart:other.apart}),known:true});
+  return Object.assign({},near,{partner:other,known:side==='a'});
 }
 async function pinRefresh(si){
   if(Date.now()-pinFetchT<(C.REFRESH_SECONDS||10)*1000-500)return;pinFetchT=Date.now();
@@ -29,12 +44,12 @@ function pinMark(ch){
   for(const [si,lab,near] of labs){const st=TT.stops[si];
     L.marker([st[1],st[2]],{icon:L.divIcon({className:'pinmk',html:`<span class="pnring"></span><span class="pnbadge${near?'':' o'}">${lab}</span>`,iconSize:[44,44],iconAnchor:[22,22]}),interactive:false,keyboard:false,zIndexOffset:900}).addTo(pinLayer2)}
 }
-function pinSection(si,d,rows,first,across,lab,known){
+function pinSection(si,d,rows,first,across,lab,known,mins,street,apart){
   const st=TT.stops[si],sec=lbMk('div','pnsec'+(first?' pnnear':'')),sh=lbMk('div','pnsh');
-  const code=st[4]&&!/^\d{5,}$/.test(String(st[4]))?'Stop '+st[4]:known?(across?'Other side':'This side'):(across?'Other stop':'Nearest stop');
+  const code=st[4]&&!/^\d{5,}$/.test(String(st[4]))?'Stop '+st[4]:known?(across?(apart>120?'Other direction':'Other side'):'This side'):(across?'Other stop':'Nearest stop');
   const to=rows[0]?' · towards '+rows[0].tr[1]:stopHead(si);
   const l=lbMk('b','',code+to);l.prepend(lbMk('span','pnbadge'+(first?'':' o'),lab));if(first&&!known)l.append(lbMk('span','pnnb','NEAREST'));
-  sh.append(l,lbMk('span','',(across?'across the road · ':'')+Math.round(d)+' m'));sec.append(sh);
+  sh.append(l,lbMk('span','',(mins!=null?mins+' min walk · '+(street?'':'about ')+Math.round(d)+' m':Math.round(d)+' m')));sec.append(sh);
   sec.onclick=()=>{goStop(st[0])};
   if(!rows.length){sec.append(lbMk('div','pnnone','No buses in the next hour.'))}
   for(const r of rows.slice(0,2)){
@@ -64,14 +79,14 @@ function drawPinned(){
     if(lbMode==='choose'){pinMark(null);pinEl.hidden=false;csGap();return}   // do not rebuild the chooser while it is being used
     const st=TT.stops[ch.si];
     pinEl.replaceChildren();
-    const h=lbMk('div','pnhd'),t=lbMk('button','pntt','📌 '+st[3]);t.type='button';t.append(lbMk('small','',ch.partner?'Both sides of the road':'Nearest stop'));t.onclick=()=>{goStop(st[0])};
+    const h=lbMk('div','pnhd'),t=lbMk('button','pntt','📌 '+st[3]);t.type='button';t.append(lbMk('small','',ch.partner?'Both directions':'Nearest stop'));t.onclick=()=>{goStop(st[0])};
     const x=lbMk('button','pnx','✕');x.type='button';x.setAttribute('aria-label','Hide the nearest stop card (the pin button brings it back)');
     x.onclick=()=>{try{sessionStorage.setItem('bt-pin-x','1')}catch(e){}drawPinned()};   // hidden until the pin button is tapped or the app is reopened
     const lbb=lbMk('button','pnsw pnlb','🌙 Last bus');lbb.type='button';lbb.onclick=()=>{lbMode='choose';lbDest=null;lbFrom=lastMe?'me':'stop';lbStopPt=null;lbErr='';lbSug=[];lbChoose(ch)};
     h.append(t,lbb,x);pinEl.append(h);
-    pinEl.append(pinSection(ch.si,ch.d,rowsFor(ch.si,pinBuses),true,false,pinLabel(ch.si,0),ch.known));
-    if(ch.partner)pinEl.append(pinSection(ch.partner.si,ch.partner.d,rowsFor(ch.partner.si,pinBuses),false,true,pinLabel(ch.partner.si,1),ch.known));
-    else pinEl.append(lbMk('div','pnnone','No stop found across the road.'));
+    pinEl.append(pinSection(ch.si,ch.d,rowsFor(ch.si,pinBuses),true,false,pinLabel(ch.si,0),ch.known,ch.mins,ch.street));
+    if(ch.partner)pinEl.append(pinSection(ch.partner.si,ch.partner.d,rowsFor(ch.partner.si,pinBuses),false,true,pinLabel(ch.partner.si,1),ch.known,ch.partner.mins,ch.partner.street,ch.partner.apart));
+    else pinEl.append(lbMk('div','pnnone','No stop for the other direction nearby.'));
     pinMark(ch);pinEl.hidden=false;csGap();pinRefresh(ch.si).then(()=>{if(pinEl&&!pinEl.hidden&&Date.now()-pinFetchT<2000)drawPinned()});
   }catch(e){logErr('pinned stop',e&&e.message||e)}
 }

@@ -120,3 +120,27 @@ test('pauseKind: which Pause all alerts button a running pause belongs to', () =
   assert.deepEqual(u.pauseKind(Date.parse('2026-12-14T00:00:00Z') / 1000 + 86400, now), { kind: 'at', time: '00:00' });   // a midnight over a day away is a chosen time
   assert.equal(u.pauseKind(Date.parse('2026-07-14T23:00:00Z') / 1000, Date.parse('2026-07-14T10:00:00Z')).kind, 'today');   // British Summer Time midnight is 23:00 UTC
 });
+
+test('pinPick: the shortest street walk wins, and the other direction can be up the road', () => {
+  const u = new Function('ukDay', 'localStorage', src + '\nreturn {pinPick};')(() => '', {}), d = (a, b, c, e) => Math.hypot(a - c, b - e) * 111000;
+  const at = (si, lat, name, b, cost) => ({ si, lat, lon: -1.78, name, b, cost });
+  // 'near' is closest in a straight line (60 m) but across a railway: 520 m on foot. 'real' is 200 m away by street.
+  const near = at(0, 53.6450, 'Paddock Brow', 40, 520), real = at(1, 53.6459, 'George Street', 40, 200), opp = at(2, 53.6462, 'George Street', 220, 230);
+  let r = u.pinPick([near, real, opp], d);
+  assert.equal(r.a.si, 1);                 // chosen by street walk, not straight line
+  assert.equal(r.p.si, 2);                 // the stop for the other direction, 33 m up the road
+  assert.ok(Math.abs(r.apart - 33) < 2);
+  // a partner further up the road (about 190 m) still counts, which the old 100 m limit missed
+  r = u.pinPick([at(0, 53.6450, 'A', 40, 100), at(1, 53.6467, 'B', 220, 300)], d);
+  assert.equal(r.p.si, 1);
+  // too far apart (over 250 m), or facing the same way, or no known direction: no partner, but the card still shows
+  assert.equal(u.pinPick([at(0, 53.6450, 'A', 40, 100), at(1, 53.6480, 'B', 220, 300)], d).p, null);
+  assert.equal(u.pinPick([at(0, 53.6450, 'A', 40, 100), at(1, 53.6452, 'B', 50, 120)], d).p, null);
+  assert.equal(u.pinPick([at(0, 53.6450, 'A', null, 100), at(1, 53.6452, 'B', 220, 120)], d).p, null);
+  // nothing within the walking limit: no card
+  assert.equal(u.pinPick([at(0, 53.6450, 'A', 40, 900)], d), null);
+  assert.equal(u.pinPick([], d), null);
+  // the same name wins a near tie
+  r = u.pinPick([at(0, 53.6450, 'Main St', 40, 100), at(1, 53.6452, 'Side Rd', 220, 150), at(2, 53.6453, 'Main St', 220, 170)], d);
+  assert.equal(r.p.si, 2);
+});
