@@ -1,6 +1,6 @@
 # The Bus tracker image: ONE image that does both jobs. Each container is told which job to do with its command:
 #   command: ["web"]   nginx: the site files and the proxy to the API (needs to start as root; nginx then runs its workers as "nginx")
-#   command: ["api"]   the Python API (deploy/api, standard library only); run it as user 1000:1000 (user: "1000:1000" in the compose file)
+#   command: ["api"]   the Python API (deploy/api; standard library plus Apprise for Telegram, Pushover and email); run it as user 1000:1000 (user: "1000:1000" in the compose file)
 # Build from the repository root:   docker build -f deploy/Dockerfile -t bus-tracker .
 # The timetable files live in a shared volume: /site/data for the API, /usr/share/nginx/html/data for nginx.
 FROM python:3.13-alpine
@@ -17,6 +17,9 @@ RUN apk add --no-cache tzdata nginx \
  && find /var/lib/nginx /var/log/nginx /run/nginx -type d -exec chmod 755 {} + \
  && ln -sf /dev/stdout /var/log/nginx/access.log && ln -sf /dev/stderr /var/log/nginx/error.log
 WORKDIR /app
+# Apprise sends the Telegram, Pushover and email alerts (deploy/api/providers.py); it is the API's only outside package, and is imported only when one of those is used.
+COPY deploy/api/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
 COPY deploy/api/ /app/
 COPY site/ /usr/share/nginx/html/
 COPY deploy/default.conf.template /etc/nginx/http.d/default.conf

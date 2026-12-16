@@ -882,3 +882,6 @@ html.dark .nomatch{background:rgba(245,166,35,.16);color:#f3c677}
 .tfa .tfacodes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.tfa .tfacodes span{font:600 15px ui-monospace,monospace;padding:7px 8px;border-radius:8px;background:rgba(128,128,128,.14);text-align:center;user-select:all}
 .tfa .tfawarn{padding:8px 10px;border-radius:8px;background:rgba(245,166,35,.16);font-size:13px;line-height:1.35}
 .tfa .setbar{flex-wrap:wrap}
+
+#psettings .setsteps{margin:4px 0 6px;padding-left:22px;font-size:14px;line-height:1.45}#psettings .setsteps li{margin:3px 0}#psettings .setsteps a{color:#1a73e8}#psettings .setsteps code{font-size:12.5px;background:#f1f3f4;border-radius:5px;padding:1px 5px;white-space:nowrap}
+html.dark #psettings .setsteps a{color:#8ab4f8}html.dark #psettings .setsteps code{background:#2d3240}

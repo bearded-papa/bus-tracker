@@ -100,6 +100,14 @@ services:
       # Optional: lets the app tell you when a newer release exists (a read-only GitHub token, needed while the repository is private)
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
+      # Optional extra alert routes (the server owner sets these once; each person then connects their own account on the Notifications page)
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      PUSHOVER_APP_TOKEN: ${PUSHOVER_APP_TOKEN:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     volumes:
       - api-data:/data
       - site-data:/site/data

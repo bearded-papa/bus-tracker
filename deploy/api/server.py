@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, places, updatecheck, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, places, providers, updatecheck, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -888,10 +888,50 @@ def pause_until(mode):
 def settings_view():
     """What the Settings page shows. Tokens and the ntfy topic are never sent back, only whether they are set and where from (page or stack)."""
     c = lambda k: conn_src(k)
-    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy")}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic())}, "mode": send_mode(), "mode_ready": both_ready(),
+    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy"), **{n: chan_on(n) for n in providers.NAMES}}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), **{n: extra_set_up(n) for n in providers.NAMES}}, "extra": extra_view(), "mode": send_mode(), "mode_ready": both_ready(),
             "alerts": alert_cfg(), "alerts_default": ALERT_DEFAULTS, "logs": logs_view(), "quiet": quiet_cfg(), "quiet_default": QUIET_DEFAULT, "quiet_now": quiet_now(), "pause": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
             "conn": {"gotify": {"url": gurl(), "url_src": c("gotify_url"), "token_set": bool(gtok()), "token_src": c("gotify_token")},
                      "ntfy": {"url": nurl(), "url_src": c("ntfy_url"), "topic_set": bool(ntopic()), "topic_src": c("ntfy_topic"), "token_set": bool(ntok()), "token_src": c("ntfy_token")}}}
+
+
+# Telegram, Pushover and email (providers.py). What each person set is kept in their own secrets file: tg_chat (+ tg_name), po_user, email_to.
+EXTRA_KEYS = {"telegram": ("tg_chat", "tg_name"), "pushover": ("po_user",), "email": ("email_to",)}
+
+
+def extra_fields(name):
+    return {"telegram": {"chat": SECRETS.get("tg_chat", "")}, "pushover": {"user": SECRETS.get("po_user", "")}, "email": {"to": SECRETS.get("email_to", "")}}[name]
+
+
+def extra_set_up(name): return bool(providers.build_url(name, extra_fields(name)))
+
+
+def extra_view():
+    """For the Notifications page. Nothing secret: a Pushover key is only said to be set, an email address and a Telegram first name are the person's own."""
+    admin = getattr(_CTX, "admin", True) if cur_uid() else True
+    return {n: {"title": providers.TITLES[n], "available": providers.available(n), "set_up": extra_set_up(n), "admin": admin,
+                **({"as": SECRETS.get("tg_name", "")} if n == "telegram" else {}), **({"to": SECRETS.get("email_to", ""), "pending": providers.email_pending(cur_uid() or "-")} if n == "email" else {})}
+            for n in providers.NAMES}
+
+
+def extra_notify(title, message, link):
+    """Every alert also goes to the person's Telegram, Pushover and email when each is set up and switched on. A failure here never stops the other routes."""
+    uid = cur_uid() or "-"
+    for n in providers.NAMES:
+        try:
+            if not (chan_on(n) and extra_set_up(n)): continue
+            if not providers.allow(uid, n): _sent(n, False, title, "hourly limit reached"); continue
+            ok, why = providers.send(n, title, message, link, extra_fields(n)); _sent(n, ok, title, why)
+        except Exception as e: log(n, "send error:", repr(e))
+
+
+def tg_connected(uid, chat, first):
+    """The Telegram poller found a person's chat from their start link: save it in their own settings."""
+    def save():
+        with LOCK: SECRETS["tg_chat"] = chat; SECRETS["tg_name"] = first; _save_secrets()
+    if uid == "-": return save()
+    u = next((u for u in accounts.users() if u["id"] == uid), None)
+    if u:
+        with as_user(u): save()
 
 
 def ntfy_send(title, message, link, nprio, force=False):
@@ -911,6 +951,7 @@ def ntfy_send(title, message, link, nprio, force=False):
 def notify(title, message, link=None, priority=8, nprio=4):
     """priority is the Gotify priority; nprio is the ntfy priority (1-5): 4 set-off, leave, get off and bus coming alerts and tests (5 would keep ringing until dismissed in the ntfy app, even after a tap opens the trip), 3 timetable warning, 2 watching."""
     outbox_add(title, message, link)
+    extra_notify(title, message, link)
     if send_mode() != "both" and both_ready():   # How to send: first choice only, the other route is the backup if the first one fails
         first = [lambda: ntfy_send(title, message, link, nprio), lambda: gotify_send(title, message, link, priority)]
         if send_mode() == "gotify": first.reverse()
@@ -961,6 +1002,10 @@ def notify_one(channel):
     elif channel == "ntfy":
         if not (nurl() and ntopic()): return {"ok": False, "detail": "not set up: it needs a URL and a topic"}
         ntfy_send(title, msg, None, 4, force=True)
+    elif channel in providers.NAMES:
+        if not providers.available(channel): return {"ok": False, "detail": "the server owner has not set this up yet"}
+        if not extra_set_up(channel): return {"ok": False, "detail": "not set up yet"}
+        ok, why = providers.send(channel, title, msg, None, extra_fields(channel)); _sent(channel, ok, title, why)
     else: return {"ok": False, "detail": "unknown route"}
     got = [x for x in NOTIFY_LOG[-6:] if x[0] >= t0 and x[1] == channel and x[3] == title]
     return {"ok": bool(got and got[-1][2]), "detail": got[-1][4] if got else "nothing was sent"}
@@ -970,10 +1015,12 @@ def notify_test():
     """Send one test message by every route (browser, Gotify, ntfy) and report what each said."""
     n0 = len(NOTIFY_LOG); t0 = int(time.time())
     notify("Bus tracker test", "Test message from the Status page. If you can read this, this route works.", None, 8, 4)
-    got = [x for x in NOTIFY_LOG[-6:] if x[0] >= t0 and x[3] == "Bus tracker test"]
+    got = [x for x in NOTIFY_LOG[-10:] if x[0] >= t0 and x[3] == "Bus tracker test"]
     out = [{"channel": "Browser", "ok": True, "detail": "queued: shows in the page if it is open and allowed"}]
     out.append({"channel": "Gotify", "ok": any(x[1] == "gotify" and x[2] for x in got) or not chan_on("gotify"), "detail": next((x[4] for x in got if x[1] == "gotify"), "switched off in Settings" if not chan_on("gotify") else "not set up (no GOTIFY_URL or token)")} )
     out.append({"channel": "ntfy", "ok": any(x[1] == "ntfy" and x[2] for x in got) or not chan_on("ntfy"), "detail": next((x[4] for x in got if x[1] == "ntfy"), "switched off in Settings" if not chan_on("ntfy") else "not set up (no NTFY_URL or topic)")})
+    for n in providers.NAMES:
+        out.append({"channel": providers.TITLES[n], "ok": any(x[1] == n and x[2] for x in got) or not chan_on(n) or not extra_set_up(n), "detail": next((x[4] for x in got if x[1] == n), "switched off in Settings" if not chan_on(n) else "not set up")})
     return out
 
 
@@ -1822,6 +1869,37 @@ class H(BaseHTTPRequestHandler):
                 rem["id"] = uuid.uuid4().hex[:10]
                 with LOCK: STATE["reminders"] = [rem]; save_state(STATE)
                 return self.send(200, {"ok": True, "warn": rem["leave"] - REMIND_LEAD, "notify": bool(gurl() and gtok()) or bool(nurl() and ntopic())})
+            if self.path.startswith("/api/notify/") and self.path != "/api/notify/test":   # Telegram link, Pushover key, email address and code, forget one
+                b = self.body(); uid = cur_uid() or "-"; act = self.path[len("/api/notify/"):]
+                if act == "telegram/link":
+                    link, secs = providers.tg_link(uid)
+                    if not link: return self.send(400, {"error": "Telegram is not set up on this server yet."})
+                    return self.send(200, {"link": link, "secs": secs})
+                if act == "pushover":
+                    key = providers.clean_pushover_user(b.get("user"))
+                    if not key: return self.send(400, {"error": "A Pushover user key is 30 letters and numbers. It is on the front page of the Pushover app."})
+                    with LOCK: SECRETS["po_user"] = key; _save_secrets()
+                    return self.send(200, settings_view())
+                if act == "email/begin":
+                    to = providers.clean_email(b.get("email"))
+                    code, why = providers.email_begin(uid, to)
+                    if not code: return self.send(400, {"error": why})
+                    ok, why = providers.send("email", "Bus tracker code", f"Your code is {code}. It works for 10 minutes. If you did not ask for it, ignore this message.", None, {"to": to})
+                    if not ok: return self.send(502, {"error": "The email could not be sent: " + why})
+                    return self.send(200, {"to": to})
+                if act == "email/verify":
+                    to, why = providers.email_verify(uid, b.get("code"))
+                    if not to: return self.send(400, {"error": why})
+                    with LOCK: SECRETS["email_to"] = to; _save_secrets()
+                    return self.send(200, settings_view())
+                if act == "forget":
+                    ch = b.get("channel")
+                    if ch not in providers.NAMES: return self.send(400, {"error": "unknown route"})
+                    with LOCK:
+                        for k in EXTRA_KEYS[ch]: SECRETS.pop(k, None)
+                        _save_secrets()
+                    return self.send(200, settings_view())
+                return self.send(404, {"error": "not found"})
             if self.path == "/api/notify/test":
                 ch = self.body().get("channel")
                 return self.send(200, notify_one(ch) if ch else {"results": notify_test()})
@@ -1892,7 +1970,7 @@ class H(BaseHTTPRequestHandler):
                             else: SECRETS.pop(k, None)
                         _save_secrets()
                 if send is not None:
-                    if not isinstance(send, dict) or any(k not in ("gotify", "ntfy") or not isinstance(v, bool) for k, v in send.items()): return self.send(400, {"error": "send must be {gotify: true/false, ntfy: true/false}"})
+                    if not isinstance(send, dict) or any(k not in ("gotify", "ntfy", *providers.NAMES) or not isinstance(v, bool) for k, v in send.items()): return self.send(400, {"error": "send must be {gotify: true/false, ntfy: true/false, telegram, pushover, email}"})
                     with LOCK:
                         cur = STATE.setdefault("settings", {}).setdefault("send", {}); cur.update(send); save_state(STATE)
                 return self.send(200, settings_view())
@@ -2099,6 +2177,7 @@ if __name__ == "__main__":
     threading.Thread(target=areas.nightly_loop, daemon=True).start()
     threading.Thread(target=disruptions.loop, daemon=True).start()
     threading.Thread(target=updatecheck.loop, daemon=True).start()
+    threading.Thread(target=providers.tg_loop, args=(tg_connected,), daemon=True).start()
     threading.Thread(target=warm_shapes, daemon=True).start()
     threading.Thread(target=demo_loop, daemon=True).start()
     log(f"bus-tracker API on :{port}; Gotify {'on' if gurl() and gtok() else 'NOT configured'}; ntfy {'on' if nurl() and ntopic() else 'off'}; BODS key {'set' if KEY else 'MISSING'}")
