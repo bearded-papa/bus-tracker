@@ -1321,6 +1321,12 @@
    "date": "2026-12-16",
    "title": "Last bus warning reaches your phone",
    "text": "The Last bus warning is now kept on the server and sent through Gotify and ntfy 45 minutes before you need to leave, like your other alerts, so it arrives even with the app closed. The card says so when it is set up. Pausing alerts or quiet hours hold it back until they end, as long as the leave time has not passed. Needs the API container redeployed."
+  },
+  {
+   "id": "2026-11-15.512",
+   "date": "2026-12-16",
+   "title": "Buses with no stop times now say why",
+   "text": "When the live feed gives a bus that the saved timetable cannot place, its card used to show no stop times and no reason. It now tries to match the bus by where it is on the route (and says so), and when it still cannot it explains why: no start time in the live feed, no trip near that time, the bus off its route, or the line missing from the saved timetable. Tell me the reason you see and I can fix the real cause."
   }
  ]
 }

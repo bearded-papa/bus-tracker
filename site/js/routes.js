@@ -676,6 +676,22 @@ function matchLive(buses){
   }
   return live;
 }
+// A live bus that matchLive cannot place (no start time in the feed, or no trip starting near it) is placed by where it is: among the trips of its line it passes within 300 m of,
+// the one whose timetable time is closest to now (within 15 min), and only when the next best is at least 5 min further off, so two buses of one line a few minutes apart are not mixed up.
+function matchPos(v){
+  const cands=byRoute.get((v.line||'').toLowerCase())||[];let b1=null,b2=1e9;
+  for(const ti of cands){const e=estimate(TT.trips[ti],v,1e9);if(!e||e==='passed')continue;const d=Math.abs(e.delay);if(!b1||d<b1.d){if(b1)b2=b1.d;b1={ti,d}}else if(d<b2)b2=d}
+  return b1&&b1.d<=900&&b2-b1.d>=300?b1.ti:null;
+}
+// Why a live bus has no timetable trip, in words (shown on its card so a missing stop list is explained).
+function whyNoMatch(v){
+  const line=(v.line||'').toLowerCase(),cands=byRoute.get(line)||[];
+  if(!cands.length)return 'there is no '+(v.line||'?')+' trip in the saved timetable (the operator or area may not be downloaded)';
+  if(!cands.some(ti=>estimate(TT.trips[ti],v,1e9)))return 'the bus is not near any saved '+(v.line||'?')+' route (it may be on a diversion)';
+  if(!v.aimed||isNaN(+new Date(v.aimed)))return 'the live feed gave no scheduled start time';
+  const a=ukSvc(new Date(v.aimed));let bd=1e9;for(const ti of cands)bd=Math.min(bd,Math.abs(TT.trips[ti][4]-a));
+  return 'the nearest '+(v.line||'?')+' trip in the timetable starts '+Math.round(bd/60)+' min from the live start time';
+}
 // ---- Whole route of a selected bus: drawn from the timetable trip the bus is matched to ----
 function clearRoute(){routeLayer.clearLayers();routeM=null;routeInfo='';if(routeLate){routeLate='';try{paintSt()}catch(e){}}}
 async function showRoute(m){routeM=m;if(!await loadTT()){if(routeM===m)clearRoute();return}if(routeM===m)drawRoute()}
@@ -685,7 +701,11 @@ function drawRoute(){
   routeLayer.clearLayers();routeInfo='';routeLate='';
   if(m&&m._v&&markers.get((m._v.id||'')+'|'+m._v.line)!==m)routeM=null;
   if(!m||!m._v||!TT||routeM!==m)return;
-  const v=m._v,ti=[...matchLive([v]).keys()][0];if(ti==null)return;
+  const v=m._v;let ti=[...matchLive([v]).keys()][0],guess=false;
+  if(m._tip){const o=m._tip.querySelector&&m._tip.querySelector('.nomatch');if(o)o.remove()}
+  if(ti==null){ti=matchPos(v);guess=ti!=null}
+  if(m._tip&&(ti==null||guess)){const q=document.createElement('div');q.className='nomatch';q.textContent=ti==null?'No stop times: '+whyNoMatch(v)+'.':'Stop times matched by where the bus is, not by its live start time ('+whyNoMatch(v)+').';m._tip.append(q);if(m.isPopupOpen())m.getPopup().update()}
+  if(ti==null)return;
   const tr=TT.trips[ti],pts=tr[5].map(i=>TT.stops[i]);
   // How far along the trip is the bus (index + fraction), by nearest point on the stop polyline.
   // A route that doubles back (a loop, or the same road twice) has several points within reach of the bus: take the one the timetable

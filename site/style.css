@@ -870,3 +870,7 @@ html.dark #amenu .amsearch input{background:#2d3240}
 .cearlyf select{width:100%;min-height:44px;border-radius:10px;border:1px solid rgba(128,128,128,.5);padding:0 10px;font:inherit;background:#fff;color:#202124}
 .cearlyf select:disabled{opacity:.5}
 html.dark .cearlynote{background:#3d3216;color:#f5d48a}html.dark #alerts .cearlyrow{background:#26324a;color:#8ab4f8}html.dark .cearlyf select{background:#2d3240;color:#e8eaed}
+
+/* A live bus the timetable cannot place: say why there are no stop times (16 Dec) */
+.nomatch{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(245,166,35,.14);color:#7a4a00;font-size:12px;line-height:1.35}
+html.dark .nomatch{background:rgba(245,166,35,.16);color:#f3c677}
