@@ -1,6 +1,6 @@
 """Signing in over HTTP, each account's own data and settings, and the admin-only calls."""
 import time
-import http.client, json, os, tempfile, threading, unittest
+import http.client, json, os, tempfile, threading, unittest, unittest.mock
 from http.server import ThreadingHTTPServer
 
 import test_alerts as ta
@@ -365,3 +365,45 @@ if __name__ == "__main__":
         self.assertTrue(sid["tfa"])
         self.assertEqual(self.call("POST", "/api/users/" + sid["id"] + "/tfa-reset", {}, p)[0], 200)
         self.assertTrue(self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})[2])
+
+    def test_telegram_pushover_and_email_routes(self):
+        import providers
+        env = {"TELEGRAM_BOT_TOKEN": "123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ_abc12345", "PUSHOVER_APP_TOKEN": "a" * 30, "SMTP_HOST": "smtp.example.com", "SMTP_USER": "u", "SMTP_PASS": "p", "SMTP_FROM": "bus@example.com"}
+        sent = []
+        def fake_send(name, title, message, link, fields): sent.append((name, title, message, dict(fields))); return True, "sent"
+        sam = lambda: next(u for u in m.accounts.users() if u["name"] == "Sam")
+        with unittest.mock.patch.dict(os.environ, env), unittest.mock.patch.object(providers, "send", fake_send), unittest.mock.patch.object(providers, "_tg_call", return_value={"result": {"username": "bus_bot"}}):
+            _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+            self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
+            _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
+            v = self.call("GET", "/api/settings", cookie=s)[1]
+            self.assertTrue(all(v["extra"][n]["available"] and not v["extra"][n]["set_up"] for n in providers.NAMES)); self.assertFalse(v["set_up"]["telegram"])
+            # Telegram: a one-time link, then the poller saves the chat in Sam's own settings
+            st, d, _, _ = self.call("POST", "/api/notify/telegram/link", {}, s); self.assertEqual(st, 200); self.assertTrue(d["link"].startswith("https://t.me/bus_bot?start="))
+            uid = providers.tg_claim(d["link"].split("=")[1]); self.assertEqual(uid, sam()["id"])
+            m.tg_connected(uid, "4242", "Sam")
+            v = self.call("GET", "/api/settings", cookie=s)[1]; self.assertTrue(v["set_up"]["telegram"]); self.assertEqual(v["extra"]["telegram"]["as"], "Sam")
+            self.assertFalse(self.call("GET", "/api/settings", cookie=p)[1]["set_up"]["telegram"])   # Paul's own settings are untouched
+            # Pushover: a bad key is refused, a good one kept (and never sent back)
+            self.assertEqual(self.call("POST", "/api/notify/pushover", {"user": "bad"}, s)[0], 400)
+            v = self.call("POST", "/api/notify/pushover", {"user": "u" * 30}, s)[1]; self.assertTrue(v["set_up"]["pushover"]); self.assertNotIn("u" * 30, json.dumps(v))
+            # Email: the address is used only after the code that was mailed to it is typed back
+            self.assertEqual(self.call("POST", "/api/notify/email/begin", {"email": "nonsense"}, s)[0], 400)
+            self.assertEqual(self.call("POST", "/api/notify/email/begin", {"email": "sam@example.com"}, s)[0], 200)
+            code = [x for x in sent if x[1] == "Bus tracker code"][-1][2].split("Your code is ")[1][:6]
+            self.assertFalse(self.call("GET", "/api/settings", cookie=s)[1]["set_up"]["email"])
+            self.assertEqual(self.call("POST", "/api/notify/email/verify", {"code": "000000" if code != "000000" else "111111"}, s)[0], 400)
+            self.assertTrue(self.call("POST", "/api/notify/email/verify", {"code": code}, s)[1]["set_up"]["email"])
+            # an alert now reaches all three; switching one off stops that one only
+            sent.clear()
+            with m.as_user(sam()): m.notify("Leave now", "The 384 is due", None, 8, 4)
+            self.assertEqual(sorted(x[0] for x in sent), ["email", "pushover", "telegram"]); self.assertEqual([x for x in sent if x[0] == "telegram"][0][3], {"chat": "4242"})
+            self.assertEqual(self.call("POST", "/api/settings", {"send": {"email": False}}, s)[0], 200); sent.clear()
+            with m.as_user(sam()): m.notify("Leave now", "x", None, 8, 4)
+            self.assertEqual(sorted(x[0] for x in sent), ["pushover", "telegram"])
+            # the test button and forgetting
+            st, r, _, _ = self.call("POST", "/api/notify/test", {"channel": "telegram"}, s); self.assertEqual((st, r["ok"]), (200, True))
+            self.assertFalse(self.call("POST", "/api/notify/forget", {"channel": "telegram"}, s)[1]["set_up"]["telegram"])
+            self.assertFalse(self.call("POST", "/api/notify/test", {"channel": "telegram"}, s)[1]["ok"])
+        with unittest.mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": ""}):   # the owner has not set Telegram up
+            self.assertEqual(self.call("POST", "/api/notify/telegram/link", {}, s)[0], 400)

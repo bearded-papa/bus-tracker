@@ -1333,6 +1333,12 @@
    "date": "2026-12-16",
    "title": "Two-factor sign-in",
    "text": "My account now has Two-factor sign-in. Turn it on by scanning a QR code with an authenticator app (Google Authenticator, Aegis and so on), typing one code to check it, and saving the 10 one-time backup codes it shows once. After that, signing in asks for your password and then a code. Turning it off or making new backup codes needs your password and a code. It is off for every account until its owner turns it on, and an admin can switch it off for someone who has lost their phone and codes."
+  },
+  {
+   "id": "2026-11-15.514",
+   "date": "2026-12-16",
+   "title": "Telegram, Pushover and email alerts",
+   "text": "Notifications has three new ways to get your alerts, next to Gotify and ntfy. Telegram: tap Open Telegram, press Start, and the app finds your chat itself, so there is no chat ID to type. Pushover: paste your own user key. Email: type your address and the 6-digit code that is mailed to it. Each has its own switch and Send test button, and each person connects their own. The person who runs the server sets up the Telegram bot, the Pushover app token and the outgoing mail account once (the steps are shown in the row). Needs the API container updated and redeployed. Not yet tried on real Telegram, Pushover or mail accounts."
   }
  ]
 }

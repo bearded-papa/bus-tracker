@@ -1,5 +1,6 @@
 // The Settings page (⚙️), reached from the More menu. The settings live on the server (GET and POST /api/settings), so every device sees the same ones.
 // Wired like status.js: everything it needs from the rest of the page is passed in once (see initSettings in index.html).
+import {extraRows} from './notify-extra.js';
 export function initSettings(dep){
   const {api,bnEnable,bnOn,bnPoll,hero,toastMsg}=dep;
   const open={};   // which route's details are open, kept when the page is redrawn after a save
@@ -36,7 +37,7 @@ export function initSettings(dep){
     const signedIn=!!(dep.me&&dep.me());
     const all=group(d,'On all your devices');   // kept on the server for your account
     if(!signedIn)all('👤','t-blue','My account','Password and sign out',()=>goto('account'));   // signed in: My account opens from the round picture menu instead
-    all('🔔','t-green','Notifications','Gotify, ntfy and how to send',()=>goto('notifications'));
+    all('🔔','t-green','Notifications','Gotify, ntfy, Telegram, Pushover, email and how to send',()=>goto('notifications'));
     all('⏱','t-amber','Alert settings','Timing, quiet hours, priorities and defaults',()=>goto('alerts'));
     all('📱','t-purple','Preferences','Theme, walking pace, clock and text size',()=>goto('device'));
     all('💾','t-rose','Data and backup','Back up, restore and data health',()=>goto('data'));
@@ -465,7 +466,7 @@ export function initSettings(dep){
   }
   async function drawNotifications(d){
     const API=dep.API();
-    hero(d,'🔔','Notifications','Where alerts are sent.','t-blue');scope(d,'srv','Gotify, ntfy and how to send are kept on the server. Browser notifications are marked below.');
+    hero(d,'🔔','Notifications','Where alerts are sent.','t-blue');scope(d,'srv','Gotify, ntfy, Telegram, Pushover, email and how to send are kept on the server. Browser notifications are marked below.');
     if(!API){const n=document.createElement('div');n.className='jnote';n.textContent='Settings are kept on the server, which this page cannot reach right now.';d.append(n);return}
     const wait=document.createElement('div');wait.className='jnote';wait.textContent='Asking the server…';d.append(wait);
     let s;try{s=await api('GET','/settings')}catch(e){wait.textContent='Could not reach the server: '+String(e&&e.message||e)+(String(e&&e.message||e).includes('404')?'. It is too old for this page: update and restart the server.':'');return}
@@ -473,7 +474,7 @@ export function initSettings(dep){
     const h=document.createElement('div');h.className='sth';h.textContent='Send alerts through';d.append(h);
     const card=document.createElement('div');card.className='wncard';d.append(card);
     const note=document.createElement('small');note.className='setnote';
-    const upNote=()=>{note.textContent=s.send.gotify||s.send.ntfy?'Switch one off to see what the other does on its own. The test button on the Status page follows these switches.':'Both are off, so alerts only reach this device as browser notifications, while the page is open, if you turn those on below.'};
+    const upNote=()=>{note.textContent=['gotify','ntfy','telegram','pushover','email'].some(k=>s.send[k]&&s.set_up[k])?'Every route that is on sends each alert. Switch one off to see what the others do on their own. The test button on the Status page follows these switches.':'None is on, so alerts only reach this device as browser notifications, while the page is open, if you turn those on below.'};
     const mk=(key,name,text,fields)=>{
       const on=!!s.set_up[key],c=s.conn[key],wrap=document.createElement('div');wrap.className='setgrp';
       const row=document.createElement('div');row.className='setrow';
@@ -529,6 +530,7 @@ export function initSettings(dep){
     };
     mk('gotify','Gotify','Alerts go to your phone through the Gotify app.',[{k:'url',label:'Server address',ph:'https://gotify.example.com'},{k:'token',label:'App token',secret:true}]);
     mk('ntfy','ntfy','Alerts go to your phone through the ntfy app.',[{k:'url',label:'Server address',ph:'https://ntfy.example.com'},{k:'topic',label:'Topic',secret:true},{k:'token',label:'Access token (only if your server needs one)',secret:true}]);
+    extraRows({card,api,toastMsg,open,redraw:()=>drawSettingsPage(),upNote,s:()=>s,set:v=>{s=v}});
     upNote();card.append(note);
     // How to send: only matters when both routes are on and set up. "both" is the old behaviour.
     const h3=document.createElement('div');h3.className='sth';h3.textContent='How to send';d.append(h3);
@@ -542,7 +544,7 @@ export function initSettings(dep){
       b.onclick=async()=>{b.disabled=true;try{const r=await api('POST','/settings',{mode:v});s=r;toastMsg('How to send: '+t)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
       seg.append(b);
     }
-    const dn=document.createElement('small');dn.className='setnote';dn.textContent=ready?'Default: Both at once. First choice means the other route only sends if the first fails. The server cannot tell if your phone then hid the alert.':'Needs Gotify and ntfy both switched on and set up. Until then every alert goes through whichever is on.';
+    const dn=document.createElement('small');dn.className='setnote';dn.textContent=ready?'Default: Both at once. First choice means the other route only sends if the first fails. The server cannot tell if your phone then hid the alert.':'Needs Gotify and ntfy both switched on and set up. Until then every alert goes through whichever is on. Telegram, Pushover and email always send alongside.';
     c3.append(lab,sub3,seg,dn);
     // Browser notifications belong to this phone or browser, not to the server, so they get a card of their own.
     if('Notification' in window){
