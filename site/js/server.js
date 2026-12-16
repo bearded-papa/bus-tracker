@@ -229,7 +229,7 @@ setInterval(()=>{if(API)loadDis()},300000);
 setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);
 // New version prompt: when the page file on the server changes, offer a reload (never reloads by itself).
 let pageTag='';
-const pageTagNow=async()=>{try{const t=[];for(const f of ['index.html', 'style.css', 'js/map.js', 'js/routes.js', 'js/alerts.js', 'js/notes.js', 'js/plan-core.js', 'js/plan-worker.js', 'js/plan-util.js', 'js/plan-shapes.js', 'js/plan-walk.js', 'js/plan-places.js', 'js/planner.js', 'js/plan-follow.js', 'js/saved.js','js/pinned.js', 'js/pois.js', 'js/server.js','js/wizard.js','js/start.js','pages/weather.js','pages/status.js','pages/settings-page.js','pages/notify-extra.js','pages/betanotes.js','pages/alerts-page.js','pages/saved-page.js']){const r=await fetch(f,{method:'HEAD',cache:'no-store'});if(!r.ok)return '';t.push(r.headers.get('etag')||r.headers.get('last-modified')||'')}return t.join('|')}catch(e){return ''}};   // the page and its split files: a change to any of them offers the update bar
+const pageTagNow=async()=>{try{const t=[];for(const f of ['index.html', 'style.css', 'js/map.js', 'js/routes.js', 'js/alerts.js', 'js/notes.js', 'js/plan-core.js', 'js/plan-worker.js', 'js/plan-util.js', 'js/plan-shapes.js', 'js/plan-walk.js', 'js/plan-places.js', 'js/planner.js', 'js/plan-follow.js', 'js/saved.js','js/pinned.js','js/onbus.js', 'js/pois.js', 'js/server.js','js/wizard.js','js/start.js','pages/weather.js','pages/status.js','pages/settings-page.js','pages/notify-extra.js','pages/betanotes.js','pages/alerts-page.js','pages/saved-page.js']){const r=await fetch(f,{method:'HEAD',cache:'no-store'});if(!r.ok)return '';t.push(r.headers.get('etag')||r.headers.get('last-modified')||'')}return t.join('|')}catch(e){return ''}};   // the page and its split files: a change to any of them offers the update bar
 const updbar=document.createElement('div');updbar.id='updbar';updbar.hidden=true;updbar.innerHTML='<span>A new version is ready</span><button>Reload</button><button class="x" aria-label="Dismiss">✕</button>';document.body.append(updbar);
 updbar.children[1].onclick=()=>location.reload();updbar.children[2].onclick=()=>{updbar.hidden=true};
 // Optional (Preferences > Update automatically): reload by itself when a new version is ready and you are not in the middle of anything.
@@ -295,6 +295,7 @@ function stopAutoWatch(){if(autoWatch!==null){try{navigator.geolocation.clearWat
 function maybeAutoWatch(){if(manualLoc||!navigator.geolocation)return;if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')startAutoWatch()}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAutoWatch();else maybeAutoWatch()});
 maybeAutoWatch();
+if(typeof obBoot==='function')obBoot();   // "Are you on this bus?" (onbus.js)
 function useDevicePlace(){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;closePage();locate();maybeAutoWatch()}
 
 function drawWherePage(){

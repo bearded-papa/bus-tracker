@@ -714,6 +714,7 @@ function drawRoute(){
   for(let k=0;k<pts.length-1;k++){const f=segFrac(v,pts[k],pts[k+1]),d=distM(v.lat,v.lon,pts[k][1]+(pts[k+1][1]-pts[k][1])*f,pts[k][2]+(pts[k+1][2]-pts[k][2])*f);if(d<bd){bd=d;p=k+f}if(d<=300)near.push({d,p:k+f,s:tmS[k]+(tmS[k+1]-tmS[k])*f})}
   if(near.length>1){const c=near.reduce((a,b)=>Math.abs(b.s-rec0)<Math.abs(a.s-rec0)?b:a);p=c.p;bd=c.d}
   const cut=Math.min(pts.length-1,Math.floor(p)),ll=a=>[a[1],a[2]];
+  m._trip={ti,cut,date:TT.date};   // read by the "Are you on this bus?" card (onbus.js) to offer the next stops
   let done=pts.slice(0,cut+1).map(ll),ahead=pts.slice(cut).map(ll);
   {const key=tr[7];   // along the road when the trip has a saved shape; otherwise the stop-to-stop line above
    if(key&&API){
