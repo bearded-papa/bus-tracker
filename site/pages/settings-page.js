@@ -374,6 +374,14 @@ export function initSettings(dep){
     const aw=document.createElement('button');aw.type='button';aw.className='swt'+(au?' on':'');aw.setAttribute('role','switch');aw.setAttribute('aria-label','Update automatically');aw.setAttribute('aria-checked',String(au));
     aw.onclick=()=>{lsSetS('bt-autoupd',au?'0':'1');toastMsg('Update automatically: '+(au?'off':'on'));redraw()};ar.append(at,aw);ab.append(ar);
     const ad=document.createElement('small');ad.className='setnote';ad.textContent='Default: off';ab.append(ad);card.append(ab);
+    if(typeof window.obEnabled==='function'){   // "Are you on this bus?" (onbus.js): a choice for this device only, kept in its own storage
+      const on=window.obEnabled(),ob=document.createElement('div');ob.className='setblk';const orow=document.createElement('div');orow.className='setrow';orow.style.border='0';orow.style.padding='0';
+      const ot=document.createElement('div');const oh=document.createElement('b');oh.textContent='Ask if I am on a bus';
+      const os=document.createElement('small');os.textContent='While the app is open with location allowed, if you are moving like a bus and a live bus is right beside you, it asks which bus, then offers a Get off alert. This device only. It uses the GPS while the app is open, which uses more battery.';ot.append(oh,os);
+      const ow=document.createElement('button');ow.type='button';ow.className='swt'+(on?' on':'');ow.setAttribute('role','switch');ow.setAttribute('aria-label','Ask if I am on a bus');ow.setAttribute('aria-checked',String(on));
+      ow.onclick=()=>{window.obSetEnabled(!on);if(on)window.obStop();else{const q=window.obPrefs();delete q.until;window.obSave(q);window.obStart()}toastMsg('Ask if I am on a bus: '+(on?'off':'on'));redraw()};
+      orow.append(ot,ow);ob.append(orow);const od=document.createElement('small');od.className='setnote';od.textContent='Default: on';ob.append(od);card.append(ob);
+    }
     const lb=document.createElement('div');lb.className='setblk';const lt=document.createElement('b');lt.textContent='My location';lb.append(lt);
     const m=V.loc();const ls=document.createElement('small');ls.style.display='block';ls.textContent=m?(m.name==='Picked on the map'?'Using a spot you picked on the map.':'Using a place you chose: '+m.name):'Using this device\'s location.';lb.append(ls);
     const bar=document.createElement('div');bar.className='setbar';
