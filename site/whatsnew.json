@@ -1507,6 +1507,12 @@
    "date": "2026-12-17",
    "title": "Bus and train plans get the bus plan buttons",
    "text": "The bus + train route sheet now has Problem, Save, Alert, Copy and Start like a bus plan. Alert, Save and Start work on the bus part up to the station; the train and anything after it are shown as lines."
+  },
+  {
+   "id": "2026-11-15.543",
+   "date": "2026-12-17",
+   "title": "Train timetable index (admin)",
+   "text": "After you upload the train timetable zip, the server now reads it into an index of the trains that call near your map areas, applying the cancellation and overlay rules. The Keys page shows what it found and the next Huddersfield to Leeds trains from the file so you can compare them with a live board. Nothing in the planner uses it yet."
   }
  ]
 }

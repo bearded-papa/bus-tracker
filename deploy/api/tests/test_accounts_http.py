@@ -282,6 +282,30 @@ class Http(unittest.TestCase):
             if keep is None: os.environ.pop("DATA_DIR", None)
             else: os.environ["DATA_DIR"] = keep
 
+    def test_train_index_builds_after_upload_and_is_admin_only(self):
+        import io, zipfile, time as _t, test_trainindex as tix
+        p, s, sam = self.make_two()
+        keep = os.environ.get("DATA_DIR"); os.environ["DATA_DIR"] = self.tmp
+        try:
+            tix.make_zip(self.tmp + "/up.zip"); data = open(self.tmp + "/up.zip", "rb").read()
+            c = http.client.HTTPConnection("127.0.0.1", self.port); c.request("POST", "/api/trainfile", data, {"Cookie": "bt_sess=" + p, "Content-Type": "application/octet-stream"})
+            r = c.getresponse(); r.read(); self.assertEqual(r.status, 200)
+            for _ in range(200):
+                d = self.call("GET", "/api/trainfile", cookie=p)[1]
+                if not d["busy"] and not d["index"]["busy"] and d["index"].get("report"): break
+                _t.sleep(0.05)
+            self.assertTrue(d["index"]["report"]["ok"]); self.assertEqual(d["index"]["report"]["schedules"], 5)
+            self.assertEqual(self.call("POST", "/api/trainfile/index", {}, s)[0], 403)
+            self.assertEqual(self.call("DELETE", "/api/trainfile/index", None, s)[0], 403)
+            self.assertEqual(self.call("POST", "/api/trainfile/index", {}, p)[0], 200)
+            for _ in range(200):
+                if not self.call("GET", "/api/trainfile", cookie=p)[1]["index"]["busy"]: break
+                _t.sleep(0.05)
+            self.assertFalse(self.call("DELETE", "/api/trainfile/index", None, p)[1]["index"]["have"])
+        finally:
+            if keep is None: os.environ.pop("DATA_DIR", None)
+            else: os.environ["DATA_DIR"] = keep
+
     def test_rename_limits_and_delete_data(self):
         p, s, sam = self.make_two()
         self.assertEqual(self.call("POST", f"/api/users/{sam}/rename", {"name": "Paul"}, p)[0], 400)      # taken
