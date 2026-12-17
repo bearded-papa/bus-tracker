@@ -1835,6 +1835,15 @@ class H(BaseHTTPRequestHandler):
                 last = OUT_N[0]
                 items = [x for x in OUTBOX if x["id"] > since and time.time() - x["t"] < 86400 and x.get("u") == cur_uid()] if since >= 0 else []
             return self.send(200, {"last": last, "items": items})
+        if self.path.split("?")[0] in ("/api/trains/stations", "/api/trains/board"):   # next trains at a station; boards are cached 30 s and capped per minute (trains.view)
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query); st = keys_stored()
+            kd, ka = st.get("rail_ldb") or KEY_ENV.get("rail_ldb", ""), st.get("rail_arr") or KEY_ENV.get("rail_arr", "")
+            if self.path.startswith("/api/trains/stations"):
+                try: box = tuple(float(qs[k][0]) for k in ("s", "w", "n", "e"))
+                except (KeyError, ValueError, IndexError): return self.send(400, {"error": "s, w, n and e are needed"})
+                return self.send(200, {"on": bool(kd), "stations": trains.stations_in(box) if kd else []})
+            code, body = trains.view((qs.get("crs") or [""])[0], kd, ka, (qs.get("arrivals") or ["0"])[0] == "1")
+            return self.send(code, body)
         if self.path.split("?")[0] == "/api/disruptions": return self.send(200, disruptions.view())
         if self.path.split("?")[0] == "/api/weather":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)

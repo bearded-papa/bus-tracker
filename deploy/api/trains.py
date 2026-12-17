@@ -133,3 +133,66 @@ def summary(r):
     if v: L.append("Service details: " + (("failed (%s)" % v["error"]) if v.get("error") else "%s s, %d bytes. Fields: %s." % (v["secs"], v["bytes"], ", ".join(v["fields"]))))
     if r["errors"]: L.append("Problems: " + "; ".join(r["errors"][:6]))
     return L
+
+
+# ---- Next trains at a station (what the app's station sheet asks for) ----
+import re, threading
+_CACHE, _CALLS, _LK = {}, [], threading.Lock()
+TTL = 30            # seconds a board is reused, so many people tapping one station cost one call
+MAX_PER_MIN = 60    # calls to the Marketplace per minute in total
+
+
+def stations_in(box):
+    """[{crs, name, lat, lon}] inside (south, west, north, east), capped so a zoomed-out map cannot ask for all of them."""
+    return [{"crs": c, "name": n, "lat": la, "lon": lo} for c, n, la, lo in in_box(box)[:400]]
+
+
+def _name(x):
+    """A destination or origin is a list of places in the answer; show them joined (a train that splits has two)."""
+    if isinstance(x, list): return " & ".join(str(p.get("locationName") or "") for p in x if isinstance(p, dict) and p.get("locationName"))
+    return str(x or "")
+
+
+def _calls(groups):
+    out = []
+    for g in groups or []:
+        for p in (g.get("callingPoint") or []) if isinstance(g, dict) else []:
+            if isinstance(p, dict) and p.get("locationName"): out.append({"n": str(p["locationName"]), "t": str(p.get("st") or p.get("sta") or ""), "e": str(p.get("et") or p.get("at") or "")})
+    return out[:14]
+
+
+def _row(s, arriving):
+    if arriving: t, e, place, calls = s.get("sta"), s.get("eta"), s.get("origin"), s.get("previousCallingPoints")
+    else: t, e, place, calls = s.get("std"), s.get("etd"), s.get("destination"), s.get("subsequentCallingPoints")
+    return {"time": str(t or ""), "est": str(e or ""), "place": _name(place), "plat": str(s.get("platform") or ""), "cancelled": bool(s.get("isCancelled") or s.get("filterLocationCancelled")),
+            "why": str(s.get("delayReason") or ""), "op": str(s.get("operator") or ""), "len": s.get("length") or 0, "calls": _calls(calls)}
+
+
+def view(crs, dep_key, arr_key, arrivals=False, bases=None, now=None):
+    """(http status, body) for one station: next trains, and the next arrivals when asked for and the arrival key is set.
+    Reuses an answer for TTL seconds and limits the calls made per minute. Never returns a key."""
+    crs = (crs or "").strip().upper()
+    if not re.fullmatch(r"[A-Z]{3}", crs) or not any(s[0] == crs for s in stations()): return 404, {"error": "No such station."}
+    if not dep_key: return 404, {"error": "Trains are not set up on this server."}
+    now = now if now is not None else time.time()
+    out = {"crs": crs, "name": next(s[1] for s in stations() if s[0] == crs), "credit": "Data provided by National Rail"}
+    for kind, key in (("dep", dep_key),) + ((("arr", arr_key),) if arrivals and arr_key else ()):
+        with _LK:
+            hit = _CACHE.get((crs, kind))
+            if hit and now - hit[0] < TTL: data, at = hit[1], hit[0]
+            else:
+                _CALLS[:] = [t for t in _CALLS if now - t < 60]
+                if len(_CALLS) >= MAX_PER_MIN: return 429, {"error": "Lots of train lookups just now. Try again in a minute."}
+                _CALLS.append(now); data = None
+        if data is None:
+            _s, _n, data, err = _board(key, crs, 8, bases, kind)
+            if err: return 502, {"error": "The train service did not answer (%s). Try again in a minute." % err}
+            at = now
+            with _LK:
+                _CACHE[(crs, kind)] = (now, data)
+                for k in [k for k, v in _CACHE.items() if now - v[0] > 300]: _CACHE.pop(k, None)
+        out["departures" if kind == "dep" else "arrivals"] = [_row(s, kind == "arr") for s in ((data or {}).get("trainServices") or []) if isinstance(s, dict)][:8]
+        out["updated" if kind == "dep" else "arr_updated"] = int(at)
+        if (data or {}).get("nrccMessages"): out.setdefault("notes", []).extend(str(m.get("value") if isinstance(m, dict) else m)[:300] for m in (data["nrccMessages"] or [])[:2])
+    out["arrivals_available"] = bool(arr_key)
+    return 200, out

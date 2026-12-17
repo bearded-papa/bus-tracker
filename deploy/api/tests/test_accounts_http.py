@@ -282,6 +282,22 @@ class Http(unittest.TestCase):
             st, v, _, _ = self.call("POST", "/api/keys/trains-check", {}, p)
         self.assertEqual(st, 200); self.assertTrue(v["lines"]); self.assertNotIn("k123456789", json.dumps(v))
 
+    def test_station_endpoints_need_sign_in_and_the_key_and_hide_it(self):
+        p, s, sam = self.make_two()
+        self.assertEqual(self.call("GET", "/api/trains/stations?s=53.6&w=-1.85&n=53.7&e=-1.7")[0], 401)
+        with unittest.mock.patch.object(m, "keys_stored", lambda: {}), unittest.mock.patch.dict(m.KEY_ENV, {"rail_ldb": "", "rail_arr": ""}):
+            st, v, _, _ = self.call("GET", "/api/trains/stations?s=53.6&w=-1.85&n=53.7&e=-1.7", cookie=s)
+            self.assertEqual((st, v["on"], v["stations"]), (200, False, []))
+            self.assertEqual(self.call("GET", "/api/trains/board?crs=HUD", cookie=s)[0], 404)
+        seen = {}
+        def fake(crs, kd, ka, arrivals=False, **kw): seen.update(crs=crs, kd=kd, arr=arrivals); return 200, {"crs": crs, "departures": []}
+        with unittest.mock.patch.object(m, "keys_stored", lambda: {"rail_ldb": "k123456789"}), unittest.mock.patch.object(m.trains, "view", fake):
+            st, v, _, _ = self.call("GET", "/api/trains/stations?s=53.6&w=-1.85&n=53.7&e=-1.7", cookie=s)
+            self.assertTrue(v["on"]); self.assertIn("HUD", [x["crs"] for x in v["stations"]])
+            self.assertEqual(self.call("GET", "/api/trains/stations?s=x", cookie=s)[0], 400)
+            st, v, _, _ = self.call("GET", "/api/trains/board?crs=HUD&arrivals=1", cookie=s)
+        self.assertEqual((st, seen["crs"], seen["arr"]), (200, "HUD", True)); self.assertNotIn("k123456789", json.dumps(v))
+
     def test_keys_page_and_bods_feed(self):
         p, s, sam = self.make_two()
         self.assertEqual(self.call("GET", "/api/keys", cookie=s)[0], 403)
