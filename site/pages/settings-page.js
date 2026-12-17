@@ -173,6 +173,11 @@ export function initSettings(dep){
       if(secret){const ey=mk('button','','👁');ey.type='button';ey.setAttribute('aria-label','Show or hide the key');ey.style.cssText='position:absolute;right:6px;top:calc(50% + 4px);transform:translateY(-50%);background:none;border:0;font-size:22px;padding:6px 8px;cursor:pointer;color:inherit';let on=false;ey.onclick=async()=>{if(on){on=false;i.type='password';ey.textContent='👁';return}if(!i.value&&st.set){try{const r=await api('POST','/keys/reveal',{k});i.value=r.value||''}catch(e){shw(String(e&&(e.detail||e.message)||e),false);return}}on=true;i.type='text';ey.textContent='🙈'};wrap.append(ey)}
       const ts=mk('button','jmain','Test');ts.type='button';ts.onclick=async()=>{ts.disabled=true;shw('Testing…',true);try{const r=await api('POST','/keys/test',{k,value:i.value});shw(r.msg,r.ok)}catch(e){shw(String(e&&(e.detail||e.message)||e),false)}ts.disabled=false};bar.append(ts);
       c.append(bar,rs);
+      if(k==='rail_ldb'&&st.set){   // the trains measuring spike: stations per installed area, and a few timed live boards
+        const ck=mk('button','jmain','Check trains data');ck.type='button';const out=mk('pre','setres');out.hidden=true;out.style.cssText='white-space:pre-wrap;font:12px/1.4 inherit;text-align:left;margin-top:8px';
+        ck.onclick=async()=>{ck.disabled=true;out.hidden=false;out.className='setres';out.textContent='Asking the Marketplace about a few stations (about 5 seconds)…';try{const r=await api('POST','/trains/spike',{});out.textContent=r.lines.join('\n')}catch(e){out.textContent=String(e&&(e.detail||e.message)||e)}ck.disabled=false};
+        bar.append(ck);c.append(out);
+      }
     }
     // Email: the five settings of the outgoing mail account in one box, with one Save, Clear and Test.
     {
