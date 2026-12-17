@@ -306,21 +306,28 @@ def geo_query(q):
 _STREET_END = re.compile(r"\b(street|road|lane|close|avenue|drive|way|crescent|grove|terrace|walk|court|gardens|row|mews)$")
 
 
+_STREET_WORDS = {"street", "road", "lane", "close", "avenue", "drive", "crescent", "grove", "terrace", "court", "gardens", "mews"}
+
+
 def _streety(it):
     """A road or street rather than a place: the OS type says Road, or the name ends like a street's. Streets come after stations, towns and other places."""
     return bool(re.search(r"\broad\b", str(it.get("sub", "")).lower()) or _STREET_END.search(str(it.get("name", "")).lower()))
 
 
 def geo_rank(rows, q, near=None):
-    """rows are (item, original position). Places whose name (with its town and county) holds every word you typed come first, then the rest;
-    inside each group places before streets, then nearest first (or the OS order when the map centre is not known). Without this a search for a station near you
-    listed Station Road in every nearby village above the real station."""
+    """rows are (item, original position). Every place comes before any street, so a station or shop is never buried under roads that share a word.
+    Inside each group, places whose name (with its town and county) holds every word you typed come first, then nearest first (or the OS order when the
+    map centre is not known). When you typed a street word yourself (Station Road Morley) streets compete as before, full-word matches first."""
     words = lambda t: {_SAME_WORD.get(w, w) for w in _WORDS.findall(t.lower())}
     want = words(q)
+    asked_street = bool(_STREET_END.search(q.lower().strip())) or bool(want & _STREET_WORDS)
     def key(r):
         it, pos = r
         have = words(it["name"] + " " + it["sub"])
-        return (0 if want and want <= have else 1, 1 if _streety(it) else 0, _km(near[0], near[1], it["lat"], it["lon"]) if near else pos)
+        full = 0 if want and want <= have else 1
+        st = 1 if _streety(it) else 0
+        d = _km(near[0], near[1], it["lat"], it["lon"]) if near else pos
+        return (full, st, d) if asked_street else (st, full, d)
     return [it for it, _ in sorted(rows, key=key)]
 
 
@@ -1846,6 +1853,8 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] in ("/api/trains/stations", "/api/trains/board"):   # next trains at a station; boards are cached 30 s and capped per minute (trains.view)
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query); st = keys_stored()
             kd, ka = st.get("rail_ldb") or KEY_ENV.get("rail_ldb", ""), st.get("rail_arr") or KEY_ENV.get("rail_arr", "")
+            if self.path.startswith("/api/trains/stations") and qs.get("all"):   # every station once (about 2,600, small): the planner matches names as you type
+                return self.send(200, {"on": bool(kd), "stations": [list(s) for s in trains.stations()] if kd else []})
             if self.path.startswith("/api/trains/stations") and qs.get("q"):   # a station by name, for the planner's destination box
                 return self.send(200, {"on": bool(kd), "stations": trains.search(qs["q"][0]) if kd else []})
             if self.path.startswith("/api/trains/stations"):

@@ -70,6 +70,11 @@ class Geocode(unittest.TestCase):
             d = [m._km(53.7, -1.75, i["lat"], i["lon"]) for i in items if m._streety(i) == want]
             self.assertEqual(d, sorted(d))
 
+    def test_a_place_beats_a_street_unless_you_typed_a_street_word(self):
+        rows = [({"name": "Park Road", "sub": "Named Road, Leeds", "lat": 53.7, "lon": -1.7}, 0), ({"name": "Parkside Cafe", "sub": "Cafe, Leeds", "lat": 53.8, "lon": -1.6}, 1)]
+        self.assertEqual([i["name"] for i in m.geo_rank(rows, "park", (53.7, -1.7))], ["Parkside Cafe", "Park Road"])
+        self.assertEqual([i["name"] for i in m.geo_rank(rows, "park road", (53.7, -1.7))][0], "Park Road")
+
     def test_the_town_you_typed_counts(self):
         st, body = m.geocode("Station Road Morley")
         self.assertEqual(body["items"][0]["sub"].split(", ")[1], "Morley")

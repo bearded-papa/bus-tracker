@@ -72,7 +72,6 @@ async function trainFinal(e,dPt,dOpts,nowS){
 async function trainRun(my,res,T,later,nowS){
   const tt=jny.trainTo,via=!tt,t0=later?T:nowS,say=(ic,a,b)=>{res.innerHTML='';pempty(res,ic,a,b)};
   if(jny.day||t0>nowS+6600){say('🚆','Train times reach about 2 hours ahead','Choose a time within the next two hours. The live train boards do not look further than that.');return}
-  skelInto(res,2);
   const fo=jny.fromOpts,o=fo&&fo.lat!=null?[fo.lat,fo.lon]:[TT.stops[jny.from][1],TT.stops[jny.from][2]];
   const dOpts=jny.toOpts,dPt=tt?[tt.lat,tt.lon]:dOpts&&dOpts.lat!=null?[dOpts.lat,dOpts.lon]:[TT.stops[jny.to][1],TT.stops[jny.to][2]];
   const near=async(p,dl,dn)=>{const r=await api('GET','/trains/stations?s='+(p[0]-dl).toFixed(3)+'&w='+(p[1]-dn).toFixed(3)+'&n='+(p[0]+dl).toFixed(3)+'&e='+(p[1]+dn).toFixed(3),undefined,true);return (r.stations||[]).map(s=>({...s,d:distM(p[0],p[1],s.lat,s.lon)})).sort((a,b)=>a.d-b.d)};
@@ -149,7 +148,15 @@ function trainOffer(res,T,later,nowS){
   const w=document.createElement('div');w.className='bacts';
   pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');res.append(w);
 }
-async function trainFind(q){
-  if(trainOn===false||!(typeof API!=='undefined'&&API&&srv.me))return [];
-  try{const r=await api('GET','/trains/stations?q='+encodeURIComponent(q),undefined,true);if(r&&r.on===false)trainOn=false;return (r&&r.stations)||[]}catch(e){return []}
+let trainAllList=null,trainAllP=null;
+// The whole station list, fetched once (about 2,600 short rows); [] when trains are not set up.
+function trainAll(){
+  if(trainAllList)return Promise.resolve(trainAllList);
+  if(trainOn===false||!(typeof API!=='undefined'&&API&&srv.me))return Promise.resolve([]);
+  return trainAllP||(trainAllP=api('GET','/trains/stations?all=1',undefined,true).then(r=>{if(r&&r.on===false)trainOn=false;trainAllList=(r&&r.stations)||[];trainAllP=null;return trainAllList}).catch(()=>{trainAllP=null;return []}));
+}
+// A rail station picked in the destination box: the destination becomes the nearest bus stop to it (only so the planner has a valid end), and the train search takes over.
+function trainPickStation(choose,s){
+  let bi=-1,bd=1e12;TT.stops.forEach((x,i)=>{const d=distM(s.lat,s.lon,x[1],x[2]);if(d<bd){bd=d;bi=i}});
+  if(bi<0)return;choose('to',bi,s.name+' station','Train · bus then train');jny.trainTo=s;
 }

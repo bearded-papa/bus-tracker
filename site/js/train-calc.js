@@ -20,3 +20,13 @@ function trainMatch(buses,trains,spare){
   }
   return out.sort((a,b)=>a.arrY-b.arrY);
 }
+
+// Station names as you type: "Leeds railway", "leeds train" and "Leeds station" all mean Leeds. list is [[crs, name, lat, lon], ...].
+const TRAIN_FILLER=new Set(['station','stations','railway','rail','train','trains','stn','the']);
+function trainSearch(q,list,limit){
+  const words=(String(q||'').toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!TRAIN_FILLER.has(w));
+  if(!words.length||words.join('').length<3)return [];
+  const has=n=>{const ps=n.toLowerCase().match(/[a-z0-9]+/g)||[];return words.every(w=>ps.some(p=>p.startsWith(w)))};
+  const st=n=>n.toLowerCase().startsWith(words[0])?0:1;
+  return list.filter(s=>has(s[1])).sort((a,b)=>st(a[1])-st(b[1])||a[1].length-b[1].length).slice(0,limit||3).map(s=>({crs:s[0],name:s[1],lat:s[2],lon:s[3]}));
+}
