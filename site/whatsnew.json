@@ -1357,6 +1357,12 @@
    "date": "2026-12-17",
    "title": "Keys in sections, set-up for the new alert routes, How to send for every route",
    "text": "Settings, Keys is now split into collapsed sections (live buses, place search and walking, alert routes, public address), each showing how many of its keys are set. The admin set-up guide has a new Alert routes step for the Telegram bot, the Pushover app token and the mail account, and everyone's set-up guide can now connect Telegram, Pushover or email on the Alerts step when the admin has set them up. How to send on the Notifications page now covers every route you have turned on: all at once, or pick one to try first with the others as backups in order."
+  },
+  {
+   "id": "2026-11-15.518",
+   "date": "2026-12-17",
+   "title": "Email settings in one box on the Keys page",
+   "text": "On Settings, Keys, the five mail account settings (server, port, user name, password and from address) now sit together in one Email box inside the Alert routes section, with a single Save, Clear and Test. On the Notifications page, Telegram, Pushover and Email now only show for ordinary users once the admin has set them up."
   }
  ]
 }
