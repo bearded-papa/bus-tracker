@@ -82,9 +82,9 @@ async function trainRun(my,res,T,later,nowS){
   cands=cands.filter(s=>!Ys.some(y=>y.crs===s.crs)).slice(0,3);
   if(!cands.length){say('🚉','No station near the start','The train search starts from stations within about 8 km of where you leave.');return}
   if(!Ys.length){say('🚉','No station near the destination','Train times need a station within about 6 km of where you are going.');return}
-  const found=[];let failed=0;
+  const found=[],dbg=[];let failed=0;
   await Promise.all(cands.map(async X=>{
-    let b;try{b=await api('GET','/trains/board?crs='+encodeURIComponent(X.crs),undefined,true)}catch(e){failed++;return}
+    let b;try{b=await api('GET','/trains/board?crs='+encodeURIComponent(X.crs),undefined,true)}catch(e){failed++;dbg.push(X.name+': board unavailable');return}
     const trains=[];
     for(const r of b.departures||[]){
       if(r.cancelled)continue;
@@ -92,11 +92,12 @@ async function trainRun(my,res,T,later,nowS){
       hits.sort((a,c)=>a.Y.d-c.Y.d||a.k-c.k);const h=hits[0],dep=trainEstSecs(r,nowS),ys=trainSecs(h.c.t,nowS),m=trainMins(h.c.t,h.c.e);
       if(dep!=null&&ys!=null)trains.push({X,Y:h.Y,r,dep,arrY:ys+(m!=null&&m>0?m*60:0),yt:h.c.t,calls:r.calls.slice(0,h.k+1)});
     }
-    if(!trains.length)return;
-    const opts=trainStationOpts(X);if(!opts.list.length)return;
+    if(!trains.length){dbg.push(X.name+': '+(b.departures||[]).length+' trains, none call at '+Ys.map(y=>y.name).join(' or '));return}
+    const opts=trainStationOpts(X);if(!opts.list.length){dbg.push(X.name+': no bus stop near the station');return}
     const ov={from:jny.fromOpts,to:opts,f0:jny.from,t0:opts.list[0].i};
-    let items;try{const pre=await pwSearch(planPrep(T,later,false,nowS,ov,false).req);items=planOptions(T,later,false,nowS,ov,pre,false)}catch(e){return}
-    for(const m of trainMatch(items.map(x=>({x,ts:x.ts,there:x.there})),trains,TRAIN_SPARE))found.push(m);
+    let items;try{const pre=await pwSearch(planPrep(T,later,false,nowS,ov,false).req);items=planOptions(T,later,false,nowS,ov,pre,false)}catch(e){dbg.push(X.name+': bus search failed');return}
+    const ms=trainMatch(items.map(x=>({x,ts:x.ts,there:x.there})),trains,TRAIN_SPARE);for(const m of ms)found.push(m);
+    dbg.push(X.name+': '+trains.length+' trains to '+Ys.map(y=>y.name).join('/')+', '+items.length+' bus options to the station, '+ms.length+' connect');
   }));
   if(my!==jseq||pageOpen!=='journey')return;
   found.sort((a,b)=>a.arrY-b.arrY);
@@ -109,7 +110,7 @@ async function trainRun(my,res,T,later,nowS){
   res.innerHTML='';
   const h=document.createElement('div');h.className='phead2';h.textContent=(jny.fromLabel||stopName(jny.from))+' → '+dest+' (bus + train)';res.append(h);
   if(via){const bk=document.createElement('button');bk.className='follow sm grey2';bk.textContent='◂ Buses only';bk.onclick=()=>{jny.trainVia=false;jRun()};res.append(bk)}
-  if(!list.length){pempty(res,'🚆',failed===cands.length?'Train times are not available right now':'No train you can reach in time',failed===cands.length?'Try again in a minute.':'No train to '+(tt?tt.name:'a station near '+dest)+' leaves from a nearby station after a bus could get you there, in the next couple of hours.');return}
+  if(!list.length){pempty(res,'🚆',failed===cands.length?'Train times are not available right now':'No train you can reach in time',failed===cands.length?'Try again in a minute.':'No train to '+(tt?tt.name:'a station near '+dest)+' leaves from a nearby station after a bus could get you there, in the next couple of hours.'+(dbg.length?' ['+dbg.join('; ')+']':''));return}
   const best=list[0],x=best.bus.x,wf=Math.round(x.f.d/WALKSPD),spare=Math.round(best.spareSecs/60);
   const card=document.createElement('div');card.className='jcard';
   const hd=document.createElement('div');hd.className='jh';
@@ -172,7 +173,7 @@ async function trainAuto(res,w,T,later,nowS,say){
   const tmp=document.createElement('div');let r;
   try{r=await trainRun(my,tmp,T,later,nowS)}catch(e){say('failed: '+String(e&&e.message||e).slice(0,80));return}
   if(my!==jseq)return;
-  const node=r&&tmp.querySelector('.jcard'),why=node?'':'no train you can reach in time'+(tmp.innerText.trim()?' ('+tmp.innerText.trim().split('\n')[0].slice(0,60)+')':'');
+  const node=r&&tmp.querySelector('.jcard'),pe=tmp.querySelector('.pempty'),why=node?'':(pe?(pe.children[1].textContent+' · '+pe.children[2].textContent).slice(0,500):'no train plan');
   trainAutoCache={key,at:Date.now(),node:node||null,t:r?r.t:0,why};
   if(node)put(node,r.t);else say(why);
 }
