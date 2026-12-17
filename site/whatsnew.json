@@ -1501,6 +1501,12 @@
    "date": "2026-12-17",
    "title": "Train plans open like bus plans",
    "text": "The bus + train route sheet now has the same extras as a bus plan: walks drawn on real streets with Directions, the weather line, and a Copy or Share button for the whole trip."
+  },
+  {
+   "id": "2026-11-15.542",
+   "date": "2026-12-17",
+   "title": "Bus and train plans get the bus plan buttons",
+   "text": "The bus + train route sheet now has Problem, Save, Alert, Copy and Start like a bus plan. Alert, Save and Start work on the bus part up to the station; the train and anything after it are shown as lines."
   }
  ]
 }
