@@ -17,7 +17,7 @@ RUN apk add --no-cache tzdata nginx \
  && find /var/lib/nginx /var/log/nginx /run/nginx -type d -exec chmod 755 {} + \
  && ln -sf /dev/stdout /var/log/nginx/access.log && ln -sf /dev/stderr /var/log/nginx/error.log
 WORKDIR /app
-# Apprise sends the Telegram, Pushover and email alerts (deploy/api/providers.py); it is the API's only outside package, and is imported only when one of those is used.
+# Apprise sends the Telegram, Pushover and email alerts (deploy/api/providers.py) and pywebpush sends web push (deploy/api/webpush.py); they are the API's only outside packages, and each is imported only when used.
 COPY deploy/api/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
 COPY deploy/api/ /app/

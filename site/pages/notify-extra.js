@@ -83,4 +83,88 @@ export function extraRows(o){
     }
     box.append(bar,res);wrap.append(tg,box);card.append(wrap);
   }
+  pushRow(o);
+}
+
+// ---- Web push: alerts that arrive with the browser closed. Each device subscribes for itself; the server keeps the list (deploy/api/webpush.py). ----
+const u8=b64=>{const p='='.repeat((4-b64.length%4)%4),r=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const devId=async ep=>{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ep));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,12)};
+const devLabel=()=>{const u=navigator.userAgent||'';const os=/iPhone|iPad/.test(u)?'iPhone':/Android/.test(u)?'Android phone':/Windows/.test(u)?'Windows PC':/Mac OS/.test(u)?'Mac':/Linux/.test(u)?'Linux PC':'Device';const br=navigator.brave?'Brave':/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'browser';return os+' ('+br+')'};
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const pushWhy=()=>{   // why this browser cannot subscribe, or ''
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+    return /iPhone|iPad/.test(navigator.userAgent)&&!standalone()?'On iPhone and iPad web push only works for an installed app. Open the browser menu, choose Add to Home Screen, then open the app from the home screen and come back here.':'This browser cannot do web push.';
+  }
+  return '';
+};
+function pushRow(o){
+  const {card,api,toastMsg,open,redraw,upNote}=o,getS=()=>o.s(),setS=v=>o.set(v);
+  const x0=getS().extra&&getS().extra.push;if(!x0||!x0.available)return;
+  const errText=e=>String(e&&(e.detail||e.message)||e);
+  const wrap=el('div','setgrp'),row=el('div','setrow'),tx=el('div');
+  const say=x0.set_up?'On for '+x0.devices.length+' device'+(x0.devices.length===1?'':'s')+'.':'Not turned on for any device yet.';
+  tx.append(el('b','','Web push'),el('small','','Alerts reach this phone even when the browser is closed. '+say));
+  const sw=el('button','swt');sw.type='button';sw.setAttribute('role','switch');sw.setAttribute('aria-label','Web push');sw.disabled=!x0.set_up;
+  const paint=()=>{const on=!!getS().send.push&&!!getS().set_up.push;sw.setAttribute('aria-checked',String(on));sw.classList.toggle('on',on)};paint();
+  sw.onclick=async()=>{
+    const want=!getS().send.push;sw.disabled=true;
+    try{const r=await api('POST','/settings',{send:{push:want}});const c=getS();c.send=r.send;c.set_up=r.set_up;toastMsg('Web push'+(c.send.push?' is on':' is off'))}
+    catch(e){toastMsg('Could not save that: '+errText(e))}
+    sw.disabled=false;paint();upNote();
+  };
+  row.append(tx,sw);wrap.append(row);
+  const tg=el('button','settg');tg.type='button';const box=el('div','setbox');box.hidden=!open.push;
+  const label=()=>{tg.textContent=(box.hidden?'▸ ':'▾ ')+(x0.set_up?'Details':'Set up')};label();
+  tg.onclick=()=>{box.hidden=!box.hidden;open.push=!box.hidden;label()};
+  const res=el('div','setres');res.hidden=true;
+  const show=(t,ok)=>{res.hidden=false;res.textContent=t;res.className='setres '+(ok?'stok':'stbad')};
+  const bar=el('div','setbar');
+  const btn=(text,fn,main)=>{const b=el('button',main?'jmain':'',text);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){show(errText(e),false)}b.disabled=false};return b};
+
+  // The risks, always shown here, before anyone turns it on.
+  const risk=el('div','setnote');risk.style.display='block';
+  risk.append(el('b','','Read this first'));
+  const ul=el('ul','setsteps');
+  for(const t of [
+    'Each phone or browser is turned on separately. Turning it on here does nothing for your other devices.',
+    'Alerts depend on the phone\'s own push service (Google, Apple or Mozilla). Battery saver, data saver or a force-stopped browser can delay or drop them, so a late alert is possible. Keep another route such as Gotify or Telegram as a backup.',
+    'Android Chrome and Edge work best. Brave only works if "Use Google Services for Push Messaging" is turned on in Brave settings, Privacy and security.',
+    'iPhone and iPad only work once the app is added to the Home Screen (browser menu, Add to Home Screen) and opened from there. It needs iOS 16.4 or newer.',
+    'Installing the app (browser menu, Install app) makes alerts more reliable than a plain browser tab.',
+    'The server has to be reachable on https from your phone, otherwise the browser will not allow it.']){const li=el('li','',t);ul.append(li)}
+  risk.append(ul);box.append(risk);
+
+  const here=el('small','setnote');here.style.display='block';box.append(here);
+  const list=el('div');box.append(list);
+  const why=pushWhy();
+  const refresh=async()=>{
+    const x=getS().extra.push;let myId='',mine=null;
+    if(!why){try{const reg=await navigator.serviceWorker.getRegistration();mine=reg&&await reg.pushManager.getSubscription();if(mine)myId=await devId(mine.endpoint)}catch(e){}}
+    const known=!!mine&&x.devices.some(d=>d.id===myId);
+    here.textContent=why||(known?'This device is turned on.':mine?'This device has a subscription the server does not know. Press Turn on to add it again.':Notification.permission==='denied'?'Notifications are blocked for this site. Allow them in the browser\'s site settings first.':'This device is not turned on.');
+    bar.textContent='';
+    if(!why){
+      if(known)bar.append(btn('Turn off for this device',async()=>{try{await mine.unsubscribe()}catch(e){}setS(await api('POST','/notify/push/unsubscribe',{id:myId}));toastMsg('Web push is off for this device');open.push=true;redraw()}));
+      else bar.append(btn('Turn on for this device',async()=>{
+        show('Asking the browser…',true);
+        const reg=await navigator.serviceWorker.ready;
+        const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+        if(p!=='granted')throw new Error('Notifications are blocked. Allow them for this site in the browser settings, then try again.');
+        const k=await api('GET','/notify/push-key');
+        let sub;
+        try{const old=await reg.pushManager.getSubscription();if(old)await old.unsubscribe();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)})}
+        catch(e){throw new Error(navigator.brave?'Brave blocked it. Turn on "Use Google Services for Push Messaging" in Brave settings, Privacy and security, then try again.':'The browser could not subscribe ('+(e&&e.message||e)+'). It may need a connection to its push service.')}
+        setS(await api('POST','/notify/push/subscribe',{subscription:sub.toJSON(),label:devLabel()}));toastMsg('Web push is on for this device');open.push=true;redraw();
+      },true));
+    }
+    if(x.set_up)bar.append(btn('Send test',async()=>{show('Asking the server to send one…',true);const r=await api('POST','/notify/test',{channel:'push'});show((r.ok?'Accepted: ':'Failed: ')+r.detail+(r.ok?'. It should appear even if the browser is closed.':''),r.ok)}));
+    list.textContent='';
+    for(const d of x.devices){
+      const r=el('div','setrow'),t=el('div');t.append(el('b','',d.label+(d.id===myId?' (this device)':'')),el('small','','Added '+new Date(d.added*1000).toLocaleDateString()));
+      const rm=el('button','del','Remove');rm.type='button';rm.onclick=async()=>{rm.disabled=true;try{if(d.id===myId&&mine){try{await mine.unsubscribe()}catch(e){}}setS(await api('POST','/notify/push/unsubscribe',{id:d.id}));toastMsg('Device removed');open.push=true;redraw()}catch(e){show(errText(e),false);rm.disabled=false}};
+      r.append(t,rm);list.append(r);
+    }
+  };
+  refresh();
+  box.append(bar,res);wrap.append(tg,box);card.append(wrap);
 }

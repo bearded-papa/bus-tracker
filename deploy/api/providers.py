@@ -17,7 +17,7 @@ import hashlib, json, logging, os, re, secrets, threading, time, urllib.error, u
 NAMES = ("telegram", "pushover", "email")
 TITLES = {"telegram": "Telegram", "pushover": "Pushover", "email": "Email"}
 TG_CODE_SECS, EMAIL_CODE_SECS = 600, 600
-SEND_LIMIT = {"telegram": 120, "pushover": 120, "email": 30}   # messages per person per hour: a typed address must not become a spam relay
+SEND_LIMIT = {"telegram": 120, "pushover": 120, "email": 30, "push": 120}   # messages per person per hour: a typed address must not become a spam relay
 EMAIL_CODES_PER_HOUR = 3
 
 _LOCK = threading.Lock()

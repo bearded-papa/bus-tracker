@@ -515,7 +515,7 @@ export function initSettings(dep){
     const h=document.createElement('div');h.className='sth';h.textContent='Send alerts through';d.append(h);
     const card=document.createElement('div');card.className='wncard';d.append(card);
     const note=document.createElement('small');note.className='setnote';
-    const upNote=()=>{note.textContent=['gotify','ntfy','telegram','pushover','email'].some(k=>s.send[k]&&s.set_up[k])?'Every route that is on sends each alert. Switch one off to see what the others do on their own. The test button on the Status page follows these switches.':'None is on, so alerts only reach this device as browser notifications, while the page is open, if you turn those on below.'};
+    const upNote=()=>{note.textContent=['gotify','ntfy','telegram','pushover','email','push'].some(k=>s.send[k]&&s.set_up[k])?'Every route that is on sends each alert. Switch one off to see what the others do on their own. The test button on the Status page follows these switches.':'None is on, so alerts only reach this device as browser notifications, while the page is open, if you turn those on below.'};
     const mk=(key,name,text,fields)=>{
       const on=!!s.set_up[key],c=s.conn[key],wrap=document.createElement('div');wrap.className='setgrp';
       const row=document.createElement('div');row.className='setrow';
@@ -580,7 +580,7 @@ export function initSettings(dep){
     const lab=document.createElement('b');lab.textContent='When more than one is on';
     const sub3=document.createElement('small');sub3.className='setnote';sub3.textContent='Pick one to try first. The others are used, one after another, only if the one before it cannot be reached.';
     const seg=document.createElement('div');seg.className='setseg';
-    const RN={gotify:'Gotify',ntfy:'ntfy',telegram:'Telegram',pushover:'Pushover',email:'Email'};
+    const RN={gotify:'Gotify',ntfy:'ntfy',telegram:'Telegram',pushover:'Pushover',email:'Email',push:'Web push'};
     for(const [v,t] of [['all','All at once'],...(s.routes_ready||['gotify','ntfy']).map(r=>[r,RN[r]+' first'])]){
       const b=document.createElement('button');b.type='button';b.textContent=t;b.disabled=!ready;b.className=((s.mode==='both'?'all':s.mode)===v?'on':'')+(v==='all'?' def':'');
       b.onclick=async()=>{b.disabled=true;try{const r=await api('POST','/settings',{mode:v==='all'?'both':v});s=r;toastMsg('How to send: '+t)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};

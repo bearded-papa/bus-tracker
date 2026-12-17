@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, places, providers, updatecheck, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, places, providers, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -40,7 +40,7 @@ NTOK = os.environ.get("NTFY_TOKEN", "")
 # Details typed into the Settings page are kept here (readable only by the API) and win over the stack variables above, which stay as the fallback.
 SECRETS_FILE = os.path.join(DATA, "secrets.json")
 CONN_KEYS = ("gotify_url", "gotify_token", "ntfy_url", "ntfy_topic", "ntfy_token")
-LOAD_KEYS = CONN_KEYS + ("tg_chat", "tg_name", "po_user", "email_to")   # everything a secrets file may hold: the Telegram, Pushover and email details must survive a restart too
+LOAD_KEYS = CONN_KEYS + ("tg_chat", "tg_name", "po_user", "email_to", "push_subs")   # everything a secrets file may hold: the Telegram, Pushover and email details must survive a restart too
 
 
 def _load_secrets(path=None):
@@ -801,6 +801,7 @@ def outbox_add(title, message, link):
         OUT_N[0] += 1
         OUTBOX.append({"id": OUT_N[0], "t": int(time.time()), "title": title, "message": message, "link": link, "u": cur_uid()})
         del OUTBOX[:-50]
+        return OUT_N[0]
 
 
 NOTIFY_LOG = jlog_load("notify", 100)   # [time, channel, ok, title, detail]: what each send to Gotify or ntfy returned
@@ -816,13 +817,13 @@ def chan_on(name):
     return bool(((STATE.get("settings") or {}).get("send") or {}).get(name, True))
 
 
-ROUTES = ("gotify", "ntfy", *providers.NAMES)   # the order the backups are tried in
+ROUTES = ("gotify", "ntfy", *providers.NAMES, "push")   # the order the backups are tried in
 
 
 def route_ready(n):
     """Switched on on the Notifications page and set up (for Telegram, Pushover and email also set up by the server owner)."""
     if not chan_on(n): return False
-    return bool(gurl() and gtok()) if n == "gotify" else bool(nurl() and ntopic()) if n == "ntfy" else extra_set_up(n)
+    return bool(gurl() and gtok()) if n == "gotify" else bool(nurl() and ntopic()) if n == "ntfy" else push_set_up() if n == "push" else extra_set_up(n)
 
 
 def ready_routes(): return [n for n in ROUTES if route_ready(n)]
@@ -924,7 +925,7 @@ def pause_until(mode):
 def settings_view():
     """What the Settings page shows. Tokens and the ntfy topic are never sent back, only whether they are set and where from (page or stack)."""
     c = lambda k: conn_src(k)
-    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy"), **{n: chan_on(n) for n in providers.NAMES}}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), **{n: extra_set_up(n) for n in providers.NAMES}}, "extra": extra_view(), "mode": send_mode(), "mode_ready": both_ready(), "routes_ready": ready_routes(),
+    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy"), **{n: chan_on(n) for n in providers.NAMES}, "push": chan_on("push")}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), **{n: extra_set_up(n) for n in providers.NAMES}, "push": push_set_up()}, "extra": extra_view(), "mode": send_mode(), "mode_ready": both_ready(), "routes_ready": ready_routes(),
             "alerts": alert_cfg(), "alerts_default": ALERT_DEFAULTS, "logs": logs_view(), "quiet": quiet_cfg(), "quiet_default": QUIET_DEFAULT, "quiet_now": quiet_now(), "pause": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
             "conn": {"gotify": {"url": gurl(), "url_src": c("gotify_url"), "token_set": bool(gtok()), "token_src": c("gotify_token")},
                      "ntfy": {"url": nurl(), "url_src": c("ntfy_url"), "topic_set": bool(ntopic()), "topic_src": c("ntfy_topic"), "token_set": bool(ntok()), "token_src": c("ntfy_token")}}}
@@ -946,7 +947,7 @@ def extra_view():
     admin = getattr(_CTX, "admin", True) if cur_uid() else True
     return {n: {"title": providers.TITLES[n], "available": providers.available(n), "set_up": extra_set_up(n), "admin": admin,
                 **({"as": SECRETS.get("tg_name", "")} if n == "telegram" else {}), **({"to": SECRETS.get("email_to", ""), "pending": providers.email_pending(cur_uid() or "-")} if n == "email" else {})}
-            for n in providers.NAMES}
+            for n in providers.NAMES} | {"push": push_view()}
 
 
 def extra_one(n, title, message, link):
@@ -961,10 +962,34 @@ def extra_notify(title, message, link):
     """Every alert also goes to the person's Telegram, Pushover and email when each is set up and switched on. A failure here never stops the other routes."""
     for n in providers.NAMES:
         if chan_on(n) and extra_set_up(n): extra_one(n, title, message, link)
+    if chan_on("push") and push_set_up(): push_one(title, message, link)
+
+
+# Web push (webpush.py): the person's subscribed devices are kept as text in their own secrets file under push_subs.
+def push_set_up(): return bool(webpush.lib_ok() and webpush.load(SECRETS.get("push_subs", "")))
+
+
+def push_view():
+    """For the Notifications page: nothing secret, only a short id and a label for each device."""
+    return {"title": "Web push", "available": webpush.lib_ok(), "set_up": push_set_up(), "devices": webpush.devices(SECRETS.get("push_subs", ""))}
+
+
+def push_one(title, message, link):
+    """One alert to every device this person subscribed. True when at least one push service accepted it. Never raises."""
+    try:
+        if not providers.allow(cur_uid() or "-", "push"): _sent("push", False, title, "hourly limit reached"); return False
+        ok, gone, why = webpush.send(DATA, SECRETS.get("push_subs", ""), title, message, link, tag="bt-" + str(getattr(_CTX, "out_id", "") or int(time.time())))
+        if gone:
+            with LOCK:
+                raw = SECRETS.get("push_subs", "")
+                for ep in gone: raw = webpush.drop(raw, ep)
+                SECRETS["push_subs"] = raw; _save_secrets()
+        _sent("push", ok > 0, title, f"{ok} device{'s' if ok != 1 else ''}" if ok else why); return ok > 0
+    except Exception as e: log("push send error:", repr(e)); return False
 
 
 def route_send(n, title, message, link, priority, nprio):
-    return bool(gotify_send(title, message, link, priority) if n == "gotify" else ntfy_send(title, message, link, nprio) if n == "ntfy" else extra_one(n, title, message, link))
+    return bool(gotify_send(title, message, link, priority) if n == "gotify" else ntfy_send(title, message, link, nprio) if n == "ntfy" else push_one(title, message, link) if n == "push" else extra_one(n, title, message, link))
 
 
 def tg_connected(uid, chat, first):
@@ -993,7 +1018,7 @@ def ntfy_send(title, message, link, nprio, force=False):
 
 def notify(title, message, link=None, priority=8, nprio=4):
     """priority is the Gotify priority; nprio is the ntfy priority (1-5): 4 set-off, leave, get off and bus coming alerts and tests (5 would keep ringing until dismissed in the ntfy app, even after a tap opens the trip), 3 timetable warning, 2 watching."""
-    outbox_add(title, message, link)
+    _CTX.out_id = outbox_add(title, message, link)   # web push uses the same tag, so a page that is open does not show the same alert twice
     order = send_order()
     if order:   # How to send: the first choice only; each backup is tried, in order, only if the one before it failed
         for i, n in enumerate(order):
@@ -1046,6 +1071,9 @@ def notify_one(channel):
     elif channel == "ntfy":
         if not (nurl() and ntopic()): return {"ok": False, "detail": "not set up: it needs a URL and a topic"}
         ntfy_send(title, msg, None, 4, force=True)
+    elif channel == "push":
+        if not push_set_up(): return {"ok": False, "detail": "no device is subscribed yet"}
+        push_one(title, msg, None)
     elif channel in providers.NAMES:
         if not providers.available(channel): return {"ok": False, "detail": "the server owner has not set this up yet"}
         if not extra_set_up(channel): return {"ok": False, "detail": "not set up yet"}
@@ -1063,6 +1091,7 @@ def notify_test():
     out = [{"channel": "Browser", "ok": True, "detail": "queued: shows in the page if it is open and allowed"}]
     out.append({"channel": "Gotify", "ok": any(x[1] == "gotify" and x[2] for x in got) or not chan_on("gotify"), "detail": next((x[4] for x in got if x[1] == "gotify"), "switched off in Settings" if not chan_on("gotify") else "not set up (no GOTIFY_URL or token)")} )
     out.append({"channel": "ntfy", "ok": any(x[1] == "ntfy" and x[2] for x in got) or not chan_on("ntfy"), "detail": next((x[4] for x in got if x[1] == "ntfy"), "switched off in Settings" if not chan_on("ntfy") else "not set up (no NTFY_URL or topic)")})
+    out.append({"channel": "Web push", "ok": any(x[1] == "push" and x[2] for x in got) or not chan_on("push") or not push_set_up(), "detail": next((x[4] for x in got if x[1] == "push"), "not set up or switched off")})
     for n in providers.NAMES:
         out.append({"channel": providers.TITLES[n], "ok": any(x[1] == n and x[2] for x in got) or not chan_on(n) or not extra_set_up(n), "detail": next((x[4] for x in got if x[1] == n), "switched off in Settings" if not chan_on(n) else "not set up")})
     return out
@@ -1786,6 +1815,9 @@ class H(BaseHTTPRequestHandler):
                     return self.send(200, {"route": rt, "per_area": {k: {n: v for n, v in (a.get("routes") or {}).items() if n.upper() == rt} for k, a in rep.get("areas", {}).items()}, "made": rep.get("made")})
                 return self.send(200, rep)
             except (OSError, ValueError): return self.send(404, {"error": "No shape report yet. Press Update now in Map data and look again after it finishes."})
+        if self.path == "/api/notify/push-key":   # the public half of the server's push key, which the browser needs to subscribe
+            if not webpush.lib_ok(): return self.send(404, {"error": "Web push is not installed in this server image."})
+            return self.send(200, {"key": webpush.keys(DATA)[1]})
         if self.path.split("?")[0] == "/api/outbox":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: since = int(q.get("since", ["-1"])[0])
@@ -1936,6 +1968,15 @@ class H(BaseHTTPRequestHandler):
                     if not to: return self.send(400, {"error": why})
                     with LOCK: SECRETS["email_to"] = to; _save_secrets()
                     return self.send(200, settings_view())
+                if act == "push/subscribe":
+                    if not webpush.lib_ok(): return self.send(400, {"error": "Web push is not installed in this server image."})
+                    try: sub = webpush.clean_sub(b.get("subscription"))
+                    except ValueError as e: return self.send(400, {"error": "That device could not be subscribed: " + str(e)})
+                    with LOCK: SECRETS["push_subs"] = webpush.add(SECRETS.get("push_subs", ""), sub, b.get("label")); _save_secrets()
+                    return self.send(200, settings_view())
+                if act == "push/unsubscribe":
+                    with LOCK: SECRETS["push_subs"] = webpush.drop(SECRETS.get("push_subs", ""), str(b.get("id") or b.get("endpoint") or "")); _save_secrets()
+                    return self.send(200, settings_view())
                 if act == "forget":
                     ch = b.get("channel")
                     if ch not in providers.NAMES: return self.send(400, {"error": "unknown route"})
@@ -2014,7 +2055,7 @@ class H(BaseHTTPRequestHandler):
                             else: SECRETS.pop(k, None)
                         _save_secrets()
                 if send is not None:
-                    if not isinstance(send, dict) or any(k not in ("gotify", "ntfy", *providers.NAMES) or not isinstance(v, bool) for k, v in send.items()): return self.send(400, {"error": "send must be {gotify: true/false, ntfy: true/false, telegram, pushover, email}"})
+                    if not isinstance(send, dict) or any(k not in ("gotify", "ntfy", *providers.NAMES, "push") or not isinstance(v, bool) for k, v in send.items()): return self.send(400, {"error": "send must be {gotify: true/false, ntfy: true/false, telegram, pushover, email}"})
                     with LOCK:
                         cur = STATE.setdefault("settings", {}).setdefault("send", {}); cur.update(send); save_state(STATE)
                 return self.send(200, settings_view())
