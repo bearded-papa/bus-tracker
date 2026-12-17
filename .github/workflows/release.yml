@@ -9,7 +9,7 @@ name: Release
 
 on:
   schedule:
-    - cron: "0 20 * * *"   # every evening at 20:00 UTC (8 pm UK in winter, 9 pm in summer): releases only if something has merged since the last release
+    - cron: "17 20 * * *"   # every evening at 20:17 UTC (8:17 pm UK in winter, 9:17 pm in summer; off the top of the hour because GitHub delays or drops runs at :00): releases only if something has merged since the last release
   workflow_dispatch:
     inputs:
       notes:
