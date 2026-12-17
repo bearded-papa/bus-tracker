@@ -1525,6 +1525,12 @@
    "date": "2026-12-17",
    "title": "Train index finds the files in the real timetable zip",
    "text": "The Rail Data Marketplace zip names its files like RJTTF053MSN.txt, which the new index builder did not recognise. It now finds the station and schedule files by name or by what is inside."
+  },
+  {
+   "id": "2026-11-15.546",
+   "date": "2026-12-17",
+   "title": "Bus + train plans for tomorrow and later",
+   "text": "A plan for tomorrow, or for a time more than 3 hours ahead, now looks for a faster bus + train option too, using the train timetable file you uploaded. These trains show as scheduled, with no live delays. Needs the API container updated and a timetable file indexed on the Keys page."
   }
  ]
 }

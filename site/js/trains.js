@@ -57,23 +57,31 @@ function trainStationOpts(X){
   list.sort((a,b)=>a.d-b.d);return {lat:X.lat,lon:X.lon,label:X.name+' station',list:list.slice(0,12)};
 }
 // The stretch after the train: a bus from the arrival station's stops to the final place, or a short walk. null if neither works.
-async function trainFinal(e,dPt,dOpts,nowS){
+// A plan for tomorrow runs on tomorrow's timetable: tbc = {tb, tomo, from, to} captured while the planner was running on it. J(fn) runs fn (synchronously) the way the planner does:
+// timetable globals and jny.from/to switched to tomorrow's, TOMO set. Without tbc it just runs fn.
+function trainJ(tbc,fn){
+  if(!tbc)return fn();
+  const sv=[jny.from,jny.to,TOMO];
+  try{jny.from=tbc.from;jny.to=tbc.to;TOMO=tbc.tomo;return runWith(tbc.tb,fn)}finally{jny.from=sv[0];jny.to=sv[1];TOMO=sv[2]}
+}
+async function trainFinal(e,dPt,dOpts,nowS,tbc){
   const dist=distM(e.Y.lat,e.Y.lon,dPt[0],dPt[1]),ws=Math.round(dist/WALKSPD);
   let best=dist<=3000?{kind:'walk',arr:e.arrY+ws,secs:ws}:null;
-  const yo=trainStationOpts(e.Y);
+  const yo=trainJ(tbc,()=>trainStationOpts(e.Y));
   if(yo.list.length){
-    const to=dOpts&&dOpts.list&&dOpts.list.length?dOpts:{lat:dPt[0],lon:dPt[1],label:'',list:[{i:jny.to,d:0,o:jny.to}]};
+    const to=dOpts&&dOpts.list&&dOpts.list.length?dOpts:{lat:dPt[0],lon:dPt[1],label:'',list:[{i:tbc?tbc.to:jny.to,d:0,o:tbc?tbc.to:jny.to}]};
     const ov={from:yo,to,f0:yo.list[0].i,t0:to.list[0].i};
-    try{const pre=await pwSearch(planPrep(e.arrY,true,false,nowS,ov,false).req),items=planOptions(e.arrY,true,false,nowS,ov,pre,false),x=items.find(i=>i.legs.length===1)||items[0];
+    try{const pre=await pwSearch(trainJ(tbc,()=>planPrep(e.arrY,true,false,nowS,ov,false)).req),items=trainJ(tbc,()=>planOptions(e.arrY,true,false,nowS,ov,pre,false)),x=items.find(i=>i.legs.length===1)||items[0];
       if(x&&x.there>=e.arrY&&(!best||x.there<best.arr-300))best={kind:'bus',x,arr:x.there}}catch(err){}
   }
   return best;
 }
-async function trainRun(my,res,T,later,nowS){
-  const tt=jny.trainTo,via=!tt,t0=later?T:nowS,say=(ic,a,b)=>{res.innerHTML='';pempty(res,ic,a,b)};
-  if(jny.day||t0>nowS+TRAIN_AHEAD){say('🚆','Train times reach about 3 hours ahead','Choose a time within the next three hours. The live train boards do not look further than that.');return}
-  const fo=jny.fromOpts,o=fo&&fo.lat!=null?[fo.lat,fo.lon]:[TT.stops[jny.from][1],TT.stops[jny.from][2]];
-  const dOpts=jny.toOpts,dPt=tt?[tt.lat,tt.lon]:dOpts&&dOpts.lat!=null?[dOpts.lat,dOpts.lon]:[TT.stops[jny.to][1],TT.stops[jny.to][2]];
+async function trainRun(my,res,T,later,nowS,tbc){
+  // Tomorrow, or a time beyond the live board's 3 hours: trains come from the uploaded timetable file (no delays, shown as scheduled).
+  const tt=jny.trainTo,via=!tt,sched=!!(jny.day||(later?T:nowS)>nowS+TRAIN_AHEAD),t0=later?T:(jny.day?21600:nowS),say=(ic,a,b)=>{res.innerHTML='';pempty(res,ic,a,b)};
+  const fOpts=tbc?tbc.tomo&&tbc.tomo.from:jny.fromOpts,dOpts=tbc?tbc.tomo&&tbc.tomo.to:jny.toOpts,fIdx=tbc?tbc.from:jny.from,tIdx=tbc?tbc.to:jny.to;
+  const fo=fOpts,o=fo&&fo.lat!=null?[fo.lat,fo.lon]:trainJ(tbc,()=>[TT.stops[fIdx][1],TT.stops[fIdx][2]]);
+  const dPt=tt?[tt.lat,tt.lon]:dOpts&&dOpts.lat!=null?[dOpts.lat,dOpts.lon]:trainJ(tbc,()=>[TT.stops[tIdx][1],TT.stops[tIdx][2]]);
   const near=async(p,dl,dn)=>{const r=await api('GET','/trains/stations?s='+(p[0]-dl).toFixed(3)+'&w='+(p[1]-dn).toFixed(3)+'&n='+(p[0]+dl).toFixed(3)+'&e='+(p[1]+dn).toFixed(3),undefined,true);return (r.stations||[]).map(s=>({...s,d:distM(p[0],p[1],s.lat,s.lon)})).sort((a,b)=>a.d-b.d)};
   let cands,Ys;
   try{cands=await near(o,.07,.11);Ys=via?(await near(dPt,.055,.085)).slice(0,3):[{crs:tt.crs,name:tt.name,lat:tt.lat,lon:tt.lon,d:0}]}
@@ -82,20 +90,20 @@ async function trainRun(my,res,T,later,nowS){
   cands=cands.filter(s=>!Ys.some(y=>y.crs===s.crs)).slice(0,3);
   if(!cands.length){say('🚉','No station near the start','The train search starts from stations within about 8 km of where you leave.');return}
   if(!Ys.length){say('🚉','No station near the destination','Train times need a station within about 6 km of where you are going.');return}
-  const found=[],dbg=[];let failed=0;
+  const found=[],dbg=[];let failed=0,noFile='';
   await Promise.all(cands.map(async X=>{
-    let b;try{b=await api('GET','/trains/board?crs='+encodeURIComponent(X.crs)+'&to='+encodeURIComponent(Ys[0].crs)+(trainOffset(t0,nowS)?'&off='+trainOffset(t0,nowS):''),undefined,true)}catch(e){failed++;dbg.push(X.name+': board unavailable');return}
+    let b;try{b=await api('GET',sched?'/trains/scheduled?crs='+encodeURIComponent(X.crs)+'&to='+encodeURIComponent(Ys[0].crs)+'&date='+(jny.day?ukTomorrow():ukToday())+'&from='+Math.max(0,t0-600):'/trains/board?crs='+encodeURIComponent(X.crs)+'&to='+encodeURIComponent(Ys[0].crs)+(trainOffset(t0,nowS)?'&off='+trainOffset(t0,nowS):''),undefined,true)}catch(e){failed++;if(sched&&e&&e.detail)noFile=e.detail;dbg.push(X.name+': '+(sched?'timetable unavailable':'board unavailable'));return}
     const trains=[];
     for(const r of b.departures||[]){
       if(r.cancelled)continue;
       const hits=r.calls.map((c,k)=>({c,k,Y:Ys.find(y=>y.crs===c.c)})).filter(h=>h.Y);if(!hits.length)continue;
-      hits.sort((a,c)=>a.Y.d-c.Y.d||a.k-c.k);const h=hits[0],dep=trainEstSecs(r,nowS),ys=trainSecs(h.c.t,nowS),m=trainMins(h.c.t,h.c.e);
-      if(dep!=null&&ys!=null)trains.push({X,Y:h.Y,r,dep,arrY:ys+(m!=null&&m>0?m*60:0),yt:h.c.t,calls:r.calls.slice(0,h.k+1)});
+      hits.sort((a,c)=>a.Y.d-c.Y.d||a.k-c.k);const h=hits[0],dep=sched?r.ds:trainEstSecs(r,nowS),ys=sched?h.c.s:trainSecs(h.c.t,nowS),m=sched?0:trainMins(h.c.t,h.c.e);
+      if(dep!=null&&ys!=null)trains.push({X,Y:h.Y,r,dep,arrY:ys+(m!=null&&m>0?m*60:0),yt:h.c.t,delay:m!=null&&m>0,calls:r.calls.slice(0,h.k+1)});
     }
     if(!trains.length){dbg.push(X.name+': '+(b.departures||[]).length+' trains, none call at '+Ys.map(y=>y.name).join(' or '));return}
-    const opts=trainStationOpts(X);if(!opts.list.length){dbg.push(X.name+': no bus stop near the station');return}
-    const ov={from:jny.fromOpts,to:opts,f0:jny.from,t0:opts.list[0].i};
-    let items;try{const pre=await pwSearch(planPrep(T,later,false,nowS,ov,false).req);items=planOptions(T,later,false,nowS,ov,pre,false)}catch(e){dbg.push(X.name+': bus search failed');return}
+    const opts=trainJ(tbc,()=>trainStationOpts(X));if(!opts.list.length){dbg.push(X.name+': no bus stop near the station');return}
+    const ov={from:fOpts,to:opts,f0:fIdx,t0:opts.list[0].i};
+    let items;try{const pre=await pwSearch(trainJ(tbc,()=>planPrep(T,later,false,nowS,ov,false)).req);items=trainJ(tbc,()=>planOptions(T,later,false,nowS,ov,pre,false))}catch(e){dbg.push(X.name+': bus search failed');return}
     const ms=trainMatch(items.map(x=>({x,ts:x.ts,there:x.there})),trains,TRAIN_SPARE);for(const m of ms)found.push(m);
     dbg.push(X.name+': '+trains.length+' trains to '+Ys.map(y=>y.name).join('/')+', '+items.length+' bus options to the station, '+ms.length+' connect');
   }));
@@ -103,18 +111,18 @@ async function trainRun(my,res,T,later,nowS){
   found.sort((a,b)=>a.arrY-b.arrY);
   let list=found;
   if(via){   // the stretch after the train, for the few that get there first
-    list=[];for(const e of found.slice(0,5)){const f=await trainFinal(e,dPt,dOpts,nowS);if(my!==jseq||pageOpen!=='journey')return;if(f)list.push({...e,fin:f})}
+    list=[];for(const e of found.slice(0,5)){const f=await trainFinal(e,dPt,dOpts,nowS,tbc);if(my!==jseq||pageOpen!=='journey')return;if(f)list.push({...e,fin:f})}
     list.sort((a,b)=>a.fin.arr-b.fin.arr);
   }
-  const done=e=>via?e.fin.arr:e.arrY,dest=tt?tt.name+' station':(jny.toLabel||stopName(jny.to));
+  const done=e=>via?e.fin.arr:e.arrY,dest=tt?tt.name+' station':(jny.toLabel||trainJ(tbc,()=>stopName(tIdx)));
   res.innerHTML='';
-  const h=document.createElement('div');h.className='phead2';h.textContent=(jny.fromLabel||stopName(jny.from))+' → '+dest+' (bus + train)';res.append(h);
+  const h=document.createElement('div');h.className='phead2';h.textContent=(jny.fromLabel||trainJ(tbc,()=>stopName(fIdx)))+' → '+dest+' (bus + train)';res.append(h);
   if(via){const bk=document.createElement('button');bk.className='follow sm grey2';bk.textContent='◂ Buses only';bk.onclick=()=>{jny.trainVia=false;jRun()};res.append(bk)}
-  if(!list.length){pempty(res,'🚆',failed===cands.length?'Train times are not available right now':'No train you can reach in time',failed===cands.length?'Try again in a minute.':'No train to '+(tt?tt.name:'a station near '+dest)+' leaves from a nearby station after a bus could get you there, in the next couple of hours.'+(dbg.length?' ['+dbg.join('; ')+']':''));return}
+  if(!list.length){pempty(res,'🚆',failed===cands.length?(noFile?'No train timetable on the server':'Train times are not available right now'):'No train you can reach in time',failed===cands.length?(noFile||'Try again in a minute.'):'No train to '+(tt?tt.name:'a station near '+dest)+' leaves from a nearby station after a bus could get you there, in the next couple of hours.'+(dbg.length?' ['+dbg.join('; ')+']':''));return}
   const best=list[0],x=best.bus.x,spare=Math.round(best.spareSecs/60);
   // The card is the ordinary plan card (same buttons, Board at, status), with the train and what follows added after the bus legs.
   const jext=trainJExt(best,dPt,dest,via);
-  const ext={num:'🚆',endsX:{f:o,t:[best.X.lat,best.X.lon]},destName:best.X.name+' station',desc:jext.desc,arrive:done(best),jext,open:()=>showTrainTrip(best,o,dPt,dest,via),
+  const ext={num:'🚆',endsX:{f:o,t:[best.X.lat,best.X.lon]},destName:best.X.name+' station',desc:jext.desc,arrive:done(best),jext,open:()=>trainJ(tbc,()=>showTrainTrip(best,o,dPt,dest,via)),
     tail:(card,note,legRow)=>{
       const tight=spare<5;
       note(`${hhmm(x.there)} At ${best.X.name} station · ${spare} min to spare${tight?' (tight)':''}`,tight?'late':'');
@@ -122,7 +130,7 @@ async function trainRun(my,res,T,later,nowS){
       const ic=document.createElement('span');ic.className='rt';ic.textContent='🚆';ic.style.background='#00897b';
       const tx=document.createElement('span');tx.textContent=`${best.r.time} to ${best.r.place}${best.r.plat?' · Plat '+best.r.plat:''} · ${stt.text}`;if(stt.late)tx.className='late';tl.append(ic,tx);card.append(tl);
       const cs=best.calls;if(cs.length>1){const c=document.createElement('div');c.className='tcalls';c.textContent='Calls at: '+cs.map(q=>q.n+(q.t?' '+q.t:'')).join(' · ');card.append(c)}
-      note(`Arrive ${best.Y.name} ${best.yt}${best.arrY!==trainSecs(best.yt,nowS)?' (about '+hhmm(best.arrY)+' with the delay)':''}`);
+      note(`Arrive ${best.Y.name} ${best.yt}${best.delay?' (about '+hhmm(best.arrY)+' with the delay)':''}`);
       if(via){
         const sp=document.createElement('div');sp.className='jgrp';sp.textContent='Then in '+best.Y.name;card.append(sp);
         const f=best.fin;
@@ -132,7 +140,7 @@ async function trainRun(my,res,T,later,nowS){
           if(bx.t.d>=40)note(`${hhmm(bx.arrT)} Walk about ${walkMin(bx.t.d)} min to ${dest}`)}
       }
     }};
-  const card=optCardMaker?optCardMaker(x,0,ext):null;
+  const card=optCardMaker?trainJ(tbc,()=>optCardMaker(x,0,ext)):null;
   if(!card){pempty(res,'🚆','Could not show the train plan','Try again.');return}
   card.append(Object.assign(document.createElement('div'),{className:'jnote foot',textContent:'Data provided by National Rail'}));
   res.append(card);
@@ -142,7 +150,7 @@ async function trainRun(my,res,T,later,nowS){
   return {t:done(best)};
 }
 // Under ordinary bus results for a longer trip: offer the bus + train plan (only when trains are set up on the server and the trip is soon).
-function trainOffer(res,T,later,nowS){
+function trainOffer(res,T,later,nowS,tbc){
   if(jny.trainTo||jny.trainVia||jny.from<0||jny.to<0||!TT.stops[jny.from]||!TT.stops[jny.to])return;
   const a=jny.fromOpts&&jny.fromOpts.lat!=null?[jny.fromOpts.lat,jny.fromOpts.lon]:[TT.stops[jny.from][1],TT.stops[jny.from][2]],c=jny.toOpts&&jny.toOpts.lat!=null?[jny.toOpts.lat,jny.toOpts.lon]:[TT.stops[jny.to][1],TT.stops[jny.to][2]];
   if(distM(a[0],a[1],c[0],c[1])<6000)return;
@@ -151,19 +159,17 @@ function trainOffer(res,T,later,nowS){
   const say=t=>{line.textContent='🚆 Train check: '+t};
   const first=res.querySelector(':scope > .jgrp, :scope > .jcard');if(first)res.insertBefore(line,first);else res.append(line);
   if(!(typeof API!=='undefined'&&API&&srv.me))return say('sign in to use trains');
-  if(jny.day)return say('train times are only for the next couple of hours, not tomorrow');
-  if((later?T:nowS)>nowS+TRAIN_AHEAD)return say('train times reach about 3 hours ahead');
   if(trainOn===false)return say('off on this server (the Live Departure Board key is not set in Settings, Keys)');
   const w=document.createElement('div');w.className='bacts';
-  pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');
+  if(!tbc)pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');   // tomorrow's plan only has the automatic card
   res.insertBefore(w,line.nextSibling);   // above the bus results, not below a long list
   say('checking…');
-  trainAuto(res,w,T,later,nowS,say);
+  trainAuto(res,w,T,later,nowS,say,tbc);
 }
 let lastBusBest=Infinity,trainAutoCache=null;
 // For a longer trip, plan bus + train quietly and, when it gets you there 5 minutes or more sooner than the best bus, show it as a card above the bus results.
-async function trainAuto(res,w,T,later,nowS,say){
-  const my=jseq,key=[jny.from,jny.to,jny.fromLabel,jny.toLabel,T,later].join('|');
+async function trainAuto(res,w,T,later,nowS,say,tbc){
+  const my=jseq,key=[jny.from,jny.to,jny.fromLabel,jny.toLabel,T,later,jny.day].join('|');
   const put=(node,t)=>{
     if(my!==jseq||pageOpen!=='journey'||!res.isConnected)return;
     if(t>lastBusBest-300){say('checked, no train gets you there 5 minutes sooner than the best bus');return}
@@ -171,7 +177,7 @@ async function trainAuto(res,w,T,later,nowS,say){
     const h=document.createElement('div');h.className='jgrp';h.textContent=lastBusBest===Infinity?'🚆 By bus and train':'🚆 Faster by train · about '+Math.round((lastBusBest-t)/60)+' min sooner';box.append(h,node);res.insertBefore(box,w);say('found a faster train')};
   if(trainAutoCache&&trainAutoCache.key===key&&Date.now()-trainAutoCache.at<60000){if(trainAutoCache.node)put(trainAutoCache.node,trainAutoCache.t);else say(trainAutoCache.why);return}
   const tmp=document.createElement('div');let r;
-  try{r=await trainRun(my,tmp,T,later,nowS)}catch(e){say('failed: '+String(e&&e.message||e).slice(0,80));return}
+  try{r=await trainRun(my,tmp,T,later,nowS,tbc)}catch(e){say('failed: '+String(e&&e.message||e).slice(0,80));return}
   if(my!==jseq)return;
   const node=r&&tmp.querySelector('.jcard'),pe=tmp.querySelector('.pempty'),why=node?'':(pe?(pe.children[1].textContent+' · '+pe.children[2].textContent).slice(0,500):'no train plan');
   trainAutoCache={key,at:Date.now(),node:node||null,t:r?r.t:0,why};

@@ -306,6 +306,30 @@ class Http(unittest.TestCase):
             if keep is None: os.environ.pop("DATA_DIR", None)
             else: os.environ["DATA_DIR"] = keep
 
+    def test_scheduled_trains_come_from_the_index(self):
+        import time as _t, test_trainindex as tix
+        p, s, sam = self.make_two()
+        keep = os.environ.get("DATA_DIR"); os.environ["DATA_DIR"] = self.tmp
+        try:
+            q = "/api/trains/scheduled?crs=HUD&to=LDS&date=2026-12-14&from=32400"
+            self.assertEqual(self.call("GET", q, cookie=p)[0], 404)                      # nothing indexed yet
+            os.makedirs(self.tmp + "/trains", exist_ok=True); tix.make_zip(self.tmp + "/trains/timetable.zip")
+            m.trainindex.start(self.tmp + "/trains/timetable.zip", None)
+            for _ in range(200):
+                if not m.trainindex.status()["busy"]: break
+                _t.sleep(0.05)
+            st, d, _, _ = self.call("GET", q, cookie=s)                                   # any signed-in user, not only admins
+            self.assertEqual(st, 200); self.assertTrue(d["scheduled"])
+            r = d["departures"][0]
+            self.assertEqual((r["time"], r["plat"], r["place"], r["est"], r["ds"]), ("10:00", "4", "Leeds", "scheduled", 36000))
+            self.assertEqual([c["c"] for c in r["calls"]], ["DEW", "LDS"]); self.assertEqual(r["calls"][-1]["s"], 37800)
+            self.assertEqual(self.call("GET", q.replace("14", "19"), cookie=s)[1]["departures"], [])   # Saturday
+            self.assertEqual(self.call("GET", "/api/trains/scheduled?crs=HUD&date=nope&from=1", cookie=s)[0], 400)
+            self.assertEqual(self.call("GET", q, cookie="")[0], 401)
+        finally:
+            if keep is None: os.environ.pop("DATA_DIR", None)
+            else: os.environ["DATA_DIR"] = keep
+
     def test_rename_limits_and_delete_data(self):
         p, s, sam = self.make_two()
         self.assertEqual(self.call("POST", f"/api/users/{sam}/rename", {"name": "Paul"}, p)[0], 400)      # taken

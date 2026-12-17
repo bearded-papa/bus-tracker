@@ -1867,6 +1867,16 @@ class H(BaseHTTPRequestHandler):
                 last = OUT_N[0]
                 items = [x for x in OUTBOX if x["id"] > since and time.time() - x["t"] < 86400 and x.get("u") == cur_uid()] if since >= 0 else []
             return self.send(200, {"last": last, "items": items})
+        if self.path.split("?")[0] == "/api/trains/scheduled":   # trains from the uploaded timetable file (tomorrow, or beyond the live board's 3 hours); no live delays
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            crs, to = (qs.get("crs") or [""])[0].upper(), (qs.get("to") or [""])[0].upper()
+            try:
+                datetime.date.fromisoformat((qs.get("date") or [""])[0]); frm = int((qs.get("from") or ["0"])[0])
+                if not re.fullmatch(r"[A-Z]{3}", crs) or (to and not re.fullmatch(r"[A-Z]{3}", to)) or not 0 <= frm <= 100000: raise ValueError
+            except ValueError: return self.send(400, {"error": "crs, date (YYYY-MM-DD) and from (seconds) are needed"})
+            rows = trainindex.scheduled(crs, to, qs["date"][0], frm)
+            if rows is None: return self.send(404, {"error": "No train timetable has been uploaded and indexed on this server."})
+            return self.send(200, {"crs": crs, "credit": "Timetable data from National Rail", "scheduled": True, "departures": rows})
         if self.path.split("?")[0] in ("/api/trains/stations", "/api/trains/board"):   # next trains at a station; boards are cached 30 s and capped per minute (trains.view)
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query); st = keys_stored()
             kd, ka = st.get("rail_ldb") or KEY_ENV.get("rail_ldb", ""), st.get("rail_arr") or KEY_ENV.get("rail_arr", "")
