@@ -1,0 +1,19 @@
+# Optional: a small SFTP receiver so Rail Data Marketplace (RDM) can send the daily train timetable zip straight to the tracker.
+# Setup steps: deploy/sftp/README.md. Nothing here is needed unless you want the file to arrive by itself.
+#
+# One host folder is shared by two containers:
+#   - the SFTP receiver writes the zip into it (RDM logs in as user "rdm" and can only see this one folder),
+#   - the API (bus-tracker-api) reads it: give the API the same folder at /inbox and set TRAIN_INBOX=/inbox (see README).
+# Both run as user 1000, so the API can pick the file up and delete it.
+services:
+  bus-tracker-sftp:
+    image: atmoz/sftp:latest
+    container_name: bus-tracker-sftp
+    restart: unless-stopped
+    ports:
+      - "2222:22"              # the port RDM connects to; forward this one from your router (or your VPS) to this machine
+    # user:password:uid:gid. The password is left empty, so only the key below can log in.
+    command: "rdm::1000:1000"
+    volumes:
+      - ./rdm_key.pub:/home/rdm/.ssh/keys/rdm_key.pub:ro    # RDM's public key (README step 3)
+      - ./inbox:/home/rdm/upload                              # shared folder, see above

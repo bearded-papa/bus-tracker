@@ -1555,6 +1555,12 @@
    "date": "2026-12-17",
    "title": "Version number now follows the GitHub release",
    "text": "Builds from main now show the last release plus the changes since it (for example 0.3.0-beta.41+5), and a release image shows its own number, so it can be compared with GitHub. Shown on Status, the menu and sign-in after the next image build."
+  },
+  {
+   "id": "2026-11-15.551",
+   "date": "2026-12-17",
+   "title": "Train timetable file can arrive by itself (SFTP)",
+   "text": "Rail Data Marketplace can send the timetable zip to a small SFTP receiver; the server checks the inbox every minute, installs a finished file and rebuilds the index. Admin, Keys, Trains shows the inbox and a Check inbox now button. The set-up guide has a new Trains section, the admin wizard a Trains step, and the old-file card links to your Marketplace subscriptions. Needs the API container updated; the receiver is optional (deploy/sftp/README.md)."
   }
  ]
 }

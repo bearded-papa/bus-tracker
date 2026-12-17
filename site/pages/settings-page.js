@@ -182,14 +182,17 @@ export function initSettings(dep){
     // Train timetable file (stage 1): upload the Marketplace timetable zip, the server reports what is inside.
     {
       const c=mk('div','wncard');where.rail_ldb.append(c);c.append(mk('b','','Train timetable file'));
-      const sm=mk('small','setnote','Download "Timetable - Full Refresh - Daily" from the Rail Data Marketplace (Data files tab), then upload the zip here. It is stored and read into an index of trains for your map areas.');sm.style.display='block';c.append(sm);
+      const sm=mk('small','setnote','Download "Timetable - Full Refresh - Daily" from the Rail Data Marketplace (Data files tab), then upload the zip here, or have Marketplace send it by SFTP into the inbox folder shown below (set-up steps: deploy/sftp/README.md, or Help, Set-up guide). It is stored and read into an index of trains for your map areas.');sm.style.display='block';c.append(sm);
       const out=mk('pre','setres');out.style.cssText='white-space:pre-wrap;font:12px/1.4 inherit;text-align:left;margin-top:8px';out.hidden=true;
       const fi=mk('input');fi.type='file';fi.accept='.zip,application/zip';fi.hidden=true;
-      const bar=mk('div','setbar'),up=mk('button','jmain','Choose zip file…'),rb=mk('button','jmain','Rebuild index'),rm=mk('button','del','Delete file');up.type=rb.type=rm.type='button';rm.hidden=rb.hidden=true;bar.append(up,rb,rm);
+      const bar=mk('div','setbar'),up=mk('button','jmain','Choose zip file…'),rb=mk('button','jmain','Rebuild index'),ck=mk('button','jmain','Check inbox now'),rm=mk('button','del','Delete file');up.type=rb.type=rm.type=ck.type='button';rm.hidden=rb.hidden=true;bar.append(up,ck,rb,rm);
       const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.round(n/1e3)+' kB';
+      const inboxLines=d=>{const b=d.inbox;if(!b)return [];const l=b.last,L=['','Automatic delivery (SFTP): inbox folder '+b.dir];
+        if(b.waiting&&b.waiting.length)L.push('Waiting in it: '+b.waiting.join(', ')+' (picked up once it has stopped growing)');
+        L.push(l?(l.ok?'Last file received '+new Date(l.t*1000).toLocaleString()+': '+l.name+', '+fmt(l.size):'Last file received '+new Date(l.t*1000).toLocaleString()+' was not used: '+l.why):'Nothing received yet.');return L};
       const paint=d=>{
-        out.hidden=false;rm.hidden=rb.hidden=!d.have;
-        if(!d.have){out.textContent='No file uploaded yet.';return}
+        out.hidden=false;rm.hidden=rb.hidden=!d.have;ck.hidden=!d.inbox;
+        if(!d.have){out.textContent=['No file uploaded yet.',...inboxLines(d)].join('\n');return}
         const r=d.report,L=['File: '+fmt(d.size)+', uploaded '+new Date(d.uploaded*1000).toLocaleString()];
         if(d.busy||!r){L.push('Reading it…')}
         else if(r.error){L.push('Could not read it: '+r.error)}
@@ -212,8 +215,9 @@ export function initSettings(dep){
             if(q.sample&&q.sample.length)L.push('From the file, next Huddersfield to Leeds trains (compare with a live board):',...q.sample.map(x=>'  '+x));
             else L.push('No Huddersfield to Leeds trains found in the next 3 hours.')}
         }
-        out.textContent=L.join('\n');
+        L.push(...inboxLines(d));out.textContent=L.join('\n');
       };
+      ck.onclick=async()=>{ck.disabled=true;ck.textContent='Looking…';try{const d=await api('POST','/trainfile/inbox',{});paint(d);if(d.busy||(d.index&&d.index.busy))setTimeout(poll,1500)}catch(e){out.hidden=false;out.textContent=String(e&&(e.detail||e.message)||e)}ck.disabled=false;ck.textContent='Check inbox now'};
       const poll=async()=>{try{const d=await api('GET','/trainfile');paint(d);if(d.busy||(d.index&&d.index.busy))setTimeout(poll,1500)}catch(e){out.hidden=false;out.textContent=String(e&&(e.detail||e.message)||e)}};
       rb.onclick=async()=>{rb.disabled=true;rb.textContent='Starting…';out.hidden=false;out.textContent='Asking the server to build the index…';try{const d=await api('POST','/trainfile/index',{});if(!d.index){out.textContent='The server answered, but it is an older version without the index. Update the API container too (pull :beta and redeploy it).';rb.disabled=false;rb.textContent='Rebuild index';return}paint(d);setTimeout(poll,1500)}catch(e){out.textContent='Could not start the index: '+String(e&&(e.detail||e.message)||e)+(/not found/i.test(String(e&&(e.detail||e.message)))?'. The API container is probably still on an older version: pull :beta and redeploy it.':'')}rb.disabled=false;rb.textContent='Rebuild index'};
       up.onclick=()=>fi.click();

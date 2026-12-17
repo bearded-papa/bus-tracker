@@ -157,6 +157,81 @@ def remind_done(now=None):
     except OSError: pass
 
 
+# ---- automatic intake: Rail Data Marketplace sends the zip by SFTP into an inbox folder; this picks it up ----
+def _inbox(): return os.environ.get("TRAIN_INBOX") or os.path.join(_dir(), "inbox")
+def _last_path(): return os.path.join(_dir(), "inbox-last.json")
+_SEEN = {}   # name -> (size, mtime) at the previous scan: a file is finished when it did not change between two scans
+
+
+def _zips():
+    try: names = os.listdir(_inbox())
+    except OSError: return []
+    out = []
+    for n in names:
+        p = os.path.join(_inbox(), n)
+        if n.lower().endswith(".zip") and os.path.isfile(p):
+            try: st = os.stat(p)
+            except OSError: continue
+            out.append((n, p, st.st_size, st.st_mtime))
+    return sorted(out, key=lambda x: x[3], reverse=True)
+
+
+def inbox_status():
+    """The inbox folder, the files waiting in it, and what the last pick-up did (kept across restarts)."""
+    out = {"dir": _inbox(), "waiting": [n for n, _, _, _ in _zips()], "last": None}
+    try:
+        with open(_last_path()) as f: out["last"] = json.load(f)
+    except (OSError, ValueError): pass
+    return out
+
+
+def _note(rec):
+    try:
+        os.makedirs(_dir(), exist_ok=True)
+        with open(_last_path(), "w") as f: json.dump(rec, f)
+    except OSError: pass
+
+
+def inbox_scan(now=None, busy=False):
+    """Install the newest finished zip from the inbox as the timetable file. Returns the note about it, or None when nothing was picked up.
+    Not while a file is being read or an index built (busy): it waits for the next scan. A file that is not a zip is renamed .rejected."""
+    now = time.time() if now is None else now
+    files = _zips()
+    cur = {n: (sz, mt) for n, _, sz, mt in files}
+    ready = [f for f in files if _SEEN.get(f[0]) == cur[f[0]]]
+    _SEEN.clear(); _SEEN.update(cur)
+    if not ready or busy: return None
+    n, p, size, mt = ready[0]
+    rec = {"t": int(now), "name": n[:80], "size": size}
+    try:
+        with open(p, "rb") as f: head = f.read(4)
+        if size < 100 or size > MAX_BYTES: raise ValueError("The file must be between 100 bytes and 300 MB")
+        if head != b"PK\x03\x04": raise ValueError("That is not a zip file")
+        os.makedirs(_dir(), exist_ok=True)
+        try: os.replace(p, _path())
+        except OSError:   # the inbox is on another disk: copy next to the target first so the swap is still one step
+            import shutil
+            part = _path() + ".part"
+            try: shutil.copyfile(p, part); os.replace(part, _path())
+            finally:
+                if os.path.exists(part): os.remove(part)
+            os.remove(p)
+        os.utime(_path(), (now, now))   # the age reminder counts from when it arrived, not from the sender's file date
+        try: os.remove(_report())
+        except OSError: pass
+        for o, op, _, _ in files:   # older copies are no longer needed
+            if o != n and os.path.exists(op):
+                try: os.remove(op)
+                except OSError: pass
+        rec["ok"] = True
+    except (ValueError, OSError) as e:
+        rec["ok"] = False; rec["why"] = str(e)[:160]
+        try: os.replace(p, p + ".rejected")
+        except OSError: pass
+    _note(rec)
+    return rec
+
+
 def delete():
     for p in (_path(), _report(), _remind_path()):
         try: os.remove(p)

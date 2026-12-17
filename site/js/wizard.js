@@ -11,6 +11,8 @@ const WIZKEYS={
     how:['Sign up for a free openrouteservice account.','Open your dashboard and request a free token.','Copy the key and paste it below.']},
   telegram:{name:'Telegram bot token',req:false,why:'Lets each person send their alerts to Telegram. They connect from their own Notifications page by pressing Start, with no chat number to type.',url:'https://t.me/BotFather',go:'Open BotFather in Telegram',
     how:['In Telegram, open @BotFather and send /newbot.','Choose a name and a user name ending in bot.','Copy the token it gives you (numbers, a colon, then letters) and paste it below.']},
+  rail_ldb:{name:'Live trains key',req:false,why:'Shows next trains at stations and finds a faster train with your bus. It is free from Rail Data Marketplace.',url:'https://raildata.org.uk/',go:'Open Rail Data Marketplace',
+    how:['Register and sign in at Rail Data Marketplace.','Subscribe to "Live Departure Board" (and, for arrivals, "Live Arrival Board" and "Service Details").','Open the subscription and copy its Consumer key, then paste it below.']},
   pushover:{name:'Pushover app token',req:false,why:'Lets each person send their alerts to the Pushover app. Each person pastes only their own user key. Pushover charges a one-off fee per phone after a free trial.',url:'https://pushover.net/apps/build',go:'Open Pushover',
     how:['Sign in at pushover.net.','Choose Create an Application, give it any name and accept the terms.','Copy the API Token and paste it below.']}
 };
@@ -32,7 +34,7 @@ const wizJob=()=>(wizAdmin()&&wizAreas&&wizAreas.job&&wizAreas.job.running)?wizA
 
 function wizPlan(all){
   if(srv.me&&srv.me.demo)return['look','you','tour'];   // the demo: only what stays on this device   // all: a re-run, so every key card shows even when its key is already saved
-  if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!(wizKeySet('telegram')||wizKeySet('pushover')||wizKeySet('smtp_pass'))?['notify']:[]),...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),'tour'];
+  if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!(wizKeySet('telegram')||wizKeySet('pushover')||wizKeySet('smtp_pass'))?['notify']:[]),...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),...(all||!wizKeySet('rail_ldb')?['trains']:[]),'tour'];
   return['welcome','look','you','places','alerts','tour'];
 }
 async function wizardMaybe(){
@@ -70,7 +72,7 @@ function wizDraw(){
   const next=wizEl('button','tnext',last?'Finish':'Next');next.type='button';
   const go=async()=>{if(last){await wizFinish();return}wizI++;wizSkipArm=false;wizDraw()};
   next.onclick=go;
-  const R={welcome:wizWelcome,bods:wizBods,areas:wizAreasStep,share:wizShare,os:wizOptKey,ors:wizOptKey,notify:wizNotifyAdmin,look:wizLook,you:wizYou,places:wizPlaces,alerts:wizAlerts,tour:wizTour}[id];
+  const R={welcome:wizWelcome,bods:wizBods,areas:wizAreasStep,share:wizShare,os:wizOptKey,ors:wizOptKey,trains:wizTrains,notify:wizNotifyAdmin,look:wizLook,you:wizYou,places:wizPlaces,alerts:wizAlerts,tour:wizTour}[id];
   R(body,{next,go,last,id});
   nav.append(wizEl('span'),back,next);c.append(nav);
   const sk=wizEl('button','wskipall',wizDevice?'Not now':'Skip set-up');sk.type='button';sk.onclick=wizSkipAll;c.append(sk);
@@ -141,6 +143,12 @@ function wizNotifyAdmin(b,o){
 function wizBods(b,o){
   wizKeySheet(b,'bods',()=>{wizSteps=wizSteps.filter(x=>x!=='bods');wizDraw()});
   o.next.textContent=wizKeySet('bods')?'Next':'Skip for now';
+}
+// Trains (admin, optional): the live trains key here; the other two keys and the timetable file are on Admin, Keys, Trains.
+function wizTrains(b,o){
+  wizKeySheet(b,'rail_ldb',()=>{wizSteps=wizSteps.filter(x=>x!=='trains');wizDraw()});
+  b.append(wizEl('p','','Afterwards, under Admin, Keys, Trains: add the Arrival and Service keys, and upload the timetable file (or have Marketplace send it by SFTP). The file is what plans for tomorrow and later use, so it needs replacing now and then; you get a reminder when it is old.'));
+  o.next.textContent=wizKeySet('rail_ldb')?'Next':'Skip';
 }
 function wizOptKey(b,o){wizKeySheet(b,o.id,()=>{wizSteps=wizSteps.filter(x=>x!==o.id);wizDraw()});o.next.textContent=wizKeySet(o.id)?'Next':'Skip'}
 
