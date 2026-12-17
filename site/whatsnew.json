@@ -1465,6 +1465,12 @@
    "date": "2026-12-17",
    "title": "Train check line",
    "text": "On trips over 6 km, Plan a journey shows a grey Train check line saying what it did: checking, found a faster train, no faster train, or why it could not check."
+  },
+  {
+   "id": "2026-11-15.536",
+   "date": "2026-12-17",
+   "title": "Train check shows its counts",
+   "text": "When no train can be matched, the Train check line now lists, for each nearby station, how many trains call near where you are going and how many bus options reach the station."
   }
  ]
 }
