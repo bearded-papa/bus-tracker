@@ -1381,6 +1381,12 @@
    "date": "2026-12-17",
    "title": "Web push: alerts with the browser closed",
    "text": "New on Settings, Notifications: Web push. Turn it on for a phone or browser and the server sends your alerts straight to it, so they arrive even when the app and browser are closed. Each device is turned on separately and can be removed. The switch lists the limits first: battery savers can delay alerts, Brave needs Google push services turned on, and iPhone only works for an app added to the Home Screen. It joins the other routes in How to send, so it can be the first choice or a backup. Installing the app from the browser menu makes it more reliable."
+  },
+  {
+   "id": "2026-11-15.522",
+   "date": "2026-12-17",
+   "title": "Trains key on the Keys page (admin)",
+   "text": "Settings, Keys has a new Trains section for the Rail Data Marketplace Live Departure Board key, with a Test button that asks for the next trains at Huddersfield. Nothing about trains is shown in the app yet; this is the first step."
   }
  ]
 }

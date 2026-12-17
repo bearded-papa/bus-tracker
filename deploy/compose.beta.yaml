@@ -108,6 +108,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      RAIL_LDB_KEY: ${RAIL_LDB_KEY:-}   # Rail Data Marketplace Live Departure Board consumer key (or paste it in Settings, Keys)
     volumes:
       - api-data:/data
       - site-data:/site/data
