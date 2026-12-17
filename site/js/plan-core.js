@@ -3,6 +3,17 @@
 // Loaded as a classic script: it only defines functions.
 const pcDist=(a,b,c,d)=>{const r=x=>x*Math.PI/180,x=r(c-a),y=r(d-b),q=Math.sin(x/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(y/2)**2;return 12742000*Math.asin(Math.sqrt(q))};
 
+// Which trips call at each stop, as one flat Int32Array plus start offsets (about 1 million entries for a regional timetable). It replaces a Map of small arrays:
+// the same answers (get(stop) lists trip numbers in order, undefined when none) but far quicker to build and lighter on memory.
+function pcTripsAt(trips,nStops){
+  const off=new Int32Array(nStops+1);
+  for(let t=0;t<trips.length;t++){const s=trips[t][5];for(let k=0;k<s.length;k++){const v=s[k];if(v>=0&&v<nStops)off[v+1]++}}
+  for(let i=0;i<nStops;i++)off[i+1]+=off[i];
+  const pos=off.slice(0,nStops),data=new Int32Array(off[nStops]);
+  for(let t=0;t<trips.length;t++){const s=trips[t][5];for(let k=0;k<s.length;k++){const v=s[k];if(v>=0&&v<nStops)data[pos[v]++]=t}}
+  return{get(si){if(!(si>=0&&si<nStops))return undefined;const a=off[si],b=off[si+1];return a===b?undefined:data.subarray(a,b)}};
+}
+
 // One-change journeys from cand (trips leaving stop F) to stop B. cx caches the per-destination lookups across calls.
 function pcOneChange(ctx,cand,F,B,cx={}){
   const {TT,tripsAt,stopGrid,WALKSPD,WALKMAX}=ctx;

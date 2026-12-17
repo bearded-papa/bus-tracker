@@ -3,6 +3,174 @@
  "days": 14,
  "items": [
   {
+   "id": "2026-11-15.287",
+   "date": "2026-11-21",
+   "title": "Daily alerts for journeys that need a change",
+   "text": "A daily alert for a journey with a change was sometimes saved as a plain direct-bus alert, which found nothing on days with no direct bus (Saturday evening). It now follows the first bus of the planned journey whenever the planner's best way needs a change. Save the alert again to get this; an alert saved earlier keeps its old settings. Not tested on a real timetable yet."
+  },
+  {
+   "id": "2026-11-15.288",
+   "date": "2026-11-21",
+   "title": "Daily alert for a journey with a change, second try",
+   "text": "The first try still saved Work → Home as a direct-bus alert. It now looks at the planner's best journey from every stop near the start (the same search the Saved card uses), so a first bus that boards at another stop is found, and it counts a direct bus only within 45 minutes of the leave time, like the server. Status > Recent problems now says what a new daily alert chose. Turn the alert off and save it again. Not tested on a real timetable yet."
+  },
+  {
+   "id": "2026-11-15.289",
+   "date": "2026-12-06",
+   "title": "Minimise the plan while following",
+   "text": "The plan sheet now has a ▾ button beside its title. It shrinks the sheet to one line showing the next step from the timetable (not live), so you can see the map while you follow a bus. Tap ▴ to bring the plan back. Not tested on a phone yet."
+  },
+  {
+   "id": "2026-11-15.290",
+   "date": "2026-12-06",
+   "title": "Follow a planned route from start to end",
+   "text": "A ▶ Follow button on saved repeats and one-off trips, and a Follow tile on the plan sheet, opens the plan on the map and follows it: the first bus once it is about to board, then the next bus after each change, until you arrive. Following a bus needs the bus to be live and matched to its timetable trip. Also, a notification for an alert you set from a plan now reopens that plan (on the same phone, same day) with the bus followed. Not tested on a real bus yet."
+  },
+  {
+   "id": "2026-11-15.291",
+   "date": "2026-12-06",
+   "title": "Follow knows where you are and shows the walks",
+   "text": "With location on, Follow starts from the part of the plan you are on, so starting on the second bus follows the second bus. While you walk to a stop (the first stop, or between two buses) the plan bar says where to walk, how long it takes and when the bus leaves. Not tested on a real bus yet."
+  },
+  {
+   "id": "2026-11-15.292",
+   "date": "2026-12-06",
+   "title": "Start: a guide for your planned route",
+   "text": "Plan a route and tap Start (on the plan sheet or a saved trip or repeat) and a guide card stays at the top of the map: what to do next (walk to a stop, ride the bus, get off at), when you arrive, and an End button. Tapping the notification for a one-off alert you set from a plan reopens that plan and starts the guide. Not tested on a real bus yet."
+  },
+  {
+   "id": "2026-11-15.293",
+   "date": "2026-12-06",
+   "title": "Alert plans follow you between devices",
+   "text": "When you set a one-off alert from a plan, the plan is now kept on the server (not only on that phone) for up to ten plans, so the notification can open it and start the guide on any device. A plan kept for a day later in the week is no longer dropped when you set another alert. Needs the bus-tracker-api redeploy as well as the pull."
+  },
+  {
+   "id": "2026-11-15.294",
+   "date": "2026-12-06",
+   "title": "Status says why a bus line is drawn straight",
+   "text": "When a planned bus leg is not drawn along the road, Recent problems on the Status page now says why: no shape in the timetable, the shape does not pass near the stop, the server has none, or it could not be fetched (it then tries once more after a minute). This is for tracking down the straight line on the 328."
+  },
+  {
+   "id": "2026-11-15.295",
+   "date": "2026-12-06",
+   "title": "Map data builds say why they failed",
+   "text": "A failed map data build now says why on the Status page: a message from the build, or that it was killed (probably out of memory). Needs the bus-tracker-api redeploy."
+  },
+  {
+   "id": "2026-11-15.296",
+   "date": "2026-12-06",
+   "title": "Map data build uses far less memory",
+   "text": "The map data build kept every road shape as a list of number pairs, about six times more memory than needed, and ran the API container out of memory (so no road shapes were saved and the API restarted). Shapes are now kept compactly and freed once saved. Needs the bus-tracker-api redeploy. Not yet seen to finish on the Pi 4."
+  },
+  {
+   "id": "2026-11-15.297",
+   "date": "2026-12-06",
+   "title": "One guide card, and build memory on Status",
+   "text": "While the guide runs, the bottom plan bar is hidden: the top card now also says how many minutes until the bus boards or you get off, and tapping it opens the full plan. Failed map data refreshes now wait longer between tries (30 min, 1 h, 2 h, then 4 h), and Status shows how much memory each map build peaked at. Needs the bus-tracker-api redeploy for the server part."
+  },
+  {
+   "id": "2026-11-15.298",
+   "date": "2026-12-06",
+   "title": "Guide card appears at once",
+   "text": "Tapping Start now shows the guide card straight away, instead of the bottom plan bar showing for a few seconds first."
+  },
+  {
+   "id": "2026-11-15.299",
+   "date": "2026-12-06",
+   "title": "Cut-off routes box is one line",
+   "text": "On Settings › Map data, the box about routes that leave your downloaded area is now one line (for example 235 bus routes leave your area) that opens when tapped, so the page starts at Areas. The How this works help also stays open when the page redraws."
+  },
+  {
+   "id": "2026-11-15.300",
+   "date": "2026-12-09",
+   "title": "Guide card tidy and an offline safety test",
+   "text": "While the Start guide is up, the map's zoom and locate buttons now sit below the card instead of under it, and the walk and bus lines are shorter so they wrap less on a narrow phone. A new test also checks the offline file list so a missing file cannot break the app offline."
+  },
+  {
+   "id": "2026-11-15.301",
+   "date": "2026-12-09",
+   "title": "Hidden errors now reach the Status log",
+   "text": "Nine places that used to fail silently (alert pop-ups, What's new, the stop pop-up, the Go flag, plan times, alert toggles, live delays, the Alerts page note and map panning) now note the problem under Recent problems on Status, so a quiet failure can be found."
+  },
+  {
+   "id": "2026-11-15.302",
+   "date": "2026-12-09",
+   "title": "Commutes sheet on the map",
+   "text": "A small Commutes bar now sits at the bottom of the map. Tap it to pull up your saved repeats, nearest time first, each with the next bus, when to leave and a Start button for the guide, plus the weather at home. It hides itself behind pages, the stop sheet, the plan bar and the guide."
+  },
+  {
+   "id": "2026-11-15.303",
+   "date": "2026-12-09",
+   "title": "Missed your bus? The guide offers the next one",
+   "text": "While the Start guide is running, if your bus has left its stop more than a minute and a half ago and you are still more than 150 metres from it, the guide says so and shows Plan next. It opens the planner with where you are now to your destination, for leaving now, and finds the buses."
+  },
+  {
+   "id": "2026-11-15.304",
+   "date": "2026-12-09",
+   "title": "Start works for later days, and daily alerts open the guide",
+   "text": "Tapping Start on a plan for another day now saves it as a one-off trip, so its Start button is waiting in Saved on the day. Tapping the notification for a daily (repeat) alert now opens that journey and starts the guide, the same as an alert set from a plan."
+  },
+  {
+   "id": "2026-11-15.305",
+   "date": "2026-12-09",
+   "title": "Warning when a late bus would miss your change",
+   "text": "After a set-off alert for a journey with a change, the server now watches the first bus. If it is running late enough that you would miss the planned connection, you get a Connection at risk message with the time it should reach the change, when your next bus leaves and the one after. It only watches while that first bus is live, and forgets the trip if the server restarts."
+  },
+  {
+   "id": "2026-11-15.306",
+   "date": "2026-12-09",
+   "title": "Accounts: the server side",
+   "text": "The server now has accounts: a first-time setup that makes the first account (which keeps all your current places, alerts and settings), sign-in with a password, one account per person, and each account has its own places, alerts, settings and Gotify/ntfy details. This is the server half only: the sign-in screen comes in the next update, so do not merge this on its own."
+  },
+  {
+   "id": "2026-11-15.307",
+   "date": "2026-12-09",
+   "title": "Sign in and Settings > Account",
+   "text": "The site now asks you to sign in. On the very first visit you create the first account, which keeps everything already saved. Settings > Account shows who you are, lets you change your password and sign out, and (for admins) add, reset and remove people. Each account has its own places, alerts, settings and Gotify/ntfy details. Pangolin's own sign-in stays in front for now."
+  },
+  {
+   "id": "2026-11-15.308",
+   "date": "2026-12-09",
+   "title": "New sign-in screen and admin controls",
+   "text": "The sign-in screen now has a blue header with a white sheet, a Show password button and a Keep me signed in tick. Admins can turn sign-ups on or off (off by default; new people wait for approval), approve people, switch accounts off, make or remove admins, reset passwords, sign everyone out and read a short activity list in Settings > Account. Status and the logs are now for admins only."
+  },
+  {
+   "id": "2026-11-15.309",
+   "date": "2026-12-09",
+   "title": "Rename people, limits, delete their data",
+   "text": "In Settings > Account, admins can rename a person (they stay signed in), set how many alerts, commutes and notes each person can keep, and remove someone and delete their saved data in one go."
+  },
+  {
+   "id": "2026-11-15.310",
+   "date": "2026-12-09",
+   "title": "Keys page",
+   "text": "Admins can now type the bus data, place search and walking keys and the public address into Settings > Keys instead of stack variables. They are write-only and used straight away. Live buses now go through the server, which adds the key."
+  },
+  {
+   "id": "2026-11-15.311",
+   "date": "2026-12-09",
+   "title": "Sign-in screen first",
+   "text": "When you are not signed in, the sign-in screen now shows straight away instead of the map flashing up first."
+  },
+  {
+   "id": "2026-11-15.312",
+   "date": "2026-12-09",
+   "title": "Admin page",
+   "text": "Admins now have an Admin tile in the menu (with a count of people waiting for approval). It opens an Admin page with People, Keys, Map data, Status and Logs, which moved out of Settings. Everyone else sees the same menu and Settings as before."
+  },
+  {
+   "id": "2026-11-15.313",
+   "date": "2026-12-09",
+   "title": "Status link for admins only",
+   "text": "The Status link under the menu is now only shown to admins (it is on the Admin page too)."
+  },
+  {
+   "id": "2026-11-15.314",
+   "date": "2026-12-09",
+   "title": "Tidier menu and My account",
+   "text": "The menu is more compact. Your own settings (notifications, alerts, theme, backup, password) sit under one tile with your name, and everything that affects the whole server is on the Admin page, now including Beta notes. The Status link is gone from the menu footer. People who are not admins never see Admin, Status, Keys, Logs or Beta notes."
+  },
+  {
    "id": "2026-11-15.315",
    "date": "2026-12-09",
    "title": "Menu knows who you are again",
@@ -75,16 +243,16 @@
    "text": "When Start finds a live bus right next to you that goes to where you are heading, it now asks 'Are you on the 328 bus?' first. Yes follows that bus; No plans the next bus, for when you have just missed it."
   },
   {
-   "id": "2026-11-15.328",
-   "date": "2026-12-10",
-   "title": "End clears the bus filter",
-   "text": "Pressing End on the Start guide now also clears the line filter it set, so all buses show again. When the guide finishes by itself on arrival, the filter clears two minutes later. If you had typed a different line yourself it is left alone."
-  },
-  {
    "id": "2026-11-15.327",
    "date": "2026-12-10",
    "title": "Plan bar stays up during a trip",
    "text": "While the Start guide is running, the plan now stays at the bottom as one slim line that says what comes next (for example Change at Fartown Bar, 328 at 08:02, or your arrival time on a direct trip). Tap it to open the full plan. Stop following sits just above it. This is untested against a real trip."
+  },
+  {
+   "id": "2026-11-15.328",
+   "date": "2026-12-10",
+   "title": "End clears the bus filter",
+   "text": "Pressing End on the Start guide now also clears the line filter it set, so all buses show again. When the guide finishes by itself on arrival, the filter clears two minutes later. If you had typed a different line yourself it is left alone."
   },
   {
    "id": "2026-11-15.329",
@@ -99,16 +267,16 @@
    "text": "Your regular trips now open from a clock button in the right-hand buttons, under the map style one. The bar along the bottom is gone, so the bus key and scale are never covered. Tap the clock again, or the title in the sheet, to close it."
   },
   {
-   "id": "2026-11-15.332",
-   "date": "2026-12-10",
-   "title": "Round account picture in the top bar",
-   "text": "Your account is now a round picture at the right end of the top bar (your first letter until you add a photo). Tap it for My settings, Add or Change photo, and Log out. The My account tile has left the More menu; Admin and the other server tools stay there. The photo is shrunk on your phone and kept on your account on the server. After the update, redeploy bus-tracker-api so photos can save."
-  },
-  {
    "id": "2026-11-15.331",
    "date": "2026-12-10",
    "title": "Ending a trip closes the plan",
    "text": "Pressing End on the Start guide now also closes the plan: the bar at the bottom and the route line go. When the guide finishes by itself on arrival, they close two minutes later."
+  },
+  {
+   "id": "2026-11-15.332",
+   "date": "2026-12-10",
+   "title": "Round account picture in the top bar",
+   "text": "Your account is now a round picture at the right end of the top bar (your first letter until you add a photo). Tap it for My settings, Add or Change photo, and Log out. The My account tile has left the More menu; Admin and the other server tools stay there. The photo is shrunk on your phone and kept on your account on the server. After the update, redeploy bus-tracker-api so photos can save."
   },
   {
    "id": "2026-11-15.333",
@@ -153,16 +321,10 @@
    "text": "If My account, My settings or Admin is open, tapping the round picture closes it and shows the picture menu, so you are never left with a page stuck open."
   },
   {
-   "id": "2026-11-15.343",
+   "id": "2026-11-15.340",
    "date": "2026-12-10",
-   "title": "Shorter Status page",
-   "text": "Status now opens with a card that says All good or Needs a look, four key facts, and the buttons. Each section (this device, the server, daily alert log, messages, map builds and the rest) is folded up with its latest line; tap one to open it. Save as report and Copy status still include every line."
-  },
-  {
-   "id": "2026-11-15.342",
-   "date": "2026-12-10",
-   "title": "Map library now served from the site itself",
-   "text": "The Leaflet map library (version 1.9.4) is now kept on your own server instead of being loaded from unpkg, so a new device can open the app even if unpkg is slow or down. Nothing looks different."
+   "title": "Bigger top-bar buttons, shorter More menu on phones",
+   "text": "The bell, roadworks sign and menu buttons in the top bar now have full-size tap areas. On a phone, More no longer repeats Plan, Near me and Saved, which are already along the bottom. On a PC they stay, because there is no bottom bar."
   },
   {
    "id": "2026-11-15.341",
@@ -171,22 +333,16 @@
    "text": "The web server now sends nosniff, same-origin framing and referrer headers on every page. Account photos are allowed through the server (they were capped at 16 kB). The daily-alert log no longer records a skipped check in the first ten minutes after midnight while the new timetable is being switched in. Needs the nginx and API containers redeployed."
   },
   {
-   "id": "2026-11-15.340",
+   "id": "2026-11-15.342",
    "date": "2026-12-10",
-   "title": "Bigger top-bar buttons, shorter More menu on phones",
-   "text": "The bell, roadworks sign and menu buttons in the top bar now have full-size tap areas. On a phone, More no longer repeats Plan, Near me and Saved, which are already along the bottom. On a PC they stay, because there is no bottom bar."
+   "title": "Map library now served from the site itself",
+   "text": "The Leaflet map library (version 1.9.4) is now kept on your own server instead of being loaded from unpkg, so a new device can open the app even if unpkg is slow or down. Nothing looks different."
   },
   {
-   "id": "2026-11-15.346",
+   "id": "2026-11-15.343",
    "date": "2026-12-10",
-   "title": "First JavaScript tests",
-   "text": "The journey search now has automated tests that run with the existing test suite (direct bus, one change, a bus that already left). Nothing changes in the app."
-  },
-  {
-   "id": "2026-11-15.345",
-   "date": "2026-12-10",
-   "title": "Small fixes from the review",
-   "text": "Update now on Map data asks first, because it downloads a big file. The settings page header says My settings. What's new shows the latest ten and folds the rest. The weather Refresh button, its search box and the small i buttons are easier to tap. Screen readers get a page heading, a map landmark and spoken messages, and animations stop if your phone is set to reduce motion."
+   "title": "Shorter Status page",
+   "text": "Status now opens with a card that says All good or Needs a look, four key facts, and the buttons. Each section (this device, the server, daily alert log, messages, map builds and the rest) is folded up with its latest line; tap one to open it. Save as report and Copy status still include every line."
   },
   {
    "id": "2026-11-15.344",
@@ -195,22 +351,34 @@
    "text": "The app now opens from the copy saved on your phone straight away and checks for a newer one in the background, instead of waiting for every file to come over the connection. When a newer version has arrived, the usual bar says A new version is ready; tap Reload. Timetable, live buses and your data are still fetched fresh."
   },
   {
+   "id": "2026-11-15.345",
+   "date": "2026-12-10",
+   "title": "Small fixes from the review",
+   "text": "Update now on Map data asks first, because it downloads a big file. The settings page header says My settings. What's new shows the latest ten and folds the rest. The weather Refresh button, its search box and the small i buttons are easier to tap. Screen readers get a page heading, a map landmark and spoken messages, and animations stop if your phone is set to reduce motion."
+  },
+  {
+   "id": "2026-11-15.346",
+   "date": "2026-12-10",
+   "title": "First JavaScript tests",
+   "text": "The journey search now has automated tests that run with the existing test suite (direct bus, one change, a bus that already left). Nothing changes in the app."
+  },
+  {
    "id": "2026-11-15.347",
    "date": "2026-12-10",
    "title": "Plan a journey starts from where you are",
    "text": "When your location is already on, Plan a journey fills From with your nearest stop and goes straight to Where are you going. Change it any time by tapping the From box."
   },
   {
-   "id": "2026-11-15.349",
-   "date": "2026-12-10",
-   "title": "Server code tidied",
-   "text": "Part of the server code (map grid and distance maths, and the checks on saved journeys) moved into its own files. Nothing changes in how the app works. Needs the server (API) redeployed."
-  },
-  {
    "id": "2026-11-15.348",
    "date": "2026-12-10",
    "title": "More automatic tests",
    "text": "The saved-copy logic that makes the app open fast now has automatic tests too. Nothing changes in the app."
+  },
+  {
+   "id": "2026-11-15.349",
+   "date": "2026-12-10",
+   "title": "Server code tidied",
+   "text": "Part of the server code (map grid and distance maths, and the checks on saved journeys) moved into its own files. Nothing changes in how the app works. Needs the server (API) redeployed."
   },
   {
    "id": "2026-11-15.351",
@@ -645,76 +813,10 @@
    "text": "The admin Status page has a new row, 'Your address, as the server sees it'. Behind a proxy it should show your real address; if it shows the proxy instead, everyone shares one sign-in lock counter. Seen only in a headless browser with a made-up status."
   },
   {
-   "id": "2026-11-15.440",
+   "id": "2026-11-15.425",
    "date": "2026-12-12",
-   "title": "Counties drawn as one shape",
-   "text": "Each county on the Map data map is now one outline, so Greater Manchester no longer shows the borders of its ten councils inside it, and the same for West Yorkshire, Greater London and the others. The county borders the server uses to pick stops were redrawn the same way, so a stop near a border can land on the other side compared with before (about 1 in 500 here). Checked only against the old shapes, not on the real bus data. Needs the API image redeployed as well as the web image."
-  },
-  {
-   "id": "2026-11-15.439",
-   "date": "2026-12-12",
-   "title": "Counties on the Map data map",
-   "text": "The Map data map now draws the 48 counties on their real borders: solid blue if downloaded, dashed grey if not. Tap a county to download or delete it, with a Whole region button for its region. County names show when you zoom in; zoomed out you see the nine regions with how many counties each has, such as 4/5. The page shapes are simplified more than the server's, so they are a guide only. Checked only in a headless browser with made-up data and no map tiles."
-  },
-  {
-   "id": "2026-11-15.438",
-   "date": "2026-12-12",
-   "title": "Counties now follow real borders",
-   "text": "The county list is now 48 real counties (ONS borders, such as West Yorkshire, North Yorkshire, Kent and Greater London) and a county download keeps the stops inside its border instead of inside a circle. Downloads you already made as towns or circle counties stay in the list, marked as towns. Counties are grouped from the ONS councils by me and the borders are simplified, so stops right on a border can land either side. Not tried on the real bus data service yet. Needs the API image redeployed."
-  },
-  {
-   "id": "2026-11-15.437",
-   "date": "2026-12-12",
-   "title": "Real region borders on the Map data map",
-   "text": "The nine regions on the Map data map now follow the real borders and coastline (ONS data, simplified), so they no longer overlap, and a tap picks the region you are inside. If the borders cannot load, the old loose outlines are used. Counties are still circles and are not drawn on the map. The region borders show where the regions are, but a region's bus data file can include stops just across its border."
-  },
-  {
-   "id": "2026-11-15.436",
-   "date": "2026-12-12",
-   "title": "Towns you downloaded now show as towns",
-   "text": "Towns downloaded before the counties arrived (Huddersfield, Leeds and so on) were being counted as counties, so a region showed too many counties and its map outline was too big. They now show as towns and are left out of the counts and the outline. Not yet checked on your real data."
-  },
-  {
-   "id": "2026-11-15.435",
-   "date": "2026-12-12",
-   "title": "Counties, whole regions and a regions map",
-   "text": "Map data now lists counties inside each region instead of single towns, and ticking a region downloads all of it, with no gaps between towns. The map shows the nine regions with how many counties you have, such as 4/6. Region outlines are drawn loosely around their counties, not real borders. A whole region is a bigger download than a county. Counties and the whole-region downloads have not been tried against the real bus data service yet, and the county positions are from memory. Towns you already downloaded stay in the list."
-  },
-  {
-   "id": "2026-11-15.432",
-   "date": "2026-12-12",
-   "title": "The areas map shows the real coverage",
-   "text": "On Map data the map of areas now shades blue everywhere your timetable has stops, so gaps between areas show as gaps. The circles are now outlines only (solid if downloaded, dashed if not) and still work for Download and Delete. Seen only in a headless browser with made-up stops; the real timetable was not tried."
-  },
-  {
-   "id": "2026-11-15.431",
-   "date": "2026-12-12",
-   "title": "A map of the areas on Map data",
-   "text": "Map data now has a map of areas, open by default and folded away with a tap on its title. Each area is a circle: blue if downloaded, grey and dashed if not. Tap a circle, then Download or Delete under the map (the list below still works as before). Seen only in a headless browser with made-up areas; the real tiles and a real download were not tried."
-  },
-  {
-   "id": "2026-11-15.430",
-   "date": "2026-12-12",
-   "title": "Quicker restart after an update",
-   "text": "After a redeploy the map took 30 to 45 seconds to come back. The compose files now let the API stop at once and check that it is healthy every 5 seconds instead of every 60, so the web container starts sooner. The 'Use the saved timetable' button on the Starting up screen now appears after 60 seconds. Not timed on a real redeploy: this is the likely cause, not a measured one."
-  },
-  {
-   "id": "2026-11-15.429",
-   "date": "2026-12-12",
-   "title": "A livelier Starting up screen",
-   "text": "The Starting up screen now shows the app logo with rings spreading out from it and three pulsing dots. The 'Use the saved timetable' button now appears after 30 seconds instead of 8. The compose files keep the small permissions container running so Arcane no longer shows the stack as partly running. Seen only in a headless browser."
-  },
-  {
-   "id": "2026-11-15.428",
-   "date": "2026-12-12",
-   "title": "No more old layout while the server restarts",
-   "text": "After an update, the app showed the old signed-out layout (bottom bar, no picture) until the server was back. It now shows a Starting up screen and tries again every few seconds, then opens normally. After 8 seconds a button lets you open the saved timetable instead, for when you have no signal. Seen only in a headless browser."
-  },
-  {
-   "id": "2026-11-15.427",
-   "date": "2026-12-12",
-   "title": "Image builds get a real number",
-   "text": "The image version was shown as 'beta · commit', which is a name, not a number. Each build now gets a number that goes up every time, such as 0.1.0-beta.12, shown in the picture menu, on Status and on the sign-in screen. It only appears after the next image build. Not tried yet: that build."
+   "title": "My account is back in the picture menu",
+   "text": "Signed in, there was no way to reach your photo. The picture menu now has a My account row (and tapping your picture and name at the top of the menu opens it too). Add, change or remove your photo is on that page, with your password."
   },
   {
    "id": "2026-11-15.426",
@@ -723,178 +825,76 @@
    "text": "On the admin Status page the image version (for example beta · a774ed5) now shows on the folded 'The server' line, so you do not have to open it to see which build is running."
   },
   {
-   "id": "2026-11-15.425",
+   "id": "2026-11-15.427",
    "date": "2026-12-12",
-   "title": "My account is back in the picture menu",
-   "text": "Signed in, there was no way to reach your photo. The picture menu now has a My account row (and tapping your picture and name at the top of the menu opens it too). Add, change or remove your photo is on that page, with your password."
+   "title": "Image builds get a real number",
+   "text": "The image version was shown as 'beta · commit', which is a name, not a number. Each build now gets a number that goes up every time, such as 0.1.0-beta.12, shown in the picture menu, on Status and on the sign-in screen. It only appears after the next image build. Not tried yet: that build."
   },
   {
-   "id": "2026-11-15.314",
-   "date": "2026-12-09",
-   "title": "Tidier menu and My account",
-   "text": "The menu is more compact. Your own settings (notifications, alerts, theme, backup, password) sit under one tile with your name, and everything that affects the whole server is on the Admin page, now including Beta notes. The Status link is gone from the menu footer. People who are not admins never see Admin, Status, Keys, Logs or Beta notes."
+   "id": "2026-11-15.428",
+   "date": "2026-12-12",
+   "title": "No more old layout while the server restarts",
+   "text": "After an update, the app showed the old signed-out layout (bottom bar, no picture) until the server was back. It now shows a Starting up screen and tries again every few seconds, then opens normally. After 8 seconds a button lets you open the saved timetable instead, for when you have no signal. Seen only in a headless browser."
   },
   {
-   "id": "2026-11-15.313",
-   "date": "2026-12-09",
-   "title": "Status link for admins only",
-   "text": "The Status link under the menu is now only shown to admins (it is on the Admin page too)."
+   "id": "2026-11-15.429",
+   "date": "2026-12-12",
+   "title": "A livelier Starting up screen",
+   "text": "The Starting up screen now shows the app logo with rings spreading out from it and three pulsing dots. The 'Use the saved timetable' button now appears after 30 seconds instead of 8. The compose files keep the small permissions container running so Arcane no longer shows the stack as partly running. Seen only in a headless browser."
   },
   {
-   "id": "2026-11-15.312",
-   "date": "2026-12-09",
-   "title": "Admin page",
-   "text": "Admins now have an Admin tile in the menu (with a count of people waiting for approval). It opens an Admin page with People, Keys, Map data, Status and Logs, which moved out of Settings. Everyone else sees the same menu and Settings as before."
+   "id": "2026-11-15.430",
+   "date": "2026-12-12",
+   "title": "Quicker restart after an update",
+   "text": "After a redeploy the map took 30 to 45 seconds to come back. The compose files now let the API stop at once and check that it is healthy every 5 seconds instead of every 60, so the web container starts sooner. The 'Use the saved timetable' button on the Starting up screen now appears after 60 seconds. Not timed on a real redeploy: this is the likely cause, not a measured one."
   },
   {
-   "id": "2026-11-15.311",
-   "date": "2026-12-09",
-   "title": "Sign-in screen first",
-   "text": "When you are not signed in, the sign-in screen now shows straight away instead of the map flashing up first."
+   "id": "2026-11-15.431",
+   "date": "2026-12-12",
+   "title": "A map of the areas on Map data",
+   "text": "Map data now has a map of areas, open by default and folded away with a tap on its title. Each area is a circle: blue if downloaded, grey and dashed if not. Tap a circle, then Download or Delete under the map (the list below still works as before). Seen only in a headless browser with made-up areas; the real tiles and a real download were not tried."
   },
   {
-   "id": "2026-11-15.310",
-   "date": "2026-12-09",
-   "title": "Keys page",
-   "text": "Admins can now type the bus data, place search and walking keys and the public address into Settings > Keys instead of stack variables. They are write-only and used straight away. Live buses now go through the server, which adds the key."
+   "id": "2026-11-15.432",
+   "date": "2026-12-12",
+   "title": "The areas map shows the real coverage",
+   "text": "On Map data the map of areas now shades blue everywhere your timetable has stops, so gaps between areas show as gaps. The circles are now outlines only (solid if downloaded, dashed if not) and still work for Download and Delete. Seen only in a headless browser with made-up stops; the real timetable was not tried."
   },
   {
-   "id": "2026-11-15.309",
-   "date": "2026-12-09",
-   "title": "Rename people, limits, delete their data",
-   "text": "In Settings > Account, admins can rename a person (they stay signed in), set how many alerts, commutes and notes each person can keep, and remove someone and delete their saved data in one go."
+   "id": "2026-11-15.435",
+   "date": "2026-12-12",
+   "title": "Counties, whole regions and a regions map",
+   "text": "Map data now lists counties inside each region instead of single towns, and ticking a region downloads all of it, with no gaps between towns. The map shows the nine regions with how many counties you have, such as 4/6. Region outlines are drawn loosely around their counties, not real borders. A whole region is a bigger download than a county. Counties and the whole-region downloads have not been tried against the real bus data service yet, and the county positions are from memory. Towns you already downloaded stay in the list."
   },
   {
-   "id": "2026-11-15.308",
-   "date": "2026-12-09",
-   "title": "New sign-in screen and admin controls",
-   "text": "The sign-in screen now has a blue header with a white sheet, a Show password button and a Keep me signed in tick. Admins can turn sign-ups on or off (off by default; new people wait for approval), approve people, switch accounts off, make or remove admins, reset passwords, sign everyone out and read a short activity list in Settings > Account. Status and the logs are now for admins only."
+   "id": "2026-11-15.436",
+   "date": "2026-12-12",
+   "title": "Towns you downloaded now show as towns",
+   "text": "Towns downloaded before the counties arrived (Huddersfield, Leeds and so on) were being counted as counties, so a region showed too many counties and its map outline was too big. They now show as towns and are left out of the counts and the outline. Not yet checked on your real data."
   },
   {
-   "id": "2026-11-15.307",
-   "date": "2026-12-09",
-   "title": "Sign in and Settings > Account",
-   "text": "The site now asks you to sign in. On the very first visit you create the first account, which keeps everything already saved. Settings > Account shows who you are, lets you change your password and sign out, and (for admins) add, reset and remove people. Each account has its own places, alerts, settings and Gotify/ntfy details. Pangolin's own sign-in stays in front for now."
+   "id": "2026-11-15.437",
+   "date": "2026-12-12",
+   "title": "Real region borders on the Map data map",
+   "text": "The nine regions on the Map data map now follow the real borders and coastline (ONS data, simplified), so they no longer overlap, and a tap picks the region you are inside. If the borders cannot load, the old loose outlines are used. Counties are still circles and are not drawn on the map. The region borders show where the regions are, but a region's bus data file can include stops just across its border."
   },
   {
-   "id": "2026-11-15.306",
-   "date": "2026-12-09",
-   "title": "Accounts: the server side",
-   "text": "The server now has accounts: a first-time setup that makes the first account (which keeps all your current places, alerts and settings), sign-in with a password, one account per person, and each account has its own places, alerts, settings and Gotify/ntfy details. This is the server half only: the sign-in screen comes in the next update, so do not merge this on its own."
+   "id": "2026-11-15.438",
+   "date": "2026-12-12",
+   "title": "Counties now follow real borders",
+   "text": "The county list is now 48 real counties (ONS borders, such as West Yorkshire, North Yorkshire, Kent and Greater London) and a county download keeps the stops inside its border instead of inside a circle. Downloads you already made as towns or circle counties stay in the list, marked as towns. Counties are grouped from the ONS councils by me and the borders are simplified, so stops right on a border can land either side. Not tried on the real bus data service yet. Needs the API image redeployed."
   },
   {
-   "id": "2026-11-15.305",
-   "date": "2026-12-09",
-   "title": "Warning when a late bus would miss your change",
-   "text": "After a set-off alert for a journey with a change, the server now watches the first bus. If it is running late enough that you would miss the planned connection, you get a Connection at risk message with the time it should reach the change, when your next bus leaves and the one after. It only watches while that first bus is live, and forgets the trip if the server restarts."
+   "id": "2026-11-15.439",
+   "date": "2026-12-12",
+   "title": "Counties on the Map data map",
+   "text": "The Map data map now draws the 48 counties on their real borders: solid blue if downloaded, dashed grey if not. Tap a county to download or delete it, with a Whole region button for its region. County names show when you zoom in; zoomed out you see the nine regions with how many counties each has, such as 4/5. The page shapes are simplified more than the server's, so they are a guide only. Checked only in a headless browser with made-up data and no map tiles."
   },
   {
-   "id": "2026-11-15.304",
-   "date": "2026-12-09",
-   "title": "Start works for later days, and daily alerts open the guide",
-   "text": "Tapping Start on a plan for another day now saves it as a one-off trip, so its Start button is waiting in Saved on the day. Tapping the notification for a daily (repeat) alert now opens that journey and starts the guide, the same as an alert set from a plan."
-  },
-  {
-   "id": "2026-11-15.303",
-   "date": "2026-12-09",
-   "title": "Missed your bus? The guide offers the next one",
-   "text": "While the Start guide is running, if your bus has left its stop more than a minute and a half ago and you are still more than 150 metres from it, the guide says so and shows Plan next. It opens the planner with where you are now to your destination, for leaving now, and finds the buses."
-  },
-  {
-   "id": "2026-11-15.302",
-   "date": "2026-12-09",
-   "title": "Commutes sheet on the map",
-   "text": "A small Commutes bar now sits at the bottom of the map. Tap it to pull up your saved repeats, nearest time first, each with the next bus, when to leave and a Start button for the guide, plus the weather at home. It hides itself behind pages, the stop sheet, the plan bar and the guide."
-  },
-  {
-   "id": "2026-11-15.301",
-   "date": "2026-12-09",
-   "title": "Hidden errors now reach the Status log",
-   "text": "Nine places that used to fail silently (alert pop-ups, What's new, the stop pop-up, the Go flag, plan times, alert toggles, live delays, the Alerts page note and map panning) now note the problem under Recent problems on Status, so a quiet failure can be found."
-  },
-  {
-   "id": "2026-11-15.300",
-   "date": "2026-12-09",
-   "title": "Guide card tidy and an offline safety test",
-   "text": "While the Start guide is up, the map's zoom and locate buttons now sit below the card instead of under it, and the walk and bus lines are shorter so they wrap less on a narrow phone. A new test also checks the offline file list so a missing file cannot break the app offline."
-  },
-  {
-   "id": "2026-11-15.299",
-   "date": "2026-12-06",
-   "title": "Cut-off routes box is one line",
-   "text": "On Settings › Map data, the box about routes that leave your downloaded area is now one line (for example 235 bus routes leave your area) that opens when tapped, so the page starts at Areas. The How this works help also stays open when the page redraws."
-  },
-  {
-   "id": "2026-11-15.298",
-   "date": "2026-12-06",
-   "title": "Guide card appears at once",
-   "text": "Tapping Start now shows the guide card straight away, instead of the bottom plan bar showing for a few seconds first."
-  },
-  {
-   "id": "2026-11-15.297",
-   "date": "2026-12-06",
-   "title": "One guide card, and build memory on Status",
-   "text": "While the guide runs, the bottom plan bar is hidden: the top card now also says how many minutes until the bus boards or you get off, and tapping it opens the full plan. Failed map data refreshes now wait longer between tries (30 min, 1 h, 2 h, then 4 h), and Status shows how much memory each map build peaked at. Needs the bus-tracker-api redeploy for the server part."
-  },
-  {
-   "id": "2026-11-15.296",
-   "date": "2026-12-06",
-   "title": "Map data build uses far less memory",
-   "text": "The map data build kept every road shape as a list of number pairs, about six times more memory than needed, and ran the API container out of memory (so no road shapes were saved and the API restarted). Shapes are now kept compactly and freed once saved. Needs the bus-tracker-api redeploy. Not yet seen to finish on the Pi 4."
-  },
-  {
-   "id": "2026-11-15.295",
-   "date": "2026-12-06",
-   "title": "Map data builds say why they failed",
-   "text": "A failed map data build now says why on the Status page: a message from the build, or that it was killed (probably out of memory). Needs the bus-tracker-api redeploy."
-  },
-  {
-   "id": "2026-11-15.294",
-   "date": "2026-12-06",
-   "title": "Status says why a bus line is drawn straight",
-   "text": "When a planned bus leg is not drawn along the road, Recent problems on the Status page now says why: no shape in the timetable, the shape does not pass near the stop, the server has none, or it could not be fetched (it then tries once more after a minute). This is for tracking down the straight line on the 328."
-  },
-  {
-   "id": "2026-11-15.293",
-   "date": "2026-12-06",
-   "title": "Alert plans follow you between devices",
-   "text": "When you set a one-off alert from a plan, the plan is now kept on the server (not only on that phone) for up to ten plans, so the notification can open it and start the guide on any device. A plan kept for a day later in the week is no longer dropped when you set another alert. Needs the bus-tracker-api redeploy as well as the pull."
-  },
-  {
-   "id": "2026-11-15.292",
-   "date": "2026-12-06",
-   "title": "Start: a guide for your planned route",
-   "text": "Plan a route and tap Start (on the plan sheet or a saved trip or repeat) and a guide card stays at the top of the map: what to do next (walk to a stop, ride the bus, get off at), when you arrive, and an End button. Tapping the notification for a one-off alert you set from a plan reopens that plan and starts the guide. Not tested on a real bus yet."
-  },
-  {
-   "id": "2026-11-15.291",
-   "date": "2026-12-06",
-   "title": "Follow knows where you are and shows the walks",
-   "text": "With location on, Follow starts from the part of the plan you are on, so starting on the second bus follows the second bus. While you walk to a stop (the first stop, or between two buses) the plan bar says where to walk, how long it takes and when the bus leaves. Not tested on a real bus yet."
-  },
-  {
-   "id": "2026-11-15.290",
-   "date": "2026-12-06",
-   "title": "Follow a planned route from start to end",
-   "text": "A ▶ Follow button on saved repeats and one-off trips, and a Follow tile on the plan sheet, opens the plan on the map and follows it: the first bus once it is about to board, then the next bus after each change, until you arrive. Following a bus needs the bus to be live and matched to its timetable trip. Also, a notification for an alert you set from a plan now reopens that plan (on the same phone, same day) with the bus followed. Not tested on a real bus yet."
-  },
-  {
-   "id": "2026-11-15.289",
-   "date": "2026-12-06",
-   "title": "Minimise the plan while following",
-   "text": "The plan sheet now has a ▾ button beside its title. It shrinks the sheet to one line showing the next step from the timetable (not live), so you can see the map while you follow a bus. Tap ▴ to bring the plan back. Not tested on a phone yet."
-  },
-  {
-   "id": "2026-11-15.288",
-   "date": "2026-11-21",
-   "title": "Daily alert for a journey with a change, second try",
-   "text": "The first try still saved Work → Home as a direct-bus alert. It now looks at the planner's best journey from every stop near the start (the same search the Saved card uses), so a first bus that boards at another stop is found, and it counts a direct bus only within 45 minutes of the leave time, like the server. Status > Recent problems now says what a new daily alert chose. Turn the alert off and save it again. Not tested on a real timetable yet."
-  },
-  {
-   "id": "2026-11-15.287",
-   "date": "2026-11-21",
-   "title": "Daily alerts for journeys that need a change",
-   "text": "A daily alert for a journey with a change was sometimes saved as a plain direct-bus alert, which found nothing on days with no direct bus (Saturday evening). It now follows the first bus of the planned journey whenever the planner's best way needs a change. Save the alert again to get this; an alert saved earlier keeps its old settings. Not tested on a real timetable yet."
+   "id": "2026-11-15.440",
+   "date": "2026-12-12",
+   "title": "Counties drawn as one shape",
+   "text": "Each county on the Map data map is now one outline, so Greater Manchester no longer shows the borders of its ten councils inside it, and the same for West Yorkshire, Greater London and the others. The county borders the server uses to pick stops were redrawn the same way, so a stop near a border can land on the other side compared with before (about 1 in 500 here). Checked only against the old shapes, not on the real bus data. Needs the API image redeployed as well as the web image."
   },
   {
    "id": "2026-11-15.441",
@@ -1573,6 +1573,12 @@
    "date": "2026-12-17",
    "title": "First-start wizard: extras step and trains set-up",
    "text": "Everyone gets a new Extras step before the tour: the Are you on this bus? switch, the nearest stop card, trains, and a shortcut to two-factor sign-in. For admins the Trains step now explains both ways to give the server the timetable file, including the automatic SFTP delivery, and the old-file reminders."
+  },
+  {
+   "id": "2026-11-15.554",
+   "date": "2026-12-17",
+   "title": "Faster start-up: quicker timetable set-up",
+   "text": "The list of which trips call at each stop is now built as one flat table instead of tens of thousands of small lists, about four times quicker and lighter on memory (measured on a made-up regional timetable; your phone will differ). Status, Journey searches now splits the start-up time into asking the server, downloading, reading and setting up, so we can see which part is slow."
   },
   {
    "id": "2026-11-15.555",

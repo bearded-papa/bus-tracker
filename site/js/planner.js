@@ -503,9 +503,8 @@ function loadTomorrow(){
       const r=await fetch('data/timetable-tomorrow.json',{cache:'no-cache'});if(!r.ok)return null;
       const j=await r.json();if(!j||j.v!==1)return null;
       j.trips.forEach(tr=>{if(tr[1])tr[1]=pretty(tr[1])});
-      const sg=new Map(),ta=new Map(),idx=new Map();
+      const sg=new Map(),idx=new Map(),ta=pcTripsAt(j.trips,j.stops.length);
       j.stops.forEach((st,i)=>{push(sg,cellOf(st[1],st[2]),i);idx.set(st[0],i)});
-      j.trips.forEach((tr,ti)=>{for(const si of tr[5])push(ta,si,ti)});
       return{TT:j,stopGrid:sg,tripsAt:ta,idx};
     }catch(e){return null}
   })();
