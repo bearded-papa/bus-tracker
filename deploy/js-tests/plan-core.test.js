@@ -2,7 +2,7 @@
 // Tests the journey search (site/js/plan-core.js) with a tiny made-up timetable: three stops in a line, a bus from stop 0 to 1 and another from 1 to 2.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'js', 'plan-core.js'), 'utf8');
-const { pcDist, pcSearch } = new Function(src + '\nreturn {pcDist,pcSearch};')();
+const { pcDist, pcSearch, pcTripsAt } = new Function(src + '\nreturn {pcDist,pcSearch,pcTripsAt};')();
 
 function world() {
   // stops are [name, lat, lon]; a trip is [line, ..., ..., ..., ..., stopNumbers, secondsPastMidnight]
@@ -43,4 +43,15 @@ test('arriving earlier sorts first', () => {
   const r = pcSearch(world(), req(1));
   const sorted = r.items.slice().sort((a, b) => a.sc - b.sc);
   assert.strictEqual(sorted[0].sc, r.items[0].sc);
+});
+
+test('pcTripsAt gives the same lists as a Map of arrays', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const nStops = 200, trips = [];
+  for (let t = 0; t < 500; t++) { const n = Math.floor(rnd() * 12); const idx = []; for (let k = 0; k < n; k++) idx.push(Math.floor(rnd() * nStops)); if (t % 50 === 0) idx.push(idx[0] ?? 3, idx[0] ?? 3); trips.push(['1', 0, 0, 0, 0, idx, idx.map(() => 0)]); }
+  const m = new Map(); trips.forEach((tr, ti) => { for (const si of tr[5]) { if (!m.has(si)) m.set(si, []); m.get(si).push(ti); } });
+  const ta = pcTripsAt(trips, nStops);
+  for (let si = 0; si < nStops; si++) assert.deepStrictEqual(Array.from(ta.get(si) || []), m.get(si) || [], 'stop ' + si);
+  assert.strictEqual(ta.get(-1), undefined); assert.strictEqual(ta.get(nStops), undefined); assert.strictEqual(ta.get(undefined), undefined);
+  assert.deepStrictEqual(Array.from(pcTripsAt([], 3).get(1) || []), []);
 });

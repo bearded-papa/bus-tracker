@@ -638,13 +638,14 @@ setInterval(async()=>{
 const loadTT=()=>ttP||(ttP=(async()=>{
   try{
     const m0=performance.now(),r=await fetch('data/timetable.json',{cache:'no-cache'});if(!r.ok)return null;const m1=performance.now();ttTag=r.headers.get('etag')||r.headers.get('last-modified')||'';
-    let j=await r.json();if(!j||j.v!==1)return null;const m2=performance.now();
+    const txt=await r.text();const m1b=performance.now();let j=JSON.parse(txt);if(!j||j.v!==1)return null;const m2=performance.now();
     // Between midnight and the 03:30 refresh the main file is still yesterday's: use the ready-made one for today instead.
     if(j.date&&j.date<ukToday()){try{const r2=await fetch('data/timetable-tomorrow.json',{cache:'no-cache'});if(r2.ok){const j2=await r2.json();if(j2&&j2.v===1&&j2.date===ukToday())j=j2}}catch(e){}}
     j.stops.forEach((st,i)=>push(stopGrid,cellOf(st[1],st[2]),i));
-    j.trips.forEach((tr,ti)=>{for(const si of tr[5])push(tripsAt,si,ti);const r0=String(tr[0]).toLowerCase();push(byKey,r0+'|'+tr[3],ti);push(byRoute,r0,ti)});
+    tripsAt=pcTripsAt(j.trips,j.stops.length);
+    j.trips.forEach((tr,ti)=>{const r0=String(tr[0]).toLowerCase();push(byKey,r0+'|'+tr[3],ti);push(byRoute,r0,ti)});
     j.trips.forEach(tr=>{if(tr[1])tr[1]=pretty(tr[1])});
-    TT=j;SEGC.clear();logSrch({k:'load',fetch:Math.round(m1-m0),parse:Math.round(m2-m1),index:Math.round(performance.now()-m2),stops:j.stops.length});return j;
+    TT=j;SEGC.clear();logSrch({k:'load',fetch:Math.round(m1-m0),body:Math.round(m1b-m1),parse:Math.round(m2-m1b),index:Math.round(performance.now()-m2),stops:j.stops.length,mb:Math.round(txt.length/1e5)/10});return j;
   }catch(e){return null}
 })());
 const segFrac=(v,a,b)=>{const c=Math.cos(rad(a[1])),ax=a[2]*c,bx=b[2]*c,dx=bx-ax,dy=b[1]-a[1],q=dx*dx+dy*dy;if(!q)return 0;return Math.max(0,Math.min(1,((v.lon*c-ax)*dx+(v.lat-a[1])*dy)/q))};

@@ -1573,6 +1573,12 @@
    "date": "2026-12-17",
    "title": "First-start wizard: extras step and trains set-up",
    "text": "Everyone gets a new Extras step before the tour: the Are you on this bus? switch, the nearest stop card, trains, and a shortcut to two-factor sign-in. For admins the Trains step now explains both ways to give the server the timetable file, including the automatic SFTP delivery, and the old-file reminders."
+  },
+  {
+   "id": "2026-11-15.554",
+   "date": "2026-12-17",
+   "title": "Faster start-up: quicker timetable set-up",
+   "text": "The list of which trips call at each stop is now built as one flat table instead of tens of thousands of small lists, about four times quicker and lighter on memory (measured on a made-up regional timetable; your phone will differ). Status, Journey searches now splits the start-up time into asking the server, downloading, reading and setting up, so we can see which part is slow."
   }
  ]
 }

@@ -7,9 +7,8 @@ onmessage=e=>{
   const m=e.data;
   try{
     if(m.t==='tt'){
-      const tripsAt=new Map(),stopGrid=new Map();
+      const tripsAt=pcTripsAt(m.trips,m.stops.length),stopGrid=new Map();
       m.stops.forEach((st,i)=>push(stopGrid,cell(st[1],st[2]),i));
-      m.trips.forEach((tr,ti)=>{for(const si of tr[5])push(tripsAt,si,ti)});
       ctx={TT:{stops:m.stops,trips:m.trips},tripsAt,stopGrid,WALKSPD:1.25,WALKMAX:400,maxWait:60};
     }else if(m.t==='s'){
       if(!ctx){postMessage({t:'r',id:m.id,err:'no timetable'});return}
