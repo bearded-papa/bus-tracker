@@ -107,14 +107,33 @@ def _rollover(calls):
     return calls
 
 
+def find_files(z):
+    """{'MSN': info, 'MCA': info}. The RDM zip names its files like RJTTF053MSN.txt, older ones RJTTF053.MSN: match the name's last letters
+    before any extension, then fall back to looking inside (the station file says 'msnf' in its header, the schedule file starts with HD)."""
+    out = {}
+    infos = [i for i in z.infolist() if not i.filename.endswith("/")]
+    for i in infos:
+        base = i.filename.rsplit("/", 1)[-1].upper()
+        stem, _, ext = base.rpartition(".")
+        for k in ("MSN", "MCA"):
+            if k not in out and (ext == k or stem.endswith(k) or base.endswith(k)): out[k] = i
+    for i in infos:
+        if len(out) == 2: break
+        if i in out.values() or i.file_size < 1000: continue
+        with z.open(i) as f: head = f.read(2000)
+        if "MSN" not in out and b"msnf" in head.lower(): out["MSN"] = i
+        elif "MCA" not in out and head[:2] == b"HD" and b"\nBS" in head + b"\n": out["MCA"] = i
+    return out
+
+
 def build(zip_path, out_path, keep=None, progress=None):
     t0 = time.time(); rep = {"at": int(t0), "ok": False}
     tmp = out_path + ".part"
     if os.path.exists(tmp): os.remove(tmp)
     z = zipfile.ZipFile(zip_path)
-    names = {i.filename.upper().rsplit(".", 1)[-1]: i for i in z.infolist() if "." in i.filename}
+    names = find_files(z)
     if "MSN" not in names or "MCA" not in names:
-        raise ValueError("The zip needs a .MSN and a .MCA file; it has " + ", ".join(sorted(names)))
+        raise ValueError("Could not find the station file (MSN) and the schedule file (MCA) in the zip; its files are " + ", ".join(i.filename for i in z.infolist()[:12]))
     with z.open(names["MSN"]) as f: tip, cname = parse_msn(f)
     rep["stations"] = len(cname); rep["tiplocs"] = len(tip)
     if not cname: raise ValueError("No stations found in the .MSN file")

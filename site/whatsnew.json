@@ -1513,6 +1513,12 @@
    "date": "2026-12-17",
    "title": "Train timetable index (admin)",
    "text": "After you upload the train timetable zip, the server now reads it into an index of the trains that call near your map areas, applying the cancellation and overlay rules. The Keys page shows what it found and the next Huddersfield to Leeds trains from the file so you can compare them with a live board. Nothing in the planner uses it yet."
+  },
+  {
+   "id": "2026-11-15.545",
+   "date": "2026-12-17",
+   "title": "Train index finds the files in the real timetable zip",
+   "text": "The Rail Data Marketplace zip names its files like RJTTF053MSN.txt, which the new index builder did not recognise. It now finds the station and schedule files by name or by what is inside."
   }
  ]
 }
