@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, places, providers, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, places, providers, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -1731,6 +1731,11 @@ class H(BaseHTTPRequestHandler):
                     k = str(self.body().get("k", ""))
                     if k not in KEY_ENV: self.send_auth(400, {"error": "Unknown key"}); return True
                     st = keys_stored(); accounts.audit(me["name"], "viewed the " + k + " key"); self.send_auth(200, {"value": st.get(k) or KEY_ENV.get(k, "")}); return True
+                if path == "/api/trains/spike" and method == "POST":   # the trains measuring spike: counts stations per installed area and times a few live boards
+                    key = keys_stored().get("rail_ldb") or KEY_ENV.get("rail_ldb", "")
+                    if not key: self.send_auth(400, {"error": "Save the Live Departure Board key first."}); return True
+                    named = [(a.get("name") or a["id"], areas.area_box(a)) for a in areas.all_areas() if os.path.exists(areas.afile(a["id"]))]
+                    res = trains.spike(key, named); accounts.audit(me["name"], "ran the trains check"); self.send_auth(200, {"lines": trains.summary(res), "result": res}); return True
                 if path == "/api/keys/test" and method == "POST":
                     b = self.body(); ok, msg = keys_test(str(b.get("k", "")), str(b.get("value", ""))); self.send_auth(200, {"ok": ok, "msg": msg}); return True
                 if path == "/api/keys" and method == "POST":

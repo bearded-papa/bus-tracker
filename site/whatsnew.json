@@ -1387,6 +1387,12 @@
    "date": "2026-12-17",
    "title": "Trains key on the Keys page (admin)",
    "text": "Settings, Keys has a new Trains section for the Rail Data Marketplace Live Departure Board key, with a Test button that asks for the next trains at Huddersfield. Nothing about trains is shown in the app yet; this is the first step."
+  },
+  {
+   "id": "2026-11-15.523",
+   "date": "2026-12-17",
+   "title": "Check trains data button (admin)",
+   "text": "Settings, Keys, Trains now has a Check trains data button. It counts the railway stations inside each of your installed map areas and times a few live station boards, so we can see what a trains feature would cost before building it. Nothing about trains is shown in the app yet."
   }
  ]
 }

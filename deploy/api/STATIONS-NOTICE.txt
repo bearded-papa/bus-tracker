@@ -1,0 +1,4 @@
+stations.json: UK railway stations that National Rail's Darwin services can be asked about, as [CRS code, name, latitude, longitude].
+Taken from https://github.com/davwheat/uk-railway-stations (itself built on https://github.com/trainline-eu/stations), published under the
+Open Database Licence (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/ . This file is a trimmed copy of that database
+(extra columns dropped) and stays under the same licence. Used only to find which stations lie inside the installed map areas.
