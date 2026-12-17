@@ -260,6 +260,7 @@ async function followSaved(sv){
   }catch(e){toastMsg('Could not follow that plan: '+(e&&e.message||'error'))}
 }
 // A small (i): hover for a tooltip on a mouse, tap to show or hide the note on a phone.
+var optCardMaker=null;   // set by renderOptions: builds a plan card, also for the bus + train plan in trains.js
 function mkInfo(text,anchor){const b=document.createElement('button');b.type='button';b.className='jinfo';b.textContent='i';b.title=text;b.setAttribute('aria-label','More information: '+text);
   const box=document.createElement('div');box.className='jinfobox';box.textContent=text;box.hidden=true;b.onclick=e=>{e.stopPropagation();box.hidden=!box.hidden};
   if(anchor){const a=document.createElement('a');a.href='manual.html#'+anchor;a.target='_blank';a.rel='noopener';a.className='jmore';a.textContent='Read more in the manual ›';a.onclick=e=>e.stopPropagation();box.append(document.createElement('br'),a)}
@@ -436,19 +437,20 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
   if(autoNote){const d=document.createElement('div');d.className='jauto';d.textContent=autoNote;res.append(d)}
   const cur=fo&&to&&fo.label&&to.label?{kind:'route',name:(fo.label||fl)+' → '+(to.label||tl),from:{lat:fo.lat,lon:fo.lon,label:fo.label},to:{lat:to.lat,lon:to.lon,label:to.label},when:later?jny.when:null,arrive:!!(later&&jny.arrive)}:null;
   const exR=()=>cur&&savedJ.find(x=>sameRoute(x,cur)),refresh=[];
-  if(!items.length){pempty(res,'🚏',arr?'Nothing gets you there in time':later?(more?'No journey with up to two changes in that hour':'No bus or one-change journey in that hour'):(more?'No journey with up to two changes in the next hour':'No bus or one-change journey in the next hour'),jny.maxWalk?'Try a longer walk, or a different time.':'Try a different time, or a different place.');tomorrowBtn(res);res.append(shiftRow());return}
   const ends={f:fo?[fo.lat,fo.lon]:null,t:to?[to.lat,to.lon]:null};
-  mapBtn(res,'Show all on map',()=>showOptionsMap(items,ends,W),'jtool');
-  items.forEach((x,i)=>{
-    if(grouped&&(!i||x.legs.length!==items[i-1].legs.length)){const gh=document.createElement('div');gh.className='jgrp';gh.textContent={1:'Direct',2:'1 change',3:'2 changes'}[x.legs.length];res.append(gh)}
+  // One card builder for every plan: bus plans, and (with `ext`, from trains.js) a bus + train plan, so both get the same buttons and boxes.
+  // ext: {num, endsX, destName, desc, arrive, arrCls, tail(card,note,legRow), open()} for a bus + train plan.
+  const mkCard=(x,i,ext)=>{
+    const endsX=ext?ext.endsX:ends;
     const wf=Math.round(x.f.d/WALKSPD),card=document.createElement('div');card.className='jcard';
     const hd=document.createElement('div');hd.className='jh';
     const b=document.createElement('b'),nb=document.createElement('span');nb.className='onum';nb.textContent=i+1;nb.style.background=OPT_COLS[i%OPT_COLS.length];
-    b.append(nb,document.createTextNode(`Leave ${hhmm(x.ts-wf)} · there ${hhmm(x.there)}`));
+    if(ext){nb.textContent=ext.num;nb.style.background='#00897b'}
+    b.append(nb,document.createTextNode(`Leave ${hhmm(x.ts-wf)} · there ${hhmm(ext?ext.arrive:x.there)}`));
     const lv=Math.round((x.ts-wf-nowS)/60);
-    const sm=document.createElement('small');sm.textContent=(!later&&lv<=60?(lv<=0?'leaving now · ':`leaves in ${lv} min · `):'')+`${Math.max(1,Math.round((x.there-(x.ts-wf))/60))} min · ${chgWord(x.legs.length-1)}`;
+    const sm=document.createElement('small');sm.textContent=(!later&&lv<=60?(lv<=0?'leaving now · ':`leaves in ${lv} min · `):'')+`${Math.max(1,Math.round((x.there-(x.ts-wf))/60))} min · ${ext?ext.desc:chgWord(x.legs.length-1)}`;
     hd.append(b,sm);card.append(hd);
-    {const tg=[];if(items.length>1&&mets[i].dur===minDur)tg.push('⚡ Fastest');if(items.length>1&&mets[i].walk===minWalk&&minWalk<Math.max(...mets.map(m=>m.walk)))tg.push('🚶 Least walking');
+    {const tg=[];if(!ext&&items.length>1&&mets[i].dur===minDur)tg.push('⚡ Fastest');if(items.length>1&&mets[i].walk===minWalk&&minWalk<Math.max(...mets.map(m=>m.walk)))tg.push('🚶 Least walking');
      if(tg.length){const d=document.createElement('div');d.className='jtags';d.textContent=tg.join('  ·  ');card.append(d)}}
     const note=t=>{const d=document.createElement('div');d.className='jchg';d.textContent=t;card.append(d)};
     if(x.f.d>=40)note(`Walk about ${walkMin(x.f.d)} min to ${stopName(x.f.i)}`);
@@ -481,9 +483,10 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
       note(c.Y===c.X?`Change at ${stopName(c.X)} · ${Math.max(1,Math.round((c.d2-c.a1)/60))} min wait`:`Change: walk ${Math.round(c.dd/10)*10} m to ${stopName(c.Y)} · ${Math.max(1,Math.round((c.d2-c.a1-c.dd/WALKSPD)/60))} min to spare`);
       card.append(legRow(c.o.tr,`${hhmm(c.d2)} ${stopName(c.Y)} → ${hhmm(c.arr)} ${stopName(x.t.i)}`));
     }
-    if(x.t.d>=40)note(`Walk about ${walkMin(x.t.d)} min to ${tl}`);
+    if(x.t.d>=40)note(`Walk about ${walkMin(x.t.d)} min to ${ext?ext.destName:tl}`);
+    if(ext)ext.tail(card,note,legRow);
     {const sv=document.createElement('div');sv.className='jsavrow';const pn=document.createElement('div');pn.className='jpanel';pn.hidden=true;let shown=null;const grp={};
-     let inf;const getInf=()=>inf||(inf=W(()=>showJourney(x.legs,x.walk,ends,null,true)));
+     let inf;const getInf=()=>inf||(inf=W(()=>showJourney(x.legs,x.walk,endsX,null,true,ext&&ext.jext)));
      let ai=null;const info=()=>ai||(ai=W(()=>alertInfo(x.legs[0]))),wm=x.f.d>=40?walkMin(x.f.d):0;
      const oneOn=()=>{const t=getInf();return !!(t&&tripSaved(t))},repOn=()=>!!(cur&&exR());
      const group=k=>{const g=document.createElement('div');g.className='jsavrow';g.hidden=true;grp[k]=g;pn.append(g);return g};
@@ -507,8 +510,15 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
      card.append(sv,pn)}
     {const go=document.createElement('div');go.className='jgo';const l=document.createElement('span');l.innerHTML=MAPICO(14);l.append('Route & times ›');const r=document.createElement('small');
      const dl=LIVE.get(x.tis[0]),mn=dl==null?0:Math.round(dl/60);r.textContent=later||tb?'scheduled':dl==null?'scheduled':mn>=2?`live · ${mn} min late`:'live · on time';go.append(l,r);card.append(go)}
-    card.style.cursor='pointer';card.onclick=()=>W(()=>showJourney(x.legs,x.walk,ends,optNav(items,i,ends,W)));
-    res.append(card);
+    card.style.cursor='pointer';card.onclick=ext?ext.open:()=>W(()=>showJourney(x.legs,x.walk,ends,optNav(items,i,ends,W)));
+    return card;
+  };
+  optCardMaker=mkCard;
+  if(!items.length){pempty(res,'🚏',arr?'Nothing gets you there in time':later?(more?'No journey with up to two changes in that hour':'No bus or one-change journey in that hour'):(more?'No journey with up to two changes in the next hour':'No bus or one-change journey in the next hour'),jny.maxWalk?'Try a longer walk, or a different time.':'Try a different time, or a different place.');tomorrowBtn(res);res.append(shiftRow());return}
+  mapBtn(res,'Show all on map',()=>showOptionsMap(items,ends,W),'jtool');
+  items.forEach((x,i)=>{
+    if(grouped&&(!i||x.legs.length!==items[i-1].legs.length)){const gh=document.createElement('div');gh.className='jgrp';gh.textContent={1:'Direct',2:'1 change',3:'2 changes'}[x.legs.length];res.append(gh)}
+    res.append(mkCard(x,i,null));
   });
   if(hasDirect&&!jny.showChg&&!more){const b=document.createElement('button');b.type='button';b.className='jwiden';b.textContent='Show journeys with a change';b.onclick=()=>{jny.showChg=true;jRun()};res.append(b)}
   else if(!hasDirect&&!more){const b=document.createElement('button');b.type='button';b.className='jwiden';b.textContent='Look for journeys with two changes';b.onclick=()=>{jny.more=true;jRun()};res.append(b)}
