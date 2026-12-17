@@ -2,7 +2,7 @@
 // Tests site/js/train-calc.js: delay wording, clock times on the timetable's day, and which trains a bus can connect with.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'js', 'train-calc.js'), 'utf8');
-const u = new Function(src + '\nreturn {trainMins,trainStatus,trainSecs,trainEstSecs,trainMatch,TRAIN_SPARE,trainSearch};')();
+const u = new Function(src + '\nreturn {trainMins,trainStatus,trainSecs,trainEstSecs,trainMatch,TRAIN_SPARE,trainSearch,trainOffset,TRAIN_AHEAD};')();
 const hm = (h, m) => h * 3600 + m * 60;
 
 test('minutes late come from the two clock times, across midnight too', () => {
@@ -44,4 +44,10 @@ test('station names are found however the word station, railway or train is adde
 });
 test('nothing useful typed gives no stations', () => {
   assert.deepEqual(u.trainSearch('railway station', ST), []); assert.deepEqual(u.trainSearch('le', ST), []); assert.deepEqual(u.trainSearch('', ST), []); assert.deepEqual(u.trainSearch('zzzz', ST), []);
+});
+
+test('the board window starts later for a plan further ahead, never past what the service allows', () => {
+  assert.equal(u.trainOffset(hm(12, 0), hm(12, 0)), 0); assert.equal(u.trainOffset(hm(12, 30), hm(12, 0)), 0);
+  assert.equal(u.trainOffset(hm(13, 0), hm(12, 0)), 50); assert.equal(u.trainOffset(hm(15, 0), hm(12, 0)), 119);
+  assert.equal(u.TRAIN_AHEAD, 10800);
 });

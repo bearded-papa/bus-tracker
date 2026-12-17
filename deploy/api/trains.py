@@ -39,8 +39,9 @@ def _get(kind, op, arg, key, params=None, bases=None):
     except Exception as e: return time.time() - t0, 0, None, type(e).__name__
 
 
-def _board(key, crs, rows=10, bases=None, kind="dep", to=None):
+def _board(key, crs, rows=10, bases=None, kind="dep", to=None, off=0):
     params = {"numRows": rows}
+    if off and kind == "dep": params.update({"timeOffset": off, "timeWindow": 120})   # a later window: trains leaving off minutes from now
     if to and kind == "dep": params.update({"filterCrs": to, "filterType": "to"})   # only trains that call at that station, so a busy station's next 10 trains are not all going elsewhere
     return _get(kind, "GetDepBoardWithDetails" if kind == "dep" else "GetArrBoardWithDetails", crs, key, params, bases)
 
@@ -184,30 +185,32 @@ def _row(s, arriving):
             "why": str(s.get("delayReason") or ""), "op": str(s.get("operator") or ""), "len": s.get("length") or 0, "calls": _calls(calls)}
 
 
-def view(crs, dep_key, arr_key, arrivals=False, bases=None, now=None, to=None):
+def view(crs, dep_key, arr_key, arrivals=False, bases=None, now=None, to=None, off=0):
     """(http status, body) for one station: next trains, and the next arrivals when asked for and the arrival key is set.
     Reuses an answer for TTL seconds and limits the calls made per minute. Never returns a key."""
     crs = (crs or "").strip().upper()
     if not re.fullmatch(r"[A-Z]{3}", crs) or not any(s[0] == crs for s in stations()): return 404, {"error": "No such station."}
     if not dep_key: return 404, {"error": "Trains are not set up on this server."}
     to = (to or "").strip().upper() or None
+    try: off = max(0, min(119, int(off or 0)))
+    except (TypeError, ValueError): return 400, {"error": "Bad time offset."}
     if to and (not re.fullmatch(r"[A-Z]{3}", to) or not any(s[0] == to for s in stations())): return 404, {"error": "No such station."}
     now = now if now is not None else time.time()
     out = {"crs": crs, "name": next(s[1] for s in stations() if s[0] == crs), "credit": "Data provided by National Rail"}
     for kind, key in (("dep", dep_key),) + ((("arr", arr_key),) if arrivals and arr_key else ()):
         with _LK:
-            hit = _CACHE.get((crs, kind, to if kind == "dep" else None))
+            hit = _CACHE.get((crs, kind, to if kind == "dep" else None, off if kind == "dep" else 0))
             if hit and now - hit[0] < TTL: data, at = hit[1], hit[0]
             else:
                 _CALLS[:] = [t for t in _CALLS if now - t < 60]
                 if len(_CALLS) >= MAX_PER_MIN: return 429, {"error": "Lots of train lookups just now. Try again in a minute."}
                 _CALLS.append(now); data = None
         if data is None:
-            _s, _n, data, err = _board(key, crs, 10 if to else 8, bases, kind, to)
+            _s, _n, data, err = _board(key, crs, 10 if to else 8, bases, kind, to, off)
             if err: return 502, {"error": "The train service did not answer (%s). Try again in a minute." % err}
             at = now
             with _LK:
-                _CACHE[(crs, kind, to if kind == "dep" else None)] = (now, data)
+                _CACHE[(crs, kind, to if kind == "dep" else None, off if kind == "dep" else 0)] = (now, data)
                 for k in [k for k, v in _CACHE.items() if now - v[0] > 300]: _CACHE.pop(k, None)
         out["departures" if kind == "dep" else "arrivals"] = [_row(s, kind == "arr") for s in ((data or {}).get("trainServices") or []) if isinstance(s, dict)][:10 if to else 8]
         out["updated" if kind == "dep" else "arr_updated"] = int(at)

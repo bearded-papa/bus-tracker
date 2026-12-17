@@ -1477,6 +1477,12 @@
    "date": "2026-12-17",
    "title": "Trains: look further ahead for your destination",
    "text": "The bus + train plan used to see only the next 8 trains at a station, which at Huddersfield are gone within the hour. It now asks for the next trains that call where you are going, so it can find one you can actually catch."
+  },
+  {
+   "id": "2026-11-15.538",
+   "date": "2026-12-17",
+   "title": "Train plans reach about 3 hours ahead",
+   "text": "Bus + train plans now work for trips leaving up to about 3 hours from now, not 2. For a later time it asks the live boards for the matching window."
   }
  ]
 }
