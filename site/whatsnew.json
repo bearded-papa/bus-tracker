@@ -1489,6 +1489,12 @@
    "date": "2026-12-17",
    "title": "Tap a train plan to see its route",
    "text": "A bus + train card now opens on the map like the bus plans do: buses in colour, the train in teal between its stations, walks dashed, with the stops and times in the card below."
+  },
+  {
+   "id": "2026-11-15.541",
+   "date": "2026-12-17",
+   "title": "Train plans open like bus plans",
+   "text": "The bus + train route sheet now has the same extras as a bus plan: walks drawn on real streets with Directions, the weather line, and a Copy or Share button for the whole trip."
   }
  ]
 }
