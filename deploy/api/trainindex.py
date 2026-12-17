@@ -210,6 +210,26 @@ def departures(db, crs, d, t0, t1, to=None, limit=12):
 def _fmt(s): return "%02d:%02d" % ((s // 3600) % 24, s // 60 % 60)
 
 
+def scheduled(crs, to, date, frm, win=7200, limit=10):
+    """Trains from the file for the planner, in the shape of a live board row (time, est, place, plat, calls) plus exact seconds on that service day:
+    `ds` for the departure and `s` on each call. None when no file has been indexed; [] when the station is not in it. date is 'YYYY-MM-DD'."""
+    p = db_path()
+    if not os.path.exists(p): return None
+    d = datetime.date.fromisoformat(date).toordinal()
+    db = sqlite3.connect(p)
+    try:
+        names = dict(db.execute("SELECT crs,name FROM station"))
+        out = []
+        for r in departures(db, crs, d, max(0, frm), max(0, frm) + win, to=to or None, limit=limit):
+            calls = [{"c": c["crs"], "n": names.get(c["crs"], c["crs"]), "t": _fmt(c["arr"] if c["arr"] is not None else c["dep"]), "e": "",
+                      "s": c["arr"] if c["arr"] is not None else c["dep"]} for c in r["calls"]]
+            out.append({"time": _fmt(r["dep"]), "est": "scheduled", "place": names.get(r["dest"], r["dest"]), "plat": r["plat"], "cancelled": False, "why": "",
+                        "op": r["toc"], "ds": r["dep"], "calls": calls})
+        return out
+    finally:
+        db.close()
+
+
 def sample(path, a="HUD", b="LDS"):
     """A few lines for the report: the next trains from a to b today, so they can be compared with a live board."""
     db = None

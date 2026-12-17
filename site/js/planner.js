@@ -592,7 +592,7 @@ async function jBody(my,res,tb){
     if(!tb){const s0=performance.now();pre=await pwSearch(planPrep(T,later,arr,nowS,null,!!jny.more).req);JT.search=Math.round(performance.now()-s0)}
     if(lp)await lp;
     if(my!==jseq||pageOpen!=='journey')return;
-    {const d0=performance.now(),rr=renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);if(!tb){JT.draw=Math.round(performance.now()-d0);if(typeof trainOffer==='function')trainOffer(res,T,later,nowS)}return rr}
+    {const d0=performance.now(),rr=renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);if(!tb)JT.draw=Math.round(performance.now()-d0);if(typeof trainOffer==='function')trainOffer(res,T,later,nowS,tb?{tb,tomo:TOMO,from:jny.from,to:jny.to}:null);return rr}
   }
   if(lp)await lp;
   if(my!==jseq||pageOpen!=='journey')return;
