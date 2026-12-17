@@ -1838,6 +1838,8 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] in ("/api/trains/stations", "/api/trains/board"):   # next trains at a station; boards are cached 30 s and capped per minute (trains.view)
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query); st = keys_stored()
             kd, ka = st.get("rail_ldb") or KEY_ENV.get("rail_ldb", ""), st.get("rail_arr") or KEY_ENV.get("rail_arr", "")
+            if self.path.startswith("/api/trains/stations") and qs.get("q"):   # a station by name, for the planner's destination box
+                return self.send(200, {"on": bool(kd), "stations": trains.search(qs["q"][0]) if kd else []})
             if self.path.startswith("/api/trains/stations"):
                 try: box = tuple(float(qs[k][0]) for k in ("s", "w", "n", "e"))
                 except (KeyError, ValueError, IndexError): return self.send(400, {"error": "s, w, n and e are needed"})
