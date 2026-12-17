@@ -1548,7 +1548,7 @@
    "id": "2026-11-15.549",
    "date": "2026-12-17",
    "title": "Reminder when the train timetable file is old",
-   "text": "Admins get a pop-over card and a weekly notification once the uploaded train file is 14 days old. After 30 days everyone sees a card to check train times for changes and cancellations on National Rail, and to ask an admin to update the file. Needs the API container updated."
+   "text": "Admins get a pop-over card (with a link to download the file) and a weekly notification once the uploaded train file is 14 days old. After 30 days everyone sees a card to check train times for changes and cancellations on National Rail, and to ask an admin to update the file. Needs the API container updated."
   }
  ]
 }

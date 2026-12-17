@@ -9,10 +9,11 @@ function trainAgeShow(admin,days){
   card.append(mk('h3','',admin?'Train timetable file is '+days+' days old':'Train times may be out of date'));
   const close=()=>ov.remove(),snooze=()=>{try{localStorage.setItem(TRAINAGE_KEY,String(Date.now()+864e5))}catch(e){}close()};
   if(admin){
-    card.append(mk('p','','Plans for tomorrow and later use it. Upload a fresh one from Rail Data Marketplace so those trains stay right.'));
+    card.append(mk('p','','Plans for tomorrow and later use it. Download a fresh one from Rail Data Marketplace and upload it here so those trains stay right.'));
     const up=mk('button','tagb','Upload a new file');up.type='button';
     up.onclick=()=>{close();try{if(window.drawSettingsPage&&drawSettingsPage.reset){drawSettingsPage.reset();drawSettingsPage.open('keys')}openPage('admin')}catch(e){}};
-    card.append(up);
+    const dl=mk('a','tagb','Get the file from Rail Data Marketplace');dl.href='https://raildata.org.uk/';dl.target='_blank';dl.rel='noopener noreferrer';
+    card.append(dl,up);
   }else{
     card.append(mk('p','','The train timetable file on this server is '+days+' days old, so trains for tomorrow and later may have changed or been cancelled. Please check train times for changes and cancellations, and ask an admin to update the file.'));
     const a=mk('a','tagb','Check National Rail');a.href='https://www.nationalrail.co.uk/';a.target='_blank';a.rel='noopener noreferrer';card.append(a);
