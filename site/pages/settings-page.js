@@ -179,6 +179,41 @@ export function initSettings(dep){
         bar.append(ck);c.append(out);
       }
     }
+    // Train timetable file (stage 1): upload the Marketplace timetable zip, the server reports what is inside.
+    {
+      const c=mk('div','wncard');where.rail_ldb.append(c);c.append(mk('b','','Train timetable file'));
+      const sm=mk('small','setnote','Download "Timetable - Full Refresh - Daily" from the Rail Data Marketplace (Data files tab), then upload the zip here. This only stores it and shows what is inside; nothing uses it yet.');sm.style.display='block';c.append(sm);
+      const out=mk('pre','setres');out.style.cssText='white-space:pre-wrap;font:12px/1.4 inherit;text-align:left;margin-top:8px';out.hidden=true;
+      const fi=mk('input');fi.type='file';fi.accept='.zip,application/zip';fi.hidden=true;
+      const bar=mk('div','setbar'),up=mk('button','jmain','Choose zip file…'),rm=mk('button','del','Delete file');up.type=rm.type='button';rm.hidden=true;bar.append(up,rm);
+      const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.round(n/1e3)+' kB';
+      const paint=d=>{
+        out.hidden=false;rm.hidden=!d.have;
+        if(!d.have){out.textContent='No file uploaded yet.';return}
+        const r=d.report,L=['File: '+fmt(d.size)+', uploaded '+new Date(d.uploaded*1000).toLocaleString()];
+        if(d.busy||!r){L.push('Reading it…')}
+        else if(r.error){L.push('Could not read it: '+r.error)}
+        else{
+          L.push('Type: '+r.kind+(r.header?' ('+r.header+')':''),'Files inside: '+r.member_count+' ('+r.members.slice(0,6).map(m=>m.name+' '+fmt(m.bytes)).join(', ')+')');
+          if(r.records)L.push('Records: '+Object.keys(r.records).sort().map(k=>k+' '+r.records[k]).join(', '));
+          if(r.schedule_dates_yymmdd&&r.schedule_dates_yymmdd[0])L.push('Schedules run (YYMMDD): '+r.schedule_dates_yymmdd.join(' to '),'Overlay types (P/O/N/C): '+JSON.stringify(r.stp_indicators),'Operators: '+r.operators);
+          if(r.journeys!=null)L.push('Journeys: '+r.journeys);
+          if(r.first_bytes)L.push('Starts: '+r.first_bytes.slice(0,160));
+          Object.keys(r).filter(k=>k.startsWith('first_bytes_')).forEach(k=>L.push(k.slice(12)+': '+r[k]));
+          if(r.note)L.push(r.note);L.push('Read in '+r.seconds+' s');
+        }
+        out.textContent=L.join('\n');
+      };
+      const poll=async()=>{try{const d=await api('GET','/trainfile');paint(d);if(d.busy)setTimeout(poll,1500)}catch(e){out.hidden=false;out.textContent=String(e&&(e.detail||e.message)||e)}};
+      up.onclick=()=>fi.click();
+      fi.onchange=()=>{const f=fi.files[0];if(!f)return;fi.value='';up.disabled=true;out.hidden=false;out.textContent='Uploading 0%';
+        const x=new XMLHttpRequest();x.open('POST','/api/trainfile');x.setRequestHeader('Content-Type','application/octet-stream');
+        x.upload.onprogress=e=>{if(e.lengthComputable)out.textContent='Uploading '+Math.round(e.loaded*100/e.total)+'% of '+fmt(f.size)};
+        x.onload=()=>{up.disabled=false;if(x.status===200){out.textContent='Uploaded. Reading it…';poll()}else{let m='';try{m=JSON.parse(x.responseText).error}catch(e){}out.textContent='Upload failed ('+x.status+'). '+(x.status===413?'The file is over 300 MB.':m)}};
+        x.onerror=()=>{up.disabled=false;out.textContent='Upload failed: the connection dropped.'};x.send(f)};
+      let arm=false;rm.onclick=async()=>{if(!arm){arm=true;rm.textContent='Tap again to delete';return}arm=false;rm.textContent='Delete file';try{paint(await api('DELETE','/trainfile'))}catch(e){out.textContent=String(e&&(e.detail||e.message)||e)}};
+      c.append(fi,bar,out);poll();
+    }
     // Email: the five settings of the outgoing mail account in one box, with one Save, Clear and Test.
     {
       const c=mk('div','wncard');where.smtp_host.append(c);c.append(mk('b','','Email (outgoing mail account)'));

@@ -1,0 +1,54 @@
+import io, os, sys, tempfile, time, unittest, zipfile
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import trainfile
+
+
+def cif_zip():
+    hd = "HDTPS.UCFCATE.PD2611151511262611160 DFTTBFULL     FA151126141126".ljust(80)
+    bs = ("BSNC12345" + "261117" + "270101" + "1111100").ljust(79) + "P"
+    bx = "BX         SN".ljust(80)
+    lines = [hd, bs, bx, "LOHUDDRSFD 1000 10001         TB".ljust(80), "LTLEEDS   1030 10301     TF".ljust(80), "ZZ".ljust(80)]
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z: z.writestr("RJTTF123.MCA", "\n".join(lines) + "\n")
+    return b.getvalue()
+
+
+class TrainFile(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(); self.keep = os.environ.get("DATA_DIR"); os.environ["DATA_DIR"] = self.tmp
+
+    def tearDown(self):
+        if self.keep is None: os.environ.pop("DATA_DIR", None)
+        else: os.environ["DATA_DIR"] = self.keep
+
+    def wait(self):
+        for _ in range(100):
+            if not trainfile.status()["busy"]: return
+            time.sleep(0.05)
+
+    def test_cif_report(self):
+        data = cif_zip(); self.assertEqual(trainfile.save(io.BytesIO(data), len(data)), len(data))
+        self.assertTrue(trainfile.start()); self.wait()
+        r = trainfile.status()["report"]
+        self.assertEqual(r["kind"], "CIF"); self.assertEqual(r["records"]["LO"], 1); self.assertEqual(r["records"]["BS"], 1)
+        self.assertEqual(r["schedule_dates_yymmdd"], ["261117", "270101"]); self.assertEqual(r["stp_indicators"], {"P": 1})
+        self.assertEqual(r["members"][0]["name"], "RJTTF123.MCA")
+
+    def test_rejects_non_zip_and_bad_size(self):
+        with self.assertRaises(ValueError): trainfile.save(io.BytesIO(b"x" * 500), 500)
+        with self.assertRaises(ValueError): trainfile.save(io.BytesIO(b""), 5)
+        self.assertFalse(trainfile.status()["have"])
+
+    def test_truncated_upload_leaves_nothing(self):
+        data = cif_zip()
+        with self.assertRaises(ValueError): trainfile.save(io.BytesIO(data[:150]), len(data))
+        self.assertFalse(trainfile.status()["have"]); self.assertFalse(os.path.exists(trainfile._path() + ".part"))
+
+    def test_delete_and_corrupt_zip_reported(self):
+        d = b"PK\x03\x04" + b"junk" * 50; trainfile.save(io.BytesIO(d), len(d)); trainfile.start(); self.wait()
+        self.assertIn("error", trainfile.status()["report"])
+        trainfile.delete(); self.assertFalse(trainfile.status()["have"])
+
+
+if __name__ == "__main__":
+    unittest.main()

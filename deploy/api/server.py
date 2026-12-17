@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, places, providers, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, places, providers, trainfile, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -1800,6 +1800,8 @@ class H(BaseHTTPRequestHandler):
         if me.get("demo") and not demo_budget(path): return self.send_auth(429, {"error": "The demo has used its share of that for this hour. Try again later."})
         if method != "GET" and (path.startswith("/api/areas") or path == "/api/areas") and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can change the map data"})
+        if path == "/api/trainfile" and not me.get("admin"):
+            return self.send_auth(403, {"error": "Only an admin can manage the train timetable file"})
         if (path in ("/api/status", "/api/shape-report") or (path == "/api/settings" and method == "POST" and self.logs_change())) and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can see the status and logs"})
         with as_user(me): return getattr(self, "_do_" + method)()
@@ -1816,6 +1818,7 @@ class H(BaseHTTPRequestHandler):
     def _do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
         if self.path.split("?")[0] == "/api/areas": return self.send(200, areas.status())
+        if self.path == "/api/trainfile": return self.send(200, trainfile.status())
         if self.path.split("?")[0] == "/api/commutes/test": return self.send(200, {"results": test_commutes()})
         if self.path.split("?")[0] == "/api/shapes":     # /api/shapes?ids=region:SH1,region:SH2 (at most 40): {id: [lat, lon, lat, lon, ...]}
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("ids", [""])[0]
@@ -2139,6 +2142,10 @@ class H(BaseHTTPRequestHandler):
                         if x["id"] == cid: x["on"] = not x.get("on", True)
                     save_state(STATE)
                 return self.send(200, self.view())
+            if self.path == "/api/trainfile":
+                if trainfile.status()["busy"]: return self.send(409, {"error": "The last file is still being read, try again in a minute"})
+                trainfile.save(self.rfile, int(self.headers.get("Content-Length") or 0)); trainfile.start()
+                return self.send(200, trainfile.status())
             m = re.fullmatch(r"/api/notes/([A-Za-z0-9_-]{1,40})/img", self.path)
             if m:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -2194,6 +2201,9 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def _do_DELETE(self):
+        if self.path == "/api/trainfile":
+            if trainfile.status()["busy"]: return self.send(409, {"error": "Still reading the file, try again in a minute"})
+            trainfile.delete(); return self.send(200, trainfile.status())
         if self.path.startswith("/api/areas/"):
             try: areas.delete(self.path.rsplit("/", 1)[-1])
             except RuntimeError: return self.send(409, {"error": "A download is running, try again when it has finished"})
