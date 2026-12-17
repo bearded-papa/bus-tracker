@@ -1549,6 +1549,12 @@
    "date": "2026-12-17",
    "title": "Reminder when the train timetable file is old",
    "text": "Admins get a pop-over card (with a link to download the file) and a weekly notification once the uploaded train file is 14 days old. After 30 days everyone sees a card to check train times for changes and cancellations on National Rail, and to ask an admin to update the file. Needs the API container updated."
+  },
+  {
+   "id": "2026-11-15.550",
+   "date": "2026-12-17",
+   "title": "Version number now follows the GitHub release",
+   "text": "Builds from main now show the last release plus the changes since it (for example 0.3.0-beta.41+5), and a release image shows its own number, so it can be compared with GitHub. Shown on Status, the menu and sign-in after the next image build."
   }
  ]
 }
