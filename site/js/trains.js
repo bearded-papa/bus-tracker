@@ -146,7 +146,8 @@ function trainOffer(res,T,later,nowS){
   const a=jny.fromOpts&&jny.fromOpts.lat!=null?[jny.fromOpts.lat,jny.fromOpts.lon]:[TT.stops[jny.from][1],TT.stops[jny.from][2]],c=jny.toOpts&&jny.toOpts.lat!=null?[jny.toOpts.lat,jny.toOpts.lon]:[TT.stops[jny.to][1],TT.stops[jny.to][2]];
   if(distM(a[0],a[1],c[0],c[1])<6000)return;
   const w=document.createElement('div');w.className='bacts';
-  pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');res.append(w);
+  pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');
+  const first=res.querySelector('.jgrp,.jcard');if(first)res.insertBefore(w,first);else res.append(w);   // above the bus results, not below a long list
 }
 let trainAllList=null,trainAllP=null;
 // The whole station list, fetched once (about 2,600 short rows); [] when trains are not set up.

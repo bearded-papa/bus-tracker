@@ -1441,6 +1441,12 @@
    "date": "2026-12-17",
    "title": "Start from a train station",
    "text": "In Plan a journey, train stations now show up when you type in the From box too, so you can plan a bus from a station."
+  },
+  {
+   "id": "2026-11-15.532",
+   "date": "2026-12-17",
+   "title": "Try bus + train is easier to find",
+   "text": "In Plan a journey the Try bus + train button now sits above the bus results instead of below the whole list."
   }
  ]
 }
