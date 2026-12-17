@@ -134,6 +134,8 @@ async function trainRun(my,res,T,later,nowS){
       bx.legs.forEach(lg=>card.append(legRow(lg.tr,`${hhmm(lg.tr[6][lg.a])} ${stopName(lg.tr[5][lg.a])} → ${hhmm(lg.tr[6][lg.b])} ${stopName(lg.tr[5][lg.b])}`)));
       if(bx.t.d>=40)note(`${hhmm(bx.arrT)} Walk about ${walkMin(bx.t.d)} min to ${dest}`)}
   }
+  {const go=document.createElement('div');go.className='jgo';const l=document.createElement('span');l.innerHTML=MAPICO(14);l.append('Route & times ›');go.append(l);card.append(go)}
+  card.style.cursor='pointer';card.onclick=()=>showTrainTrip(best,o,dPt,dest,via);
   card.append(Object.assign(document.createElement('div'),{className:'jnote foot',textContent:'Data provided by National Rail'}));
   res.append(card);
   const rest=list.slice(1,5);
@@ -188,4 +190,83 @@ function trainAll(){
 function trainPickStation(choose,s){
   let bi=-1,bd=1e12;TT.stops.forEach((x,i)=>{const d=distM(s.lat,s.lon,x[1],x[2]);if(d<bd){bd=d;bi=i}});
   if(bi<0)return;choose('to',bi,s.name+' station','Train · bus then train');jny.trainTo=s;
+}
+
+// The route of a bus + train plan on the map, with the same kind of card the bus plans open: buses in colour, the train in teal between its two stations, walks dashed.
+function showTrainTrip(best,o,dPt,dest,via){
+  try{
+    clearJRoute();
+    const g=L.layerGroup(),all=[],st=i=>[TT.stops[i][1],TT.stops[i][2]],x=best.bus.x,wf=Math.round(x.f.d/WALKSPD),GREY='#5f6368',TEAL='#00897b';
+    const dash={color:GREY,weight:4,dashArray:'2 8',lineCap:'round'};
+    const sb=document.createElement('div');sb.className='jsb';
+    const row=(cls,tm,txt,col,pt,mj)=>{
+      const r=document.createElement('div');r.className='jtr '+cls;r.style.setProperty('--c',col||GREY);
+      const a=document.createElement('span');a.className='tm';a.textContent=tm||'';
+      const l=document.createElement('span');l.className='ln'+(mj?' mj':'');
+      const t=document.createElement('span');t.className='tx';if(mj)t.style.fontWeight='700';t.textContent=txt;
+      r.append(a,l,t);if(pt)r.onclick=()=>map.panTo(pt);sb.append(r);return r;
+    };
+    const busLegs=(legs,k0)=>legs.forEach((lg,k)=>{
+      const col=LEGCOLS[(k0+k)%LEGCOLS.length],ss=lg.tr[5],tt=lg.tr[6],pts=ss.slice(lg.a,lg.b+1).map(st);all.push(...pts);
+      L.polyline(pts,{color:'#fff',weight:9,opacity:.9}).addTo(g);L.polyline(pts,{color:col,weight:5}).addTo(g);
+      for(let q=lg.a+1;q<lg.b;q++)L.circleMarker(st(ss[q]),{radius:3,weight:1.5,color:col,fillColor:'#fff',fillOpacity:1}).bindTooltip(hhmm(tt[q])+' '+stopName(ss[q])).addTo(g);
+      L.circleMarker(pts[0],{radius:6,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).bindTooltip(lg.tr[0]+' from '+stopName(ss[lg.a])).addTo(g);
+      L.circleMarker(pts[pts.length-1],{radius:6,color:'#fff',weight:2,fillColor:col,fillOpacity:1}).addTo(g);
+      const hd=document.createElement('div');hd.className='jtr hd';
+      const chip=document.createElement('span');chip.className='rt';chip.textContent=lg.tr[0];chip.style.background=col;
+      const to=document.createElement('span');to.textContent=lg.tr[1]?'towards '+lg.tr[1]:'';hd.append(chip,to);sb.append(hd);
+      row('',hhmm(tt[lg.a]),stopName(ss[lg.a]),col,pts[0],true);
+      const n=lg.b-lg.a-1;
+      if(n>0){
+        const tg=document.createElement('div');tg.className='jtr tg';tg.style.setProperty('--c',col);
+        const a=document.createElement('span');a.className='tm';const l=document.createElement('span');l.className='ln';
+        const t=document.createElement('span');t.className='tx';t.textContent=`▸ ${n} stop${n>1?'s':''}`;tg.append(a,l,t);sb.append(tg);
+        const box=document.createElement('div');box.hidden=true;sb.append(box);
+        for(let q=lg.a+1;q<lg.b;q++){const r=document.createElement('div');r.className='jtr';r.style.setProperty('--c',col);
+          const a2=document.createElement('span');a2.className='tm';a2.textContent=hhmm(tt[q]);const l2=document.createElement('span');l2.className='ln';
+          const t2=document.createElement('span');t2.className='tx';t2.textContent=stopName(ss[q]);r.append(a2,l2,t2);const p=st(ss[q]);r.onclick=()=>map.panTo(p);box.append(r)}
+        tg.onclick=()=>{box.hidden=!box.hidden;t.textContent=(box.hidden?'▸ ':'▾ ')+n+' stop'+(n>1?'s':'')};
+      }
+      row('',hhmm(tt[lg.b]),stopName(ss[lg.b]),col,pts[pts.length-1],true);
+      const nx=legs[k+1];if(nx)row('wk','',`Change here · ${Math.max(1,Math.round((nx.tr[6][nx.a]-tt[lg.b])/60))} min`,GREY);
+    });
+    const walkTo=(A,B,tm,txt)=>{if(!A||!B)return;L.polyline([A,B],dash).addTo(g);all.push(A,B);const d=L.latLng(A).distanceTo(L.latLng(B));if(d>=40)row('wk',tm,txt(walkMin(d)),GREY,B)};
+    const start=hhmm(x.ts-wf);
+    L.circleMarker(o,{radius:7,weight:3,color:'#fff',fillColor:'#1e8e3e',fillOpacity:1}).bindTooltip('Start',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(o);
+    walkTo(o,st(x.legs[0].tr[5][x.legs[0].a]),start,m=>`Walk about ${m} min to ${stopName(x.f.i)}`);
+    busLegs(x.legs,0);
+    const X=best.X,Y=best.Y,xp=[X.lat,X.lon],yp=[Y.lat,Y.lon];
+    row('wk',hhmm(x.there),`At ${X.name} station`,GREY,xp);
+    L.polyline([xp,yp],{color:'#fff',weight:9,opacity:.9}).addTo(g);L.polyline([xp,yp],{color:TEAL,weight:5}).addTo(g);
+    L.circleMarker(xp,{radius:7,color:'#fff',weight:2,fillColor:TEAL,fillOpacity:1}).bindTooltip(X.name+' station').addTo(g);L.circleMarker(yp,{radius:7,color:'#fff',weight:2,fillColor:TEAL,fillOpacity:1}).bindTooltip(Y.name+' station').addTo(g);all.push(xp,yp);
+    const hd=document.createElement('div');hd.className='jtr hd';const chip=document.createElement('span');chip.className='rt';chip.textContent='🚆';chip.style.background=TEAL;
+    const stt=trainStatus(best.r),to=document.createElement('span');to.textContent=`${best.r.time} to ${best.r.place}${best.r.plat?' · Plat '+best.r.plat:''} · ${stt.text}`;hd.append(chip,to);sb.append(hd);
+    row('',best.r.time,X.name,TEAL,xp,true);
+    const cs=best.calls.slice(1,-1);
+    if(cs.length){
+      const tg=document.createElement('div');tg.className='jtr tg';tg.style.setProperty('--c',TEAL);const a=document.createElement('span');a.className='tm';const l=document.createElement('span');l.className='ln';
+      const t=document.createElement('span');t.className='tx';t.textContent=`▸ ${cs.length} stop${cs.length>1?'s':''}`;tg.append(a,l,t);sb.append(tg);
+      const box=document.createElement('div');box.hidden=true;sb.append(box);
+      for(const c of cs){const r=document.createElement('div');r.className='jtr';r.style.setProperty('--c',TEAL);const a2=document.createElement('span');a2.className='tm';a2.textContent=c.t||'';const l2=document.createElement('span');l2.className='ln';const t2=document.createElement('span');t2.className='tx';t2.textContent=c.n;r.append(a2,l2,t2);box.append(r)}
+      tg.onclick=()=>{box.hidden=!box.hidden;t.textContent=(box.hidden?'▸ ':'▾ ')+cs.length+' stop'+(cs.length>1?'s':'')};
+    }
+    row('',best.yt,Y.name,TEAL,yp,true);
+    let arrive=best.arrY;
+    if(via&&best.fin){
+      const f=best.fin;
+      if(f.kind==='walk'){walkTo(yp,dPt,hhmm(best.arrY),m=>`Walk about ${m} min to ${dest}`);arrive=best.fin.arr}
+      else{const bx=f.x;walkTo(yp,st(bx.legs[0].tr[5][bx.legs[0].a]),hhmm(best.arrY),m=>`Walk about ${m} min to ${stopName(bx.f.i)}`);busLegs(bx.legs,x.legs.length);walkTo(st(bx.legs[bx.legs.length-1].tr[5][bx.legs[bx.legs.length-1].b]),dPt,hhmm(bx.arrT),m=>`Walk about ${m} min to ${dest}`);arrive=best.fin.arr}
+    }
+    if(dPt){L.circleMarker(dPt,{radius:7,weight:3,color:'#fff',fillColor:'#d93025',fillOpacity:1}).bindTooltip('Destination',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(dPt)}
+    row('end',hhmm(arrive),'Arrive',GREY,dPt,true);
+    sb.append(Object.assign(document.createElement('div'),{className:'jnote foot',textContent:'Train times from National Rail. The bus and train route lines are straight between stations.'}));
+    jsheet.innerHTML='';
+    const top=document.createElement('div');top.className='jsh';
+    const ttl=document.createElement('span');ttl.className='jst';ttl.textContent=`${start} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-(x.ts-wf))/60))} min · bus, train${via?' and '+(best.fin&&best.fin.kind==='bus'?'bus':'walk'):''}`;
+    const back=document.createElement('button');back.type='button';back.textContent='◂ Plan';back.onclick=()=>{jsheet.hidden=true;jbar.firstChild.textContent='Showing your journey';jbar.hidden=false;openPage('journey')};
+    const cl=document.createElement('button');cl.type='button';cl.textContent='Close';cl.onclick=clearJRoute;
+    top.append(ttl,back,cl);jsheet.append(top,sb);
+    g.addTo(map);jLayer=g;closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;
+    try{map.fitBounds(L.latLngBounds(all).pad(.15),{paddingBottomRight:[0,Math.round(innerHeight*.4)]})}catch(e){}
+  }catch(e){logErr('train route',e&&e.message||e)}
 }
