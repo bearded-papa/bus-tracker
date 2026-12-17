@@ -65,6 +65,13 @@ class Station(unittest.TestCase):
         self.assertEqual(len(SEEN), n); self.assertIn("arrivals", b)
         t.view("HUD", "k1", "k2", arrivals=True, bases=self.bases, now=1040); self.assertEqual(len(SEEN), n + 2)
 
+    def test_a_board_towards_a_station_asks_the_service_to_filter_and_is_cached_apart(self):
+        t.view("HUD", "k1", "", bases=self.bases, now=1000); t.view("HUD", "k1", "", bases=self.bases, now=1001, to="LDS")
+        self.assertEqual(len(SEEN), 2)
+        self.assertNotIn("filterCrs", SEEN[0][0]); self.assertIn("filterCrs=LDS", SEEN[1][0]); self.assertIn("filterType=to", SEEN[1][0]); self.assertIn("numRows=10", SEEN[1][0])
+        t.view("HUD", "k1", "", bases=self.bases, now=1002, to="lds"); self.assertEqual(len(SEEN), 2)
+        self.assertEqual(t.view("HUD", "k1", "", bases=self.bases, to="Q1")[0], 404); self.assertEqual(t.view("HUD", "k1", "", bases=self.bases, to="QQQ")[0], 404)
+
     def test_bad_station_no_key_and_the_per_minute_cap(self):
         self.assertEqual(t.view("../x", "k", "")[0], 404); self.assertEqual(t.view("QQQ", "k", "")[0], 404)
         self.assertEqual(t.view("HUD", "", "")[0], 404)

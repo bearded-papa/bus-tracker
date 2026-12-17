@@ -84,7 +84,7 @@ async function trainRun(my,res,T,later,nowS){
   if(!Ys.length){say('🚉','No station near the destination','Train times need a station within about 6 km of where you are going.');return}
   const found=[],dbg=[];let failed=0;
   await Promise.all(cands.map(async X=>{
-    let b;try{b=await api('GET','/trains/board?crs='+encodeURIComponent(X.crs),undefined,true)}catch(e){failed++;dbg.push(X.name+': board unavailable');return}
+    let b;try{b=await api('GET','/trains/board?crs='+encodeURIComponent(X.crs)+'&to='+encodeURIComponent(Ys[0].crs),undefined,true)}catch(e){failed++;dbg.push(X.name+': board unavailable');return}
     const trains=[];
     for(const r of b.departures||[]){
       if(r.cancelled)continue;

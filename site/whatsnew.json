@@ -1471,6 +1471,12 @@
    "date": "2026-12-17",
    "title": "Train check shows its counts",
    "text": "When no train can be matched, the Train check line now lists, for each nearby station, how many trains call near where you are going and how many bus options reach the station."
+  },
+  {
+   "id": "2026-11-15.537",
+   "date": "2026-12-17",
+   "title": "Trains: look further ahead for your destination",
+   "text": "The bus + train plan used to see only the next 8 trains at a station, which at Huddersfield are gone within the hour. It now asks for the next trains that call where you are going, so it can find one you can actually catch."
   }
  ]
 }
