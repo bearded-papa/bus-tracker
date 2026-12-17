@@ -1,7 +1,7 @@
 """Extra alert routes besides Gotify and ntfy: Telegram, Pushover and email, sent through Apprise.
 
 What the server owner sets once (stack variables):
-  TELEGRAM_BOT_TOKEN   from @BotFather (/newbot)
+  TELEGRAM_BOT_TOKEN   from @BotFather (/newbot); or paste it in Settings, Keys (a token typed there wins)
   PUSHOVER_APP_TOKEN   from pushover.net (Create an Application)
   SMTP_HOST, SMTP_PORT (587, or 465 for SSL), SMTP_USER, SMTP_PASS, SMTP_FROM   an outgoing mail account
 
@@ -26,15 +26,33 @@ _EMAIL = {}        # account id -> {"to", "hash", "exp", "tries", "made": [times
 _SENT = {}         # (account id, route) -> [send times in the last hour]
 _BOT = {"name": "", "at": 0}
 _log = lambda *a: print("[providers]", *a, flush=True)
+TOKENS = {}   # set by server.py from Settings > Keys (a value typed there wins over the stack variable)
+KEYS = ("telegram", "pushover", "smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_from")
+KEY_RULES = {   # what Settings > Keys accepts for each: (pattern, what to say when it does not fit)
+    "telegram": (r"\d{5,14}:[A-Za-z0-9_-]{30,60}", "That does not look like a bot token. It is numbers, a colon, then letters and numbers, from @BotFather."),
+    "pushover": (r"[A-Za-z0-9]{30}", "A Pushover app token is 30 letters and numbers."),
+    "smtp_host": (r"[A-Za-z0-9.-]{1,200}", "The mail server is a name like smtp.gmail.com."),
+    "smtp_port": (r"\d{1,5}", "The port is a number, usually 587 or 465."),
+    "smtp_user": (r"[\x21-\x7e]{1,200}", "The user name has no spaces."),
+    "smtp_pass": (r"[\x20-\x7e]{1,200}", "The password is letters, numbers and symbols (no accents)."),
+    "smtp_from": (r".{1,254}", "The from address should look like bus@example.com."),
+}
+
+
+def set_token(name, value):
+    """The Telegram bot token typed on the Keys page (or "" to go back to the stack variable). A new token means a new bot, so the cached bot name is dropped."""
+    value = str(value or "").strip()
+    if TOKENS.get(name) != value: TOKENS[name] = value; _BOT.update(name="", at=0)
 
 
 # ---------- what the owner has set up ----------
 def owner():
     e = os.environ.get
-    try: port = int(e("SMTP_PORT", "") or 587)
+    t = lambda k, env, d="": TOKENS.get(k) or e(env, d)
+    try: port = int(t("smtp_port", "SMTP_PORT") or 587)
     except ValueError: port = 0
-    return {"telegram": e("TELEGRAM_BOT_TOKEN", "").strip(), "pushover": e("PUSHOVER_APP_TOKEN", "").strip(),
-            "host": e("SMTP_HOST", "").strip(), "port": port, "user": e("SMTP_USER", "").strip(), "pass": e("SMTP_PASS", ""), "from": e("SMTP_FROM", "").strip()}
+    return {"telegram": t("telegram", "TELEGRAM_BOT_TOKEN").strip(), "pushover": t("pushover", "PUSHOVER_APP_TOKEN").strip(),
+            "host": t("smtp_host", "SMTP_HOST").strip(), "port": port, "user": t("smtp_user", "SMTP_USER").strip(), "pass": t("smtp_pass", "SMTP_PASS"), "from": t("smtp_from", "SMTP_FROM").strip()}
 
 
 def available(name):
@@ -123,6 +141,24 @@ def allow(uid, name, now=None):
         l = [t for t in _SENT.get((uid, name), []) if t > now - 3600]
         if len(l) >= SEND_LIMIT[name]: _SENT[(uid, name)] = l; return False
         l.append(now); _SENT[(uid, name)] = l; return True
+
+
+def smtp_check():
+    """Settings > Keys, Test on a mail row: log in to the mail server with the saved settings (nothing is sent). Returns (ok, message); never shows the password."""
+    import smtplib
+    o = owner()
+    if not (o["host"] and o["user"] and o["pass"]): return False, "Nothing to test yet: the mail server, user name and password are needed."
+    try:
+        s = smtplib.SMTP_SSL(o["host"], o["port"], timeout=12) if o["port"] == 465 else smtplib.SMTP(o["host"], o["port"], timeout=12)
+        try:
+            if o["port"] != 465: s.starttls()
+            s.login(o["user"], o["pass"])
+        finally:
+            try: s.quit()
+            except Exception: pass
+        return True, "Works. The mail server accepted the login."
+    except smtplib.SMTPAuthenticationError: return False, "Rejected. The mail server says the user name or password is wrong."
+    except Exception as e: return False, "Could not use the mail server (%s)." % _scrub(type(e).__name__ + ": " + str(e)[:80], [o["pass"]])
 
 
 # ---------- Telegram: find the chat from a one-time start link ----------
