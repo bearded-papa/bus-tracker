@@ -142,10 +142,11 @@ async function trainRun(my,res,T,later,nowS){
 }
 // Under ordinary bus results for a longer trip: offer the bus + train plan (only when trains are set up on the server and the trip is soon).
 function trainOffer(res,T,later,nowS){
-  if(trainOn===false||!(typeof API!=='undefined'&&API&&srv.me)||jny.day||jny.trainTo||jny.trainVia||jny.from<0||jny.to<0)return;
+  if(!(typeof API!=='undefined'&&API&&srv.me)||jny.day||jny.trainTo||jny.trainVia||jny.from<0||jny.to<0)return;
   if((later?T:nowS)>nowS+6600)return;
   const a=jny.fromOpts&&jny.fromOpts.lat!=null?[jny.fromOpts.lat,jny.fromOpts.lon]:[TT.stops[jny.from][1],TT.stops[jny.from][2]],c=jny.toOpts&&jny.toOpts.lat!=null?[jny.toOpts.lat,jny.toOpts.lon]:[TT.stops[jny.to][1],TT.stops[jny.to][2]];
   if(distM(a[0],a[1],c[0],c[1])<6000)return;
+  if(trainOn===false){const n=document.createElement('div');n.className='jnote';n.textContent='🚆 Train times are off on this server: the Live Departure Board key is not set (Settings, Keys).';const f=res.querySelector(':scope > .jgrp, :scope > .jcard');if(f)res.insertBefore(n,f);else res.append(n);return}
   const w=document.createElement('div');w.className='bacts';
   pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');
   const first=res.querySelector(':scope > .jgrp, :scope > .jcard');if(first)res.insertBefore(w,first);else res.append(w);   // above the bus results, not below a long list

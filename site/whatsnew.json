@@ -1453,6 +1453,12 @@
    "date": "2026-12-17",
    "title": "Faster by train shown automatically",
    "text": "For longer trips in the next couple of hours, Plan a journey now checks bus + train for you and shows a Faster by train card above the bus results when it gets you there at least 5 minutes sooner."
+  },
+  {
+   "id": "2026-11-15.534",
+   "date": "2026-12-17",
+   "title": "Says why there is no train option",
+   "text": "On a longer trip, if train times are switched off on the server, Plan a journey now says so above the results instead of showing nothing."
   }
  ]
 }
