@@ -182,13 +182,13 @@ export function initSettings(dep){
     // Train timetable file (stage 1): upload the Marketplace timetable zip, the server reports what is inside.
     {
       const c=mk('div','wncard');where.rail_ldb.append(c);c.append(mk('b','','Train timetable file'));
-      const sm=mk('small','setnote','Download "Timetable - Full Refresh - Daily" from the Rail Data Marketplace (Data files tab), then upload the zip here. This only stores it and shows what is inside; nothing uses it yet.');sm.style.display='block';c.append(sm);
+      const sm=mk('small','setnote','Download "Timetable - Full Refresh - Daily" from the Rail Data Marketplace (Data files tab), then upload the zip here. It is stored and read into an index of trains for your map areas.');sm.style.display='block';c.append(sm);
       const out=mk('pre','setres');out.style.cssText='white-space:pre-wrap;font:12px/1.4 inherit;text-align:left;margin-top:8px';out.hidden=true;
       const fi=mk('input');fi.type='file';fi.accept='.zip,application/zip';fi.hidden=true;
-      const bar=mk('div','setbar'),up=mk('button','jmain','Choose zip file…'),rm=mk('button','del','Delete file');up.type=rm.type='button';rm.hidden=true;bar.append(up,rm);
+      const bar=mk('div','setbar'),up=mk('button','jmain','Choose zip file…'),rb=mk('button','jmain','Rebuild index'),rm=mk('button','del','Delete file');up.type=rb.type=rm.type='button';rm.hidden=rb.hidden=true;bar.append(up,rb,rm);
       const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.round(n/1e3)+' kB';
       const paint=d=>{
-        out.hidden=false;rm.hidden=!d.have;
+        out.hidden=false;rm.hidden=rb.hidden=!d.have;
         if(!d.have){out.textContent='No file uploaded yet.';return}
         const r=d.report,L=['File: '+fmt(d.size)+', uploaded '+new Date(d.uploaded*1000).toLocaleString()];
         if(d.busy||!r){L.push('Reading it…')}
@@ -202,9 +202,20 @@ export function initSettings(dep){
           Object.keys(r).filter(k=>k.startsWith('first_bytes_')).forEach(k=>L.push(k.slice(12)+': '+r[k]));
           if(r.note)L.push(r.note);L.push('Read in '+r.seconds+' s');
         }
+        const ix=d.index;
+        if(ix){
+          if(ix.busy)L.push('','Building the train index… '+(ix.msg||''));
+          else if(ix.report&&ix.report.error)L.push('','Index failed: '+ix.report.error);
+          else if(ix.report&&ix.report.ok){const q=ix.report;
+            L.push('','Index: '+q.schedules+' trains kept, '+q.calls+' stops, '+fmt(q.bytes)+', '+q.stations+' stations known'+(q.kept_stations?' ('+q.kept_stations+' in your areas)':'')+', built in '+q.seconds+' s','Kinds (P perm, O overlay, N new, C cancelled): '+JSON.stringify(q.stp));
+            if(q.records&&q.records.unknown_tiploc)L.push('Stops at places with no station code (skipped): '+q.records.unknown_tiploc);
+            if(q.sample&&q.sample.length)L.push('From the file, next Huddersfield to Leeds trains (compare with a live board):',...q.sample.map(x=>'  '+x));
+            else L.push('No Huddersfield to Leeds trains found in the next 3 hours.')}
+        }
         out.textContent=L.join('\n');
       };
-      const poll=async()=>{try{const d=await api('GET','/trainfile');paint(d);if(d.busy)setTimeout(poll,1500)}catch(e){out.hidden=false;out.textContent=String(e&&(e.detail||e.message)||e)}};
+      const poll=async()=>{try{const d=await api('GET','/trainfile');paint(d);if(d.busy||(d.index&&d.index.busy))setTimeout(poll,1500)}catch(e){out.hidden=false;out.textContent=String(e&&(e.detail||e.message)||e)}};
+      rb.onclick=async()=>{rb.disabled=true;try{paint(await api('POST','/trainfile/index',{}));setTimeout(poll,1500)}catch(e){out.textContent=String(e&&(e.detail||e.message)||e)}rb.disabled=false};
       up.onclick=()=>fi.click();
       fi.onchange=()=>{const f=fi.files[0];if(!f)return;fi.value='';up.disabled=true;out.hidden=false;out.textContent='Uploading 0%';
         const x=new XMLHttpRequest();x.open('POST','/api/trainfile');x.setRequestHeader('Content-Type','application/octet-stream');
