@@ -306,6 +306,21 @@ class Http(unittest.TestCase):
             if keep is None: os.environ.pop("DATA_DIR", None)
             else: os.environ["DATA_DIR"] = keep
 
+    def test_train_file_age_is_open_to_signed_in_users(self):
+        p, s, sam = self.make_two()
+        keep = os.environ.get("DATA_DIR"); os.environ["DATA_DIR"] = self.tmp
+        try:
+            st, d, _, _ = self.call("GET", "/api/trains/file", cookie=s)
+            self.assertEqual((st, d["have"], d["old"], d["stale"]), (200, False, False, False))
+            os.makedirs(self.tmp + "/trains", exist_ok=True); open(self.tmp + "/trains/timetable.zip", "wb").write(b"x")
+            os.utime(self.tmp + "/trains/timetable.zip", (time.time() - 40 * 86400,) * 2)
+            st, d, _, _ = self.call("GET", "/api/trains/file", cookie=s)
+            self.assertEqual((st, d["days"], d["old"], d["stale"]), (200, 40, True, True))
+            self.assertEqual(self.call("GET", "/api/trains/file", cookie="")[0], 401)
+        finally:
+            if keep is None: os.environ.pop("DATA_DIR", None)
+            else: os.environ["DATA_DIR"] = keep
+
     def test_scheduled_trains_come_from_the_index(self):
         import time as _t, test_trainindex as tix
         p, s, sam = self.make_two()

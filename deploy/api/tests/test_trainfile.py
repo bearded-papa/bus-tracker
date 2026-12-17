@@ -49,6 +49,18 @@ class TrainFile(unittest.TestCase):
         self.assertIn("error", trainfile.status()["report"])
         trainfile.delete(); self.assertFalse(trainfile.status()["have"])
 
+    def test_age_and_weekly_reminder(self):
+        self.assertEqual(trainfile.age_info(), {"have": False, "days": None, "old": False, "stale": False})
+        self.assertFalse(trainfile.remind_due())
+        os.makedirs(os.path.join(self.tmp, "trains")); open(trainfile._path(), "wb").write(b"x")
+        now = time.time()
+        for days, old, stale in ((3, False, False), (14, True, False), (29, True, False), (30, True, True)):
+            os.utime(trainfile._path(), (now - days * 86400 - 60,) * 2)
+            i = trainfile.age_info(now); self.assertEqual((i["days"], i["old"], i["stale"]), (days, old, stale))
+        self.assertTrue(trainfile.remind_due(now))
+        trainfile.remind_done(now); self.assertFalse(trainfile.remind_due(now + 6 * 86400)); self.assertTrue(trainfile.remind_due(now + 7 * 86400 + 1))
+        os.utime(trainfile._path(), (now - 3 * 86400,) * 2); self.assertFalse(trainfile.remind_due(now + 30 * 86400 - 40 * 86400 + 0))
+
 
 if __name__ == "__main__":
     unittest.main()

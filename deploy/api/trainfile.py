@@ -121,7 +121,43 @@ def status():
     return out
 
 
+OLD_DAYS = 14     # admins are reminded from here
+STALE_DAYS = 30   # everyone is warned from here
+
+
+def age_days(now=None):
+    """Whole days since the file was uploaded; None when there is none."""
+    try: up = os.path.getmtime(_path())
+    except OSError: return None
+    return max(0, int(((time.time() if now is None else now) - up) // 86400))
+
+
+def age_info(now=None):
+    d = age_days(now)
+    return {"have": d is not None, "days": d, "old": d is not None and d >= OLD_DAYS, "stale": d is not None and d >= STALE_DAYS}
+
+
+def _remind_path(): return os.path.join(_dir(), "remind.json")
+
+
+def remind_due(now=None, every=7 * 86400):
+    """True when the file is old and admins have not been told in the last `every` seconds. Call remind_done() after telling them."""
+    now = time.time() if now is None else now
+    if not age_info(now)["old"]: return False
+    try:
+        with open(_remind_path()) as f: last = float(json.load(f).get("last") or 0)
+    except (OSError, ValueError, TypeError): last = 0
+    return now - last >= every
+
+
+def remind_done(now=None):
+    try:
+        os.makedirs(_dir(), exist_ok=True)
+        with open(_remind_path(), "w") as f: json.dump({"last": time.time() if now is None else now}, f)
+    except OSError: pass
+
+
 def delete():
-    for p in (_path(), _report()):
+    for p in (_path(), _report(), _remind_path()):
         try: os.remove(p)
         except OSError: pass

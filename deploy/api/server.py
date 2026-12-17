@@ -1563,6 +1563,18 @@ def check_timetable_age():
         notify("Bus tracker", f"The timetable {what}, so stop boards may be out of date. Check bus-tracker-timetable.service.", None, 8, 3)
 
 
+def train_age_loop():
+    """Once a week while the uploaded train timetable file is over 14 days old, tell every admin (daytime only)."""
+    while True:
+        try:
+            if 8 <= time.gmtime().tm_hour < 20 and trainfile.remind_due():
+                d = trainfile.age_days()
+                tell_admins("Train timetable file is old", f"The train timetable file was uploaded {d} days ago, so plans for tomorrow and later may be out of date. Upload a fresh one under Admin, Keys, Trains.")
+                trainfile.remind_done()
+        except Exception as e: log("train file age check error:", repr(e))
+        time.sleep(3600)
+
+
 def watcher():
     while True:
         def one_account():
@@ -1867,6 +1879,8 @@ class H(BaseHTTPRequestHandler):
                 last = OUT_N[0]
                 items = [x for x in OUTBOX if x["id"] > since and time.time() - x["t"] < 86400 and x.get("u") == cur_uid()] if since >= 0 else []
             return self.send(200, {"last": last, "items": items})
+        if self.path.split("?")[0] == "/api/trains/file":   # how old the uploaded timetable file is (any signed-in user: the pop-over cards read it)
+            return self.send(200, trainfile.age_info())
         if self.path.split("?")[0] == "/api/trains/scheduled":   # trains from the uploaded timetable file (tomorrow, or beyond the live board's 3 hours); no live delays
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             crs, to = (qs.get("crs") or [""])[0].upper(), (qs.get("to") or [""])[0].upper()
@@ -2338,6 +2352,7 @@ if __name__ == "__main__":
     accounts.mark_existing_set_up()
     threading.Thread(target=watcher, daemon=True).start()
     threading.Thread(target=areas.nightly_loop, daemon=True).start()
+    threading.Thread(target=train_age_loop, daemon=True).start()
     threading.Thread(target=disruptions.loop, daemon=True).start()
     threading.Thread(target=updatecheck.loop, daemon=True).start()
     threading.Thread(target=providers.tg_loop, args=(tg_connected,), daemon=True).start()
