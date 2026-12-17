@@ -588,7 +588,7 @@ disruptions.init(KEY, log)
 KEYS_FILE = os.path.join(DATA, "keys.json")
 KEY_ENV = {"bods": KEY, "os": OSKEY, "ors": ORSKEY, "telegram": os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(), "pushover": os.environ.get("PUSHOVER_APP_TOKEN", "").strip(),
            "smtp_host": os.environ.get("SMTP_HOST", "").strip(), "smtp_port": os.environ.get("SMTP_PORT", "").strip(), "smtp_user": os.environ.get("SMTP_USER", "").strip(), "smtp_pass": os.environ.get("SMTP_PASS", ""), "smtp_from": os.environ.get("SMTP_FROM", "").strip(),
-           "rail_ldb": os.environ.get("RAIL_LDB_KEY", "").strip(),
+           "rail_ldb": os.environ.get("RAIL_LDB_KEY", "").strip(), "rail_arr": os.environ.get("RAIL_ARR_KEY", "").strip(), "rail_svc": os.environ.get("RAIL_SVC_KEY", "").strip(),
            "public_url": PUBLIC if "PUBLIC" in globals() else os.environ.get("PUBLIC_URL", "").rstrip("/")}
 
 
@@ -643,24 +643,6 @@ def keys_save(new):
 
 keys_apply()
 
-RAIL_LDB = "https://api1.raildata.org.uk/1010-live-departure-board-dep1_2/LDBWS/api/20220120/"   # Rail Data Marketplace, Live Departure Board; the consumer key goes in the x-apikey header
-
-
-def rail_test(val):
-    """Settings > Keys > Trains: ask the Live Departure Board for the next trains at one station and say what came back (and how fast). Never echoes the key."""
-    t0 = time.time()
-    try:
-        req = urllib.request.Request(RAIL_LDB + "GetDepBoardWithDetails/HUD?" + urllib.parse.urlencode({"numRows": 3}), headers={"x-apikey": val, "User-Agent": "bus-tracker-api/1.0"})
-        with urllib.request.urlopen(req, timeout=15) as r: data = json.loads(r.read().decode("utf-8", "replace"))
-    except urllib.error.HTTPError as e:
-        if e.code in (401, 403): return False, "Rejected (%d). Use the Consumer key from the product's Specification tab, and check you subscribed to the Live Departure Board product." % e.code
-        if e.code == 429: return True, "The key looks valid, but the service says too many requests right now (429)."
-        return False, "The service answered %d, so the test is inconclusive." % e.code
-    except Exception as e: return False, "Could not reach the service (%s)." % type(e).__name__
-    n = len(((data.get("trainServices") if isinstance(data, dict) else None) or []))
-    return True, "Works. %s next train%s from Huddersfield (HUD) in %.1f s. Nothing is shown in the app yet." % (n if n else "No", "" if n == 1 else "s", time.time() - t0)
-
-
 def keys_test(k, val=""):
     """Try one key against its real service. Returns (ok, message); never echoes the key."""
     st = keys_stored(); val = (val or "").strip() or st.get(k) or KEY_ENV.get(k, "")
@@ -669,7 +651,9 @@ def keys_test(k, val=""):
         if k == "bods": u = BODS + "?" + urllib.parse.urlencode({"api_key": val, "boundingBox": "-1.82,53.63,-1.74,53.68"})
         elif k == "os": u = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": "Huddersfield", "maxresults": 1, "key": val})
         elif k == "ors": u = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking?" + urllib.parse.urlencode({"api_key": val, "start": "-1.7800,53.6458", "end": "-1.7780,53.6470"})
-        elif k == "rail_ldb": return rail_test(val)
+        elif k == "rail_ldb": return trains.test_key("dep", val)
+        elif k == "rail_arr": return trains.test_key("arr", val)
+        elif k == "rail_svc": return trains.test_svc(val, st.get("rail_ldb") or KEY_ENV.get("rail_ldb", ""))
         elif k == "telegram":
             if not re.fullmatch(r"\d{5,14}:[A-Za-z0-9_-]{30,60}", val): return False, "That does not look like a bot token."
             u = "https://api.telegram.org/bot" + val + "/getMe"
@@ -1732,10 +1716,10 @@ class H(BaseHTTPRequestHandler):
                     if k not in KEY_ENV: self.send_auth(400, {"error": "Unknown key"}); return True
                     st = keys_stored(); accounts.audit(me["name"], "viewed the " + k + " key"); self.send_auth(200, {"value": st.get(k) or KEY_ENV.get(k, "")}); return True
                 if path == "/api/keys/trains-check" and method == "POST":   # the trains measuring spike (under /api/keys so it reaches this admin block): counts stations per installed area and times a few live boards
-                    key = keys_stored().get("rail_ldb") or KEY_ENV.get("rail_ldb", "")
-                    if not key: self.send_auth(400, {"error": "Save the Live Departure Board key first."}); return True
+                    st = keys_stored(); ks = {n: st.get("rail_" + n) or KEY_ENV.get("rail_" + n, "") for n in ("ldb", "arr", "svc")}
+                    if not ks["ldb"]: self.send_auth(400, {"error": "Save the Live Departure Board key first."}); return True
                     named = [(a.get("name") or a["id"], areas.area_box(a)) for a in areas.all_areas() if os.path.exists(areas.afile(a["id"]))]
-                    res = trains.spike(key, named); accounts.audit(me["name"], "ran the trains check"); self.send_auth(200, {"lines": trains.summary(res), "result": res}); return True
+                    res = trains.spike({"dep": ks["ldb"], "arr": ks["arr"], "svc": ks["svc"]}, named); accounts.audit(me["name"], "ran the trains check"); self.send_auth(200, {"lines": trains.summary(res), "result": res}); return True
                 if path == "/api/keys/test" and method == "POST":
                     b = self.body(); ok, msg = keys_test(str(b.get("k", "")), str(b.get("value", ""))); self.send_auth(200, {"ok": ok, "msg": msg}); return True
                 if path == "/api/keys" and method == "POST":
