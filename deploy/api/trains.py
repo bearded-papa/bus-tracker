@@ -138,6 +138,7 @@ def summary(r):
 # ---- Next trains at a station (what the app's station sheet asks for) ----
 import re, threading
 _CACHE, _CALLS, _LK = {}, [], threading.Lock()
+_FILLER = {"station", "stations", "railway", "rail", "train", "trains", "stn", "the"}
 TTL = 30            # seconds a board is reused, so many people tapping one station cost one call
 MAX_PER_MIN = 60    # calls to the Marketplace per minute in total
 
@@ -149,10 +150,14 @@ def stations_in(box):
 
 def search(q, limit=6):
     """Stations whose name contains q (3+ letters), best matches first: a name that starts with it comes before one that only contains it."""
-    q = " ".join((q or "").lower().split())
-    if len(q) < 3: return []
-    hit = [x for x in stations() if q in x[1].lower()]
-    hit.sort(key=lambda x: (not x[1].lower().startswith(q), len(x[1])))
+    words = [w for w in re.findall(r"[a-z0-9]+", (q or "").lower()) if w not in _FILLER]   # "Leeds railway station" and "Leeds train" both mean Leeds
+    if not words or len("".join(words)) < 3: return []
+    def has(name):
+        parts = re.findall(r"[a-z0-9]+", name.lower())
+        return all(any(p.startswith(w) for p in parts) for w in words)
+    hit = [x for x in stations() if has(x[1])]
+    first = words[0]
+    hit.sort(key=lambda x: (not x[1].lower().startswith(first), len(x[1])))
     return [{"crs": c, "name": n, "lat": la, "lon": lo} for c, n, la, lo in hit[:limit]]
 
 

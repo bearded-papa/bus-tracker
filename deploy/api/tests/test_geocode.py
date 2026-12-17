@@ -63,9 +63,12 @@ class Geocode(unittest.TestCase):
         self.assertIn("Leeds", names[:2]); self.assertIn("Leeds Railway Station", names[:2])   # both above the Station Roads
 
     def test_without_a_match_nearest_first_as_before(self):
-        st, body = m.geocode("Station", 53.7, -1.75)   # every result holds the word: all in one group, nearest first
-        d = [m._km(53.7, -1.75, i["lat"], i["lon"]) for i in body["items"]]
-        self.assertEqual(d, sorted(d))
+        st, body = m.geocode("Station", 53.7, -1.75)   # every result holds the word: one group; places first, then streets, each nearest first
+        items = body["items"]; flags = [m._streety(i) for i in items]
+        self.assertEqual(flags, sorted(flags))
+        for want in (False, True):
+            d = [m._km(53.7, -1.75, i["lat"], i["lon"]) for i in items if m._streety(i) == want]
+            self.assertEqual(d, sorted(d))
 
     def test_the_town_you_typed_counts(self):
         st, body = m.geocode("Station Road Morley")
@@ -101,6 +104,22 @@ class Geocode(unittest.TestCase):
         m.urllib.request.urlopen = lambda url, timeout=0: (_ for _ in ()).throw(OSError("down"))
         st, body = m.geocode("Leeds Train Station")
         self.assertEqual(st, 502)
+
+
+class Streets(unittest.TestCase):
+    def test_places_come_before_streets_even_when_the_street_is_nearer(self):
+        rows = [({"name": "Railway Street", "sub": "Named Road, Leeds", "lat": 53.646, "lon": -1.78}, 0),
+                ({"name": "Leeds", "sub": "Railway Station, Leeds", "lat": 53.795, "lon": -1.547}, 1),
+                ({"name": "Railway Close", "sub": "Named Road, Leeds", "lat": 53.647, "lon": -1.781}, 2),
+                ({"name": "Leeds Railway Station", "sub": "train station, Leeds", "lat": 53.796, "lon": -1.548}, 3)]
+        names = [i["name"] for i in m.geo_rank(rows, "leeds railway station", (53.645, -1.78))]
+        self.assertEqual(names[:2], ["Leeds", "Leeds Railway Station"]); self.assertEqual(set(names[2:]), {"Railway Street", "Railway Close"})
+
+    def test_what_counts_as_a_street(self):
+        self.assertTrue(m._streety({"name": "Station Road", "sub": "Named Road, Morley"}))
+        self.assertTrue(m._streety({"name": "Elm Close", "sub": "somewhere"}))
+        self.assertFalse(m._streety({"name": "Leeds", "sub": "Railway Station, Leeds"}))
+        self.assertFalse(m._streety({"name": "Roadside Cafe", "sub": "cafe, Leeds"}))
 
 
 if __name__ == "__main__":
