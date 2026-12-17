@@ -1513,6 +1513,12 @@
    "date": "2026-12-17",
    "title": "Train timetable index (admin)",
    "text": "After you upload the train timetable zip, the server now reads it into an index of the trains that call near your map areas, applying the cancellation and overlay rules. The Keys page shows what it found and the next Huddersfield to Leeds trains from the file so you can compare them with a live board. Nothing in the planner uses it yet."
+  },
+  {
+   "id": "2026-11-15.544",
+   "date": "2026-12-17",
+   "title": "Train plan card matches the bus cards",
+   "text": "The bus + train card in the plan list is now built the same way as a bus card, so it has the same Save, Alert and Problem buttons, the Board at choice and the live status line. The Rebuild index button on the Keys page now says what it is doing, and tells you if the API container needs updating."
   }
  ]
 }

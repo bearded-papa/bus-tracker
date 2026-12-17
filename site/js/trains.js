@@ -111,31 +111,29 @@ async function trainRun(my,res,T,later,nowS){
   const h=document.createElement('div');h.className='phead2';h.textContent=(jny.fromLabel||stopName(jny.from))+' → '+dest+' (bus + train)';res.append(h);
   if(via){const bk=document.createElement('button');bk.className='follow sm grey2';bk.textContent='◂ Buses only';bk.onclick=()=>{jny.trainVia=false;jRun()};res.append(bk)}
   if(!list.length){pempty(res,'🚆',failed===cands.length?'Train times are not available right now':'No train you can reach in time',failed===cands.length?'Try again in a minute.':'No train to '+(tt?tt.name:'a station near '+dest)+' leaves from a nearby station after a bus could get you there, in the next couple of hours.'+(dbg.length?' ['+dbg.join('; ')+']':''));return}
-  const best=list[0],x=best.bus.x,wf=Math.round(x.f.d/WALKSPD),spare=Math.round(best.spareSecs/60);
-  const card=document.createElement('div');card.className='jcard';
-  const hd=document.createElement('div');hd.className='jh';
-  const b=document.createElement('b');b.textContent=`Leave ${hhmm(x.ts-wf)} · there ${hhmm(done(best))}`;
-  const sm=document.createElement('small');sm.textContent=`${Math.max(1,Math.round((done(best)-(x.ts-wf))/60))} min · ${via?'bus, train and '+(best.fin.kind==='bus'?'bus':'walk'):'bus and train'}`;hd.append(b,sm);card.append(hd);
-  const note=(t,cls)=>{const d=document.createElement('div');d.className='jchg'+(cls?' '+cls:'');d.textContent=t;card.append(d)};
-  if(x.f.d>=40)note(`${hhmm(x.ts-wf)} Walk about ${walkMin(x.f.d)} min to ${stopName(x.f.i)}`);
-  x.legs.forEach(lg=>card.append(legRow(lg.tr,`${hhmm(lg.tr[6][lg.a])} ${stopName(lg.tr[5][lg.a])} → ${hhmm(lg.tr[6][lg.b])} ${stopName(lg.tr[5][lg.b])}`)));
-  const tight=spare<5;
-  note(`${hhmm(x.there)} At ${best.X.name} station · ${spare} min to spare${tight?' (tight)':''}`,tight?'late':'');
-  const stt=trainStatus(best.r),tl=document.createElement('div');tl.className='jleg trainleg';
-  const ic=document.createElement('span');ic.className='rt';ic.textContent='🚆';ic.style.background='#00897b';
-  const tx=document.createElement('span');tx.textContent=`${best.r.time} to ${best.r.place}${best.r.plat?' · Plat '+best.r.plat:''} · ${stt.text}`;if(stt.late)tx.className='late';tl.append(ic,tx);card.append(tl);
-  const cs=best.calls;if(cs.length>1){const c=document.createElement('div');c.className='tcalls';c.textContent='Calls at: '+cs.map(q=>q.n+(q.t?' '+q.t:'')).join(' · ');card.append(c)}
-  note(`Arrive ${best.Y.name} ${best.yt}${best.arrY!==trainSecs(best.yt,nowS)?' (about '+hhmm(best.arrY)+' with the delay)':''}`);
-  if(via){
-    const sp=document.createElement('div');sp.className='jgrp';sp.textContent='Then in '+best.Y.name;card.append(sp);
-    const f=best.fin;
-    if(f.kind==='walk')note(`${hhmm(best.arrY)} Walk about ${Math.max(1,Math.round(f.secs/60))} min to ${dest}`);
-    else{const bx=f.x;if(bx.f.d>=40)note(`${hhmm(best.arrY)} Walk about ${walkMin(bx.f.d)} min to ${stopName(bx.f.i)}`);
-      bx.legs.forEach(lg=>card.append(legRow(lg.tr,`${hhmm(lg.tr[6][lg.a])} ${stopName(lg.tr[5][lg.a])} → ${hhmm(lg.tr[6][lg.b])} ${stopName(lg.tr[5][lg.b])}`)));
-      if(bx.t.d>=40)note(`${hhmm(bx.arrT)} Walk about ${walkMin(bx.t.d)} min to ${dest}`)}
-  }
-  {const go=document.createElement('div');go.className='jgo';const l=document.createElement('span');l.innerHTML=MAPICO(14);l.append('Route & times ›');go.append(l);card.append(go)}
-  card.style.cursor='pointer';card.onclick=()=>showTrainTrip(best,o,dPt,dest,via);
+  const best=list[0],x=best.bus.x,spare=Math.round(best.spareSecs/60);
+  // The card is the ordinary plan card (same buttons, Board at, status), with the train and what follows added after the bus legs.
+  const jext=trainJExt(best,dPt,dest,via);
+  const ext={num:'🚆',endsX:{f:o,t:[best.X.lat,best.X.lon]},destName:best.X.name+' station',desc:jext.desc,arrive:done(best),jext,open:()=>showTrainTrip(best,o,dPt,dest,via),
+    tail:(card,note,legRow)=>{
+      const tight=spare<5;
+      note(`${hhmm(x.there)} At ${best.X.name} station · ${spare} min to spare${tight?' (tight)':''}`,tight?'late':'');
+      const stt=trainStatus(best.r),tl=document.createElement('div');tl.className='jleg trainleg';
+      const ic=document.createElement('span');ic.className='rt';ic.textContent='🚆';ic.style.background='#00897b';
+      const tx=document.createElement('span');tx.textContent=`${best.r.time} to ${best.r.place}${best.r.plat?' · Plat '+best.r.plat:''} · ${stt.text}`;if(stt.late)tx.className='late';tl.append(ic,tx);card.append(tl);
+      const cs=best.calls;if(cs.length>1){const c=document.createElement('div');c.className='tcalls';c.textContent='Calls at: '+cs.map(q=>q.n+(q.t?' '+q.t:'')).join(' · ');card.append(c)}
+      note(`Arrive ${best.Y.name} ${best.yt}${best.arrY!==trainSecs(best.yt,nowS)?' (about '+hhmm(best.arrY)+' with the delay)':''}`);
+      if(via){
+        const sp=document.createElement('div');sp.className='jgrp';sp.textContent='Then in '+best.Y.name;card.append(sp);
+        const f=best.fin;
+        if(f.kind==='walk')note(`${hhmm(best.arrY)} Walk about ${Math.max(1,Math.round(f.secs/60))} min to ${dest}`);
+        else{const bx=f.x;if(bx.f.d>=40)note(`${hhmm(best.arrY)} Walk about ${walkMin(bx.f.d)} min to ${stopName(bx.f.i)}`);
+          bx.legs.forEach(lg=>card.append(legRow(lg.tr,`${hhmm(lg.tr[6][lg.a])} ${stopName(lg.tr[5][lg.a])} → ${hhmm(lg.tr[6][lg.b])} ${stopName(lg.tr[5][lg.b])}`)));
+          if(bx.t.d>=40)note(`${hhmm(bx.arrT)} Walk about ${walkMin(bx.t.d)} min to ${dest}`)}
+      }
+    }};
+  const card=optCardMaker?optCardMaker(x,0,ext):null;
+  if(!card){pempty(res,'🚆','Could not show the train plan','Try again.');return}
   card.append(Object.assign(document.createElement('div'),{className:'jnote foot',textContent:'Data provided by National Rail'}));
   res.append(card);
   const rest=list.slice(1,5);
@@ -194,8 +192,7 @@ function trainPickStation(choose,s){
 
 // The route of a bus + train plan: the same sheet a bus plan opens (Save, Alert, Start, Problem, Copy, weather, street walks) for the bus part,
 // with the train and anything after it added by `tail`. Save, Alert and Start work on the bus legs up to the station.
-function showTrainTrip(best,o,dPt,dest,via){
-  try{
+function trainJExt(best,dPt,dest,via){
     const x=best.bus.x,X=best.X,Y=best.Y,xp=[X.lat,X.lon],yp=[Y.lat,Y.lon],GREY='#5f6368',TEAL='#00897b',st=i=>[TT.stops[i][1],TT.stops[i][2]];
     const dash={color:GREY,weight:4,dashArray:'2 8',lineCap:'round'};
     const ext={foot:'Train times from National Rail. The train line is straight between stations.',destName:X.name+' station',desc:'bus, train'+(via?' and '+(best.fin&&best.fin.kind==='bus'?'bus':'walk'):' and walk'),
@@ -251,6 +248,9 @@ function showTrainTrip(best,o,dPt,dest,via){
         if(dPt){L.circleMarker(dPt,{radius:7,weight:3,color:'#fff',fillColor:'#d93025',fillOpacity:1}).bindTooltip('Destination',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(dPt)}
         return {arrive,dPt};
       }};
-    showJourney(x.legs,x.walk||null,{f:o,t:xp},null,false,ext);
-  }catch(e){logErr('train route',e&&e.message||e)}
+    return ext;
+}
+function showTrainTrip(best,o,dPt,dest,via){
+  try{showJourney(best.bus.x.legs,best.bus.x.walk||null,{f:o,t:[best.X.lat,best.X.lon]},null,false,trainJExt(best,dPt,dest,via))}
+  catch(e){logErr('train route',e&&e.message||e)}
 }

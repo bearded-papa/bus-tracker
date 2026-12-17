@@ -215,7 +215,7 @@ export function initSettings(dep){
         out.textContent=L.join('\n');
       };
       const poll=async()=>{try{const d=await api('GET','/trainfile');paint(d);if(d.busy||(d.index&&d.index.busy))setTimeout(poll,1500)}catch(e){out.hidden=false;out.textContent=String(e&&(e.detail||e.message)||e)}};
-      rb.onclick=async()=>{rb.disabled=true;try{paint(await api('POST','/trainfile/index',{}));setTimeout(poll,1500)}catch(e){out.textContent=String(e&&(e.detail||e.message)||e)}rb.disabled=false};
+      rb.onclick=async()=>{rb.disabled=true;rb.textContent='Starting…';out.hidden=false;out.textContent='Asking the server to build the index…';try{const d=await api('POST','/trainfile/index',{});if(!d.index){out.textContent='The server answered, but it is an older version without the index. Update the API container too (pull :beta and redeploy it).';rb.disabled=false;rb.textContent='Rebuild index';return}paint(d);setTimeout(poll,1500)}catch(e){out.textContent='Could not start the index: '+String(e&&(e.detail||e.message)||e)+(/not found/i.test(String(e&&(e.detail||e.message)))?'. The API container is probably still on an older version: pull :beta and redeploy it.':'')}rb.disabled=false;rb.textContent='Rebuild index'};
       up.onclick=()=>fi.click();
       fi.onchange=()=>{const f=fi.files[0];if(!f)return;fi.value='';up.disabled=true;out.hidden=false;out.textContent='Uploading 0%';
         const x=new XMLHttpRequest();x.open('POST','/api/trainfile');x.setRequestHeader('Content-Type','application/octet-stream');
