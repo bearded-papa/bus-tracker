@@ -1,7 +1,7 @@
 """Extra alert routes besides Gotify and ntfy: Telegram, Pushover and email, sent through Apprise.
 
 What the server owner sets once (stack variables):
-  TELEGRAM_BOT_TOKEN   from @BotFather (/newbot)
+  TELEGRAM_BOT_TOKEN   from @BotFather (/newbot); or paste it in Settings, Keys (a token typed there wins)
   PUSHOVER_APP_TOKEN   from pushover.net (Create an Application)
   SMTP_HOST, SMTP_PORT (587, or 465 for SSL), SMTP_USER, SMTP_PASS, SMTP_FROM   an outgoing mail account
 
@@ -26,6 +26,13 @@ _EMAIL = {}        # account id -> {"to", "hash", "exp", "tries", "made": [times
 _SENT = {}         # (account id, route) -> [send times in the last hour]
 _BOT = {"name": "", "at": 0}
 _log = lambda *a: print("[providers]", *a, flush=True)
+TOKENS = {}   # set by server.py from Settings > Keys (a token typed there wins over the stack variable)
+
+
+def set_token(name, value):
+    """The Telegram bot token typed on the Keys page (or "" to go back to the stack variable). A new token means a new bot, so the cached bot name is dropped."""
+    value = str(value or "").strip()
+    if TOKENS.get(name) != value: TOKENS[name] = value; _BOT.update(name="", at=0)
 
 
 # ---------- what the owner has set up ----------
@@ -33,7 +40,7 @@ def owner():
     e = os.environ.get
     try: port = int(e("SMTP_PORT", "") or 587)
     except ValueError: port = 0
-    return {"telegram": e("TELEGRAM_BOT_TOKEN", "").strip(), "pushover": e("PUSHOVER_APP_TOKEN", "").strip(),
+    return {"telegram": TOKENS.get("telegram") or e("TELEGRAM_BOT_TOKEN", "").strip(), "pushover": e("PUSHOVER_APP_TOKEN", "").strip(),
             "host": e("SMTP_HOST", "").strip(), "port": port, "user": e("SMTP_USER", "").strip(), "pass": e("SMTP_PASS", ""), "from": e("SMTP_FROM", "").strip()}
 
 

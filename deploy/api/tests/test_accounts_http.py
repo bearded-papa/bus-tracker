@@ -336,8 +336,6 @@ class Http(unittest.TestCase):
         self.assertEqual(len(seen), 2); self.assertEqual(len(set(seen)), 2); self.assertIsNone(m.cur_uid())
 
 
-if __name__ == "__main__":
-    unittest.main()
 
     def test_two_factor_sign_in_end_to_end(self):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
@@ -407,3 +405,27 @@ if __name__ == "__main__":
             self.assertFalse(self.call("POST", "/api/notify/test", {"channel": "telegram"}, s)[1]["ok"])
         with unittest.mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": ""}):   # the owner has not set Telegram up
             self.assertEqual(self.call("POST", "/api/notify/telegram/link", {}, s)[0], 400)
+
+    def test_telegram_bot_token_on_the_keys_page(self):
+        import providers
+        tok = "123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ_abc12345"
+        with unittest.mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": ""}):
+            keep = (providers.TOKENS.copy(), dict(m.KEY_ENV)); m.KEY_ENV["telegram"] = ""
+            try:
+                _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+                self.assertFalse(providers.available("telegram")); self.assertFalse(self.call("GET", "/api/keys", cookie=p)[1]["telegram"]["set"])
+                self.assertEqual(self.call("POST", "/api/keys", {"telegram": "not a token"}, p)[0], 400)
+                st, v, _, _ = self.call("POST", "/api/keys", {"telegram": tok}, p); self.assertEqual(st, 200)
+                self.assertEqual(v["telegram"], {"set": True, "from": "app"}); self.assertNotIn(tok, json.dumps(v))
+                self.assertTrue(providers.available("telegram"))   # used straight away
+                with unittest.mock.patch.object(m.urllib.request, "urlopen") as uo:
+                    uo.return_value.__enter__.return_value.status = 200
+                    self.assertTrue(self.call("POST", "/api/keys/test", {"k": "telegram", "value": ""}, p)[1]["ok"])
+                    self.assertIn("/bot" + tok + "/getMe", uo.call_args.args[0].full_url)
+                self.assertEqual(self.call("POST", "/api/keys", {"telegram": ""}, p)[0], 200); self.assertFalse(providers.available("telegram"))
+            finally:
+                providers.TOKENS.clear(); providers.TOKENS.update(keep[0]); m.KEY_ENV.update(keep[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1345,6 +1345,12 @@
    "date": "2026-12-16",
    "title": "Are you on this bus?",
    "text": "When the app is open and you are moving like a bus with a live bus right beside you going your way, a small card asks \"Are you on the 363?\" and offers the one or two nearest buses. Tap yours and the app follows it, then lets you pick the stop where you get off and sets a Get off alert for it. \"No, not on a bus\" stops it asking for an hour, and \"Don't ask again\" turns it off (Settings, Preferences, Ask if I am on a bus; this device only). It needs location allowed and uses the GPS while the app is open, which uses more battery. Not tried on a real bus ride yet."
+  },
+  {
+   "id": "2026-11-15.516",
+   "date": "2026-12-17",
+   "title": "Telegram bot token on the Keys page",
+   "text": "Admins can now paste the Telegram bot token in Settings, Keys, under Telegram bot, instead of setting a variable on the API container. A token typed there is used straight away and wins over the container variable. Test asks Telegram who the bot is. Like the other keys it is never shown back unless you press the eye."
   }
  ]
 }

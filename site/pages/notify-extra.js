@@ -7,7 +7,7 @@ const code=t=>el('code','',t);
 
 // What the person does first (telegram / pushover / email), and what the server owner sets once.
 const OWNER={
-  telegram:[['In Telegram open ',link('https://t.me/BotFather','@BotFather'),' and send /newbot. Follow its questions.'],'Copy the token it gives you (numbers, a colon, then letters).',['Add it to the API container as the variable ',code('TELEGRAM_BOT_TOKEN'),' and redeploy the API.']],
+  telegram:[['In Telegram open ',link('https://t.me/BotFather','@BotFather'),' and send /newbot. Follow its questions.'],'Copy the token it gives you (numbers, a colon, then letters).',['Paste it in Settings, Keys, under Telegram bot, and press Save. (Or set the variable ',code('TELEGRAM_BOT_TOKEN'),' on the API container and redeploy.)']],
   pushover:[['Sign in at ',link('https://pushover.net/apps/build','pushover.net'),' and create an application (any name).'],'Copy its API token.',['Add it to the API container as ',code('PUSHOVER_APP_TOKEN'),' and redeploy the API.']],
   email:[['Pick a mail account that can send mail. For Gmail make an ',link('https://myaccount.google.com/apppasswords','app password'),'.'],['Add these to the API container: ',code('SMTP_HOST'),', ',code('SMTP_PORT'),' (587, or 465 for SSL), ',code('SMTP_USER'),', ',code('SMTP_PASS'),' and ',code('SMTP_FROM'),'.'],'Redeploy the API.']
 };

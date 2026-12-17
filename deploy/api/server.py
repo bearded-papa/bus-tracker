@@ -585,7 +585,7 @@ disruptions.init(KEY, log)
 
 # ---------- keys typed into the app (admin, Settings > Keys): a stored value wins over the stack variable ----------
 KEYS_FILE = os.path.join(DATA, "keys.json")
-KEY_ENV = {"bods": KEY, "os": OSKEY, "ors": ORSKEY, "public_url": PUBLIC if "PUBLIC" in globals() else os.environ.get("PUBLIC_URL", "").rstrip("/")}
+KEY_ENV = {"bods": KEY, "os": OSKEY, "ors": ORSKEY, "telegram": os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(), "public_url": PUBLIC if "PUBLIC" in globals() else os.environ.get("PUBLIC_URL", "").rstrip("/")}
 
 
 def keys_stored():
@@ -600,6 +600,7 @@ def keys_apply():
     st = keys_stored()
     KEY, OSKEY, ORSKEY = st["bods"] or KEY_ENV["bods"], st["os"] or KEY_ENV["os"], st["ors"] or KEY_ENV["ors"]
     PUBLIC = (st["public_url"] or KEY_ENV["public_url"]).rstrip("/")
+    providers.set_token("telegram", st["telegram"] or KEY_ENV["telegram"])
     areas.KEY = KEY; disruptions.KEY = KEY
 
 
@@ -619,6 +620,8 @@ def keys_save(new):
         v = v.strip()
         if k == "public_url":
             if v and not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._~/%-]*)?", v): raise ValueError("The public address should look like https://bus.example.com")
+        elif k == "telegram":
+            if v and not re.fullmatch(r"\d{5,14}:[A-Za-z0-9_-]{30,60}", v): raise ValueError("That does not look like a bot token. It is numbers, a colon, then letters and numbers, from @BotFather.")
         elif v and not re.fullmatch(r"[A-Za-z0-9._~+/=-]{8,200}", v): raise ValueError("That does not look like a key (letters and numbers only)")
         st[k] = v
     with LOCK:
@@ -639,6 +642,9 @@ def keys_test(k, val=""):
         if k == "bods": u = BODS + "?" + urllib.parse.urlencode({"api_key": val, "boundingBox": "-1.82,53.63,-1.74,53.68"})
         elif k == "os": u = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": "Huddersfield", "maxresults": 1, "key": val})
         elif k == "ors": u = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking?" + urllib.parse.urlencode({"api_key": val, "start": "-1.7800,53.6458", "end": "-1.7780,53.6470"})
+        elif k == "telegram":
+            if not re.fullmatch(r"\d{5,14}:[A-Za-z0-9_-]{30,60}", val): return False, "That does not look like a bot token."
+            u = "https://api.telegram.org/bot" + val + "/getMe"
         elif k == "public_url":
             if not re.fullmatch(r"https?://[^\s/]+[^\s]*", val): return False, "That is not a web address."
             u = val.rstrip("/") + "/api/health"
