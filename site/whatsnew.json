@@ -1362,7 +1362,7 @@
    "id": "2026-11-15.518",
    "date": "2026-12-17",
    "title": "Email settings in one box on the Keys page",
-   "text": "On Settings, Keys, the five mail account settings (server, port, user name, password and from address) now sit together in one Email box inside the Alert routes section, with a single Save, Clear and Test."
+   "text": "On Settings, Keys, the five mail account settings (server, port, user name, password and from address) now sit together in one Email box inside the Alert routes section, with a single Save, Clear and Test. On the Notifications page, Telegram, Pushover and Email now only show for ordinary users once the admin has set them up."
   }
  ]
 }

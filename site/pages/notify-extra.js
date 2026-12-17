@@ -9,7 +9,7 @@ const code=t=>el('code','',t);
 const OWNER={
   telegram:[['In Telegram open ',link('https://t.me/BotFather','@BotFather'),' and send /newbot. Follow its questions.'],'Copy the token it gives you (numbers, a colon, then letters).',['Paste it in Settings, Keys, under Telegram bot, and press Save. (Or set the variable ',code('TELEGRAM_BOT_TOKEN'),' on the API container and redeploy.)']],
   pushover:[['Sign in at ',link('https://pushover.net/apps/build','pushover.net'),' and create an application (any name).'],'Copy its API token.',['Paste it in Settings, Keys, under Pushover app token, and press Save. (Or set ',code('PUSHOVER_APP_TOKEN'),' on the API container and redeploy.)']],
-  email:[['Pick a mail account that can send mail. For Gmail make an ',link('https://myaccount.google.com/apppasswords','app password'),'.'],['Fill in the five Email boxes in Settings, Keys: mail server, port (587, or 465 for SSL), user name, password and from address. Press Test on any of them to check the login.'],'Nothing else to do: it works straight away.']
+  email:[['Pick a mail account that can send mail. For Gmail make an ',link('https://myaccount.google.com/apppasswords','app password'),'.'],['Fill in the Email box in Settings, Keys: mail server, port (587, or 465 for SSL), user name, password and from address. Press Test on any of them to check the login.'],'Nothing else to do: it works straight away.']
 };
 const NAMES={telegram:'Telegram',pushover:'Pushover',email:'Email'};
 const BLURB={telegram:'Alerts arrive in a Telegram chat with the bot.',pushover:'Alerts go to your phone through the Pushover app.',email:'Alerts are emailed to you.'};
@@ -20,6 +20,7 @@ export function extraRows(o){
   const errText=e=>String(e&&(e.detail||e.message)||e);
   for(const key of ['telegram','pushover','email']){
     const s=getS(),x=s.extra[key],name=NAMES[key];
+    if(!x.available&&!x.admin&&!x.set_up)continue;   // not set up on this server: only the admin sees it, so nobody is shown a route they cannot use
     const wrap=el('div','setgrp'),row=el('div','setrow'),tx=el('div');
     const say=x.set_up?(key==='telegram'?'Connected'+(x.as?' as '+x.as:'')+'.':key==='pushover'?'Your key is saved.':'Alerts go to '+x.to+'.'):x.available?'Not connected yet.':x.admin?'Needs setting up on the server first.':'Not available yet. Ask whoever runs this site.';
     tx.append(el('b','',name),el('small','',say));
