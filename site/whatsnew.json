@@ -1459,6 +1459,12 @@
    "date": "2026-12-17",
    "title": "Says why there is no train option",
    "text": "On a longer trip, if train times are switched off on the server, Plan a journey now says so above the results instead of showing nothing."
+  },
+  {
+   "id": "2026-11-15.535",
+   "date": "2026-12-17",
+   "title": "Train check line",
+   "text": "On trips over 6 km, Plan a journey shows a grey Train check line saying what it did: checking, found a faster train, no faster train, or why it could not check."
   }
  ]
 }
