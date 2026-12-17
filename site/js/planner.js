@@ -108,7 +108,7 @@ async function drawJourney(){
       const q=inp.value.trim().toLowerCase(),my=++seq;sg.innerHTML='';
       if(!q){for(const p of myPlaces)item(p.role==='home'?'🏠':p.role==='work'?'💼':'⭐',p.label,p.role?'pinned '+p.role:'saved place',()=>chooseNear(key,p.lat,p.lon,p.label));for(const p of recents.filter(r=>!myPlaces.some(m=>samePt(m,r))).slice(0,4))item('🕘',p.label,'recent',()=>chooseNear(key,p.lat,p.lon,p.label));return}
       if(q.length<2)return;
-      if(key==='to'&&typeof trainAll==='function'){const tl=trainAll();if(trainAllList)for(const s of trainSearch(q,trainAllList,3))item('🚆',s.name+' station','train station · bus and train',()=>trainPickStation(choose,s));else tl.then(l=>{if(l.length&&my===seq&&inp.value.trim().toLowerCase()===q)inp.oninput()})}
+      if(typeof trainAll==='function'){const tl=trainAll();if(trainAllList)for(const s of trainSearch(q,trainAllList,3))item('🚆',s.name+' station',key==='to'?'train station · bus and train':'train station',key==='to'?()=>trainPickStation(choose,s):()=>chooseNear(key,s.lat,s.lon,s.name+' station'));else tl.then(l=>{if(l.length&&my===seq&&inp.value.trim().toLowerCase()===q)inp.oninput()})}
       for(const p of myPlaces)if(p.label&&p.label.toLowerCase().includes(q))item(p.role==='home'?'🏠':p.role==='work'?'💼':'⭐',p.label,p.role?'pinned '+p.role:'saved place',()=>chooseNear(key,p.lat,p.lon,p.label));
       const ref=lastMe||map.getCenter(),out=[];
       TT.stops.forEach((x,i)=>{if((x[3]+' '+(x[4]||'')).toLowerCase().includes(q))out.push({i,d:distM(ref.lat,ref.lng,x[1],x[2])})});
