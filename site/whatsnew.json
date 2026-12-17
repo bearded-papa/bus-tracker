@@ -1435,6 +1435,12 @@
    "date": "2026-12-17",
    "title": "Search: places first, More results, station search",
    "text": "In Plan a journey, every place now comes above any street, and a More results row opens the rest of the stops and places. Train stations appear as you type (try Leeds station), and the train plan card no longer flickers when it refreshes."
+  },
+  {
+   "id": "2026-11-15.531",
+   "date": "2026-12-17",
+   "title": "Start from a train station",
+   "text": "In Plan a journey, train stations now show up when you type in the From box too, so you can plan a bus from a station."
   }
  ]
 }
