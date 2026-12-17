@@ -61,6 +61,29 @@ class TrainFile(unittest.TestCase):
         trainfile.remind_done(now); self.assertFalse(trainfile.remind_due(now + 6 * 86400)); self.assertTrue(trainfile.remind_due(now + 7 * 86400 + 1))
         os.utime(trainfile._path(), (now - 3 * 86400,) * 2); self.assertFalse(trainfile.remind_due(now + 30 * 86400 - 40 * 86400 + 0))
 
+    def test_inbox_picks_up_a_finished_zip(self):
+        inbox = os.path.join(self.tmp, "in"); os.makedirs(inbox); os.environ["TRAIN_INBOX"] = inbox
+        try:
+            self.assertIsNone(trainfile.inbox_scan(busy=False))                     # empty
+            z = os.path.join(inbox, "timetable_full.zip"); open(z, "wb").write(cif_zip())
+            os.utime(z, (1000, 1000))                                                # the sender's old file date
+            trainfile._SEEN.clear()
+            self.assertIsNone(trainfile.inbox_scan())                                # first sight: it may still be arriving
+            self.assertIsNone(trainfile.inbox_scan(busy=True))                       # finished, but a file is being read
+            rec = trainfile.inbox_scan()
+            self.assertTrue(rec["ok"]); self.assertEqual(rec["name"], "timetable_full.zip")
+            self.assertTrue(trainfile.status()["have"]); self.assertFalse(os.path.exists(z))
+            self.assertEqual(trainfile.age_days(), 0)                                # counted from arrival, not the old file date
+            self.assertEqual(trainfile.inbox_status()["last"]["name"], "timetable_full.zip")
+            # growing file is left alone; a non-zip is set aside
+            g = os.path.join(inbox, "next.zip"); open(g, "wb").write(b"PK\x03\x04" + b"x" * 200)
+            trainfile._SEEN.clear(); trainfile.inbox_scan()
+            open(g, "ab").write(b"more"); self.assertIsNone(trainfile.inbox_scan())
+            b = os.path.join(inbox, "bad.zip"); open(b, "wb").write(b"not a zip at all " * 20)
+            os.remove(g); trainfile._SEEN.clear(); trainfile.inbox_scan(); rec = trainfile.inbox_scan()
+            self.assertFalse(rec["ok"]); self.assertTrue(os.path.exists(b + ".rejected")); self.assertTrue(trainfile.status()["have"])
+        finally: os.environ.pop("TRAIN_INBOX", None)
+
 
 if __name__ == "__main__":
     unittest.main()

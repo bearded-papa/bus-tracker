@@ -306,6 +306,25 @@ class Http(unittest.TestCase):
             if keep is None: os.environ.pop("DATA_DIR", None)
             else: os.environ["DATA_DIR"] = keep
 
+    def test_sftp_inbox_is_admin_only_and_installs_the_file(self):
+        import test_trainfile as ttf
+        p, s, sam = self.make_two()
+        keep = os.environ.get("DATA_DIR"); os.environ["DATA_DIR"] = self.tmp
+        inbox = self.tmp + "/inbox"; os.makedirs(inbox); os.environ["TRAIN_INBOX"] = inbox
+        try:
+            self.assertEqual(self.call("POST", "/api/trainfile/inbox", {}, s)[0], 403)
+            d = self.call("GET", "/api/trainfile", cookie=p)[1]
+            self.assertEqual((d["inbox"]["dir"], d["inbox"]["waiting"], d["inbox"]["last"]), (inbox, [], None))
+            with open(inbox + "/timetable_full.zip", "wb") as f: f.write(ttf.cif_zip())
+            m.trainfile._SEEN.clear()
+            st, d, _, _ = self.call("POST", "/api/trainfile/inbox", {}, p)
+            self.assertEqual(st, 200); self.assertTrue(d["inbox"]["last"]["ok"]); self.assertTrue(d["have"])
+            self.assertEqual(os.listdir(inbox), [])
+        finally:
+            os.environ.pop("TRAIN_INBOX", None)
+            if keep is None: os.environ.pop("DATA_DIR", None)
+            else: os.environ["DATA_DIR"] = keep
+
     def test_train_file_age_is_open_to_signed_in_users(self):
         p, s, sam = self.make_two()
         keep = os.environ.get("DATA_DIR"); os.environ["DATA_DIR"] = self.tmp

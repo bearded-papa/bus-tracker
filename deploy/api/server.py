@@ -1563,6 +1563,22 @@ def check_timetable_age():
         notify("Bus tracker", f"The timetable {what}, so stop boards may be out of date. Check bus-tracker-timetable.service.", None, 8, 3)
 
 
+def train_inbox_loop():
+    """Every minute look in the SFTP inbox for a finished timetable zip from Rail Data Marketplace and install it (then read and index it)."""
+    while True:
+        try: train_inbox_once()
+        except Exception as e: log("train inbox error:", repr(e))
+        time.sleep(60)
+
+
+def train_inbox_once():
+    rec = trainfile.inbox_scan(busy=trainfile.status()["busy"] or trainindex.status().get("busy", False))
+    if rec and rec.get("ok"):
+        log("train timetable received by SFTP:", rec["name"], rec["size"], "bytes")
+        trainfile.start(); start_train_index()
+    return rec
+
+
 def train_age_loop():
     """Once a week while the uploaded train timetable file is over 14 days old, tell every admin (daytime only)."""
     while True:
@@ -1844,7 +1860,7 @@ class H(BaseHTTPRequestHandler):
     def _do_GET(self):
         if self.path.split("?")[0] == "/api/state": return self.send(200, self.view())
         if self.path.split("?")[0] == "/api/areas": return self.send(200, areas.status())
-        if self.path == "/api/trainfile": return self.send(200, dict(trainfile.status(), index=trainindex.status()))
+        if self.path == "/api/trainfile": return self.send(200, dict(trainfile.status(), index=trainindex.status(), inbox=trainfile.inbox_status()))
         if self.path.split("?")[0] == "/api/commutes/test": return self.send(200, {"results": test_commutes()})
         if self.path.split("?")[0] == "/api/shapes":     # /api/shapes?ids=region:SH1,region:SH2 (at most 40): {id: [lat, lon, lat, lon, ...]}
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("ids", [""])[0]
@@ -2183,11 +2199,14 @@ class H(BaseHTTPRequestHandler):
             if self.path == "/api/trainfile":
                 if trainfile.status()["busy"]: return self.send(409, {"error": "The last file is still being read, try again in a minute"})
                 trainfile.save(self.rfile, int(self.headers.get("Content-Length") or 0)); trainfile.start(); start_train_index()
-                return self.send(200, dict(trainfile.status(), index=trainindex.status()))
+                return self.send(200, dict(trainfile.status(), index=trainindex.status(), inbox=trainfile.inbox_status()))
+            if self.path == "/api/trainfile/inbox":   # "Check now": look in the inbox straight away (twice, so a file that is already finished counts)
+                train_inbox_once(); train_inbox_once()
+                return self.send(200, dict(trainfile.status(), index=trainindex.status(), inbox=trainfile.inbox_status()))
             if self.path == "/api/trainfile/index":
                 if not trainfile.status()["have"]: return self.send(409, {"error": "Upload the timetable zip first"})
                 if not start_train_index(): return self.send(409, {"error": "The index is already being built"})
-                return self.send(200, dict(trainfile.status(), index=trainindex.status()))
+                return self.send(200, dict(trainfile.status(), index=trainindex.status(), inbox=trainfile.inbox_status()))
             m = re.fullmatch(r"/api/notes/([A-Za-z0-9_-]{1,40})/img", self.path)
             if m:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -2245,10 +2264,10 @@ class H(BaseHTTPRequestHandler):
     def _do_DELETE(self):
         if self.path == "/api/trainfile":
             if trainfile.status()["busy"]: return self.send(409, {"error": "Still reading the file, try again in a minute"})
-            trainfile.delete(); return self.send(200, dict(trainfile.status(), index=trainindex.status()))
+            trainfile.delete(); return self.send(200, dict(trainfile.status(), index=trainindex.status(), inbox=trainfile.inbox_status()))
         if self.path == "/api/trainfile/index":
             if trainindex.status()["busy"]: return self.send(409, {"error": "Still building, try again in a minute"})
-            trainindex.delete(); return self.send(200, dict(trainfile.status(), index=trainindex.status()))
+            trainindex.delete(); return self.send(200, dict(trainfile.status(), index=trainindex.status(), inbox=trainfile.inbox_status()))
         if self.path.startswith("/api/areas/"):
             try: areas.delete(self.path.rsplit("/", 1)[-1])
             except RuntimeError: return self.send(409, {"error": "A download is running, try again when it has finished"})
@@ -2353,6 +2372,7 @@ if __name__ == "__main__":
     threading.Thread(target=watcher, daemon=True).start()
     threading.Thread(target=areas.nightly_loop, daemon=True).start()
     threading.Thread(target=train_age_loop, daemon=True).start()
+    threading.Thread(target=train_inbox_loop, daemon=True).start()
     threading.Thread(target=disruptions.loop, daemon=True).start()
     threading.Thread(target=updatecheck.loop, daemon=True).start()
     threading.Thread(target=providers.tg_loop, args=(tg_connected,), daemon=True).start()

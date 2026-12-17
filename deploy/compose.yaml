@@ -42,6 +42,9 @@ services:
       bus-tracker-api:
         condition: service_healthy
 
+  # Optional (train timetable by SFTP, see deploy/sftp/README.md): to let Rail Data Marketplace drop the zip into a folder the API watches, give the
+  # API service  environment: TRAIN_INBOX: /inbox  and a shared folder  volumes: - /path/to/inbox:/inbox  (the receiver container is in deploy/sftp/).
+
   # Runs once before the API: makes the two volumes owned by user 1000, which the API runs as. A volume created earlier while root-owned (an older
   # install, or a hand-made folder) otherwise makes sign-in fail with "cannot save its data". Safe to leave in; it does nothing when the owner is already right.
   init-perms:
