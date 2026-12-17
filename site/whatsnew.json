@@ -1363,6 +1363,12 @@
    "date": "2026-12-17",
    "title": "Email settings in one box on the Keys page",
    "text": "On Settings, Keys, the five mail account settings (server, port, user name, password and from address) now sit together in one Email box inside the Alert routes section, with a single Save, Clear and Test. On the Notifications page, Telegram, Pushover and Email now only show for ordinary users once the admin has set them up."
+  },
+  {
+   "id": "2026-11-15.519",
+   "date": "2026-12-17",
+   "title": "Notifications page looks the same for the admin as for everyone",
+   "text": "The Notifications page no longer shows the admin extra set-up rows for Telegram, Pushover and Email. Like everyone else, the admin sees a route there only once it has been set up on the server, and sets it up in Settings, Keys or the admin set-up guide."
   }
  ]
 }
