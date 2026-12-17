@@ -1483,6 +1483,12 @@
    "date": "2026-12-17",
    "title": "Train plans reach about 3 hours ahead",
    "text": "Bus + train plans now work for trips leaving up to about 3 hours from now, not 2. For a later time it asks the live boards for the matching window."
+  },
+  {
+   "id": "2026-11-15.539",
+   "date": "2026-12-17",
+   "title": "Tap a train plan to see its route",
+   "text": "A bus + train card now opens on the map like the bus plans do: buses in colour, the train in teal between its stations, walks dashed, with the stops and times in the card below."
   }
  ]
 }
