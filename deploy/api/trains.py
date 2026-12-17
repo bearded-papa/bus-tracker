@@ -147,6 +147,15 @@ def stations_in(box):
     return [{"crs": c, "name": n, "lat": la, "lon": lo} for c, n, la, lo in in_box(box)[:400]]
 
 
+def search(q, limit=6):
+    """Stations whose name contains q (3+ letters), best matches first: a name that starts with it comes before one that only contains it."""
+    q = " ".join((q or "").lower().split())
+    if len(q) < 3: return []
+    hit = [x for x in stations() if q in x[1].lower()]
+    hit.sort(key=lambda x: (not x[1].lower().startswith(q), len(x[1])))
+    return [{"crs": c, "name": n, "lat": la, "lon": lo} for c, n, la, lo in hit[:limit]]
+
+
 def _name(x):
     """A destination or origin is a list of places in the answer; show them joined (a train that splits has two)."""
     if isinstance(x, list): return " & ".join(str(p.get("locationName") or "") for p in x if isinstance(p, dict) and p.get("locationName"))
@@ -157,7 +166,7 @@ def _calls(groups):
     out = []
     for g in groups or []:
         for p in (g.get("callingPoint") or []) if isinstance(g, dict) else []:
-            if isinstance(p, dict) and p.get("locationName"): out.append({"n": str(p["locationName"]), "t": str(p.get("st") or p.get("sta") or ""), "e": str(p.get("et") or p.get("at") or "")})
+            if isinstance(p, dict) and p.get("locationName"): out.append({"c": str(p.get("crs") or ""), "n": str(p["locationName"]), "t": str(p.get("st") or p.get("sta") or ""), "e": str(p.get("et") or p.get("at") or "")})
     return out[:14]
 
 

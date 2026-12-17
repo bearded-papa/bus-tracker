@@ -1,0 +1,37 @@
+// Run with:  node --test deploy/js-tests/train-calc.test.js
+// Tests site/js/train-calc.js: delay wording, clock times on the timetable's day, and which trains a bus can connect with.
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const src = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'js', 'train-calc.js'), 'utf8');
+const u = new Function(src + '\nreturn {trainMins,trainStatus,trainSecs,trainEstSecs,trainMatch,TRAIN_SPARE};')();
+const hm = (h, m) => h * 3600 + m * 60;
+
+test('minutes late come from the two clock times, across midnight too', () => {
+  assert.equal(u.trainMins('12:31', '12:35'), 4); assert.equal(u.trainMins('12:31', '12:31'), 0);
+  assert.equal(u.trainMins('23:58', '00:03'), 5); assert.equal(u.trainMins('12:31', 'On time'), null);
+});
+test('status wording: on time, late with reason, delayed, cancelled', () => {
+  assert.deepEqual(u.trainStatus({ time: '12:24', est: 'On time' }), { text: 'on time', late: false });
+  const l = u.trainStatus({ time: '12:31', est: '12:35', why: 'a signal fault' }); assert.equal(l.late, true); assert.match(l.text, /4 min late \(12:35\) · a signal fault/);
+  assert.equal(u.trainStatus({ time: '12:31', est: 'Delayed' }).late, true);
+  assert.match(u.trainStatus({ time: '12:31', est: 'Cancelled' }).text, /^Cancelled/); assert.equal(u.trainStatus({ time: '12:31', est: 'x', cancelled: true }).late, true);
+});
+test('a clock time is placed on today, or tomorrow when it is clearly earlier', () => {
+  assert.equal(u.trainSecs('12:31', hm(12, 0)), hm(12, 31)); assert.equal(u.trainSecs('00:10', hm(23, 40)), hm(24, 10));
+  assert.equal(u.trainSecs('bad', 0), null);
+  assert.equal(u.trainEstSecs({ time: '12:31', est: '12:35' }, hm(12, 0)), hm(12, 35)); assert.equal(u.trainEstSecs({ time: '12:31', est: 'On time' }, hm(12, 0)), hm(12, 31));
+});
+test('a bus must arrive the spare time before the train, and the latest such bus is used', () => {
+  const buses = [{ ts: hm(12, 0), there: hm(12, 20) }, { ts: hm(12, 8), there: hm(12, 28) }, { ts: hm(12, 14), there: hm(12, 34) }];
+  const trains = [{ dep: hm(12, 31), arrY: hm(13, 2) }, { dep: hm(12, 39), arrY: hm(13, 9) }, { dep: hm(12, 36), arrY: hm(13, 0) }];
+  const r = u.trainMatch(buses, trains, u.TRAIN_SPARE);
+  assert.equal(r.length, 3);
+  assert.deepEqual(r.map(x => x.arrY), [hm(13, 0), hm(13, 2), hm(13, 9)]);                    // earliest arrival first
+  assert.equal(r.find(x => x.dep === hm(12, 31)).bus.ts, hm(12, 8));                          // 12:28 + 3 min <= 12:31; the 12:34 bus is too late
+  assert.equal(r.find(x => x.dep === hm(12, 31)).spareSecs, hm(0, 3));
+  assert.equal(r.find(x => x.dep === hm(12, 36)).bus.ts, hm(12, 8));                          // the 12:34 bus + 3 min = 12:37 is after 12:36, so the 12:28 arrival is the latest that works
+  assert.equal(r.find(x => x.dep === hm(12, 39)).bus.ts, hm(12, 14));                         // 12:34 + 3 min <= 12:39
+});
+test('a train nobody can reach in time is left out', () => {
+  assert.deepEqual(u.trainMatch([{ ts: hm(12, 0), there: hm(12, 30) }], [{ dep: hm(12, 32), arrY: hm(13, 0) }], u.TRAIN_SPARE), []);
+  assert.deepEqual(u.trainMatch([], [{ dep: hm(12, 32), arrY: hm(13, 0) }], u.TRAIN_SPARE), []);
+});

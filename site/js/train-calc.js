@@ -1,0 +1,22 @@
+// Train times and matching: the pure part of trains.js (no page needed, so deploy/js-tests/train-calc.test.js can run it).
+const trainMins=(t,e)=>{const a=/^(\d\d):(\d\d)$/.exec(t),b=/^(\d\d):(\d\d)$/.exec(e);if(!a||!b)return null;let d=(+b[1]*60+ +b[2])-(+a[1]*60+ +a[2]);if(d<-720)d+=1440;if(d>720)d-=1440;return d};
+function trainStatus(r){   // {text, late}: what to say under the time
+  if(r.cancelled||/^cancel/i.test(r.est))return {text:'Cancelled'+(r.why?' · '+r.why:''),late:true};
+  const m=trainMins(r.time,r.est);
+  if(m!=null&&m>=1)return {text:m+' min late ('+r.est+')'+(r.why?' · '+r.why:''),late:true};
+  if(/^delayed/i.test(r.est))return {text:'Delayed'+(r.why?' · '+r.why:''),late:true};
+  return {text:r.est&&!/^on time$/i.test(r.est)&&m==null?r.est:'on time',late:false};
+}
+const TRAIN_SPARE=180;   // seconds to walk onto the platform: a bus must arrive this long before the train leaves
+const trainSecs=(s,nowS)=>{const m=/^(\d\d):(\d\d)$/.exec(s||'');if(!m)return null;let t=+m[1]*3600+ +m[2]*60;if(t<nowS-3600)t+=86400;return t};
+const trainEstSecs=(r,nowS)=>{const d=trainSecs(r.time,nowS);if(d==null)return null;const m=trainMins(r.time,r.est);return m!=null&&m>0?d+m*60:d};
+// Pure part (tested): which of the trains can be caught, and with how much spare. buses: [{ts, there}], trains: [{dep, arrY, ...}]
+function trainMatch(buses,trains,spare){
+  const out=[];
+  for(const tr of trains){
+    const ok=buses.filter(b=>b.there+spare<=tr.dep);if(!ok.length)continue;
+    const b=ok.slice().sort((a,c)=>(c.ts-a.ts)||(a.there-c.there))[0];
+    out.push({...tr,bus:b,spareSecs:tr.dep-b.there});
+  }
+  return out.sort((a,b)=>a.arrY-b.arrY);
+}

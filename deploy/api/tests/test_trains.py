@@ -54,7 +54,7 @@ class Station(unittest.TestCase):
         self.assertEqual(code, 200); self.assertEqual(b["name"], "Huddersfield")
         r = b["departures"][0]
         self.assertEqual((r["time"], r["est"], r["place"], r["plat"], r["cancelled"]), ("09:12", "On time", "Manchester", "2", False))
-        self.assertEqual([c["n"] for c in r["calls"]], ["Stalybridge", "Manchester"]); self.assertEqual(r["calls"][0]["t"], "09:30")
+        self.assertEqual([c["n"] for c in r["calls"]], ["Stalybridge", "Manchester"]); self.assertEqual(r["calls"][0]["t"], "09:30"); self.assertEqual([c["c"] for c in r["calls"]], ["SYB", "MCV"])
         self.assertNotIn("arrivals", b); self.assertFalse(b["arrivals_available"]); self.assertNotIn("k1", json.dumps(b))
         self.assertEqual(b["credit"], "Data provided by National Rail")
 
@@ -73,6 +73,11 @@ class Station(unittest.TestCase):
 
     def test_a_dead_service_is_a_502_not_a_crash(self):
         self.assertEqual(t.view("HUD", "k", "", bases={"dep": "http://127.0.0.1:9/"})[0], 502)
+
+    def test_station_search_by_name(self):
+        s = t.search("hudders"); self.assertIn("HUD", [x["crs"] for x in s]); self.assertEqual(set(s[0]), {"crs", "name", "lat", "lon"})
+        self.assertEqual(t.search("hu"), []); self.assertEqual(t.search(""), []); self.assertLessEqual(len(t.search("sta")), 6)
+        self.assertTrue(t.search("leeds")[0]["name"].lower().startswith("leeds"))
 
     def test_stations_in_a_box_are_capped_and_tidy(self):
         s = t.stations_in((53.60, -1.85, 53.70, -1.70)); self.assertIn("HUD", [x["crs"] for x in s]); self.assertEqual(set(s[0]), {"crs", "name", "lat", "lon"})

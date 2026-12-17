@@ -295,6 +295,7 @@ class Http(unittest.TestCase):
             st, v, _, _ = self.call("GET", "/api/trains/stations?s=53.6&w=-1.85&n=53.7&e=-1.7", cookie=s)
             self.assertTrue(v["on"]); self.assertIn("HUD", [x["crs"] for x in v["stations"]])
             self.assertEqual(self.call("GET", "/api/trains/stations?s=x", cookie=s)[0], 400)
+            st, v, _, _ = self.call("GET", "/api/trains/stations?q=hudders", cookie=s); self.assertIn("HUD", [x["crs"] for x in v["stations"]])
             st, v, _, _ = self.call("GET", "/api/trains/board?crs=HUD&arrivals=1", cookie=s)
         self.assertEqual((st, seen["crs"], seen["arr"]), (200, "HUD", True)); self.assertNotIn("k123456789", json.dumps(v))
 
