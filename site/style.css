@@ -903,3 +903,10 @@ html.dark #onbus{background:#2a2f33;color:#eee}html.dark #onbus .obbus{border-co
 html.dark #padmin .ksech{background:#2a2f33}
 .wsech{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 12px;margin-top:8px;border:1px solid rgba(128,128,128,.35);border-radius:12px;background:transparent;color:inherit;font:600 14px system-ui,sans-serif;text-align:left;cursor:pointer}
 .wsech small{font-weight:500;opacity:.7;font-size:12px;white-space:nowrap}.wsecb[hidden]{display:none}.wsecb{padding:2px 2px 6px}
+/* old train timetable file pop-over (trainage.js) */
+.tagov{position:fixed;inset:0;z-index:2200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.tagcard{background:#fff;color:#1a1a1a;border-radius:16px;padding:16px;max-width:380px;width:100%;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.tagcard h3{margin:0 0 6px;font:700 16px system-ui,sans-serif}.tagcard p{margin:0 0 12px;line-height:1.4;font-size:14px;color:#444}
+.tagb{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:44px;border:0;border-radius:10px;margin-top:8px;font:600 14px system-ui,sans-serif;background:#1f5fd6;color:#fff;text-decoration:none;cursor:pointer}
+.tagb.tags{background:#e3e8f0;color:#1a1a1a}
+.dark .tagcard{background:#242a38;color:#fff}.dark .tagcard p{color:#c8d0dc}.dark .tagb.tags{background:#34405a;color:#fff}
