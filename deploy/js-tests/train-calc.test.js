@@ -2,7 +2,7 @@
 // Tests site/js/train-calc.js: delay wording, clock times on the timetable's day, and which trains a bus can connect with.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'js', 'train-calc.js'), 'utf8');
-const u = new Function(src + '\nreturn {trainMins,trainStatus,trainSecs,trainEstSecs,trainMatch,TRAIN_SPARE};')();
+const u = new Function(src + '\nreturn {trainMins,trainStatus,trainSecs,trainEstSecs,trainMatch,TRAIN_SPARE,trainSearch};')();
 const hm = (h, m) => h * 3600 + m * 60;
 
 test('minutes late come from the two clock times, across midnight too', () => {
@@ -34,4 +34,14 @@ test('a bus must arrive the spare time before the train, and the latest such bus
 test('a train nobody can reach in time is left out', () => {
   assert.deepEqual(u.trainMatch([{ ts: hm(12, 0), there: hm(12, 30) }], [{ dep: hm(12, 32), arrY: hm(13, 0) }], u.TRAIN_SPARE), []);
   assert.deepEqual(u.trainMatch([], [{ dep: hm(12, 32), arrY: hm(13, 0) }], u.TRAIN_SPARE), []);
+});
+
+const ST = [['LDS', 'Leeds', 53.7948, -1.5475], ['HUD', 'Huddersfield', 53.6483, -1.7981], ['MAN', 'Manchester Piccadilly', 53.4774, -2.2309], ['MCV', 'Manchester Victoria', 53.4873, -2.2423], ['LDY', 'Leeds Road Halt', 53.7, -1.6]];
+test('station names are found however the word station, railway or train is added', () => {
+  for (const q of ['Leeds', 'leeds railway', 'Leeds train', 'Leeds Railway Station', 'leeds stn', 'LEEDS rail']) assert.equal(u.trainSearch(q, ST)[0].crs, 'LDS', q);
+  assert.deepEqual(u.trainSearch('manchester', ST).map(s => s.crs), ['MCV', 'MAN'].sort((a, b) => ST.find(s => s[0] === a)[1].length - ST.find(s => s[0] === b)[1].length));
+  assert.equal(u.trainSearch('picc', ST)[0].crs, 'MAN'); assert.equal(u.trainSearch('victoria manch', ST)[0].crs, 'MCV');
+});
+test('nothing useful typed gives no stations', () => {
+  assert.deepEqual(u.trainSearch('railway station', ST), []); assert.deepEqual(u.trainSearch('le', ST), []); assert.deepEqual(u.trainSearch('', ST), []); assert.deepEqual(u.trainSearch('zzzz', ST), []);
 });

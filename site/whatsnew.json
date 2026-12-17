@@ -1423,6 +1423,18 @@
    "date": "2026-12-17",
    "title": "Search lists places before streets",
    "text": "In the place search (planner and map), stations, towns and other places now come before streets with the same words, so a search like Leeds railway shows the station first. Searching Leeds, Leeds railway or Leeds train also finds the train station entry when going to a station."
+  },
+  {
+   "id": "2026-11-15.529",
+   "date": "2026-12-17",
+   "title": "Bus, train, then bus or walk",
+   "text": "For longer trips in Plan a journey there is now a Try bus + train button under the bus results. It plans bus to a station, the train, then a bus or short walk from the station to where you are going, all on one card. Only for the next couple of hours."
+  },
+  {
+   "id": "2026-11-15.530",
+   "date": "2026-12-17",
+   "title": "Search: places first, More results, station search",
+   "text": "In Plan a journey, every place now comes above any street, and a More results row opens the rest of the stops and places. Train stations appear as you type (try Leeds station), and the train plan card no longer flickers when it refreshes."
   }
  ]
 }

@@ -91,7 +91,7 @@ async function drawJourney(){
   sumT.onclick=()=>{jcol=false;colUpd();reopen()};
   const fields={},notes={},optBox={};
   const svb={};const drawOpts=k=>{if(svb[k])svb[k]()};
-  const choose=(key,si,label,note,keep)=>{jny.go=false;if(key==='to')jny.trainTo=null;if(!keep)jny[key+'Opts']=null;jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';drawOpts(key);advance(key);jRun()};
+  const choose=(key,si,label,note,keep)=>{jny.go=false;jny.trainVia=false;if(key==='to')jny.trainTo=null;if(!keep)jny[key+'Opts']=null;jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';drawOpts(key);advance(key);jRun()};
   const chooseNear=(key,lat,lon,label,plain)=>{const o=setOpts(key,lat,lon,label);if(!o.list.length)return;const s=o.list[0];addRecent({label,lat,lon});choose(key,s.i,label,'',true)};
   const mk=(key,label,ph,into)=>{
     const w=document.createElement('div');w.className='jf';
@@ -108,23 +108,29 @@ async function drawJourney(){
       const q=inp.value.trim().toLowerCase(),my=++seq;sg.innerHTML='';
       if(!q){for(const p of myPlaces)item(p.role==='home'?'🏠':p.role==='work'?'💼':'⭐',p.label,p.role?'pinned '+p.role:'saved place',()=>chooseNear(key,p.lat,p.lon,p.label));for(const p of recents.filter(r=>!myPlaces.some(m=>samePt(m,r))).slice(0,4))item('🕘',p.label,'recent',()=>chooseNear(key,p.lat,p.lon,p.label));return}
       if(q.length<2)return;
+      if(key==='to'&&typeof trainAll==='function'){const tl=trainAll();if(trainAllList)for(const s of trainSearch(q,trainAllList,3))item('🚆',s.name+' station','train station · bus and train',()=>trainPickStation(choose,s));else tl.then(l=>{if(l.length&&my===seq&&inp.value.trim().toLowerCase()===q)inp.oninput()})}
       for(const p of myPlaces)if(p.label&&p.label.toLowerCase().includes(q))item(p.role==='home'?'🏠':p.role==='work'?'💼':'⭐',p.label,p.role?'pinned '+p.role:'saved place',()=>chooseNear(key,p.lat,p.lon,p.label));
       const ref=lastMe||map.getCenter(),out=[];
       TT.stops.forEach((x,i)=>{if((x[3]+' '+(x[4]||'')).toLowerCase().includes(q))out.push({i,d:distM(ref.lat,ref.lng,x[1],x[2])})});
       out.sort((a,b)=>a.d-b.d);
       // Stands of one station (Huddersfield Bus Station (1), (A), (D), (J)) are one result; as a destination any stand will do.
-      const shown=[];for(const o of out){if(shown.length>=4)break;if(!shown.some(k=>sameStation(k.i,o.i)))shown.push(o)}
-      for(const o of shown){const grp=key==='to'?standGroup(o.i):[];
+      const shownAll=[];for(const o of out){if(shownAll.length>=12)break;if(!shownAll.some(k=>sameStation(k.i,o.i)))shownAll.push(o)}
+      const shown=shownAll.slice(0,4),moreStops=shownAll.slice(4);
+      const stopItem=o=>{const grp=key==='to'?standGroup(o.i):[];
         item('🚏',grp.length>1?TT.stops[o.i][3]+' (any stand)':stopName(o.i),(o.d<1000?Math.round(o.d/10)*10+' m':(o.d/1000).toFixed(1)+' km')+(grp.length>1?' · '+grp.length+' stands':stopHead(o.i)),()=>{
           if(grp.length>1){const st=TT.stops[grp[0].i],lab=st[3]+' (any stand)';jny.toOpts={lat:st[1],lon:st[2],label:lab,list:grp.map(g=>({i:g.i,d:0}))};choose(key,grp[0].i,lab,'',true)}
-          else choose(key,o.i,null,'')})}
-      if(q.length<3)return;
+          else choose(key,o.i,null,'')})};
+      for(const o of shown)stopItem(o);
+      // "More results" row: the rest of the stops and places, opened on tap so the list stays short.
+      const moreRow=(rest)=>{if(!rest.length)return;const m=document.createElement('button');m.className='jit jmore';m.innerHTML='<span>＋</span><b></b><small></small>';m.children[1].textContent='More results';m.children[2].textContent=rest.length+' more';m.onclick=()=>{m.remove();rest.forEach(f=>f())};sg.append(m)};
+      if(q.length<3){moreRow(moreStops.map(o=>()=>stopItem(o)));return}
       clearTimeout(inp._t);inp._t=setTimeout(async()=>{
         try{
-          if(key==='to'&&typeof trainFind==='function'){const ts=await trainFind(inp.value.trim());if(my!==seq)return;for(const s of ts.slice(0,3))item('🚆',s.name+' station','train station · bus and train',()=>{let bi=-1,bd=1e12;TT.stops.forEach((x,i)=>{const d=distM(s.lat,s.lon,x[1],x[2]);if(d<bd){bd=d;bi=i}});if(bi<0)return;choose('to',bi,s.name+' station','Train · bus then train');jny.trainTo=s})}
           const ps=await placeSearch(inp.value.trim(),inp._go);inp._go=false;if(my!==seq)return;
           if(ps===null){sg.append(placeHint(inp.value.trim(),()=>{inp._go=true;inp.oninput()}));return}
           for(const p of ps.slice(0,4))item('📍',p.name,p.sub,()=>chooseNear(key,p.lat,p.lon,p.name));
+          sg.querySelectorAll('.jmore').forEach(x=>x.remove());
+          moreRow([...moreStops.map(o=>()=>stopItem(o)),...ps.slice(4).map(p=>()=>item('📍',p.name,p.sub,()=>chooseNear(key,p.lat,p.lon,p.name)))]);
           if(!sg.children.length){const e=document.createElement('div');e.className='bnone';e.textContent='Nothing found. Try a stop name, a place or a postcode.';sg.append(e)}
         }catch(e){if(my===seq&&!sg.children.length){const x=document.createElement('div');x.className='bnone';x.textContent='Place search is unavailable. You can still type a stop name or pick on the map.';sg.append(x)}}
       },450);
@@ -538,7 +544,7 @@ async function jRun(quiet){
 // The planner itself. With tb set it runs on tomorrow's timetable (jny.from/to are then indexes into it); it must not await in that case.
 // Start again: forget both ends, the time and the journey on the map.
 function resetPlan(){
-  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,trainTo:null,board:{},useStop:savedStart(),maxWait:60});
+  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,trainTo:null,trainVia:false,board:{},useStop:savedStart(),maxWait:60});
   clearJRoute();jMarks.clearLayers();
   if(pageOpen==='journey')drawJourney();
 }
@@ -575,7 +581,7 @@ async function jBody(my,res,tb){
   // T = leave time on the timetable's own clock. Tomorrow has no timetable of its own, so the loaded day stands in for it.
   const T=jny.day?jny.when:jny.when!=null?jny.when+86400*(kToday>=0&&kToday<=1?kToday:0):null;
   const later=T!=null&&(jny.day||T>nowS+300),arr=later&&jny.arrive;
-  if(!tb&&jny.trainTo&&typeof trainRun==='function')return trainRun(my,res,T,later,nowS);   // a rail station destination: bus then train (trains.js)
+  if(!tb&&(jny.trainTo||jny.trainVia)&&typeof trainRun==='function')return trainRun(my,res,T,later,nowS);   // a rail station destination: bus then train (trains.js)
   // The live buses and the search don't depend on each other (the live delays are only read when the results are drawn), so they run at the same time.
   const l0=performance.now(),lp=!tb&&!later&&jny.fromOpts?liveFor(my).then(()=>{JT.live=Math.round(performance.now()-l0)}):null;
   if(tb?TOMO&&(TOMO.from||TOMO.to):(jny.fromOpts||jny.toOpts)){
@@ -584,7 +590,7 @@ async function jBody(my,res,tb){
     if(!tb){const s0=performance.now();pre=await pwSearch(planPrep(T,later,arr,nowS,null,!!jny.more).req);JT.search=Math.round(performance.now()-s0)}
     if(lp)await lp;
     if(my!==jseq||pageOpen!=='journey')return;
-    {const d0=performance.now(),rr=renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);if(!tb)JT.draw=Math.round(performance.now()-d0);return rr}
+    {const d0=performance.now(),rr=renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);if(!tb){JT.draw=Math.round(performance.now()-d0);if(typeof trainOffer==='function')trainOffer(res,T,later,nowS)}return rr}
   }
   if(lp)await lp;
   if(my!==jseq||pageOpen!=='journey')return;
