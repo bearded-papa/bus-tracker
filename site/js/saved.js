@@ -427,6 +427,7 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
   let items;
   if(grouped){items=[];for(const n of [1,2,3]){const g=pool.filter(x=>x.legs.length===n);items.push(...g.slice(0,n===1?4:3))}}
   else items=pool.slice(0,6);
+  lastBusBest=items.length?Math.min(...items.map(x=>x.there)):Infinity;   // trains.js compares the train plan against this
   const mets=items.map(optMetrics),minDur=Math.min(...mets.map(m=>m.dur)),minWalk=Math.min(...mets.map(m=>m.walk));
   res.innerHTML='';
   const fl=jny.fromLabel||stopName(jny.from),tl=jny.toLabel||stopName(jny.to);

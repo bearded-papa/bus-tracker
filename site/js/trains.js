@@ -138,6 +138,7 @@ async function trainRun(my,res,T,later,nowS){
   const rest=list.slice(1,5);
   if(rest.length){const g=document.createElement('div');g.className='jgrp';g.textContent='Other ways';res.append(g);
     for(const q of rest){const d=document.createElement('div');d.className='jnote';const bx=q.bus.x;d.textContent=`Leave ${hhmm(bx.ts-Math.round(bx.f.d/WALKSPD))} · train ${q.r.time} from ${q.X.name} · there ${hhmm(done(q))} · ${Math.round(q.spareSecs/60)} min to spare`;res.append(d)}}
+  return {t:done(best)};
 }
 // Under ordinary bus results for a longer trip: offer the bus + train plan (only when trains are set up on the server and the trip is soon).
 function trainOffer(res,T,later,nowS){
@@ -146,7 +147,24 @@ function trainOffer(res,T,later,nowS){
   const a=jny.fromOpts&&jny.fromOpts.lat!=null?[jny.fromOpts.lat,jny.fromOpts.lon]:[TT.stops[jny.from][1],TT.stops[jny.from][2]],c=jny.toOpts&&jny.toOpts.lat!=null?[jny.toOpts.lat,jny.toOpts.lon]:[TT.stops[jny.to][1],TT.stops[jny.to][2]];
   if(distM(a[0],a[1],c[0],c[1])<6000)return;
   const w=document.createElement('div');w.className='bacts';
-  pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');res.append(w);
+  pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');
+  const first=res.querySelector(':scope > .jgrp, :scope > .jcard');if(first)res.insertBefore(w,first);else res.append(w);   // above the bus results, not below a long list
+  trainAuto(res,w,T,later,nowS);
+}
+let lastBusBest=Infinity,trainAutoCache=null;
+// For a longer trip, plan bus + train quietly and, when it gets you there 5 minutes or more sooner than the best bus, show it as a card above the bus results.
+async function trainAuto(res,w,T,later,nowS){
+  const my=jseq,key=[jny.from,jny.to,jny.fromLabel,jny.toLabel,T,later].join('|');
+  const put=(node,t)=>{
+    if(my!==jseq||pageOpen!=='journey'||!res.isConnected||t>lastBusBest-300)return;
+    const box=document.createElement('div');box.className='trainfast';
+    const h=document.createElement('div');h.className='jgrp';h.textContent=lastBusBest===Infinity?'🚆 By bus and train':'🚆 Faster by train · about '+Math.round((lastBusBest-t)/60)+' min sooner';box.append(h,node);res.insertBefore(box,w)};
+  if(trainAutoCache&&trainAutoCache.key===key&&Date.now()-trainAutoCache.at<60000){if(trainAutoCache.node)put(trainAutoCache.node,trainAutoCache.t);return}
+  const tmp=document.createElement('div');let r;
+  try{r=await trainRun(my,tmp,T,later,nowS)}catch(e){return}
+  const node=r&&tmp.querySelector('.jcard');
+  trainAutoCache={key,at:Date.now(),node:node||null,t:r?r.t:0};
+  if(node)put(node,r.t);
 }
 let trainAllList=null,trainAllP=null;
 // The whole station list, fetched once (about 2,600 short rows); [] when trains are not set up.

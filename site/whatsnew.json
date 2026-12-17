@@ -1441,6 +1441,18 @@
    "date": "2026-12-17",
    "title": "Start from a train station",
    "text": "In Plan a journey, train stations now show up when you type in the From box too, so you can plan a bus from a station."
+  },
+  {
+   "id": "2026-11-15.532",
+   "date": "2026-12-17",
+   "title": "Try bus + train is easier to find",
+   "text": "In Plan a journey the Try bus + train button now sits above the bus results instead of below the whole list."
+  },
+  {
+   "id": "2026-11-15.533",
+   "date": "2026-12-17",
+   "title": "Faster by train shown automatically",
+   "text": "For longer trips in the next couple of hours, Plan a journey now checks bus + train for you and shows a Faster by train card above the bus results when it gets you there at least 5 minutes sooner."
   }
  ]
 }
