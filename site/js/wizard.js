@@ -34,8 +34,8 @@ const wizJob=()=>(wizAdmin()&&wizAreas&&wizAreas.job&&wizAreas.job.running)?wizA
 
 function wizPlan(all){
   if(srv.me&&srv.me.demo)return['look','you','tour'];   // the demo: only what stays on this device   // all: a re-run, so every key card shows even when its key is already saved
-  if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!(wizKeySet('telegram')||wizKeySet('pushover')||wizKeySet('smtp_pass'))?['notify']:[]),...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),...(all||!wizKeySet('rail_ldb')?['trains']:[]),'tour'];
-  return['welcome','look','you','places','alerts','tour'];
+  if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!(wizKeySet('telegram')||wizKeySet('pushover')||wizKeySet('smtp_pass'))?['notify']:[]),...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),...(all||!wizKeySet('rail_ldb')?['trains']:[]),'extras','tour'];
+  return['welcome','look','you','places','alerts','extras','tour'];
 }
 async function wizardMaybe(){
   if(!API||!srv.me||srv.me.pending||srv.me.disabled)return;
@@ -63,7 +63,7 @@ function wizDraw(){
   const t=wizBox();t.innerHTML='';const c=wizEl('div','tcard wiz');t.append(c);clearTimeout(wizTimer);
   const id=wizSteps[wizI],last=wizI===wizSteps.length-1;
   if(!wizDevice&&id&&wizSteps.length>2)wizSave({step:id});
-  c.append(wizEl('div','tic',{welcome:'👋',bods:'🔑',areas:'🗺️',share:'🔗',os:'🔎',ors:'🥾',notify:'📣',look:'🎨',you:'🚶',places:'📍',alerts:'🔔',tour:'🧭'}[id]||'🚌'));
+  c.append(wizEl('div','tic',{welcome:'👋',bods:'🔑',areas:'🗺️',share:'🔗',os:'🔎',ors:'🥾',notify:'📣',look:'🎨',you:'🚶',places:'📍',alerts:'🔔',trains:'🚆',extras:'✨',tour:'🧭'}[id]||'🚌'));
   const body=wizEl('div','wbody');c.append(body);
   const prog=wizEl('div','wprog');prog.append(wizEl('i'));prog.firstChild.style.width=Math.round(100*(wizI+1)/wizSteps.length)+'%';
   c.append(wizEl('div','wstepn','Step '+(wizI+1)+' of '+wizSteps.length),prog);
@@ -72,7 +72,7 @@ function wizDraw(){
   const next=wizEl('button','tnext',last?'Finish':'Next');next.type='button';
   const go=async()=>{if(last){await wizFinish();return}wizI++;wizSkipArm=false;wizDraw()};
   next.onclick=go;
-  const R={welcome:wizWelcome,bods:wizBods,areas:wizAreasStep,share:wizShare,os:wizOptKey,ors:wizOptKey,trains:wizTrains,notify:wizNotifyAdmin,look:wizLook,you:wizYou,places:wizPlaces,alerts:wizAlerts,tour:wizTour}[id];
+  const R={welcome:wizWelcome,bods:wizBods,areas:wizAreasStep,share:wizShare,os:wizOptKey,ors:wizOptKey,trains:wizTrains,extras:wizExtras,notify:wizNotifyAdmin,look:wizLook,you:wizYou,places:wizPlaces,alerts:wizAlerts,tour:wizTour}[id];
   R(body,{next,go,last,id});
   nav.append(wizEl('span'),back,next);c.append(nav);
   const sk=wizEl('button','wskipall',wizDevice?'Not now':'Skip set-up');sk.type='button';sk.onclick=wizSkipAll;c.append(sk);
@@ -147,7 +147,8 @@ function wizBods(b,o){
 // Trains (admin, optional): the live trains key here; the other two keys and the timetable file are on Admin, Keys, Trains.
 function wizTrains(b,o){
   wizKeySheet(b,'rail_ldb',()=>{wizSteps=wizSteps.filter(x=>x!=='trains');wizDraw()});
-  b.append(wizEl('p','','Afterwards, under Admin, Keys, Trains: add the Arrival and Service keys, and upload the timetable file (or have Marketplace send it by SFTP). The file is what plans for tomorrow and later use, so it needs replacing now and then; you get a reminder when it is old.'));
+  b.append(wizEl('p','','Afterwards, under Admin, Keys, Trains: add the Arrival and Service keys, and give the server the timetable file (plans for tomorrow and later use it). The app reminds admins when it is 14 days old and warns everyone at 30.'));
+  const dt=wizEl('details','wmore');dt.append(wizEl('summary','','Two ways to give it the file'),wizEl('p','','1. Download "Timetable - Full Refresh - Daily" from your Marketplace subscription (Data files tab) and upload the zip on that page.'),wizEl('p','','2. Or have Marketplace send it by itself. Run the small SFTP receiver from the repository (deploy/sftp/README.md), keep its password in your stack variables (SFTP_PASSWORD), then in Marketplace add an SFTP destination (your host, port, folder /upload, user name rdm and that password) and link it to the subscription. The server checks its inbox every minute and builds the index; the Trains box shows when the last file came and has a Check inbox now button.'));b.append(dt);
   o.next.textContent=wizKeySet('rail_ldb')?'Next':'Skip';
 }
 function wizOptKey(b,o){wizKeySheet(b,o.id,()=>{wizSteps=wizSteps.filter(x=>x!==o.id);wizDraw()});o.next.textContent=wizKeySet(o.id)?'Next':'Skip'}
@@ -287,6 +288,22 @@ function wizAlerts(b,o){
   b.append(sv,res);draw();
   api('GET','/settings',undefined,true).then(s=>{ex=s.extra||null;if(document.body.contains(pick)){choose();draw()}}).catch(()=>{});
   o.next.textContent=wizSeen().has('alerts')?'Next':'Skip';
+}
+// Newer features that are worth knowing about: all optional, all changeable later in Settings.
+function wizExtras(b,o){
+  b.append(wizEl('h2','','A few extras'),wizEl('p','','Nothing here is needed. Each one can be changed later in Settings.'));
+  if(typeof window.obEnabled==='function'){
+    const on=window.obEnabled();
+    wizSeg(b,'Ask me if I am on a bus',[['on','On'],['off','Off']],on?'on':'off',v=>{window.obSetEnabled(v==='on');if(v==='on'){try{const q=window.obPrefs();delete q.until;window.obSave(q);window.obStart&&window.obStart()}catch(e){}}else{try{window.obStop&&window.obStop()}catch(e){}}});
+    b.append(wizEl('small','','While the app is open and you are moving with a bus, it can ask which bus you are on, then follow it and offer a get-off alert. It uses this device only.'));
+  }
+  b.append(wizEl('small','wlab','Nearest stop card'),wizEl('p','','Near a stop, a card shows the nearest stop, how long it takes to walk and the next buses, with the stop across the road too. The bus-stop button on the map brings it back if you close it.'));
+  b.append(wizEl('small','wlab','Trains'),wizEl('p','','If your admin has added the train keys, stations show a train marker with the next trains, and plans can use a train where it saves time. Train times come from a timetable file and are scheduled times, so check a live board for changes.'));
+  b.append(wizEl('small','wlab','Two-factor sign-in'),wizEl('p','','An authenticator app code on top of your password. It is off until you turn it on.'));
+  const tf=wizEl('button','wsec','Set up two-factor sign-in');tf.type='button';
+  tf.onclick=async()=>{await wizMark('extras');await wizFinish();try{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();if(window.drawSettingsPage&&drawSettingsPage.open)drawSettingsPage.open('account');openPage('settings')}catch(e){}};
+  b.append(tf);
+  o.next.textContent='Next';
 }
 function wizTour(b,o){
   b.append(wizEl('h2','','Quick tour'),wizEl('p','','A few short cards on the map, stop boards, planning a journey, saved places and alerts. It takes about a minute, and you can replay it any time from the menu.'));

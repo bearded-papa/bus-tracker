@@ -1567,6 +1567,12 @@
    "date": "2026-12-17",
    "title": "Help and set-up guide for automatic train timetable",
    "text": "The manual's Trains section now says what the Marketplace SFTP form asks for (host, port, folder /upload, user name and password). The SFTP set-up guide in the repository was rewritten around the password login and a tunnel option for connections behind carrier-grade NAT."
+  },
+  {
+   "id": "2026-11-15.553",
+   "date": "2026-12-17",
+   "title": "First-start wizard: extras step and trains set-up",
+   "text": "Everyone gets a new Extras step before the tour: the Are you on this bus? switch, the nearest stop card, trains, and a shortcut to two-factor sign-in. For admins the Trains step now explains both ways to give the server the timetable file, including the automatic SFTP delivery, and the old-file reminders."
   }
  ]
 }

@@ -910,3 +910,4 @@ html.dark #padmin .ksech{background:#2a2f33}
 .tagb{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:44px;border:0;border-radius:10px;margin-top:8px;font:600 14px system-ui,sans-serif;background:#1f5fd6;color:#fff;text-decoration:none;cursor:pointer}
 .tagb.tags{background:#e3e8f0;color:#1a1a1a}
 .dark .tagcard{background:#242a38;color:#fff}.dark .tagcard p{color:#c8d0dc}.dark .tagb.tags{background:#34405a;color:#fff}
+#tour .wmore{margin:8px 0}#tour .wmore summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}#tour .wmore p{font-size:14px}
