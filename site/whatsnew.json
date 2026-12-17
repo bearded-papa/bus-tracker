@@ -1349,8 +1349,8 @@
   {
    "id": "2026-11-15.516",
    "date": "2026-12-17",
-   "title": "Telegram bot token on the Keys page",
-   "text": "Admins can now paste the Telegram bot token in Settings, Keys, under Telegram bot, instead of setting a variable on the API container. A token typed there is used straight away and wins over the container variable. Test asks Telegram who the bot is. Like the other keys it is never shown back unless you press the eye."
+   "title": "Telegram, Pushover and email set-up on the Keys page",
+   "text": "Admins can now fill in the Telegram bot token, the Pushover app token and the five outgoing mail settings (server, port, user name, password, from address) in Settings, Keys, instead of setting variables on the API container. A value typed there is used straight away and wins over the container variable. Test on the Telegram and Pushover rows asks those services if the token works; Test on a mail row logs in to the mail server (nothing is sent). Passwords and tokens are never shown back unless you press the eye."
   }
  ]
 }

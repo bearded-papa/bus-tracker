@@ -585,7 +585,12 @@ disruptions.init(KEY, log)
 
 # ---------- keys typed into the app (admin, Settings > Keys): a stored value wins over the stack variable ----------
 KEYS_FILE = os.path.join(DATA, "keys.json")
-KEY_ENV = {"bods": KEY, "os": OSKEY, "ors": ORSKEY, "telegram": os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(), "public_url": PUBLIC if "PUBLIC" in globals() else os.environ.get("PUBLIC_URL", "").rstrip("/")}
+KEY_ENV = {"bods": KEY, "os": OSKEY, "ors": ORSKEY, "telegram": os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(), "pushover": os.environ.get("PUSHOVER_APP_TOKEN", "").strip(),
+           "smtp_host": os.environ.get("SMTP_HOST", "").strip(), "smtp_port": os.environ.get("SMTP_PORT", "").strip(), "smtp_user": os.environ.get("SMTP_USER", "").strip(), "smtp_pass": os.environ.get("SMTP_PASS", ""), "smtp_from": os.environ.get("SMTP_FROM", "").strip(),
+           "public_url": PUBLIC if "PUBLIC" in globals() else os.environ.get("PUBLIC_URL", "").rstrip("/")}
+
+
+KEY_PLAIN = ("public_url", "smtp_host", "smtp_port", "smtp_user", "smtp_from")   # shown back on the page (not secrets)
 
 
 def keys_stored():
@@ -600,13 +605,13 @@ def keys_apply():
     st = keys_stored()
     KEY, OSKEY, ORSKEY = st["bods"] or KEY_ENV["bods"], st["os"] or KEY_ENV["os"], st["ors"] or KEY_ENV["ors"]
     PUBLIC = (st["public_url"] or KEY_ENV["public_url"]).rstrip("/")
-    providers.set_token("telegram", st["telegram"] or KEY_ENV["telegram"])
+    for n in providers.KEYS: providers.set_token(n, st[n] or KEY_ENV[n])
     areas.KEY = KEY; disruptions.KEY = KEY
 
 
 def keys_view():
     st = keys_stored()
-    return {k: ({"set": bool(st[k] or KEY_ENV[k]), "from": "app" if st[k] else "stack" if KEY_ENV[k] else ""} if k != "public_url" else
+    return {k: ({"set": bool(st[k] or KEY_ENV[k]), "from": "app" if st[k] else "stack" if KEY_ENV[k] else ""} if k not in KEY_PLAIN else
                 {"set": bool(st[k] or KEY_ENV[k]), "from": "app" if st[k] else "stack" if KEY_ENV[k] else "", "value": st[k] or KEY_ENV[k]}) for k in KEY_ENV}
 
 
@@ -620,8 +625,10 @@ def keys_save(new):
         v = v.strip()
         if k == "public_url":
             if v and not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._~/%-]*)?", v): raise ValueError("The public address should look like https://bus.example.com")
-        elif k == "telegram":
-            if v and not re.fullmatch(r"\d{5,14}:[A-Za-z0-9_-]{30,60}", v): raise ValueError("That does not look like a bot token. It is numbers, a colon, then letters and numbers, from @BotFather.")
+        elif k in providers.KEY_RULES:
+            if v and not re.fullmatch(providers.KEY_RULES[k][0], v): raise ValueError(providers.KEY_RULES[k][1])
+            if v and k == "smtp_from" and not providers.clean_email(v): raise ValueError(providers.KEY_RULES[k][1])
+            if v and k == "smtp_port" and not 0 < int(v) < 65536: raise ValueError(providers.KEY_RULES[k][1])
         elif v and not re.fullmatch(r"[A-Za-z0-9._~+/=-]{8,200}", v): raise ValueError("That does not look like a key (letters and numbers only)")
         st[k] = v
     with LOCK:
@@ -637,7 +644,7 @@ keys_apply()
 def keys_test(k, val=""):
     """Try one key against its real service. Returns (ok, message); never echoes the key."""
     st = keys_stored(); val = (val or "").strip() or st.get(k) or KEY_ENV.get(k, "")
-    if not val: return False, "Nothing to test: no key is set."
+    if not val and not k.startswith("smtp_"): return False, "Nothing to test: no key is set."
     try:
         if k == "bods": u = BODS + "?" + urllib.parse.urlencode({"api_key": val, "boundingBox": "-1.82,53.63,-1.74,53.68"})
         elif k == "os": u = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": "Huddersfield", "maxresults": 1, "key": val})
@@ -645,6 +652,10 @@ def keys_test(k, val=""):
         elif k == "telegram":
             if not re.fullmatch(r"\d{5,14}:[A-Za-z0-9_-]{30,60}", val): return False, "That does not look like a bot token."
             u = "https://api.telegram.org/bot" + val + "/getMe"
+        elif k == "pushover":
+            if not re.fullmatch(providers.KEY_RULES[k][0], val): return False, "That does not look like a Pushover app token."
+            u = "https://api.pushover.net/1/apps/limits.json?" + urllib.parse.urlencode({"token": val})
+        elif k.startswith("smtp_"): return providers.smtp_check()   # logs in with the saved mail settings (what is typed in the box is not used)
         elif k == "public_url":
             if not re.fullmatch(r"https?://[^\s/]+[^\s]*", val): return False, "That is not a web address."
             u = val.rstrip("/") + "/api/health"

@@ -423,6 +423,21 @@ class Http(unittest.TestCase):
                     self.assertTrue(self.call("POST", "/api/keys/test", {"k": "telegram", "value": ""}, p)[1]["ok"])
                     self.assertIn("/bot" + tok + "/getMe", uo.call_args.args[0].full_url)
                 self.assertEqual(self.call("POST", "/api/keys", {"telegram": ""}, p)[0], 200); self.assertFalse(providers.available("telegram"))
+                # Pushover and the mail account too: checked, used straight away, secrets not shown back
+                with unittest.mock.patch.dict(os.environ, {"PUSHOVER_APP_TOKEN": "", "SMTP_HOST": "", "SMTP_USER": "", "SMTP_PASS": "", "SMTP_FROM": "", "SMTP_PORT": ""}):
+                    self.assertEqual(self.call("POST", "/api/keys", {"pushover": "short"}, p)[0], 400)
+                    self.assertEqual(self.call("POST", "/api/keys", {"smtp_port": "99999"}, p)[0], 400)
+                    self.assertEqual(self.call("POST", "/api/keys", {"smtp_from": "not-an-address"}, p)[0], 400)
+                    self.assertEqual(self.call("POST", "/api/keys", {"smtp_host": "smtp.example.com/x"}, p)[0], 400)
+                    self.assertFalse(providers.available("pushover")); self.assertFalse(providers.available("email"))
+                    st, v, _, _ = self.call("POST", "/api/keys", {"pushover": "p" * 30, "smtp_host": "smtp.example.com", "smtp_port": "465", "smtp_user": "bus@example.com", "smtp_pass": "app pass word", "smtp_from": "bus@example.com"}, p)
+                    self.assertEqual(st, 200); self.assertTrue(providers.available("pushover")); self.assertTrue(providers.available("email"))
+                    self.assertEqual(v["smtp_host"]["value"], "smtp.example.com"); self.assertEqual(v["smtp_pass"], {"set": True, "from": "app"}); self.assertNotIn("app pass word", json.dumps(v)); self.assertNotIn("p" * 30, json.dumps(v))
+                    self.assertIn("mode=ssl", providers.build_url("email", {"to": "me@example.com"}))
+                    with unittest.mock.patch("smtplib.SMTP_SSL") as ss:   # Test logs in (nothing is sent)
+                        self.assertTrue(self.call("POST", "/api/keys/test", {"k": "smtp_host"}, p)[1]["ok"]); ss.return_value.login.assert_called_with("bus@example.com", "app pass word")
+                    self.call("POST", "/api/keys", {k: "" for k in ("pushover", "smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_from")}, p)
+                    self.assertFalse(providers.available("pushover")); self.assertFalse(providers.available("email"))
             finally:
                 providers.TOKENS.clear(); providers.TOKENS.update(keep[0]); m.KEY_ENV.update(keep[1])
 

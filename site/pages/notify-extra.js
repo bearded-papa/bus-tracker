@@ -8,8 +8,8 @@ const code=t=>el('code','',t);
 // What the person does first (telegram / pushover / email), and what the server owner sets once.
 const OWNER={
   telegram:[['In Telegram open ',link('https://t.me/BotFather','@BotFather'),' and send /newbot. Follow its questions.'],'Copy the token it gives you (numbers, a colon, then letters).',['Paste it in Settings, Keys, under Telegram bot, and press Save. (Or set the variable ',code('TELEGRAM_BOT_TOKEN'),' on the API container and redeploy.)']],
-  pushover:[['Sign in at ',link('https://pushover.net/apps/build','pushover.net'),' and create an application (any name).'],'Copy its API token.',['Add it to the API container as ',code('PUSHOVER_APP_TOKEN'),' and redeploy the API.']],
-  email:[['Pick a mail account that can send mail. For Gmail make an ',link('https://myaccount.google.com/apppasswords','app password'),'.'],['Add these to the API container: ',code('SMTP_HOST'),', ',code('SMTP_PORT'),' (587, or 465 for SSL), ',code('SMTP_USER'),', ',code('SMTP_PASS'),' and ',code('SMTP_FROM'),'.'],'Redeploy the API.']
+  pushover:[['Sign in at ',link('https://pushover.net/apps/build','pushover.net'),' and create an application (any name).'],'Copy its API token.',['Paste it in Settings, Keys, under Pushover app token, and press Save. (Or set ',code('PUSHOVER_APP_TOKEN'),' on the API container and redeploy.)']],
+  email:[['Pick a mail account that can send mail. For Gmail make an ',link('https://myaccount.google.com/apppasswords','app password'),'.'],['Fill in the five Email boxes in Settings, Keys: mail server, port (587, or 465 for SSL), user name, password and from address. Press Test on any of them to check the login.'],'Nothing else to do: it works straight away.']
 };
 const NAMES={telegram:'Telegram',pushover:'Pushover',email:'Email'};
 const BLURB={telegram:'Alerts arrive in a Telegram chat with the bot.',pushover:'Alerts go to your phone through the Pushover app.',email:'Alerts are emailed to you.'};
