@@ -76,6 +76,8 @@ class Station(unittest.TestCase):
 
     def test_station_search_by_name(self):
         s = t.search("hudders"); self.assertIn("HUD", [x["crs"] for x in s]); self.assertEqual(set(s[0]), {"crs", "name", "lat", "lon"})
+        for q in ("Leeds railway", "leeds train", "Leeds Railway Station", "leeds station"): self.assertEqual(t.search(q)[0]["crs"], "LDS", q)
+        self.assertEqual(t.search("railway station"), []); self.assertEqual(t.search("train"), [])
         self.assertEqual(t.search("hu"), []); self.assertEqual(t.search(""), []); self.assertLessEqual(len(t.search("sta")), 6)
         self.assertTrue(t.search("leeds")[0]["name"].lower().startswith("leeds"))
 

@@ -1417,6 +1417,12 @@
    "date": "2026-12-17",
    "title": "Bus then train in the planner",
    "text": "In Plan a journey, type a rail station as the destination (look for the train icon). It finds the nearest stations to you, the trains that call at your destination, and a bus that gets you there in time with minutes to spare. Only for the next couple of hours, using today's bus timetable plus live train delays."
+  },
+  {
+   "id": "2026-11-15.528",
+   "date": "2026-12-17",
+   "title": "Search lists places before streets",
+   "text": "In the place search (planner and map), stations, towns and other places now come before streets with the same words, so a search like Leeds railway shows the station first. Searching Leeds, Leeds railway or Leeds train also finds the train station entry when going to a station."
   }
  ]
 }

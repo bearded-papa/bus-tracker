@@ -303,16 +303,24 @@ def geo_query(q):
     return _STATION_WORDS.sub("railway station", q)
 
 
+_STREET_END = re.compile(r"\b(street|road|lane|close|avenue|drive|way|crescent|grove|terrace|walk|court|gardens|row|mews)$")
+
+
+def _streety(it):
+    """A road or street rather than a place: the OS type says Road, or the name ends like a street's. Streets come after stations, towns and other places."""
+    return bool(re.search(r"\broad\b", str(it.get("sub", "")).lower()) or _STREET_END.search(str(it.get("name", "")).lower()))
+
+
 def geo_rank(rows, q, near=None):
     """rows are (item, original position). Places whose name (with its town and county) holds every word you typed come first, then the rest;
-    inside each group nearest first (or the OS order when the map centre is not known). Without this a search for a station near you
+    inside each group places before streets, then nearest first (or the OS order when the map centre is not known). Without this a search for a station near you
     listed Station Road in every nearby village above the real station."""
     words = lambda t: {_SAME_WORD.get(w, w) for w in _WORDS.findall(t.lower())}
     want = words(q)
     def key(r):
         it, pos = r
         have = words(it["name"] + " " + it["sub"])
-        return (0 if want and want <= have else 1, _km(near[0], near[1], it["lat"], it["lon"]) if near else pos)
+        return (0 if want and want <= have else 1, 1 if _streety(it) else 0, _km(near[0], near[1], it["lat"], it["lon"]) if near else pos)
     return [it for it, _ in sorted(rows, key=key)]
 
 
