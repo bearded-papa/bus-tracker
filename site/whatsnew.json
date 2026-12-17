@@ -1573,6 +1573,12 @@
    "date": "2026-12-17",
    "title": "First-start wizard: extras step and trains set-up",
    "text": "Everyone gets a new Extras step before the tour: the Are you on this bus? switch, the nearest stop card, trains, and a shortcut to two-factor sign-in. For admins the Trains step now explains both ways to give the server the timetable file, including the automatic SFTP delivery, and the old-file reminders."
+  },
+  {
+   "id": "2026-11-15.555",
+   "date": "2026-12-17",
+   "title": "Faster first load: the app's page files are requested together",
+   "text": "The pages loaded by the main script (settings, alerts, saved, status and so on) are now announced in the page head, so the browser asks for them all at once instead of one level at a time. With a made-up 150 ms delay on every request, the page was ready in 0.42 s instead of 0.74 s, about two round trips saved on a first visit."
   }
  ]
 }
