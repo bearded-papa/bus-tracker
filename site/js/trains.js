@@ -103,7 +103,7 @@ async function trainRun(my,res,T,later,nowS,tbc){
     if(!trains.length){dbg.push(X.name+': '+(b.departures||[]).length+' trains, none call at '+Ys.map(y=>y.name).join(' or '));return}
     const opts=trainJ(tbc,()=>trainStationOpts(X));if(!opts.list.length){dbg.push(X.name+': no bus stop near the station');return}
     const ov={from:fOpts,to:opts,f0:fIdx,t0:opts.list[0].i};
-    let items;try{const pre=tbc?null:await pwSearch(planPrep(T,later,false,nowS,ov,false).req);items=trainJ(tbc,()=>planOptions(T,later,false,nowS,ov,pre,false))}catch(e){dbg.push(X.name+': bus search failed');return}
+    let items;try{const pre=tbc?null:await pwSearch(planPrep(T,later,false,nowS,ov,false).req);items=trainJ(tbc,()=>planOptions(T,later,false,nowS,ov,pre,false).map(x=>trainTrim(x,i=>[TT.stops[i][1],TT.stops[i][2]],X,WALKSPD,(a,b)=>distM(a[0],a[1],b[0],b[1]))))}catch(e){dbg.push(X.name+': bus search failed');return}
     const ms=trainMatch(items.map(x=>({x,ts:x.ts,there:x.there})),trains,TRAIN_SPARE);for(const m of ms)found.push(m);
     dbg.push(X.name+': '+trains.length+' trains to '+Ys.map(y=>y.name).join('/')+', '+items.length+' bus options to the station, '+ms.length+' connect');
   }));

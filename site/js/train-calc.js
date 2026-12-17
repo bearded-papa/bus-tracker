@@ -14,6 +14,16 @@ const trainEstSecs=(r,nowS)=>{const d=trainSecs(r.time,nowS);if(d==null)return n
 // How many minutes ahead to ask the live board to start: none for a plan within half an hour, then a little before the leave time, up to the 119 the service allows.
 function trainOffset(t0,nowS){const m=Math.round((t0-nowS)/60);return m<=30?0:Math.min(119,m-10)}
 const TRAIN_AHEAD=10800;   // plans reach about 3 hours ahead
+// A one- or two-minute ride at the end of the bus part, when walking on from the stop before it costs at most 5 minutes more, becomes a walk (pure, tested).
+// x: a bus option {legs, there}; pos(stopIdx)->[lat,lon]; X: the station {lat,lon}; wspd: walking metres per second; dist(a,b): metres.
+function trainTrim(x,pos,X,wspd,dist){
+  const L=x.legs;if(!L||L.length<2)return x;
+  const last=L[L.length-1],prev=L[L.length-2];
+  if(last.tr[6][last.b]-last.tr[6][last.a]>120)return x;
+  const st=[X.lat,X.lon],w0=dist(pos(last.tr[5][last.b]),st)*1.25/wspd,w1=dist(pos(prev.tr[5][prev.b]),st)*1.25/wspd,pa=prev.tr[6][prev.b];
+  if(pa+w1>x.there+w0+300)return x;
+  return {...x,legs:L.slice(0,-1),there:pa+Math.max(0,w1-120),trimmed:true};
+}
 function trainMatch(buses,trains,spare){
   const out=[];
   for(const tr of trains){
