@@ -91,7 +91,7 @@ async function drawJourney(){
   sumT.onclick=()=>{jcol=false;colUpd();reopen()};
   const fields={},notes={},optBox={};
   const svb={};const drawOpts=k=>{if(svb[k])svb[k]()};
-  const choose=(key,si,label,note,keep)=>{jny.go=false;if(key==='to')jny.trainTo=null;if(!keep)jny[key+'Opts']=null;jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';drawOpts(key);advance(key);jRun()};
+  const choose=(key,si,label,note,keep)=>{jny.go=false;jny.trainVia=false;if(key==='to')jny.trainTo=null;if(!keep)jny[key+'Opts']=null;jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';drawOpts(key);advance(key);jRun()};
   const chooseNear=(key,lat,lon,label,plain)=>{const o=setOpts(key,lat,lon,label);if(!o.list.length)return;const s=o.list[0];addRecent({label,lat,lon});choose(key,s.i,label,'',true)};
   const mk=(key,label,ph,into)=>{
     const w=document.createElement('div');w.className='jf';
@@ -538,7 +538,7 @@ async function jRun(quiet){
 // The planner itself. With tb set it runs on tomorrow's timetable (jny.from/to are then indexes into it); it must not await in that case.
 // Start again: forget both ends, the time and the journey on the map.
 function resetPlan(){
-  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,trainTo:null,board:{},useStop:savedStart(),maxWait:60});
+  jcol=false;Object.assign(jny,{go:false,arrive:false,day:0,when:null,from:-1,to:-1,fromLabel:null,toLabel:null,fromNote:'',toNote:'',fromOpts:null,toOpts:null,trainTo:null,trainVia:false,board:{},useStop:savedStart(),maxWait:60});
   clearJRoute();jMarks.clearLayers();
   if(pageOpen==='journey')drawJourney();
 }
@@ -575,7 +575,7 @@ async function jBody(my,res,tb){
   // T = leave time on the timetable's own clock. Tomorrow has no timetable of its own, so the loaded day stands in for it.
   const T=jny.day?jny.when:jny.when!=null?jny.when+86400*(kToday>=0&&kToday<=1?kToday:0):null;
   const later=T!=null&&(jny.day||T>nowS+300),arr=later&&jny.arrive;
-  if(!tb&&jny.trainTo&&typeof trainRun==='function')return trainRun(my,res,T,later,nowS);   // a rail station destination: bus then train (trains.js)
+  if(!tb&&(jny.trainTo||jny.trainVia)&&typeof trainRun==='function')return trainRun(my,res,T,later,nowS);   // a rail station destination: bus then train (trains.js)
   // The live buses and the search don't depend on each other (the live delays are only read when the results are drawn), so they run at the same time.
   const l0=performance.now(),lp=!tb&&!later&&jny.fromOpts?liveFor(my).then(()=>{JT.live=Math.round(performance.now()-l0)}):null;
   if(tb?TOMO&&(TOMO.from||TOMO.to):(jny.fromOpts||jny.toOpts)){
@@ -584,7 +584,7 @@ async function jBody(my,res,tb){
     if(!tb){const s0=performance.now();pre=await pwSearch(planPrep(T,later,arr,nowS,null,!!jny.more).req);JT.search=Math.round(performance.now()-s0)}
     if(lp)await lp;
     if(my!==jseq||pageOpen!=='journey')return;
-    {const d0=performance.now(),rr=renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);if(!tb)JT.draw=Math.round(performance.now()-d0);return rr}
+    {const d0=performance.now(),rr=renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre);if(!tb){JT.draw=Math.round(performance.now()-d0);if(typeof trainOffer==='function')trainOffer(res,T,later,nowS)}return rr}
   }
   if(lp)await lp;
   if(my!==jseq||pageOpen!=='journey')return;

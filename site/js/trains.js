@@ -56,24 +56,43 @@ function trainStationOpts(X){
   const list=[];TT.stops.forEach((s,i)=>{const d=distM(X.lat,X.lon,s[1],s[2]);if(d<=700)list.push({i,d,o:i})});
   list.sort((a,b)=>a.d-b.d);return {lat:X.lat,lon:X.lon,label:X.name+' station',list:list.slice(0,12)};
 }
+// The stretch after the train: a bus from the arrival station's stops to the final place, or a short walk. null if neither works.
+async function trainFinal(e,dPt,dOpts,nowS){
+  const dist=distM(e.Y.lat,e.Y.lon,dPt[0],dPt[1]),ws=Math.round(dist/WALKSPD);
+  let best=dist<=3000?{kind:'walk',arr:e.arrY+ws,secs:ws}:null;
+  const yo=trainStationOpts(e.Y);
+  if(yo.list.length){
+    const to=dOpts&&dOpts.list&&dOpts.list.length?dOpts:{lat:dPt[0],lon:dPt[1],label:'',list:[{i:jny.to,d:0,o:jny.to}]};
+    const ov={from:yo,to,f0:yo.list[0].i,t0:to.list[0].i};
+    try{const pre=await pwSearch(planPrep(e.arrY,true,false,nowS,ov,false).req),items=planOptions(e.arrY,true,false,nowS,ov,pre,false),x=items.find(i=>i.legs.length===1)||items[0];
+      if(x&&x.there>=e.arrY&&(!best||x.there<best.arr-300))best={kind:'bus',x,arr:x.there}}catch(err){}
+  }
+  return best;
+}
 async function trainRun(my,res,T,later,nowS){
-  const tt=jny.trainTo,t0=later?T:nowS,say=(ic,a,b)=>{res.innerHTML='';pempty(res,ic,a,b)};
+  const tt=jny.trainTo,via=!tt,t0=later?T:nowS,say=(ic,a,b)=>{res.innerHTML='';pempty(res,ic,a,b)};
   if(jny.day||t0>nowS+6600){say('🚆','Train times reach about 2 hours ahead','Choose a time within the next two hours. The live train boards do not look further than that.');return}
   skelInto(res,2);
   const fo=jny.fromOpts,o=fo&&fo.lat!=null?[fo.lat,fo.lon]:[TT.stops[jny.from][1],TT.stops[jny.from][2]];
-  let st;
-  try{st=await api('GET','/trains/stations?s='+(o[0]-.07).toFixed(3)+'&w='+(o[1]-.11).toFixed(3)+'&n='+(o[0]+.07).toFixed(3)+'&e='+(o[1]+.11).toFixed(3),undefined,true)}
+  const dOpts=jny.toOpts,dPt=tt?[tt.lat,tt.lon]:dOpts&&dOpts.lat!=null?[dOpts.lat,dOpts.lon]:[TT.stops[jny.to][1],TT.stops[jny.to][2]];
+  const near=async(p,dl,dn)=>{const r=await api('GET','/trains/stations?s='+(p[0]-dl).toFixed(3)+'&w='+(p[1]-dn).toFixed(3)+'&n='+(p[0]+dl).toFixed(3)+'&e='+(p[1]+dn).toFixed(3),undefined,true);return (r.stations||[]).map(s=>({...s,d:distM(p[0],p[1],s.lat,s.lon)})).sort((a,b)=>a.d-b.d)};
+  let cands,Ys;
+  try{cands=await near(o,.07,.11);Ys=via?(await near(dPt,.055,.085)).slice(0,3):[{crs:tt.crs,name:tt.name,lat:tt.lat,lon:tt.lon,d:0}]}
   catch(e){if(my===jseq)say('🚆','Trains are not available right now','Try again in a minute.');return}
   if(my!==jseq||pageOpen!=='journey')return;
-  const cands=(st.stations||[]).filter(s=>s.crs!==tt.crs).map(s=>({...s,d:distM(o[0],o[1],s.lat,s.lon)})).sort((a,b)=>a.d-b.d).slice(0,3);
+  cands=cands.filter(s=>!Ys.some(y=>y.crs===s.crs)).slice(0,3);
   if(!cands.length){say('🚉','No station near the start','The train search starts from stations within about 8 km of where you leave.');return}
+  if(!Ys.length){say('🚉','No station near the destination','Train times need a station within about 6 km of where you are going.');return}
   const found=[];let failed=0;
   await Promise.all(cands.map(async X=>{
     let b;try{b=await api('GET','/trains/board?crs='+encodeURIComponent(X.crs),undefined,true)}catch(e){failed++;return}
-    const trains=(b.departures||[]).filter(r=>!r.cancelled&&r.calls.some(c=>c.c===tt.crs)).map(r=>{
-      const dep=trainEstSecs(r,nowS),y=r.calls.find(c=>c.c===tt.crs),ys=trainSecs(y.t,nowS),m=trainMins(y.t,y.e);
-      return {X,r,dep,arrY:ys==null?null:ys+(m!=null&&m>0?m*60:0),yt:y.t};
-    }).filter(x=>x.dep!=null&&x.arrY!=null);
+    const trains=[];
+    for(const r of b.departures||[]){
+      if(r.cancelled)continue;
+      const hits=r.calls.map((c,k)=>({c,k,Y:Ys.find(y=>y.crs===c.c)})).filter(h=>h.Y);if(!hits.length)continue;
+      hits.sort((a,c)=>a.Y.d-c.Y.d||a.k-c.k);const h=hits[0],dep=trainEstSecs(r,nowS),ys=trainSecs(h.c.t,nowS),m=trainMins(h.c.t,h.c.e);
+      if(dep!=null&&ys!=null)trains.push({X,Y:h.Y,r,dep,arrY:ys+(m!=null&&m>0?m*60:0),yt:h.c.t,calls:r.calls.slice(0,h.k+1)});
+    }
     if(!trains.length)return;
     const opts=trainStationOpts(X);if(!opts.list.length)return;
     const ov={from:jny.fromOpts,to:opts,f0:jny.from,t0:opts.list[0].i};
@@ -82,14 +101,21 @@ async function trainRun(my,res,T,later,nowS){
   }));
   if(my!==jseq||pageOpen!=='journey')return;
   found.sort((a,b)=>a.arrY-b.arrY);
+  let list=found;
+  if(via){   // the stretch after the train, for the few that get there first
+    list=[];for(const e of found.slice(0,5)){const f=await trainFinal(e,dPt,dOpts,nowS);if(my!==jseq||pageOpen!=='journey')return;if(f)list.push({...e,fin:f})}
+    list.sort((a,b)=>a.fin.arr-b.fin.arr);
+  }
+  const done=e=>via?e.fin.arr:e.arrY,dest=tt?tt.name+' station':(jny.toLabel||stopName(jny.to));
   res.innerHTML='';
-  const h=document.createElement('div');h.className='phead2';h.textContent=(jny.fromLabel||stopName(jny.from))+' → '+tt.name+' station (bus + train)';res.append(h);
-  if(!found.length){pempty(res,'🚆',failed===cands.length?'Train times are not available right now':'No train you can reach in time',failed===cands.length?'Try again in a minute.':'No train to '+tt.name+' leaves from a nearby station after a bus could get you there, in the next couple of hours.');return}
-  const best=found[0],x=best.bus.x,wf=Math.round(x.f.d/WALKSPD),spare=Math.round(best.spareSecs/60);
+  const h=document.createElement('div');h.className='phead2';h.textContent=(jny.fromLabel||stopName(jny.from))+' → '+dest+' (bus + train)';res.append(h);
+  if(via){const bk=document.createElement('button');bk.className='follow sm grey2';bk.textContent='◂ Buses only';bk.onclick=()=>{jny.trainVia=false;jRun()};res.append(bk)}
+  if(!list.length){pempty(res,'🚆',failed===cands.length?'Train times are not available right now':'No train you can reach in time',failed===cands.length?'Try again in a minute.':'No train to '+(tt?tt.name:'a station near '+dest)+' leaves from a nearby station after a bus could get you there, in the next couple of hours.');return}
+  const best=list[0],x=best.bus.x,wf=Math.round(x.f.d/WALKSPD),spare=Math.round(best.spareSecs/60);
   const card=document.createElement('div');card.className='jcard';
   const hd=document.createElement('div');hd.className='jh';
-  const b=document.createElement('b');b.textContent=`Leave ${hhmm(x.ts-wf)} · there ${hhmm(best.arrY)}`;
-  const sm=document.createElement('small');sm.textContent=`${Math.max(1,Math.round((best.arrY-(x.ts-wf))/60))} min · bus and train`;hd.append(b,sm);card.append(hd);
+  const b=document.createElement('b');b.textContent=`Leave ${hhmm(x.ts-wf)} · there ${hhmm(done(best))}`;
+  const sm=document.createElement('small');sm.textContent=`${Math.max(1,Math.round((done(best)-(x.ts-wf))/60))} min · ${via?'bus, train and '+(best.fin.kind==='bus'?'bus':'walk'):'bus and train'}`;hd.append(b,sm);card.append(hd);
   const note=(t,cls)=>{const d=document.createElement('div');d.className='jchg'+(cls?' '+cls:'');d.textContent=t;card.append(d)};
   if(x.f.d>=40)note(`${hhmm(x.ts-wf)} Walk about ${walkMin(x.f.d)} min to ${stopName(x.f.i)}`);
   x.legs.forEach(lg=>card.append(legRow(lg.tr,`${hhmm(lg.tr[6][lg.a])} ${stopName(lg.tr[5][lg.a])} → ${hhmm(lg.tr[6][lg.b])} ${stopName(lg.tr[5][lg.b])}`)));
@@ -98,13 +124,30 @@ async function trainRun(my,res,T,later,nowS){
   const stt=trainStatus(best.r),tl=document.createElement('div');tl.className='jleg trainleg';
   const ic=document.createElement('span');ic.className='rt';ic.textContent='🚆';ic.style.background='#00897b';
   const tx=document.createElement('span');tx.textContent=`${best.r.time} to ${best.r.place}${best.r.plat?' · Plat '+best.r.plat:''} · ${stt.text}`;if(stt.late)tx.className='late';tl.append(ic,tx);card.append(tl);
-  const cs=best.r.calls;const k=cs.findIndex(c=>c.c===tt.crs);
-  if(k>0){const c=document.createElement('div');c.className='tcalls';c.textContent='Calls at: '+cs.slice(0,k+1).map(q=>q.n+(q.t?' '+q.t:'')).join(' · ');card.append(c)}
-  card.append(Object.assign(document.createElement('div'),{className:'jnote foot',textContent:`Arrive ${tt.name} ${best.yt}${best.arrY!==trainSecs(best.yt,nowS)?' (about '+hhmm(best.arrY)+' with the delay)':''} · Data provided by National Rail`}));
+  const cs=best.calls;if(cs.length>1){const c=document.createElement('div');c.className='tcalls';c.textContent='Calls at: '+cs.map(q=>q.n+(q.t?' '+q.t:'')).join(' · ');card.append(c)}
+  note(`Arrive ${best.Y.name} ${best.yt}${best.arrY!==trainSecs(best.yt,nowS)?' (about '+hhmm(best.arrY)+' with the delay)':''}`);
+  if(via){
+    const sp=document.createElement('div');sp.className='jgrp';sp.textContent='Then in '+best.Y.name;card.append(sp);
+    const f=best.fin;
+    if(f.kind==='walk')note(`${hhmm(best.arrY)} Walk about ${Math.max(1,Math.round(f.secs/60))} min to ${dest}`);
+    else{const bx=f.x;if(bx.f.d>=40)note(`${hhmm(best.arrY)} Walk about ${walkMin(bx.f.d)} min to ${stopName(bx.f.i)}`);
+      bx.legs.forEach(lg=>card.append(legRow(lg.tr,`${hhmm(lg.tr[6][lg.a])} ${stopName(lg.tr[5][lg.a])} → ${hhmm(lg.tr[6][lg.b])} ${stopName(lg.tr[5][lg.b])}`)));
+      if(bx.t.d>=40)note(`${hhmm(bx.arrT)} Walk about ${walkMin(bx.t.d)} min to ${dest}`)}
+  }
+  card.append(Object.assign(document.createElement('div'),{className:'jnote foot',textContent:'Data provided by National Rail'}));
   res.append(card);
-  const rest=found.slice(1,5);
+  const rest=list.slice(1,5);
   if(rest.length){const g=document.createElement('div');g.className='jgrp';g.textContent='Other ways';res.append(g);
-    for(const q of rest){const d=document.createElement('div');d.className='jnote';const bx=q.bus.x;d.textContent=`Leave ${hhmm(bx.ts-Math.round(bx.f.d/WALKSPD))} · train ${q.r.time} from ${q.X.name} · there ${hhmm(q.arrY)} · ${Math.round(q.spareSecs/60)} min to spare`;res.append(d)}}
+    for(const q of rest){const d=document.createElement('div');d.className='jnote';const bx=q.bus.x;d.textContent=`Leave ${hhmm(bx.ts-Math.round(bx.f.d/WALKSPD))} · train ${q.r.time} from ${q.X.name} · there ${hhmm(done(q))} · ${Math.round(q.spareSecs/60)} min to spare`;res.append(d)}}
+}
+// Under ordinary bus results for a longer trip: offer the bus + train plan (only when trains are set up on the server and the trip is soon).
+function trainOffer(res,T,later,nowS){
+  if(trainOn===false||!(typeof API!=='undefined'&&API&&srv.me)||jny.day||jny.trainTo||jny.trainVia||jny.from<0||jny.to<0)return;
+  if((later?T:nowS)>nowS+6600)return;
+  const a=jny.fromOpts&&jny.fromOpts.lat!=null?[jny.fromOpts.lat,jny.fromOpts.lon]:[TT.stops[jny.from][1],TT.stops[jny.from][2]],c=jny.toOpts&&jny.toOpts.lat!=null?[jny.toOpts.lat,jny.toOpts.lon]:[TT.stops[jny.to][1],TT.stops[jny.to][2]];
+  if(distM(a[0],a[1],c[0],c[1])<6000)return;
+  const w=document.createElement('div');w.className='bacts';
+  pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');res.append(w);
 }
 async function trainFind(q){
   if(trainOn===false||!(typeof API!=='undefined'&&API&&srv.me))return [];
