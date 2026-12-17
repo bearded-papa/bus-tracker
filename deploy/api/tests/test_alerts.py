@@ -273,6 +273,20 @@ class Switches(Base):
         m.urllib.request.urlopen = fake
         self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, ["http://n", "http://g/message"])
 
+    def test_first_choice_can_be_a_newer_route_and_backups_follow_in_order(self):
+        import unittest.mock as um
+        sent = []
+        def fake_send(n, title, msg, link, fields): sent.append(n); return (n != "telegram"), "x"
+        with um.patch.object(m.providers, "send", fake_send), um.patch.object(m, "extra_set_up", lambda n: n in ("telegram", "email")):
+            self.assertEqual(m.ready_routes(), ["gotify", "ntfy", "telegram", "email"])
+            m.STATE["settings"] = {"mode": "telegram"}
+            self.assertEqual(m.send_order(), ["telegram", "gotify", "ntfy", "email"])
+            self.assertTrue(m.notify("t", "x"))   # Telegram fails, Gotify takes over and the rest are not used
+            self.assertEqual(sent, ["telegram"]); self.assertEqual(self.urls, ["http://g/message"])
+            m.STATE["settings"] = {"mode": "email", "send": {"email": False}}   # a first choice that is switched off is ignored: everything sends at once
+            self.assertIsNone(m.send_order())
+            m.STATE["settings"] = {}; self.assertIsNone(m.send_order())
+
     def test_first_choice_ignored_unless_both_are_on(self):
         m.STATE["settings"] = {"mode": "ntfy", "send": {"ntfy": False}}
         self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, ["http://g/message"])

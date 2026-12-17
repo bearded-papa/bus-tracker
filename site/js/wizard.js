@@ -8,8 +8,13 @@ const WIZKEYS={
   os:{name:'Place search key',req:false,why:'Lets the planner search for streets, places and postcodes. It is free. Without it, place search uses other free services.',url:'https://osdatahub.os.uk/',go:'Open OS Data Hub',
     how:['Sign up for a free OS Data Hub account.','Open the API Dashboard, then My Projects, then Create a new project.','Choose Add an API to this project and add OS Names API.','Copy the project API key and paste it below.']},
   ors:{name:'Walking routes key',req:false,why:'A backup for walking directions when the main walking service is down. It is free.',url:'https://openrouteservice.org/dev/#/signup',go:'Open openrouteservice',
-    how:['Sign up for a free openrouteservice account.','Open your dashboard and request a free token.','Copy the key and paste it below.']}
+    how:['Sign up for a free openrouteservice account.','Open your dashboard and request a free token.','Copy the key and paste it below.']},
+  telegram:{name:'Telegram bot token',req:false,why:'Lets each person send their alerts to Telegram. They connect from their own Notifications page by pressing Start, with no chat number to type.',url:'https://t.me/BotFather',go:'Open BotFather in Telegram',
+    how:['In Telegram, open @BotFather and send /newbot.','Choose a name and a user name ending in bot.','Copy the token it gives you (numbers, a colon, then letters) and paste it below.']},
+  pushover:{name:'Pushover app token',req:false,why:'Lets each person send their alerts to the Pushover app. Each person pastes only their own user key. Pushover charges a one-off fee per phone after a free trial.',url:'https://pushover.net/apps/build',go:'Open Pushover',
+    how:['Sign in at pushover.net.','Choose Create an Application, give it any name and accept the terms.','Copy the API Token and paste it below.']}
 };
+const wizNOpen=new Set();   // which Alert routes sections are open
 let wizAreasErr=false,wizBgAt=0,wizSteps=[],wizI=0,wizKeys=null,wizAreas=null,wizTimer=null,wizRegion='',wizPick=new Set(),wizSkipArm=false,wizBusy=false,wizPoll=null,wizDevice=false;
 const wizEl=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const wizLS=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
@@ -27,7 +32,7 @@ const wizJob=()=>(wizAdmin()&&wizAreas&&wizAreas.job&&wizAreas.job.running)?wizA
 
 function wizPlan(all){
   if(srv.me&&srv.me.demo)return['look','you','tour'];   // the demo: only what stays on this device   // all: a re-run, so every key card shows even when its key is already saved
-  if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),'tour'];
+  if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!(wizKeySet('telegram')||wizKeySet('pushover')||wizKeySet('smtp_pass'))?['notify']:[]),...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),'tour'];
   return['welcome','look','you','places','alerts','tour'];
 }
 async function wizardMaybe(){
@@ -56,7 +61,7 @@ function wizDraw(){
   const t=wizBox();t.innerHTML='';const c=wizEl('div','tcard wiz');t.append(c);clearTimeout(wizTimer);
   const id=wizSteps[wizI],last=wizI===wizSteps.length-1;
   if(!wizDevice&&id&&wizSteps.length>2)wizSave({step:id});
-  c.append(wizEl('div','tic',{welcome:'👋',bods:'🔑',areas:'🗺️',share:'🔗',os:'🔎',ors:'🥾',look:'🎨',you:'🚶',places:'📍',alerts:'🔔',tour:'🧭'}[id]||'🚌'));
+  c.append(wizEl('div','tic',{welcome:'👋',bods:'🔑',areas:'🗺️',share:'🔗',os:'🔎',ors:'🥾',notify:'📣',look:'🎨',you:'🚶',places:'📍',alerts:'🔔',tour:'🧭'}[id]||'🚌'));
   const body=wizEl('div','wbody');c.append(body);
   const prog=wizEl('div','wprog');prog.append(wizEl('i'));prog.firstChild.style.width=Math.round(100*(wizI+1)/wizSteps.length)+'%';
   c.append(wizEl('div','wstepn','Step '+(wizI+1)+' of '+wizSteps.length),prog);
@@ -65,7 +70,7 @@ function wizDraw(){
   const next=wizEl('button','tnext',last?'Finish':'Next');next.type='button';
   const go=async()=>{if(last){await wizFinish();return}wizI++;wizSkipArm=false;wizDraw()};
   next.onclick=go;
-  const R={welcome:wizWelcome,bods:wizBods,areas:wizAreasStep,share:wizShare,os:wizOptKey,ors:wizOptKey,look:wizLook,you:wizYou,places:wizPlaces,alerts:wizAlerts,tour:wizTour}[id];
+  const R={welcome:wizWelcome,bods:wizBods,areas:wizAreasStep,share:wizShare,os:wizOptKey,ors:wizOptKey,notify:wizNotifyAdmin,look:wizLook,you:wizYou,places:wizPlaces,alerts:wizAlerts,tour:wizTour}[id];
   R(body,{next,go,last,id});
   nav.append(wizEl('span'),back,next);c.append(nav);
   const sk=wizEl('button','wskipall',wizDevice?'Not now':'Skip set-up');sk.type='button';sk.onclick=wizSkipAll;c.append(sk);
@@ -85,7 +90,7 @@ function wizWelcome(b){
   b.append(wizEl('h2','','Welcome'));
   if(wizAdmin()){
     b.append(wizEl('p','','You are the admin, so you set this up for everyone who signs in. It takes a few minutes:'));
-    const u=wizEl('ul');for(const x of [wizKeySet('bods')?'The bus data key is already set.':'Connect the bus data with a free key.','Add the map areas your people will use. This is the important one.','Say how people reach the app and whether they can make their own account.','Then your own settings and optional extras, ending with a short tour. Skip anything you like.'])u.append(wizEl('li','',x));b.append(u);
+    const u=wizEl('ul');for(const x of [wizKeySet('bods')?'The bus data key is already set.':'Connect the bus data with a free key.','Add the map areas your people will use. This is the important one.','Say how people reach the app and whether they can make their own account.','Then your own settings and optional extras (alert routes, place search, walking), ending with a short tour. Skip anything you like.'])u.append(wizEl('li','',x));b.append(u);
   }else{
     b.append(wizEl('p','','A few quick steps: how it looks, walking pace, Home and Work, alerts and a short tour. Everything has a sensible default, so skip anything you like. You can change it all later in Settings.'));
     if(wizAreas&&!wizInstalled().length&&!wizAreas.legacy){
@@ -96,8 +101,8 @@ function wizWelcome(b){
     }
   }
 }
-function wizKeySheet(b,k,done){
-  const K=WIZKEYS[k];b.append(wizEl('h2','',K.name));b.append(wizEl('p','',K.why+(K.req?'':' Optional.')));
+function wizKeySheet(b,k,done,compact){   // compact: the same card without its heading, for a collapsed section
+  const K=WIZKEYS[k];if(!compact)b.append(wizEl('h2','',K.name));b.append(wizEl('p','',K.why+(K.req?'':compact?'':' Optional.')));
   if(wizKeySet(k))b.append(wizEl('div','wmsg ok wsaved','✓ Key saved. Leave it as it is, or paste a new one to replace it.'));
   const ol=wizEl('ol','wsteps');for(const x of K.how)ol.append(wizEl('li','',x));b.append(ol);
   const a=wizEl('a','wlink',K.go+' ↗');a.href=K.url;a.target='_blank';a.rel='noopener noreferrer';b.append(a);
@@ -106,6 +111,32 @@ function wizKeySheet(b,k,done){
   const row=wizEl('div','wrow');const ts=wizEl('button','wsec','Test');ts.type='button';const sv=wizEl('button','wpri','Save key');sv.type='button';row.append(ts,sv);b.append(row);
   ts.onclick=async()=>{if(!i.value.trim()){wizMsg(msg,'Paste the key first.',false);return}ts.disabled=true;wizMsg(msg,'Testing…',true);try{const r=await api('POST','/keys/test',{k,value:i.value.trim()});wizMsg(msg,r.msg||(r.ok?'The key works.':'The key was not accepted.'),!!r.ok)}catch(e){wizMsg(msg,'Could not test: '+(e.detail||e.message),false)}ts.disabled=false};
   sv.onclick=async()=>{if(!i.value.trim()){wizMsg(msg,'Paste the key first.',false);return}sv.disabled=true;try{await api('POST','/keys',{[k]:i.value.trim()});wizKeys=await api('GET','/keys',undefined,true);await wizMark(k);i.value='';done()}catch(e){wizMsg(msg,'Could not save: '+(e.detail||e.message),false);sv.disabled=false}};
+}
+// Alert routes (admin): the server side of Telegram, Pushover and email, in three collapsed sections. People then connect their own from Notifications.
+function wizNotifyAdmin(b,o){
+  b.append(wizEl('h2','','Alert routes'),wizEl('p','','Optional. These let each person send their alerts to Telegram, Pushover or email. You set up the server side here once; everyone then connects their own account from Notifications. Open one to set it up.'));
+  const mailOn=()=>wizKeySet('smtp_host')&&wizKeySet('smtp_user')&&wizKeySet('smtp_pass')&&wizKeySet('smtp_from');
+  const sec=(title,state,build)=>{
+    const w=wizEl('div','wsecn'),h=wizEl('button','wsech'),bd=wizEl('div','wsecb');h.type='button';bd.hidden=!wizNOpen.has(title);
+    const paint=()=>{h.textContent='';h.append(wizEl('span','',(bd.hidden?'▸ ':'▾ ')+title),wizEl('small','',state()?'Set':'Not set'));h.setAttribute('aria-expanded',String(!bd.hidden))};paint();
+    h.onclick=()=>{bd.hidden=!bd.hidden;if(bd.hidden)wizNOpen.delete(title);else wizNOpen.add(title);paint()};
+    build(bd);w.append(h,bd);b.append(w);
+  };
+  const again=()=>{wizSteps=wizSteps.slice();wizDraw()};
+  sec('Telegram',()=>wizKeySet('telegram'),bd=>wizKeySheet(bd,'telegram',again,true));
+  sec('Pushover',()=>wizKeySet('pushover'),bd=>wizKeySheet(bd,'pushover',again,true));
+  sec('Email',mailOn,bd=>{
+    bd.append(wizEl('p','','Email needs an outgoing mail account. Gmail works if you make an app password. Fill in all five boxes and press Save; Test logs in to the mail server (nothing is sent).'));
+    const a=wizEl('a','wlink','Make a Gmail app password ↗');a.href='https://myaccount.google.com/apppasswords';a.target='_blank';a.rel='noopener noreferrer';bd.append(a);
+    const F=[['smtp_host','Mail server, e.g. smtp.gmail.com','',0],['smtp_port','Port: 587 (or 465)','',0],['smtp_user','User name','',0],['smtp_pass','Password','',1],['smtp_from','From address','',0]],ins={};
+    for(const [k,l,ph,sec2] of F){const i=wizEl('input','win');i.type=sec2?'password':'text';i.placeholder=sec2?(wizKeySet(k)?'Saved. Type a new one to replace it':l):l+(ph?' (for example '+ph+')':'');i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.setAttribute('aria-label',l);if(!sec2&&wizKeys&&wizKeys[k]&&wizKeys[k].value)i.value=wizKeys[k].value;ins[k]=i;bd.append(i)}
+    const msg=wizEl('div','wmsg');bd.append(msg);
+    const row=wizEl('div','wrow'),ts=wizEl('button','wsec','Test'),sv=wizEl('button','wpri','Save');ts.type=sv.type='button';row.append(ts,sv);bd.append(row);
+    ts.onclick=async()=>{ts.disabled=true;wizMsg(msg,'Testing the login…',true);try{const r=await api('POST','/keys/test',{k:'smtp_host'});wizMsg(msg,r.msg||'Done.',!!r.ok)}catch(e){wizMsg(msg,'Could not test: '+(e.detail||e.message),false)}ts.disabled=false};
+    sv.onclick=async()=>{const out={};for(const k in ins){const v=ins[k].value.trim();if(v)out[k]=v}if(!Object.keys(out).length){wizMsg(msg,'Fill in the boxes first.',false);return}sv.disabled=true;
+      try{await api('POST','/keys',out);wizKeys=await api('GET','/keys',undefined,true);await wizMark('notify');again()}catch(e){wizMsg(msg,'Could not save: '+(e.detail||e.message),false);sv.disabled=false}};
+  });
+  o.next.textContent=(wizKeySet('telegram')||wizKeySet('pushover')||mailOn())?'Next':'Skip';
 }
 function wizBods(b,o){
   wizKeySheet(b,'bods',()=>{wizSteps=wizSteps.filter(x=>x!=='bods');wizDraw()});
@@ -201,23 +232,52 @@ function wizPlaces(b){
   b.append(lb,lm);
 }
 function wizAlerts(b,o){
-  b.append(wizEl('h2','','Alerts'),wizEl('p','','Reminders, leave alerts and get-off alerts can show on this device, and reach your phone through Gotify or ntfy if you use one of them.'));
+  b.append(wizEl('h2','','Alerts'),wizEl('p','','Reminders, leave alerts and get-off alerts can show on this device, and reach your phone through Gotify, ntfy, Telegram, Pushover or email, whichever your admin has set up.'));
   const msg=wizEl('div','wmsg');
   const granted='Notification' in window&&Notification.permission==='granted';
   const on=wizEl('button','wpri',granted?'Browser alerts are on':'Turn on browser alerts');on.type='button';
   on.onclick=async()=>{if(!('Notification' in window)){wizMsg(msg,'This browser cannot show alerts.',false);return}try{const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();if(p==='granted'){await wizMark('alerts');on.textContent='Browser alerts are on';wizMsg(msg,'Done.',true);o.next.textContent='Next'}else wizMsg(msg,'Alerts were not allowed. You can change that in the browser settings.',false)}catch(e){wizMsg(msg,'Could not turn them on.',false)}};
   b.append(on,msg);
   b.append(wizEl('small','wlab','Phone alerts (optional)'));
-  let ch='gotify';const fields=wizEl('div'),res=wizEl('div','wmsg');
-  const draw=()=>{fields.innerHTML='';const F=ch==='gotify'?[['url','Server address','https://gotify.example.com',0],['token','App token','',1]]:[['url','Server address','https://ntfy.example.com',0],['topic','Topic','',1]];
-    for(const [k,l,ph,sec] of F){const i=wizEl('input','win');i.placeholder=l+(ph?' (for example '+ph+')':'');i.type=sec?'password':'text';i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.dataset.k=k;i.setAttribute('aria-label',l);fields.append(i)}};
-  wizSeg(b,'Which one',[['gotify','Gotify'],['ntfy','ntfy']],ch,v=>{ch=v;draw()});b.append(fields);draw();
+  let ch='gotify',ex=null;const fields=wizEl('div'),res=wizEl('div','wmsg'),pick=wizEl('div');
+  const F2={gotify:[['url','Server address','https://gotify.example.com',0],['token','App token','',1]],ntfy:[['url','Server address','https://ntfy.example.com',0],['topic','Topic','',1]]};
+  const done=async()=>{await wizMark('alerts');o.next.textContent='Next'};
+  const test=async(chan)=>{try{const r=await api('POST','/notify/test',{channel:chan});wizMsg(res,(r.ok?'Accepted: ':'Failed: ')+r.detail+(r.ok?'. Look at your '+(chan==='email'?'inbox':'phone')+'.':''),!!r.ok);if(r.ok)await done()}catch(e){wizMsg(res,'Could not do that: '+(e.detail||e.message),false)}};
+  const steps=a=>{const ol=wizEl('ol','wsteps');for(const x of a)ol.append(wizEl('li','',x));return ol};
+  const inp=(ph,type)=>{const i=wizEl('input','win');i.placeholder=ph;i.type=type||'text';i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.setAttribute('aria-label',ph);return i};
+  const btn=(t,cls,fn)=>{const x=wizEl('button',cls,t);x.type='button';x.onclick=async()=>{x.disabled=true;try{await fn()}catch(e){wizMsg(res,e.detail||e.message||'Could not do that.',false)}x.disabled=false};return x};
+  // Telegram, Pushover and email appear only when the server owner has set them up (Admin, Keys); each person connects their own.
+  const extra=()=>{
+    const x=ex&&ex[ch];if(!x)return;
+    if(x.set_up){fields.append(wizEl('div','wmsg ok wsaved','✓ '+(ch==='telegram'?'Connected'+(x.as?' as '+x.as:''):ch==='email'?'Alerts go to '+x.to:'Your key is saved')+'.'),btn('Send a test','wsec',()=>test(ch)));return}
+    if(ch==='telegram'){
+      fields.append(steps(['Tap Open Telegram. It opens the bot.','Press Start in Telegram.','Come back here. It says Connected.']));
+      fields.append(btn('Open Telegram','wpri',async()=>{
+        const r=await api('POST','/notify/telegram/link',{});window.open(r.link,'_blank','noopener');wizMsg(res,'Waiting for you to press Start in Telegram…',true);
+        const end=Date.now()+r.secs*1000,poll=async()=>{if(!document.body.contains(fields)||ch!=='telegram')return;if(Date.now()>end){wizMsg(res,'The link ran out. Tap Open Telegram again.',false);return}
+          try{const c=await api('GET','/settings');if(c.set_up.telegram){ex=c.extra;wizMsg(res,'Connected.',true);await done();draw();return}}catch(e){}setTimeout(poll,3000)};setTimeout(poll,3000)}));
+    }else if(ch==='pushover'){
+      fields.append(steps(['Install the Pushover app on your phone.','Your User Key is on its front page.','Paste it below and press Save.']));
+      const i=inp('Your Pushover user key','password');fields.append(i,btn('Save and send a test','wsec',async()=>{if(!i.value.trim()){wizMsg(res,'Paste your user key first.',false);return}ex=(await api('POST','/notify/pushover',{user:i.value.trim()})).extra;wizMsg(res,'Saved.',true);await test('pushover')}));
+    }else{
+      fields.append(steps(['Type the address you want alerts sent to.','Press Send code. A 6-digit code is emailed to it.','Type the code and press Confirm.']));
+      const e=inp('Email address'),c=inp('Code from the email');e.type='email';c.inputMode='numeric';c.maxLength=6;
+      fields.append(e,btn('Send code','wsec',async()=>{if(!e.value.trim()){wizMsg(res,'Type your email address first.',false);return}await api('POST','/notify/email/begin',{email:e.value.trim()});wizMsg(res,'Sent. Look in your inbox (and junk) for the code.',true);c.focus()}),c,
+        btn('Confirm','wpri',async()=>{if(!c.value.trim()){wizMsg(res,'Type the code first.',false);return}ex=(await api('POST','/notify/email/verify',{code:c.value.trim()})).extra;wizMsg(res,'Confirmed.',true);await done();draw()}));
+    }
+  };
+  const draw=()=>{fields.innerHTML='';sv.hidden=!F2[ch];
+    if(F2[ch]){for(const [k,l,ph,sec] of F2[ch]){const i=wizEl('input','win');i.placeholder=l+(ph?' (for example '+ph+')':'');i.type=sec?'password':'text';i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.dataset.k=k;i.setAttribute('aria-label',l);fields.append(i)}}
+    else extra()};
+  const choose=()=>{pick.innerHTML='';const opts=[['gotify','Gotify'],['ntfy','ntfy'],...['telegram','pushover','email'].filter(n=>ex&&ex[n]&&ex[n].available).map(n=>[n,ex[n].title])];wizSeg(pick,'Which one',opts,ch,v=>{ch=v;wizMsg(res,'',true);res.textContent='';res.className='wmsg';draw()})};
   const sv=wizEl('button','wsec','Save and send a test');sv.type='button';
+  b.append(pick,fields);choose();
   sv.onclick=async()=>{const out={};for(const i of fields.querySelectorAll('input'))if(i.value.trim())out[i.dataset.k]=i.value.trim();
     if(!out.url||!(out.token||out.topic)){wizMsg(res,'Fill in both boxes first.',false);return}sv.disabled=true;wizMsg(res,'Saving…',true);
-    try{await api('POST','/settings',{conn:{[ch]:out}});const r=await api('POST','/notify/test',{channel:ch});wizMsg(res,(r.ok?'Accepted: ':'Failed: ')+r.detail+(r.ok?'. Look at your phone.':''),!!r.ok);if(r.ok){await wizMark('alerts');o.next.textContent='Next'}}
+    try{await api('POST','/settings',{conn:{[ch]:out}});await test(ch)}
     catch(e){wizMsg(res,'Could not do that: '+(e.detail||e.message),false)}sv.disabled=false};
-  b.append(sv,res);
+  b.append(sv,res);draw();
+  api('GET','/settings',undefined,true).then(s=>{ex=s.extra||null;if(document.body.contains(pick)){choose();draw()}}).catch(()=>{});
   o.next.textContent=wizSeen().has('alerts')?'Next':'Skip';
 }
 function wizTour(b,o){

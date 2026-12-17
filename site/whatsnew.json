@@ -1351,6 +1351,12 @@
    "date": "2026-12-17",
    "title": "Telegram, Pushover and email set-up on the Keys page",
    "text": "Admins can now fill in the Telegram bot token, the Pushover app token and the five outgoing mail settings (server, port, user name, password, from address) in Settings, Keys, instead of setting variables on the API container. A value typed there is used straight away and wins over the container variable. Test on the Telegram and Pushover rows asks those services if the token works; Test on a mail row logs in to the mail server (nothing is sent). Passwords and tokens are never shown back unless you press the eye."
+  },
+  {
+   "id": "2026-11-15.517",
+   "date": "2026-12-17",
+   "title": "Keys in sections, set-up for the new alert routes, How to send for every route",
+   "text": "Settings, Keys is now split into collapsed sections (live buses, place search and walking, alert routes, public address), each showing how many of its keys are set. The admin set-up guide has a new Alert routes step for the Telegram bot, the Pushover app token and the mail account, and everyone's set-up guide can now connect Telegram, Pushover or email on the Alerts step when the admin has set them up. How to send on the Notifications page now covers every route you have turned on: all at once, or pick one to try first with the others as backups in order."
   }
  ]
 }
