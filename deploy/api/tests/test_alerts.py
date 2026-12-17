@@ -357,6 +357,11 @@ class ConnDetails(Base):
         self.assertEqual(os.stat(m.SECRETS_FILE).st_mode & 0o777, 0o600)
         m.SECRETS.clear(); m.SECRETS.update(m._load_secrets()); self.assertEqual(m.ntopic(), "abc")
 
+    def test_telegram_pushover_and_email_details_survive_a_restart(self):
+        m.SECRETS.update({"tg_chat": "12345", "tg_name": "Paul", "po_user": "u" * 30, "email_to": "p@example.com", "ntfy_topic": "abc"}); m._save_secrets()
+        m.SECRETS.clear(); m.SECRETS.update(m._load_secrets())   # what the server does when it starts
+        self.assertEqual((m.SECRETS.get("tg_chat"), m.SECRETS.get("tg_name"), m.SECRETS.get("po_user"), m.SECRETS.get("email_to")), ("12345", "Paul", "u" * 30, "p@example.com"))
+
     def test_send_test_uses_one_route_only_and_ignores_the_switch(self):
         calls = []
         class R:

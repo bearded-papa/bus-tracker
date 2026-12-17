@@ -40,12 +40,13 @@ NTOK = os.environ.get("NTFY_TOKEN", "")
 # Details typed into the Settings page are kept here (readable only by the API) and win over the stack variables above, which stay as the fallback.
 SECRETS_FILE = os.path.join(DATA, "secrets.json")
 CONN_KEYS = ("gotify_url", "gotify_token", "ntfy_url", "ntfy_topic", "ntfy_token")
+LOAD_KEYS = CONN_KEYS + ("tg_chat", "tg_name", "po_user", "email_to")   # everything a secrets file may hold: the Telegram, Pushover and email details must survive a restart too
 
 
 def _load_secrets(path=None):
     try:
         with open(path or SECRETS_FILE) as f: d = json.load(f)
-        return {k: str(d[k]) for k in CONN_KEYS if isinstance(d, dict) and d.get(k)}
+        return {k: str(d[k]) for k in LOAD_KEYS if isinstance(d, dict) and d.get(k)}
     except (OSError, ValueError): return {}
 
 
