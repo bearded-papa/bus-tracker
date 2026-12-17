@@ -1861,7 +1861,7 @@ class H(BaseHTTPRequestHandler):
                 try: box = tuple(float(qs[k][0]) for k in ("s", "w", "n", "e"))
                 except (KeyError, ValueError, IndexError): return self.send(400, {"error": "s, w, n and e are needed"})
                 return self.send(200, {"on": bool(kd), "stations": trains.stations_in(box) if kd else []})
-            code, body = trains.view((qs.get("crs") or [""])[0], kd, ka, (qs.get("arrivals") or ["0"])[0] == "1", to=(qs.get("to") or [""])[0])
+            code, body = trains.view((qs.get("crs") or [""])[0], kd, ka, (qs.get("arrivals") or ["0"])[0] == "1", to=(qs.get("to") or [""])[0], off=(qs.get("off") or ["0"])[0])
             return self.send(code, body)
         if self.path.split("?")[0] == "/api/disruptions": return self.send(200, disruptions.view())
         if self.path.split("?")[0] == "/api/weather":

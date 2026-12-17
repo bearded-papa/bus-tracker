@@ -71,7 +71,7 @@ async function trainFinal(e,dPt,dOpts,nowS){
 }
 async function trainRun(my,res,T,later,nowS){
   const tt=jny.trainTo,via=!tt,t0=later?T:nowS,say=(ic,a,b)=>{res.innerHTML='';pempty(res,ic,a,b)};
-  if(jny.day||t0>nowS+6600){say('🚆','Train times reach about 2 hours ahead','Choose a time within the next two hours. The live train boards do not look further than that.');return}
+  if(jny.day||t0>nowS+TRAIN_AHEAD){say('🚆','Train times reach about 3 hours ahead','Choose a time within the next three hours. The live train boards do not look further than that.');return}
   const fo=jny.fromOpts,o=fo&&fo.lat!=null?[fo.lat,fo.lon]:[TT.stops[jny.from][1],TT.stops[jny.from][2]];
   const dOpts=jny.toOpts,dPt=tt?[tt.lat,tt.lon]:dOpts&&dOpts.lat!=null?[dOpts.lat,dOpts.lon]:[TT.stops[jny.to][1],TT.stops[jny.to][2]];
   const near=async(p,dl,dn)=>{const r=await api('GET','/trains/stations?s='+(p[0]-dl).toFixed(3)+'&w='+(p[1]-dn).toFixed(3)+'&n='+(p[0]+dl).toFixed(3)+'&e='+(p[1]+dn).toFixed(3),undefined,true);return (r.stations||[]).map(s=>({...s,d:distM(p[0],p[1],s.lat,s.lon)})).sort((a,b)=>a.d-b.d)};
@@ -84,7 +84,7 @@ async function trainRun(my,res,T,later,nowS){
   if(!Ys.length){say('🚉','No station near the destination','Train times need a station within about 6 km of where you are going.');return}
   const found=[],dbg=[];let failed=0;
   await Promise.all(cands.map(async X=>{
-    let b;try{b=await api('GET','/trains/board?crs='+encodeURIComponent(X.crs)+'&to='+encodeURIComponent(Ys[0].crs),undefined,true)}catch(e){failed++;dbg.push(X.name+': board unavailable');return}
+    let b;try{b=await api('GET','/trains/board?crs='+encodeURIComponent(X.crs)+'&to='+encodeURIComponent(Ys[0].crs)+(trainOffset(t0,nowS)?'&off='+trainOffset(t0,nowS):''),undefined,true)}catch(e){failed++;dbg.push(X.name+': board unavailable');return}
     const trains=[];
     for(const r of b.departures||[]){
       if(r.cancelled)continue;
@@ -152,7 +152,7 @@ function trainOffer(res,T,later,nowS){
   const first=res.querySelector(':scope > .jgrp, :scope > .jcard');if(first)res.insertBefore(line,first);else res.append(line);
   if(!(typeof API!=='undefined'&&API&&srv.me))return say('sign in to use trains');
   if(jny.day)return say('train times are only for the next couple of hours, not tomorrow');
-  if((later?T:nowS)>nowS+6600)return say('train times reach about 2 hours ahead');
+  if((later?T:nowS)>nowS+TRAIN_AHEAD)return say('train times reach about 3 hours ahead');
   if(trainOn===false)return say('off on this server (the Live Departure Board key is not set in Settings, Keys)');
   const w=document.createElement('div');w.className='bacts';
   pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');

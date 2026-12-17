@@ -72,6 +72,12 @@ class Station(unittest.TestCase):
         t.view("HUD", "k1", "", bases=self.bases, now=1002, to="lds"); self.assertEqual(len(SEEN), 2)
         self.assertEqual(t.view("HUD", "k1", "", bases=self.bases, to="Q1")[0], 404); self.assertEqual(t.view("HUD", "k1", "", bases=self.bases, to="QQQ")[0], 404)
 
+    def test_a_later_window_asks_for_a_time_offset_and_is_cached_apart(self):
+        t.view("HUD", "k1", "", bases=self.bases, now=1000, off="90"); t.view("HUD", "k1", "", bases=self.bases, now=1001)
+        self.assertEqual(len(SEEN), 2); self.assertIn("timeOffset=90", SEEN[0][0]); self.assertIn("timeWindow=120", SEEN[0][0]); self.assertNotIn("timeOffset", SEEN[1][0])
+        t.view("HUD", "k1", "", bases=self.bases, now=1002, off="500"); self.assertIn("timeOffset=119", SEEN[-1][0])
+        self.assertEqual(t.view("HUD", "k1", "", bases=self.bases, off="x")[0], 400)
+
     def test_bad_station_no_key_and_the_per_minute_cap(self):
         self.assertEqual(t.view("../x", "k", "")[0], 404); self.assertEqual(t.view("QQQ", "k", "")[0], 404)
         self.assertEqual(t.view("HUD", "", "")[0], 404)

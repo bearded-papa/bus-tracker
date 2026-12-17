@@ -11,6 +11,9 @@ const TRAIN_SPARE=180;   // seconds to walk onto the platform: a bus must arrive
 const trainSecs=(s,nowS)=>{const m=/^(\d\d):(\d\d)$/.exec(s||'');if(!m)return null;let t=+m[1]*3600+ +m[2]*60;if(t<nowS-3600)t+=86400;return t};
 const trainEstSecs=(r,nowS)=>{const d=trainSecs(r.time,nowS);if(d==null)return null;const m=trainMins(r.time,r.est);return m!=null&&m>0?d+m*60:d};
 // Pure part (tested): which of the trains can be caught, and with how much spare. buses: [{ts, there}], trains: [{dep, arrY, ...}]
+// How many minutes ahead to ask the live board to start: none for a plan within half an hour, then a little before the leave time, up to the 119 the service allows.
+function trainOffset(t0,nowS){const m=Math.round((t0-nowS)/60);return m<=30?0:Math.min(119,m-10)}
+const TRAIN_AHEAD=10800;   // plans reach about 3 hours ahead
 function trainMatch(buses,trains,spare){
   const out=[];
   for(const tr of trains){
