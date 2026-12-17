@@ -111,6 +111,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .stops .sr::before{content:'';position:absolute;left:4px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#fff;border:2px solid #1a73e8;z-index:1}
 .stops .sr.passed::before{border-color:#bdc1c6;background:#f1f3f4}.stops .sr.next::before{background:#1a73e8;box-shadow:0 0 0 4px #1a73e833}.stops .sr.next{border-radius:10px}
 .pasttg{border-radius:10px}
+.trainico span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1565c0;border:2px solid #fff;font-size:18px;box-shadow:0 1px 4px #0006}.trow .ttime{flex:none;min-width:48px;font-size:16px}.tcalls{font-size:12px;color:#5f6368;margin:-2px 0 6px 58px}html.dark .tcalls{color:#9aa0a6}
 .bst{display:block;font-size:17px;margin:2px 0 6px;padding-right:60px}
 .brow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f0}.brow:last-of-type{border-bottom:0}
 .rt{min-width:44px;text-align:center;color:#fff;font-weight:700;font-size:15px;border-radius:8px;padding:5px 7px;flex:none}

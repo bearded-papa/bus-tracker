@@ -43,5 +43,41 @@ class Spike(unittest.TestCase):
         self.assertTrue(r["errors"]); self.assertIn("Problems", "\n".join(t.summary(r)))
 
 
+class Station(unittest.TestCase):
+    def setUp(self):
+        self.srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=self.srv.serve_forever, daemon=True).start(); self.addCleanup(self.srv.shutdown)
+        u = f"http://127.0.0.1:{self.srv.server_port}/"; self.bases = {"dep": u + "dep/", "arr": u + "arr/", "svc": u + "svc/"}; SEEN.clear()
+        t._CACHE.clear(); t._CALLS.clear()
+
+    def test_a_board_is_tidied_into_rows_with_calling_points(self):
+        code, b = t.view("hud", "k1", "", bases=self.bases)
+        self.assertEqual(code, 200); self.assertEqual(b["name"], "Huddersfield")
+        r = b["departures"][0]
+        self.assertEqual((r["time"], r["est"], r["place"], r["plat"], r["cancelled"]), ("09:12", "On time", "Manchester", "2", False))
+        self.assertEqual([c["n"] for c in r["calls"]], ["Stalybridge", "Manchester"]); self.assertEqual(r["calls"][0]["t"], "09:30")
+        self.assertNotIn("arrivals", b); self.assertFalse(b["arrivals_available"]); self.assertNotIn("k1", json.dumps(b))
+        self.assertEqual(b["credit"], "Data provided by National Rail")
+
+    def test_arrivals_only_when_asked_and_keyed_and_the_answer_is_reused_for_30_seconds(self):
+        t.view("HUD", "k1", "k2", arrivals=True, bases=self.bases, now=1000)
+        n = len(SEEN); self.assertEqual(n, 2)
+        code, b = t.view("HUD", "k1", "k2", arrivals=True, bases=self.bases, now=1010)
+        self.assertEqual(len(SEEN), n); self.assertIn("arrivals", b)
+        t.view("HUD", "k1", "k2", arrivals=True, bases=self.bases, now=1040); self.assertEqual(len(SEEN), n + 2)
+
+    def test_bad_station_no_key_and_the_per_minute_cap(self):
+        self.assertEqual(t.view("../x", "k", "")[0], 404); self.assertEqual(t.view("QQQ", "k", "")[0], 404)
+        self.assertEqual(t.view("HUD", "", "")[0], 404)
+        codes = [t.view(c[0], "k1", "", bases=self.bases, now=5000)[0] for c in t.stations()[:t.MAX_PER_MIN + 3]]
+        self.assertEqual(codes.count(200), t.MAX_PER_MIN); self.assertEqual(codes[-1], 429)
+
+    def test_a_dead_service_is_a_502_not_a_crash(self):
+        self.assertEqual(t.view("HUD", "k", "", bases={"dep": "http://127.0.0.1:9/"})[0], 502)
+
+    def test_stations_in_a_box_are_capped_and_tidy(self):
+        s = t.stations_in((53.60, -1.85, 53.70, -1.70)); self.assertIn("HUD", [x["crs"] for x in s]); self.assertEqual(set(s[0]), {"crs", "name", "lat", "lon"})
+        self.assertLessEqual(len(t.stations_in((49, -9, 61, 2))), 400)
+
+
 if __name__ == "__main__":
     unittest.main()

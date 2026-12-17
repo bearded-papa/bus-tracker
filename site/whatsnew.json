@@ -1405,6 +1405,12 @@
    "date": "2026-12-17",
    "title": "Arrival and Service Details keys for trains (admin)",
    "text": "Settings, Keys, Trains now has boxes for the Live Arrival Board and Service Details keys, each with its own Test, and Check trains data also times the arrival board and one train's full details. Nothing about trains is shown in the app yet."
+  },
+  {
+   "id": "2026-11-15.526",
+   "date": "2026-12-17",
+   "title": "Next trains at a station",
+   "text": "Zoom in on the map and rail stations show a train icon. Tap one for the next trains with platforms, delays and the stops each calls at, and a link to the arrivals. Live from National Rail; it only appears once the owner has saved the trains key."
   }
  ]
 }
