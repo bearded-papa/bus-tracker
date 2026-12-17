@@ -1,7 +1,7 @@
 // Keeps the app and the last timetable on the phone so it opens instantly and still opens with no signal.
 // Pages and the timetable are fetched fresh first and the saved copy is only used when the network fails.
 // Live buses, the API and map tiles are never cached here.
-const CACHE='bt-v83';
+const CACHE='bt-v84';
 const SHELL=['./','style.css','js/boot.js','js/main.js','js/map.js','js/routes.js','js/alerts.js','js/notes.js','js/plan-core.js','js/plan-worker.js','js/plan-util.js','js/plan-shapes.js','js/plan-walk.js','js/plan-places.js','js/planner.js','js/plan-follow.js','js/saved.js','js/pinned.js','js/onbus.js','js/pois.js','js/server.js','js/wizard.js','js/start.js','pages/weather.js','pages/status.js','pages/settings-page.js','pages/notify-extra.js','pages/betanotes.js','pages/alerts-page.js','pages/saved-page.js','pages/qr.js','config.js','vendor/leaflet/leaflet.js','vendor/leaflet/leaflet.css','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png','manifest.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable-192.png','assets/icon-maskable-512.png'];
 const LIB=/^https:\/\/unpkg\.com\/leaflet@/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).catch(()=>{}).then(()=>self.skipWaiting()))});
@@ -56,4 +56,10 @@ self.addEventListener('notificationclick',e=>{
     for(const c of cs){if('focus' in c){if(c.navigate)c.navigate(url).catch(()=>{});return c.focus()}}
     return self.clients.openWindow(url);
   }));
+});
+
+// Web push: the server sends each alert here, so it shows even when the app and browser are closed. Every push must show a notification.
+self.addEventListener('push',e=>{
+  let d={};try{d=e.data?e.data.json():{}}catch(err){d={body:e.data?e.data.text():''}}
+  e.waitUntil(self.registration.showNotification(d.title||'Bus tracker',{body:d.body||'',tag:d.tag||'bt',icon:'assets/icon-192.png',badge:'assets/icon-192.png',data:{url:d.url||'./'},vibrate:[300,150,300]}));
 });
