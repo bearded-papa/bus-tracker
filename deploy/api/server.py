@@ -1731,7 +1731,7 @@ class H(BaseHTTPRequestHandler):
                     k = str(self.body().get("k", ""))
                     if k not in KEY_ENV: self.send_auth(400, {"error": "Unknown key"}); return True
                     st = keys_stored(); accounts.audit(me["name"], "viewed the " + k + " key"); self.send_auth(200, {"value": st.get(k) or KEY_ENV.get(k, "")}); return True
-                if path == "/api/trains/spike" and method == "POST":   # the trains measuring spike: counts stations per installed area and times a few live boards
+                if path == "/api/keys/trains-check" and method == "POST":   # the trains measuring spike (under /api/keys so it reaches this admin block): counts stations per installed area and times a few live boards
                     key = keys_stored().get("rail_ldb") or KEY_ENV.get("rail_ldb", "")
                     if not key: self.send_auth(400, {"error": "Save the Live Departure Board key first."}); return True
                     named = [(a.get("name") or a["id"], areas.area_box(a)) for a in areas.all_areas() if os.path.exists(areas.afile(a["id"]))]

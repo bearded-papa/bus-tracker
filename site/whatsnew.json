@@ -1393,6 +1393,12 @@
    "date": "2026-12-17",
    "title": "Check trains data button (admin)",
    "text": "Settings, Keys, Trains now has a Check trains data button. It counts the railway stations inside each of your installed map areas and times a few live station boards, so we can see what a trains feature would cost before building it. Nothing about trains is shown in the app yet."
+  },
+  {
+   "id": "2026-11-15.524",
+   "date": "2026-12-17",
+   "title": "Fix: Check trains data button said not found",
+   "text": "The Check trains data button on Settings, Keys, Trains answered \"not found\" because the server did not route it. It now reaches the server and reports the station counts and live board timings."
   }
  ]
 }

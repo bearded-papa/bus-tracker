@@ -175,7 +175,7 @@ export function initSettings(dep){
       c.append(bar,rs);
       if(k==='rail_ldb'&&st.set){   // the trains measuring spike: stations per installed area, and a few timed live boards
         const ck=mk('button','jmain','Check trains data');ck.type='button';const out=mk('pre','setres');out.hidden=true;out.style.cssText='white-space:pre-wrap;font:12px/1.4 inherit;text-align:left;margin-top:8px';
-        ck.onclick=async()=>{ck.disabled=true;out.hidden=false;out.className='setres';out.textContent='Asking the Marketplace about a few stations (about 5 seconds)…';try{const r=await api('POST','/trains/spike',{});out.textContent=r.lines.join('\n')}catch(e){out.textContent=String(e&&(e.detail||e.message)||e)}ck.disabled=false};
+        ck.onclick=async()=>{ck.disabled=true;out.hidden=false;out.className='setres';out.textContent='Asking the Marketplace about a few stations (about 5 seconds)…';try{const r=await api('POST','/keys/trains-check',{});out.textContent=r.lines.join('\n')}catch(e){out.textContent=String(e&&(e.detail||e.message)||e)}ck.disabled=false};
         bar.append(ck);c.append(out);
       }
     }
