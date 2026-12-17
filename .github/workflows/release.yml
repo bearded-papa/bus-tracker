@@ -1,5 +1,5 @@
 # Makes the next beta release on main: a GitHub pre-release with your notes, then builds and publishes that exact image version.
-# Runs by itself every evening (see schedule below) and makes a release only if site/ or deploy/ changed since the last one; the notes are the merged change titles.
+# Runs by itself every night (see schedule below) and makes a release only if site/ or deploy/ changed since the last one; the notes are the merged change titles.
 # It can also be started by hand from the Actions tab (Release > Run workflow) or by asking Claude, with your own notes.
 # - version: leave empty for the next number (for example v0.3.0-beta.5 after v0.3.0-beta.4; the first of a new BASE_VERSION line is beta.1). Or give one such as v0.3.0-beta.9.
 # - notes: the release notes (Markdown).
@@ -9,7 +9,7 @@ name: Release
 
 on:
   schedule:
-    - cron: "17 20 * * *"   # every evening at 20:17 UTC (8:17 pm UK in winter, 9:17 pm in summer; off the top of the hour because GitHub delays or drops runs at :00): releases only if something has merged since the last release
+    - cron: "17 3 * * *"   # every night at 03:17 UTC (3:17 am UK in winter, 4:17 am in summer): quiet for GitHub, and off the top of the hour because GitHub delays or drops runs at :00. Releases only if something has merged since the last release
   workflow_dispatch:
     inputs:
       notes:
@@ -56,7 +56,7 @@ jobs:
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then echo "$tag already exists"; exit 1; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Releasing $tag on $(git rev-parse --short HEAD)"
-      - name: Evening run - has anything changed since the last release?
+      - name: Scheduled run - has anything changed since the last release?
         id: sched
         if: github.event_name == 'schedule'
         run: |
@@ -65,7 +65,7 @@ jobs:
           prev=$(git tag --list "v${base}-beta.*" | sort -V | tail -1)
           log=$(git log --first-parent --format='- %s' ${prev:+"$prev..main"} -- site deploy)
           if [ -z "$log" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Nothing new since ${prev:-the start}: no release today."; exit 0; fi
-          { echo "Evening release. Changes since ${prev:-the start}:"; echo; echo "$log"; } > notes.md
+          { echo "Nightly release. Changes since ${prev:-the start}:"; echo; echo "$log"; } > notes.md
           echo "skip=false" >> "$GITHUB_OUTPUT"
       - name: Make the pre-release
         if: steps.sched.outputs.skip != 'true'
