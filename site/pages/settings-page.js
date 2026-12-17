@@ -4,6 +4,7 @@ import {extraRows} from './notify-extra.js';
 export function initSettings(dep){
   const {api,bnEnable,bnOn,bnPoll,hero,toastMsg}=dep;
   const open={};   // which route's details are open, kept when the page is redrawn after a save
+  const kOpen=new Set();   // which sections of the Keys page are open, kept across a redraw
   const SRC={page:'saved on the server from this page',stack:'from the server settings',none:'not set'};
   const isAdmin=()=>{const m=dep.me&&dep.me();return !m||!!m.admin};   // Status and the logs are for admins; the server enforces it
   let sub='';   // which settings page is showing: '' is the hub (Settings, or the Admin page when drawSettingsPage.mode is 'admin')
@@ -146,8 +147,21 @@ export function initSettings(dep){
     const res=mk('div','setres');res.hidden=true;const show=(t,ok)=>{res.hidden=false;res.textContent=t;res.className='setres '+(ok?'stok':'stbad')};
     let v;try{v=await api('GET','/keys')}catch(e){note(d,'Could not load the keys.');return}
     const rows=[['bods','Bus data (BODS)','Needed for live buses, timetables and road disruptions. Free from data.bus-data.dft.gov.uk.',true],['os','Place search (OS Data Hub)','Optional. Lets the search box find streets and places.',true],['ors','Walking fallback (openrouteservice)','Optional. Only used if the OpenStreetMap walking router is down.',true],['telegram','Telegram bot (BotFather)','Optional. Lets people connect Telegram alerts on the Notifications page. In Telegram, message @BotFather, send /newbot and paste the token it gives you here.',true],['pushover','Pushover app token','Optional. Lets people connect Pushover alerts. At pushover.net choose Create an Application, then paste its API token here.',true],['smtp_host','Email: mail server','Optional. Email alerts need an outgoing mail account. The server name, for example smtp.gmail.com.',false,'smtp.gmail.com'],['smtp_port','Email: port','587 is the usual one (use 465 for SSL).',false,'587'],['smtp_user','Email: user name','Often your email address.',false,''],['smtp_pass','Email: password','For Gmail make an app password (myaccount.google.com/apppasswords). Test logs in with the saved mail settings.',true],['smtp_from','Email: from address','The address the mail comes from, usually the same as the user name.',false,'bus@example.com'],['public_url','Public address','Optional. Alerts then carry a link that opens the app, for example https://bus.example.com',false]];
+    // Collapsed sections, so the page stays short: one header per group with how many of its keys are set; tap to open.
+    const on=k=>!!(v[k]&&v[k].set),cnt=a=>a.filter(Boolean).length,mailOn=()=>on('smtp_host')&&on('smtp_user')&&on('smtp_pass')&&on('smtp_from');
+    const groups=[['Live buses and timetables',()=>on('bods')?'Set':'Not set',['bods']],
+      ['Place search and walking',()=>cnt([on('os'),on('ors')])+' of 2 set',['os','ors']],
+      ['Alert routes: Telegram, Pushover, email',()=>cnt([on('telegram'),on('pushover'),mailOn()])+' of 3 set',['telegram','pushover','smtp_host','smtp_port','smtp_user','smtp_pass','smtp_from']],
+      ['Public address',()=>on('public_url')?'Set':'Not set',['public_url']]];
+    const where={};
+    groups.forEach(([title,sum,ks],gi)=>{
+      const bd=mk('div','ksecb'),hd=mk('button','ksech');hd.type='button';bd.hidden=!kOpen.has(gi);
+      const paint=()=>{hd.textContent='';hd.append(mk('span','',(bd.hidden?'▸ ':'▾ ')+title),mk('small','',sum()));hd.setAttribute('aria-expanded',String(!bd.hidden))};paint();
+      hd.onclick=()=>{bd.hidden=!bd.hidden;if(bd.hidden)kOpen.delete(gi);else kOpen.add(gi);paint()};
+      d.append(hd,bd);for(const k of ks)where[k]=bd;
+    });
     for(const [k,name,help,secret,ph] of rows){
-      const c=mk('div','wncard');d.append(c);c.append(mk('b','',name));
+      const c=mk('div','wncard');where[k].append(c);c.append(mk('b','',name));
       const st=v[k]||{};const src=st.from==='app'?'set here':st.from==='stack'?'set in the stack':'not set';
       const sm=mk('small','setnote',help+' Now: '+src+'.');sm.style.display='block';c.append(sm);
       const i=mk('input','jin');i.type=secret?'password':ph===undefined?'url':'text';i.autocomplete='off';i.placeholder=secret?(st.set?'Type a new key to replace it':'Paste the key'):ph===undefined?'https://':ph;i.setAttribute('aria-label',name);if(!secret&&st.value)i.value=st.value;i.style.marginTop='8px';const wrap=mk('div');wrap.style.position='relative';wrap.append(i);c.append(wrap);if(secret)i.style.paddingRight='52px';
@@ -544,15 +558,16 @@ export function initSettings(dep){
     const h3=document.createElement('div');h3.className='sth';h3.textContent='How to send';d.append(h3);
     const c3=document.createElement('div');c3.className='wncard';d.append(c3);
     const ready=!!s.mode_ready;
-    const lab=document.createElement('b');lab.textContent='When both are on';
-    const sub3=document.createElement('small');sub3.className='setnote';sub3.textContent='Pick one to try first. The other is used only if the first one cannot be reached.';
+    const lab=document.createElement('b');lab.textContent='When more than one is on';
+    const sub3=document.createElement('small');sub3.className='setnote';sub3.textContent='Pick one to try first. The others are used, one after another, only if the one before it cannot be reached.';
     const seg=document.createElement('div');seg.className='setseg';
-    for(const [v,t] of [['both','Both at once'],['ntfy','ntfy first'],['gotify','Gotify first']]){
-      const b=document.createElement('button');b.type='button';b.textContent=t;b.disabled=!ready;b.className=(s.mode===v?'on':'')+(v==='both'?' def':'');
-      b.onclick=async()=>{b.disabled=true;try{const r=await api('POST','/settings',{mode:v});s=r;toastMsg('How to send: '+t)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
+    const RN={gotify:'Gotify',ntfy:'ntfy',telegram:'Telegram',pushover:'Pushover',email:'Email'};
+    for(const [v,t] of [['all','All at once'],...(s.routes_ready||['gotify','ntfy']).map(r=>[r,RN[r]+' first'])]){
+      const b=document.createElement('button');b.type='button';b.textContent=t;b.disabled=!ready;b.className=((s.mode==='both'?'all':s.mode)===v?'on':'')+(v==='all'?' def':'');
+      b.onclick=async()=>{b.disabled=true;try{const r=await api('POST','/settings',{mode:v==='all'?'both':v});s=r;toastMsg('How to send: '+t)}catch(e){toastMsg('Could not save that: '+String(e&&(e.detail||e.message)||e))}drawSettingsPage()};
       seg.append(b);
     }
-    const dn=document.createElement('small');dn.className='setnote';dn.textContent=ready?'Default: Both at once. First choice means the other route only sends if the first fails. The server cannot tell if your phone then hid the alert.':'Needs Gotify and ntfy both switched on and set up. Until then every alert goes through whichever is on. Telegram, Pushover and email always send alongside.';
+    const dn=document.createElement('small');dn.className='setnote';dn.textContent=ready?'Default: All at once. With a first choice, the others only send if the one before them fails. The server cannot tell if your phone then hid the alert.':'Needs two or more routes switched on and set up. Until then every alert goes through whichever is on.';
     c3.append(lab,sub3,seg,dn);
     // Browser notifications belong to this phone or browser, not to the server, so they get a card of their own.
     if('Notification' in window){

@@ -815,15 +815,33 @@ def chan_on(name):
     return bool(((STATE.get("settings") or {}).get("send") or {}).get(name, True))
 
 
+ROUTES = ("gotify", "ntfy", *providers.NAMES)   # the order the backups are tried in
+
+
+def route_ready(n):
+    """Switched on on the Notifications page and set up (for Telegram, Pushover and email also set up by the server owner)."""
+    if not chan_on(n): return False
+    return bool(gurl() and gtok()) if n == "gotify" else bool(nurl() and ntopic()) if n == "ntfy" else extra_set_up(n)
+
+
+def ready_routes(): return [n for n in ROUTES if route_ready(n)]
+
+
 def send_mode():
-    """Settings page, How to send: "both" (every route at once, the default), or "ntfy" / "gotify" to try that one first and use the other only if it fails."""
+    """Settings page, How to send: "both" (every route at once, the default), or the name of one route to try first, the others being the backups in order."""
     m = (STATE.get("settings") or {}).get("mode")
-    return m if m in ("ntfy", "gotify") else "both"
+    return m if m in ROUTES else "both"
 
 
 def both_ready():
-    """Both routes switched on and set up: the only time How to send matters."""
-    return chan_on("gotify") and chan_on("ntfy") and bool(gurl() and gtok()) and bool(nurl() and ntopic())
+    """Two or more routes switched on and set up: the only time How to send matters."""
+    return len(ready_routes()) >= 2
+
+
+def send_order():
+    """The routes in the order to try them (first choice, then the rest), or None when every route sends at once."""
+    r = ready_routes(); m = send_mode()
+    return [m] + [x for x in r if x != m] if m != "both" and len(r) >= 2 and m in r else None
 
 
 ALERT_DEFAULTS = {"lead": 180, "early": 180, "ready": 300, "prio": {"leave": "loud", "coming": "normal", "off": "normal"}, "getoff": True}
@@ -905,7 +923,7 @@ def pause_until(mode):
 def settings_view():
     """What the Settings page shows. Tokens and the ntfy topic are never sent back, only whether they are set and where from (page or stack)."""
     c = lambda k: conn_src(k)
-    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy"), **{n: chan_on(n) for n in providers.NAMES}}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), **{n: extra_set_up(n) for n in providers.NAMES}}, "extra": extra_view(), "mode": send_mode(), "mode_ready": both_ready(),
+    return {"send": {"gotify": chan_on("gotify"), "ntfy": chan_on("ntfy"), **{n: chan_on(n) for n in providers.NAMES}}, "set_up": {"gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), **{n: extra_set_up(n) for n in providers.NAMES}}, "extra": extra_view(), "mode": send_mode(), "mode_ready": both_ready(), "routes_ready": ready_routes(),
             "alerts": alert_cfg(), "alerts_default": ALERT_DEFAULTS, "logs": logs_view(), "quiet": quiet_cfg(), "quiet_default": QUIET_DEFAULT, "quiet_now": quiet_now(), "pause": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
             "conn": {"gotify": {"url": gurl(), "url_src": c("gotify_url"), "token_set": bool(gtok()), "token_src": c("gotify_token")},
                      "ntfy": {"url": nurl(), "url_src": c("ntfy_url"), "topic_set": bool(ntopic()), "topic_src": c("ntfy_topic"), "token_set": bool(ntok()), "token_src": c("ntfy_token")}}}
@@ -930,15 +948,22 @@ def extra_view():
             for n in providers.NAMES}
 
 
+def extra_one(n, title, message, link):
+    """One message by Telegram, Pushover or email. True sent, False failed or over the hourly cap. Never raises."""
+    try:
+        if not providers.allow(cur_uid() or "-", n): _sent(n, False, title, "hourly limit reached"); return False
+        ok, why = providers.send(n, title, message, link, extra_fields(n)); _sent(n, ok, title, why); return ok
+    except Exception as e: log(n, "send error:", repr(e)); return False
+
+
 def extra_notify(title, message, link):
     """Every alert also goes to the person's Telegram, Pushover and email when each is set up and switched on. A failure here never stops the other routes."""
-    uid = cur_uid() or "-"
     for n in providers.NAMES:
-        try:
-            if not (chan_on(n) and extra_set_up(n)): continue
-            if not providers.allow(uid, n): _sent(n, False, title, "hourly limit reached"); continue
-            ok, why = providers.send(n, title, message, link, extra_fields(n)); _sent(n, ok, title, why)
-        except Exception as e: log(n, "send error:", repr(e))
+        if chan_on(n) and extra_set_up(n): extra_one(n, title, message, link)
+
+
+def route_send(n, title, message, link, priority, nprio):
+    return bool(gotify_send(title, message, link, priority) if n == "gotify" else ntfy_send(title, message, link, nprio) if n == "ntfy" else extra_one(n, title, message, link))
 
 
 def tg_connected(uid, chat, first):
@@ -968,12 +993,13 @@ def ntfy_send(title, message, link, nprio, force=False):
 def notify(title, message, link=None, priority=8, nprio=4):
     """priority is the Gotify priority; nprio is the ntfy priority (1-5): 4 set-off, leave, get off and bus coming alerts and tests (5 would keep ringing until dismissed in the ntfy app, even after a tap opens the trip), 3 timetable warning, 2 watching."""
     outbox_add(title, message, link)
+    order = send_order()
+    if order:   # How to send: the first choice only; each backup is tried, in order, only if the one before it failed
+        for i, n in enumerate(order):
+            if route_send(n, title, message, link, priority, nprio): return True
+            if i + 1 < len(order): log(n, "failed, trying", order[i + 1])
+        return False
     extra_notify(title, message, link)
-    if send_mode() != "both" and both_ready():   # How to send: first choice only, the other route is the backup if the first one fails
-        first = [lambda: ntfy_send(title, message, link, nprio), lambda: gotify_send(title, message, link, priority)]
-        if send_mode() == "gotify": first.reverse()
-        if first[0](): return True
-        log("First route failed, trying the other"); return bool(first[1]())
     nok = ntfy_send(title, message, link, nprio)   # True sent, False failed, None not used (not set up or switched off)
     if not chan_on("gotify"): return nok is not False   # Gotify switched off on the Settings page: ntfy's result decides (nothing else to retry)
     if not (gurl() and gtok()):
@@ -1968,8 +1994,8 @@ class H(BaseHTTPRequestHandler):
                         for k in groups[ar]: cur.pop(k, None)
                         if ar in ("quiet", "all"): STATE["settings"].pop("quiet", None)
                         save_state(STATE)
-                if md is not None:   # {"mode": "both" | "ntfy" | "gotify"}
-                    if md not in ("both", "ntfy", "gotify"): return self.send(400, {"error": "mode must be both, ntfy or gotify"})
+                if md is not None:   # {"mode": "both" | the name of a route to try first}
+                    if md not in ("both", *ROUTES): return self.send(400, {"error": "mode must be both or one of " + ", ".join(ROUTES)})
                     with LOCK: STATE.setdefault("settings", {})["mode"] = md; save_state(STATE)
                 if cn is not None:   # {"conn": {"gotify": {"url", "token"}, "ntfy": {"url", "topic", "token"}}}: only the fields sent change; "" goes back to the stack variable
                     if not isinstance(cn, dict): return self.send(400, {"error": "conn must be an object"})

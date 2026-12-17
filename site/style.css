@@ -896,3 +896,9 @@ body.onbus #pinned{display:none!important}
 #onbus .obrow{display:flex;gap:8px;margin-top:8px}#onbus .obsel{flex:1;min-width:0;min-height:44px;border:1.5px solid #dadce0;border-radius:12px;padding:0 8px;font-size:14px;background:#fff;color:#202124}
 #onbus .jmain{min-height:44px;border-radius:12px;padding:0 12px;font:600 14px system-ui,sans-serif;border:1.5px solid #1a73e8;background:#1a73e8;color:#fff;cursor:pointer}#onbus .obnote{display:block;margin-top:6px;font-size:12px;opacity:.7}
 html.dark #onbus{background:#2a2f33;color:#eee}html.dark #onbus .obbus{border-color:#8ab4f8;background:rgba(138,180,248,.12)}html.dark #onbus .obbus em,html.dark #onbus .obno{color:#8ab4f8}html.dark #onbus .obsel{background:#3a4152;color:#e8eaed;border-color:#464d5d}html.dark #onbus .jmain{background:#8ab4f8;border-color:#8ab4f8;color:#202124}
+
+#padmin .ksech{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 14px;margin-top:10px;border:1px solid rgba(128,128,128,.3);border-radius:14px;background:#fff;color:inherit;font:600 15px system-ui,sans-serif;text-align:left;cursor:pointer}
+#padmin .ksech small{font-weight:500;opacity:.7;font-size:12.5px;white-space:nowrap}#padmin .ksecb[hidden]{display:none}#padmin .ksecb{margin-top:2px}
+html.dark #padmin .ksech{background:#2a2f33}
+.wsech{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 12px;margin-top:8px;border:1px solid rgba(128,128,128,.35);border-radius:12px;background:transparent;color:inherit;font:600 14px system-ui,sans-serif;text-align:left;cursor:pointer}
+.wsech small{font-weight:500;opacity:.7;font-size:12px;white-space:nowrap}.wsecb[hidden]{display:none}.wsecb{padding:2px 2px 6px}
