@@ -14,17 +14,18 @@ SEEN = []
 class Fake(BaseHTTPRequestHandler):
     def do_GET(self):
         SEEN.append((self.path, self.headers.get("x-apikey")))
-        if self.headers.get("x-apikey") != "goodkey123":
+        if self.headers.get("x-apikey") not in ("goodkey123", "arrkey123", "svckey123"):
             self.send_response(401); self.end_headers(); self.wfile.write(b'{"message":"bad goodkey123x"}'); return
         self.send_response(200); self.end_headers()
-        self.wfile.write(json.dumps({"trainServices": [{"std": "08:12"}, {"std": "08:40"}]}).encode())
+        if "/svc/" in self.path: self.wfile.write(json.dumps({"locationName": "Huddersfield", "std": "08:12"}).encode()); return
+        self.wfile.write(json.dumps({"trainServices": [{"std": "08:12", "serviceID": "abc123_"}, {"std": "08:40", "serviceID": "def456_"}]}).encode())
     def log_message(self, *a): pass
 
 
 class RailKey(unittest.TestCase):
     def setUp(self):
         self.srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=self.srv.serve_forever, daemon=True).start(); self.addCleanup(self.srv.shutdown)
-        p = mock.patch.object(m, "RAIL_LDB", f"http://127.0.0.1:{self.srv.server_port}/LDBWS/"); p.start(); self.addCleanup(p.stop)
+        u = f"http://127.0.0.1:{self.srv.server_port}/"; p = mock.patch.dict(m.trains.BASES, {"dep": u + "dep/", "arr": u + "arr/", "svc": u + "svc/"}); p.start(); self.addCleanup(p.stop)
         self.keep = (m.KEYS_FILE, dict(m.KEY_ENV)); m.KEYS_FILE = os.path.join(tempfile.mkdtemp(), "keys.json")
         self.addCleanup(lambda: (setattr(m, "KEYS_FILE", self.keep[0]), m.KEY_ENV.update(self.keep[1])))
         SEEN.clear()
@@ -38,6 +39,14 @@ class RailKey(unittest.TestCase):
     def test_wrong_key_is_rejected_and_not_echoed(self):
         ok, msg = m.keys_test("rail_ldb", "wrongkey999")
         self.assertFalse(ok); self.assertIn("Rejected", msg); self.assertNotIn("wrongkey999", msg)
+
+    def test_arrival_and_service_keys_are_tried_on_their_own_products(self):
+        ok, msg = m.keys_test("rail_arr", "arrkey123"); self.assertTrue(ok, msg); self.assertIn("arriving train", msg); self.assertIn("/arr/GetArrBoardWithDetails/HUD", SEEN[-1][0])
+        m.keys_save({"rail_ldb": "goodkey123"})
+        ok, msg = m.keys_test("rail_svc", "svckey123"); self.assertTrue(ok, msg); self.assertIn("/svc/GetServiceDetails/abc123_", SEEN[-1][0]); self.assertEqual(SEEN[-1][1], "svckey123")
+        self.assertFalse(m.keys_test("rail_arr", "wrongkey999")[0])
+        m.keys_save({"rail_ldb": ""}); m.KEY_ENV["rail_ldb"] = ""
+        self.assertIn("Departure Board key first", m.keys_test("rail_svc", "svckey123")[1])
 
     def test_nothing_to_test(self):
         m.KEY_ENV["rail_ldb"] = ""

@@ -278,7 +278,7 @@ class Http(unittest.TestCase):
         with unittest.mock.patch.object(m, "keys_stored", lambda: {}), unittest.mock.patch.dict(m.KEY_ENV, {"rail_ldb": ""}):
             self.assertEqual(self.call("POST", "/api/keys/trains-check", {}, p)[0], 400)
         fake = {"stations_total": 1, "areas": [], "areas_with_stations": 0, "stations_in_areas": 0, "calls": [], "errors": [], "median_secs": None, "max_secs": None, "avg_bytes": None, "shape": None}
-        with unittest.mock.patch.object(m, "keys_stored", lambda: {"rail_ldb": "k123456789"}), unittest.mock.patch.object(m.trains, "spike", lambda key, named, **kw: fake):
+        with unittest.mock.patch.object(m, "keys_stored", lambda: {"rail_ldb": "k123456789"}), unittest.mock.patch.object(m.trains, "spike", lambda keys, named, **kw: fake):
             st, v, _, _ = self.call("POST", "/api/keys/trains-check", {}, p)
         self.assertEqual(st, 200); self.assertTrue(v["lines"]); self.assertNotIn("k123456789", json.dumps(v))
 

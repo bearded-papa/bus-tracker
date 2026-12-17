@@ -1399,6 +1399,12 @@
    "date": "2026-12-17",
    "title": "Fix: Check trains data button said not found",
    "text": "The Check trains data button on Settings, Keys, Trains answered \"not found\" because the server did not route it. It now reaches the server and reports the station counts and live board timings."
+  },
+  {
+   "id": "2026-11-15.525",
+   "date": "2026-12-17",
+   "title": "Arrival and Service Details keys for trains (admin)",
+   "text": "Settings, Keys, Trains now has boxes for the Live Arrival Board and Service Details keys, each with its own Test, and Check trains data also times the arrival board and one train's full details. Nothing about trains is shown in the app yet."
   }
  ]
 }

@@ -15,14 +15,14 @@ class Fake(BaseHTTPRequestHandler):
     def do_GET(self):
         SEEN.append((self.path, self.headers.get("x-apikey")))
         if "ZZZ" in self.path: self.send_response(500); self.end_headers(); return
-        self.send_response(200); self.end_headers(); self.wfile.write(json.dumps(BOARD).encode())
+        self.send_response(200); self.end_headers(); self.wfile.write(json.dumps({"locationName": "Huddersfield"} if "/svc/" in self.path else BOARD).encode())
     def log_message(self, *a): pass
 
 
 class Spike(unittest.TestCase):
     def setUp(self):
         self.srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=self.srv.serve_forever, daemon=True).start(); self.addCleanup(self.srv.shutdown)
-        self.url = f"http://127.0.0.1:{self.srv.server_port}/L/"; SEEN.clear()
+        u = f"http://127.0.0.1:{self.srv.server_port}/"; self.bases = {"dep": u + "dep/", "arr": u + "arr/", "svc": u + "svc/"}; SEEN.clear()
 
     def test_station_list_is_there_and_finds_stations_in_a_box(self):
         self.assertGreater(len(t.stations()), 2000)
@@ -30,15 +30,16 @@ class Spike(unittest.TestCase):
         self.assertIn("HUD", [x[0] for x in hud]); self.assertEqual(t.in_box((0, 0, 1, 1)), [])
 
     def test_spike_counts_stations_times_boards_and_reads_the_shape(self):
-        r = t.spike("k123", [("Huddersfield", (53.60, -1.85, 53.70, -1.70)), ("Empty sea", (0, 0, 1, 1))], ldb=self.url, pause=0)
+        r = t.spike({"dep": "k123", "arr": "k123", "svc": "k123"}, [("Huddersfield", (53.60, -1.85, 53.70, -1.70)), ("Empty sea", (0, 0, 1, 1))], bases=self.bases, pause=0)
         self.assertEqual(r["areas_with_stations"], 1); self.assertGreater(r["areas"][0]["stations"], 2); self.assertEqual(r["areas"][1]["stations"], 0)
         self.assertTrue(r["calls"]); self.assertEqual(r["errors"], [])
         self.assertTrue(all(p[1] == "k123" for p in SEEN)); self.assertTrue(all("k123" not in p[0] for p in SEEN))   # key in the header only
         self.assertEqual(r["shape"]["calling_points_first_service"], 2); self.assertIn("platform", r["shape"]["fields"])
-        txt = "\n".join(t.summary(r)); self.assertIn("Huddersfield", txt); self.assertIn("yes (2", txt); self.assertNotIn("k123", txt)
+        self.assertIn("arrival", r); self.assertIn("service", r); self.assertTrue(any("/svc/GetServiceDetails/" in p[0] for p in SEEN)); self.assertTrue(any("/arr/GetArrBoardWithDetails/" in p[0] for p in SEEN))
+        txt = "\n".join(t.summary(r)); self.assertIn("Arrival board", txt); self.assertIn("Service details", txt); self.assertIn("Huddersfield", txt); self.assertIn("yes (2", txt); self.assertNotIn("k123", txt)
 
     def test_a_failing_board_is_reported_not_raised(self):
-        r = t.spike("k", [("A", (53.60, -1.85, 53.70, -1.70))], ldb="http://127.0.0.1:9/", pause=0)
+        r = t.spike({"dep": "k"}, [("A", (53.60, -1.85, 53.70, -1.70))], bases={"dep": "http://127.0.0.1:9/"}, pause=0)
         self.assertTrue(r["errors"]); self.assertIn("Problems", "\n".join(t.summary(r)))
 
 
