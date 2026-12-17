@@ -14,6 +14,7 @@ The site is plain HTML and JavaScript with no build step. A small Python service
 - **Alerts.** A notification shortly before a chosen bus, a daily alert for each saved repeat journey, and a disruptions page. Browser notifications work while the page is open. Gotify or ntfy reach the phone when it is closed.
 - **Real road lines.** Bus legs follow the shapes in the timetable feed; walks use street routes from OSRM, with openrouteservice as a fallback.
 - **Accounts.** Each person has their own places, alerts, settings and notification details. The first account created is the owner.
+- **Trains (optional).** With Rail Data Marketplace keys the map shows next trains at stations, and the planner can combine a bus with a train. Plans for tomorrow and later use a timetable file that can arrive by itself over SFTP. See [Trains](#trains-optional).
 - **Beta notes.** Wrong-time reports with photos and permanent reference numbers.
 - **Manual.** A user guide in the site itself (`site/manual.html`).
 
@@ -193,7 +194,7 @@ nginx listens on port 80 inside its container and sends security headers on ever
 git pull
 ```
 
-Front-end changes show up on the next page load, and the page offers a "new version" bar. If anything under `deploy/api/` changed, restart the API container (`docker compose restart bus-tracker-api`). If `deploy/default.conf.template` changed, restart the nginx container too. The reference setup uses a systemd unit, `bus-tracker-pull.service`, that runs the pull.
+Front-end changes show up on the next page load, and the page offers a "new version" bar. If anything under `deploy/api/` changed, restart the API container (`docker compose restart bus-tracker-api`). If `deploy/default.conf.template` changed, restart the nginx container too. The version shown in the app and on Status is the release number for a release image (for example `0.3.0-beta.42`), and the last release plus the number of commits since for a build of main (for example `0.3.0-beta.42+3`), so you can compare it with GitHub's releases. The reference setup uses a systemd unit, `bus-tracker-pull.service`, that runs the pull.
 
 ## Timetable data
 
@@ -214,6 +215,17 @@ BODS_API_KEY=... python3 deploy/make-timetable.py --lat LAT --lon=LON --radius-k
 ```
 
 If the download is refused, fetch the regional GTFS zip from the BODS website (Timetables data, then Download regional and national data sets in GTFS format) and pass it with `--zip FILE`. A nightly systemd timer (`OnCalendar=*-*-* 03:30:00`, `Persistent=true`) can run it, but you do not need one if you use the Map data page.
+
+## Trains (optional)
+
+Everything here is optional; without it the app is a bus-only tracker.
+
+- **Live trains.** Admin, Keys, Trains takes three free Rail Data Marketplace (RDM) keys (live departures, arrivals, service details). Stations then show a marker with the next trains, platforms and delays.
+- **Timetable file.** Plans for tomorrow, or more than a few hours ahead, use RDM's "Timetable - Full Refresh - Daily" zip (a CIF file, about 80 MB). Upload it under Admin, Keys, Trains, or have RDM send it by itself. The server builds an index of the trains that call at stations in your map areas (a minute or so).
+- **Automatic delivery.** RDM can push the zip to an SFTP server. A small receiver, an inbox folder the API watches every minute and the step-by-step setup (including a tunnel option for connections behind carrier-grade NAT) are in [`deploy/sftp/`](deploy/sftp/README.md). Set `TRAIN_INBOX` on the API container to the shared folder (default: `trains/inbox` inside the data folder). The receiver's password is a stack variable (`SFTP_PASSWORD`); never put it in the repository.
+- **Old-file reminders.** When the file is 14 days old admins get a card on opening the app (links to the RDM subscriptions and the upload page, or "Remind me tomorrow") and a weekly notification. At 30 days everyone gets a card suggesting they check National Rail for changes and cancellations.
+
+Train times from the timetable file are scheduled times, not live ones; compare them with a live board.
 
 ## Alerts
 
@@ -328,6 +340,7 @@ Work is tracked with GitHub milestones: Beta testing (current), After beta: Dock
 | `WEATHER_URL` | Optional. Forecast service address (default Open-Meteo, no key); only changed for testing | Default used; if the service cannot be reached the page and alerts work without weather |
 | `OSM_SEARCH` | Optional. Set to `0` to turn off OpenStreetMap place search and the places of interest download | On by default |
 | `GITHUB_TOKEN`, `GITHUB_REPO`, `UPDATE_CHECK` | Optional. The app asks GitHub (every 6 hours) whether a newer release exists and shows an Update available link under the build number. A private repository needs a read-only `GITHUB_TOKEN` (Contents: read); `GITHUB_REPO` defaults to `bearded-papa/bus-tracker`; `UPDATE_CHECK=0` turns it off | No update notice; Status says why |
+| `TRAIN_INBOX` | Optional. Folder where the SFTP receiver drops the train timetable zip (default `trains/inbox` inside `DATA_DIR`) | Only manual upload |
 | `PUBLIC_URL` | Alert notifications that open the planned journey (`#repeat=...`) | Alerts link to the map instead |
 | `GOTIFY_URL`, `GOTIFY_TOKEN` | Alerts with the page closed | Browser notifications only (page must be open) |
 | `DATA_DIR`, `TIMETABLE`, `ALERT_LEAD_SECONDS`, `POLL_SECONDS`, `GTFS_URL_TEMPLATE`, `DISRUPTIONS_URL`, `DISRUPTIONS_SECONDS`, `PORT` | Paths, timings and test overrides | Defaults in `server.py` |
