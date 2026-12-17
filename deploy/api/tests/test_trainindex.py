@@ -82,6 +82,19 @@ class Index(unittest.TestCase):
         self.assertEqual(rep["stp"], {"P": 2, "O": 1, "C": 1})
         self.assertEqual(db.execute("SELECT count(*) FROM sched WHERE uid='C00003'").fetchone()[0], 0)
 
+    def test_rdm_file_names_with_txt_extension(self):
+        z0 = zipfile.ZipFile(self.zip); msn_t, mca_t = z0.read("RJTTF1.MSN"), z0.read("RJTTF1.MCA"); z0.close()
+        zp = self.tmp + "/rdm.zip"
+        with zipfile.ZipFile(zp, "w") as z:
+            z.writestr("RJTTF053SET.txt", "/!! Start of file\n/!! Content type:  CIF Set Details\n")
+            z.writestr("RJTTF053MSN.txt", msn_t); z.writestr("RJTTF053ALF.txt", "M=WALK,O=AFK,D=ASI,T=5\n")
+            z.writestr("RJTTF053MCA.txt", mca_t)
+        rep = ti.build(zp, self.tmp + "/r.sqlite"); self.assertEqual(rep["schedules"], 5)
+        zq = self.tmp + "/odd.zip"       # no helpful names at all: found by what is inside
+        with zipfile.ZipFile(zq, "w") as z:
+            z.writestr("a.dat", "/!! Start of file\n/!! Content type:  msnf\n".ljust(1200) + msn_t.decode()); z.writestr("b.dat", mca_t)
+        self.assertEqual(ti.build(zq, self.tmp + "/q.sqlite")["schedules"], 5)
+
     def test_missing_files_and_sample(self):
         with zipfile.ZipFile(self.tmp + "/x.zip", "w") as z: z.writestr("a.txt", "x")
         with self.assertRaises(ValueError): ti.build(self.tmp + "/x.zip", self.tmp + "/o.sqlite")
