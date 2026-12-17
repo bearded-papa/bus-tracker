@@ -280,7 +280,8 @@ async function streetRefine(){
   }
   return changed;
 }
-function showJourney(legs,walk,ends,nav,quiet){
+// ext (bus + train plans): {destName, desc, tail({row,sb,g,all,J,lines}) -> {arrive,dPt}} adds the train part after the bus legs.
+function showJourney(legs,walk,ends,nav,quiet,ext){
   try{
     clearJRoute();const g=L.layerGroup(),all=[],st=i=>[TT.stops[i][1],TT.stops[i][2]],J={};
     const dash={color:'#5f6368',weight:4,dashArray:'2 8',lineCap:'round'},GREY='#5f6368';
@@ -343,10 +344,11 @@ function showJourney(legs,walk,ends,nav,quiet){
       const a0=st(fs),z0=st(zs);
       if(ends.f){const pf=L.polyline([ends.f,a0],dash).addTo(g);if(J.f)J.f.pl=pf;L.circleMarker(ends.f,{radius:7,weight:3,color:'#fff',fillColor:'#1e8e3e',fillOpacity:1}).bindTooltip('Start',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(ends.f)}
       if(ends.t){
-        const pt=L.polyline([z0,ends.t],dash).addTo(g);L.circleMarker(ends.t,{radius:7,weight:3,color:'#fff',fillColor:'#d93025',fillOpacity:1}).bindTooltip('Destination',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(ends.t);
+        const dn=ext?ext.destName:'destination',pt=L.polyline([z0,ends.t],dash).addTo(g);if(!ext)L.circleMarker(ends.t,{radius:7,weight:3,color:'#fff',fillColor:'#d93025',fillOpacity:1}).bindTooltip('Destination',{permanent:true,direction:'top',offset:[0,-8],className:'jtip'}).addTo(g);all.push(ends.t);let arPt=ends.t;
         const d=L.latLng(z0).distanceTo(L.latLng(ends.t));
-        if(d>=40){arrive=tz+Math.round(d/WALKSPD);const rt=row('wk',hhmm(tz),`Walk about ${walkMin(d)} min to destination`,GREY,ends.t);J.t={r:rt,idx:lines.length-1,pre:hhmm(tz)+'  ',A:z0,B:ends.t,pl:pt,plan:walkMin(d),txt:m=>`Walk ${m} min to destination (by street)`}}
-        rEnd=row('end',hhmm(arrive),'Arrive',GREY,ends.t,true);endIdx=lines.length-1;
+        if(d>=40){arrive=tz+Math.round(d/WALKSPD);const rt=row('wk',hhmm(tz),`Walk about ${walkMin(d)} min to ${dn}`,GREY,ends.t);J.t={r:rt,idx:lines.length-1,pre:hhmm(tz)+'  ',A:z0,B:ends.t,pl:pt,plan:walkMin(d),txt:m=>`Walk ${m} min to ${dn} (by street)`}}
+        if(ext){const fin=ext.tail({row,sb,g,all,J,lines});arrive=fin.arrive;if(fin.dPt)arPt=fin.dPt}
+        rEnd=row('end',hhmm(arrive),'Arrive',GREY,arPt,true);if(ext&&ext.foot)sb.append(Object.assign(document.createElement('div'),{className:'jnote foot',textContent:ext.foot}));endIdx=lines.length-1;
       }
     }
     const dayAdd=jny.day&&TT.date===ukToday()?864e5:0;
@@ -377,11 +379,11 @@ function showJourney(legs,walk,ends,nav,quiet){
             x.append(' ',wb,wl);
           }
           // A street walk that is longer (or shorter) than the plan moves the leave and arrive times too.
-          if(j===J.t)adjA=(m-j.plan)*60;else if(j===J.f){adjL=-(m-j.plan)*60;j.pre=hhmm(leave+adjL)+'  '}
+          if(j===J.t)adjA=ext?0:(m-j.plan)*60;else if(j===J.f){adjL=-(m-j.plan)*60;j.pre=hhmm(leave+adjL)+'  '}
           lines[j.idx]=j.pre+t;
           if(j===J.t||j===J.f){
             const L2=leave+adjL,A2=arrive+adjA;
-            if(ttlEl)ttlEl.textContent=`${hhmm(L2)} → ${hhmm(A2)} · ${Math.max(1,Math.round((A2-L2)/60))} min · ${chgWord(legs.length-1)}`;
+            if(ttlEl)ttlEl.textContent=`${hhmm(L2)} → ${hhmm(A2)} · ${Math.max(1,Math.round((A2-L2)/60))} min · ${ext&&ext.desc||chgWord(legs.length-1)}`;
             if(rEnd){const tm=rEnd.querySelector('.tm');if(tm)tm.textContent=hhmm(A2);lines[endIdx]=hhmm(A2)+'  Arrive'}
             if(J.f){const tm=J.f.r.querySelector('.tm');if(tm)tm.textContent=hhmm(L2)}
             info.leave=L2;info.arrive=A2;info.expires=Date.now()+(A2-ukSvc(new Date()))*1000+dayAdd+300000;lastjSave();
@@ -393,7 +395,7 @@ function showJourney(legs,walk,ends,nav,quiet){
     jsheet.innerHTML='';
     const top=document.createElement('div');top.className='jsh';
     const ttl=document.createElement('span');ttl.className='jst';ttlEl=ttl;
-    ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${chgWord(legs.length-1)}`;const pg=document.createElement('div'),tl=document.createElement('div');pg.className='jpg';tl.className='jtl';const mn=document.createElement('button');mn.type='button';mn.className='jmn';mn.textContent='▾';mn.title='Minimise the plan';mn.setAttribute('aria-label','Minimise the plan');const mini=document.createElement('div');mini.className='jmini';const jml=document.createElement('span');jml.className='jml';const mx=document.createElement('button');mx.type='button';mx.className='jmn';mx.textContent='▴';mx.title='Show the plan';mx.setAttribute('aria-label','Show the plan');mini.append(jml,mx);
+    ttl.textContent=`${hhmm(leave)} → ${hhmm(arrive)} · ${Math.max(1,Math.round((arrive-leave)/60))} min · ${ext&&ext.desc||chgWord(legs.length-1)}`;const pg=document.createElement('div'),tl=document.createElement('div');pg.className='jpg';tl.className='jtl';const mn=document.createElement('button');mn.type='button';mn.className='jmn';mn.textContent='▾';mn.title='Minimise the plan';mn.setAttribute('aria-label','Minimise the plan');const mini=document.createElement('div');mini.className='jmini';const jml=document.createElement('span');jml.className='jml';const mx=document.createElement('button');mx.type='button';mx.className='jmn';mx.textContent='▴';mx.title='Show the plan';mx.setAttribute('aria-label','Show the plan');mini.append(jml,mx);
     // Minimise: the sheet shrinks to one line (the next step from the timetable) so the map shows while you follow; ▴ brings it back.
     const miniPaint=()=>{const now=ukSvc(new Date()),td=TT.date===ukToday()&&!jny.day;let b='',t='Arrived';for(const lg of legs){const ss=lg.tr[5],t0=lg.tr[6][lg.a],t1=lg.tr[6][lg.b];if(!td||now<t0){b=String(lg.tr[0]);t=`${stopName(ss[lg.a])} ${hhmm(t0)}`+(td?` · in ${Math.max(0,Math.round((t0-now)/60))} min`:'');break}if(now<t1){b=String(lg.tr[0]);t=`get off at ${stopName(ss[lg.b])} ${hhmm(t1)} · in ${Math.max(0,Math.round((t1-now)/60))} min`;break}}jml.textContent='';
       if(jFollowTxt&&legTimer&&td){   // while the guide card runs it says what to do now: this bar says what comes after
