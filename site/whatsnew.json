@@ -1491,6 +1491,12 @@
    "text": "A bus + train card now opens on the map like the bus plans do: buses in colour, the train in teal between its stations, walks dashed, with the stops and times in the card below."
   },
   {
+   "id": "2026-11-15.540",
+   "date": "2026-12-17",
+   "title": "Upload the train timetable (admin)",
+   "text": "Settings > Keys > Trains has a new Train timetable file box. Upload the Rail Data Marketplace timetable zip and it shows what is inside: file type, record counts and the dates it covers. Nothing uses it yet; this is the first step towards trains later today and tomorrow."
+  },
+  {
    "id": "2026-11-15.541",
    "date": "2026-12-17",
    "title": "Train plans open like bus plans",

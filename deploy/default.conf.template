@@ -119,6 +119,26 @@ server {
         add_header Cache-Control "no-store";
     }
 
+    # Train timetable file (admin upload, up to 300 MB, streamed straight through to the API).
+    location = /api/trainfile {
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://api.postcodes.io https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        resolver 127.0.0.11 valid=10s;
+        set $api http://bus-tracker-api:8000;
+        proxy_pass $api;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+        client_body_timeout 300s;
+        client_max_body_size 300m;
+        proxy_request_buffering off;
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "no-store";
+    }
+
     # Live buses: the API adds the BODS key (typed into Settings > Keys, or the BODS_API_KEY stack variable), checks the request,
     # caches each answer for 8 s and needs a signed-in session. nginx no longer holds the key.
     location = /bods {

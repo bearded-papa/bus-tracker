@@ -256,6 +256,32 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/settings", {"send": {"gotify": False}}, s)[0], 200)   # an ordinary setting still works
         self.assertEqual(self.call("GET", "/api/status", cookie=p)[0], 200)
 
+    def test_train_timetable_file_is_admin_only_and_uploads(self):
+        import io, zipfile, time as _t, trainfile
+        p, s, sam = self.make_two()
+        keep = os.environ.get("DATA_DIR"); os.environ["DATA_DIR"] = self.tmp
+        try:
+            self.assertEqual(self.call("GET", "/api/trainfile", cookie=s)[0], 403)
+            self.assertEqual(self.call("DELETE", "/api/trainfile", None, s)[0], 403)
+            b = io.BytesIO()
+            with zipfile.ZipFile(b, "w") as z: z.writestr("a.MCA", "HD" + " " * 78 + "\n" + "LOHUDDRSFD".ljust(80) + "\n")
+            data = b.getvalue()
+            def up(cookie, body):
+                c = http.client.HTTPConnection("127.0.0.1", self.port); c.request("POST", "/api/trainfile", body, {"Cookie": "bt_sess=" + cookie, "Content-Type": "application/octet-stream"})
+                r = c.getresponse(); r.read(); return r.status
+            self.assertEqual(up(s, data), 403)
+            self.assertEqual(up(p, b"x" * 300), 400)
+            self.assertEqual(up(p, data), 200)
+            for _ in range(100):
+                if not self.call("GET", "/api/trainfile", cookie=p)[1]["busy"]: break
+                _t.sleep(0.05)
+            d = self.call("GET", "/api/trainfile", cookie=p)[1]
+            self.assertTrue(d["have"]); self.assertEqual(d["report"]["records"]["LO"], 1)
+            self.assertFalse(self.call("DELETE", "/api/trainfile", None, p)[1]["have"])
+        finally:
+            if keep is None: os.environ.pop("DATA_DIR", None)
+            else: os.environ["DATA_DIR"] = keep
+
     def test_rename_limits_and_delete_data(self):
         p, s, sam = self.make_two()
         self.assertEqual(self.call("POST", f"/api/users/{sam}/rename", {"name": "Paul"}, p)[0], 400)      # taken
