@@ -1519,6 +1519,12 @@
    "date": "2026-12-17",
    "title": "Train plan card matches the bus cards",
    "text": "The bus + train card in the plan list is now built the same way as a bus card, so it has the same Save, Alert and Problem buttons, the Board at choice and the live status line. The Rebuild index button on the Keys page now says what it is doing, and tells you if the API container needs updating."
+  },
+  {
+   "id": "2026-11-15.545",
+   "date": "2026-12-17",
+   "title": "Train index finds the files in the real timetable zip",
+   "text": "The Rail Data Marketplace zip names its files like RJTTF053MSN.txt, which the new index builder did not recognise. It now finds the station and schedule files by name or by what is inside."
   }
  ]
 }
