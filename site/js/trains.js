@@ -142,30 +142,39 @@ async function trainRun(my,res,T,later,nowS){
 }
 // Under ordinary bus results for a longer trip: offer the bus + train plan (only when trains are set up on the server and the trip is soon).
 function trainOffer(res,T,later,nowS){
-  if(!(typeof API!=='undefined'&&API&&srv.me)||jny.day||jny.trainTo||jny.trainVia||jny.from<0||jny.to<0)return;
-  if((later?T:nowS)>nowS+6600)return;
+  if(jny.trainTo||jny.trainVia||jny.from<0||jny.to<0||!TT.stops[jny.from]||!TT.stops[jny.to])return;
   const a=jny.fromOpts&&jny.fromOpts.lat!=null?[jny.fromOpts.lat,jny.fromOpts.lon]:[TT.stops[jny.from][1],TT.stops[jny.from][2]],c=jny.toOpts&&jny.toOpts.lat!=null?[jny.toOpts.lat,jny.toOpts.lon]:[TT.stops[jny.to][1],TT.stops[jny.to][2]];
   if(distM(a[0],a[1],c[0],c[1])<6000)return;
-  if(trainOn===false){const n=document.createElement('div');n.className='jnote';n.textContent='🚆 Train times are off on this server: the Live Departure Board key is not set (Settings, Keys).';const f=res.querySelector(':scope > .jgrp, :scope > .jcard');if(f)res.insertBefore(n,f);else res.append(n);return}
+  // One grey line says what the train check is doing, so a missing card always has a reason on screen.
+  const line=document.createElement('div');line.className='jnote trainchk';
+  const say=t=>{line.textContent='🚆 Train check: '+t};
+  const first=res.querySelector(':scope > .jgrp, :scope > .jcard');if(first)res.insertBefore(line,first);else res.append(line);
+  if(!(typeof API!=='undefined'&&API&&srv.me))return say('sign in to use trains');
+  if(jny.day)return say('train times are only for the next couple of hours, not tomorrow');
+  if((later?T:nowS)>nowS+6600)return say('train times reach about 2 hours ahead');
+  if(trainOn===false)return say('off on this server (the Live Departure Board key is not set in Settings, Keys)');
   const w=document.createElement('div');w.className='bacts';
   pbtn(w,'🚆 Try bus + train',()=>{jny.trainVia=true;jRun()},'jtool');
-  const first=res.querySelector(':scope > .jgrp, :scope > .jcard');if(first)res.insertBefore(w,first);else res.append(w);   // above the bus results, not below a long list
-  trainAuto(res,w,T,later,nowS);
+  res.insertBefore(w,line.nextSibling);   // above the bus results, not below a long list
+  say('checking…');
+  trainAuto(res,w,T,later,nowS,say);
 }
 let lastBusBest=Infinity,trainAutoCache=null;
 // For a longer trip, plan bus + train quietly and, when it gets you there 5 minutes or more sooner than the best bus, show it as a card above the bus results.
-async function trainAuto(res,w,T,later,nowS){
+async function trainAuto(res,w,T,later,nowS,say){
   const my=jseq,key=[jny.from,jny.to,jny.fromLabel,jny.toLabel,T,later].join('|');
   const put=(node,t)=>{
-    if(my!==jseq||pageOpen!=='journey'||!res.isConnected||t>lastBusBest-300)return;
+    if(my!==jseq||pageOpen!=='journey'||!res.isConnected)return;
+    if(t>lastBusBest-300){say('checked, no train gets you there 5 minutes sooner than the best bus');return}
     const box=document.createElement('div');box.className='trainfast';
-    const h=document.createElement('div');h.className='jgrp';h.textContent=lastBusBest===Infinity?'🚆 By bus and train':'🚆 Faster by train · about '+Math.round((lastBusBest-t)/60)+' min sooner';box.append(h,node);res.insertBefore(box,w)};
-  if(trainAutoCache&&trainAutoCache.key===key&&Date.now()-trainAutoCache.at<60000){if(trainAutoCache.node)put(trainAutoCache.node,trainAutoCache.t);return}
+    const h=document.createElement('div');h.className='jgrp';h.textContent=lastBusBest===Infinity?'🚆 By bus and train':'🚆 Faster by train · about '+Math.round((lastBusBest-t)/60)+' min sooner';box.append(h,node);res.insertBefore(box,w);say('found a faster train')};
+  if(trainAutoCache&&trainAutoCache.key===key&&Date.now()-trainAutoCache.at<60000){if(trainAutoCache.node)put(trainAutoCache.node,trainAutoCache.t);else say(trainAutoCache.why);return}
   const tmp=document.createElement('div');let r;
-  try{r=await trainRun(my,tmp,T,later,nowS)}catch(e){return}
-  const node=r&&tmp.querySelector('.jcard');
-  trainAutoCache={key,at:Date.now(),node:node||null,t:r?r.t:0};
-  if(node)put(node,r.t);
+  try{r=await trainRun(my,tmp,T,later,nowS)}catch(e){say('failed: '+String(e&&e.message||e).slice(0,80));return}
+  if(my!==jseq)return;
+  const node=r&&tmp.querySelector('.jcard'),why=node?'':'no train you can reach in time'+(tmp.innerText.trim()?' ('+tmp.innerText.trim().split('\n')[0].slice(0,60)+')':'');
+  trainAutoCache={key,at:Date.now(),node:node||null,t:r?r.t:0,why};
+  if(node)put(node,r.t);else say(why);
 }
 let trainAllList=null,trainAllP=null;
 // The whole station list, fetched once (about 2,600 short rows); [] when trains are not set up.
