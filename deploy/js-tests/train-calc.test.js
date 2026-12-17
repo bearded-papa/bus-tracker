@@ -2,7 +2,7 @@
 // Tests site/js/train-calc.js: delay wording, clock times on the timetable's day, and which trains a bus can connect with.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'js', 'train-calc.js'), 'utf8');
-const u = new Function(src + '\nreturn {trainMins,trainStatus,trainSecs,trainEstSecs,trainMatch,TRAIN_SPARE,trainSearch,trainOffset,TRAIN_AHEAD};')();
+const u = new Function(src + '\nreturn {trainMins,trainStatus,trainSecs,trainEstSecs,trainMatch,TRAIN_SPARE,trainSearch,trainOffset,TRAIN_AHEAD,trainTrim};')();
 const hm = (h, m) => h * 3600 + m * 60;
 
 test('minutes late come from the two clock times, across midnight too', () => {
@@ -50,4 +50,18 @@ test('the board window starts later for a plan further ahead, never past what th
   assert.equal(u.trainOffset(hm(12, 0), hm(12, 0)), 0); assert.equal(u.trainOffset(hm(12, 30), hm(12, 0)), 0);
   assert.equal(u.trainOffset(hm(13, 0), hm(12, 0)), 50); assert.equal(u.trainOffset(hm(15, 0), hm(12, 0)), 119);
   assert.equal(u.TRAIN_AHEAD, 10800);
+});
+
+test('a one-minute last bus ride becomes a walk; a real ride is kept', () => {
+  const P = { 0: [53.6480, -1.7990], 1: [53.6483, -1.7985], 2: [53.6490, -1.7960], 3: [53.6600, -1.8100] };
+  const X = { lat: 53.6483, lon: -1.7981 };
+  const dist = (a, b) => Math.hypot((a[0] - b[0]) * 111000, (a[1] - b[1]) * 66000);
+  const leg = (a, b, ta, tb) => ({ tr: [0, 0, 0, 0, 0, [a, b], [ta, tb]], a: 0, b: 1 });
+  const x1 = { legs: [leg(3, 0, hm(9, 11), hm(9, 23)), leg(1, 2, hm(9, 28), hm(9, 29))], there: hm(9, 29) };
+  const r = u.trainTrim(x1, i => P[i], X, 1.3, dist);
+  assert.equal(r.legs.length, 1); assert.ok(r.trimmed);
+  const x2 = { legs: [leg(3, 0, hm(9, 11), hm(9, 23)), leg(1, 2, hm(9, 28), hm(9, 40))], there: hm(9, 40) };
+  assert.equal(u.trainTrim(x2, i => P[i], X, 1.3, dist), x2);
+  const x3 = { legs: [leg(3, 0, hm(9, 11), hm(9, 23))], there: hm(9, 23) };
+  assert.equal(u.trainTrim(x3, i => P[i], X, 1.3, dist), x3);
 });

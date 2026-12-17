@@ -1537,6 +1537,12 @@
    "date": "2026-12-17",
    "title": "Fix: wrong route on bus + train plans for tomorrow",
    "text": "The bus + train route sheet for a plan on another day could start with a walk of 200 minutes to a far-away stop. The bus search now uses that day's timetable all the way through, so the buses and stops match the card."
+  },
+  {
+   "id": "2026-11-15.548",
+   "date": "2026-12-17",
+   "title": "Bus + train: no one-stop bus rides before the station",
+   "text": "If the last bus before the station is a ride of a minute or two, the plan now walks on from the stop before it instead (when that costs no more than 5 minutes extra)."
   }
  ]
 }
