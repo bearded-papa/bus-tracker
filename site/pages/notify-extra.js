@@ -20,7 +20,7 @@ export function extraRows(o){
   const errText=e=>String(e&&(e.detail||e.message)||e);
   for(const key of ['telegram','pushover','email']){
     const s=getS(),x=s.extra[key],name=NAMES[key];
-    if(!x.available&&!x.admin&&!x.set_up)continue;   // not set up on this server: only the admin sees it, so nobody is shown a route they cannot use
+    if(!x.available&&!x.set_up)continue;   // not set up on this server: hidden for everyone, admin included (the admin sets them up in Settings, Keys)
     const wrap=el('div','setgrp'),row=el('div','setrow'),tx=el('div');
     const say=x.set_up?(key==='telegram'?'Connected'+(x.as?' as '+x.as:'')+'.':key==='pushover'?'Your key is saved.':'Alerts go to '+x.to+'.'):x.available?'Not connected yet.':x.admin?'Needs setting up on the server first.':'Not available yet. Ask whoever runs this site.';
     tx.append(el('b','',name),el('small','',say));
