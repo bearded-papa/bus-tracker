@@ -185,7 +185,7 @@ svg text{font-family:system-ui,sans-serif;font-size:12px;fill:var(--fg)}svg .m{f
 <p>The file is replaced by hand, or arrives by itself. When it is 30 days old, everyone sees a card saying train times may have changed, with a link to National Rail and a reminder to ask an admin to update it. <b>OK</b> hides it for a day.</p>
 <h3>For admins</h3>
 <p><b>Admin › Keys › Trains</b> holds the three Marketplace keys (live departures, arrivals, service details) and the <b>Train timetable file</b>. Download "Timetable - Full Refresh - Daily" from your Marketplace subscription (Data files tab) and upload the zip; the server reads it and builds an index for your map areas (a few minutes). <b>Rebuild index</b> redoes the index.</p>
-<p>To make it arrive by itself, set up the small SFTP receiver in the repository (<code>deploy/sftp/README.md</code>) and add it as an SFTP destination in Marketplace. The server checks the inbox folder every minute, installs a finished zip and builds the index. <b>Check inbox now</b> looks straight away, and the box shows when the last file came.</p>
+<p>To make it arrive by itself, set up the small SFTP receiver in the repository (<code>deploy/sftp/README.md</code>) and add it as an SFTP destination in Marketplace (it asks for a host, port, folder <code>/upload</code>, user name and password). The server checks the inbox folder every minute, installs a finished zip and builds the index. <b>Check inbox now</b> looks straight away, and the box shows when the last file came.</p>
 <p>From 14 days old, admins get a card when they open the app (<b>Upload a new file</b> or <b>Remind me tomorrow</b>) and a notification once a week. A fresh file clears both.</p>
 <p class="up"><a href="#top">↑ Back to top</a></p>
 </section>

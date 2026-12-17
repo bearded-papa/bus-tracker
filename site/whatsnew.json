@@ -1561,6 +1561,12 @@
    "date": "2026-12-17",
    "title": "Train timetable file can arrive by itself (SFTP)",
    "text": "Rail Data Marketplace can send the timetable zip to a small SFTP receiver; the server checks the inbox every minute, installs a finished file and rebuilds the index. Admin, Keys, Trains shows the inbox and a Check inbox now button. The set-up guide has a new Trains section, the admin wizard a Trains step, and the old-file card links to your Marketplace subscriptions. Needs the API container updated; the receiver is optional (deploy/sftp/README.md)."
+  },
+  {
+   "id": "2026-11-15.552",
+   "date": "2026-12-17",
+   "title": "Help and set-up guide for automatic train timetable",
+   "text": "The manual's Trains section now says what the Marketplace SFTP form asks for (host, port, folder /upload, user name and password). The SFTP set-up guide in the repository was rewritten around the password login and a tunnel option for connections behind carrier-grade NAT."
   }
  ]
 }
