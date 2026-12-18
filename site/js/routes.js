@@ -32,7 +32,19 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   if(pageOpen==='settings'||pageOpen==='admin'){pageFromMenu=false;pageFromAvatar=false;near.hidden=true;closePage();drawChips()}   // tapping the picture closes My account, My settings or Admin
   if(avatarMenu){closeAvatarMenu();return}const me=srv.me;if(!me)return;
   const m=document.createElement('div');m.id='amenu';
-  const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);if(!me.demo){hd.style.cursor='pointer';hd.onclick=()=>{closeAvatarMenu();viaAvatar(()=>toAccount())}}m.append(hd);
+  const hd=document.createElement('div');hd.className='amhd';const pic=document.createElement('span');pic.className='amav';paintAvatar(pic,me,40);const nm=document.createElement('span');const b=document.createElement('b');b.textContent=me.name;const sm=document.createElement('small');sm.textContent=me.owner?'Owner':me.admin?'Admin':'Standard account';nm.append(b,document.createElement('br'),sm);hd.append(pic,nm);
+  // Theme and log out live beside the name: a pill that cycles Auto, Light, Dark plus a log out icon on phones; the three-way switch and a Log out button on wide screens.
+  {const MODES=[['auto','🌓','Auto'],['light','☀️','Light'],['dark','🌙','Dark']],cur=()=>MODES.find(x=>x[0]===(typeof themePref==='string'?themePref:'auto'))||MODES[0];
+   const OUT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>';
+   const mkOut=(txt)=>{const x=document.createElement('button');x.type='button';x.className=txt?'amoutb':'amouti';x.setAttribute('aria-label','Log out');x.innerHTML=OUT+(txt?'<span>Log out</span>':'');x.onclick=e=>{e.stopPropagation();closeAvatarMenu();signOut()};return x};
+   const narrow=document.createElement('span');narrow.className='amnarrow';const pill=document.createElement('button');pill.type='button';pill.className='ampill';
+   const wide=document.createElement('span');wide.className='amwide';const seg=document.createElement('span');seg.className='amseg';
+   const paint=()=>{const c=cur();pill.textContent=c[1]+' '+c[2];pill.setAttribute('aria-label','Theme: '+c[2]+'. Tap to change');for(const b of seg.children)b.classList.toggle('on',b.dataset.m===c[0])};
+   const pick=v=>{setTheme(v);paint()};
+   pill.onclick=e=>{e.stopPropagation();const i=MODES.findIndex(x=>x===cur());pick(MODES[(i+1)%3][0])};
+   for(const x of MODES){const b=document.createElement('button');b.type='button';b.dataset.m=x[0];b.textContent=x[1];b.setAttribute('aria-label','Theme: '+x[2]);b.title=x[2];b.onclick=e=>{e.stopPropagation();pick(x[0])};seg.append(b)}
+   narrow.append(pill,mkOut(false));wide.append(seg,mkOut(true));hd.append(narrow,wide);paint()}
+  if(!me.demo){hd.style.cursor='pointer';hd.onclick=()=>{closeAvatarMenu();viaAvatar(()=>toAccount())}}m.append(hd);
   // Everything lives here: travel, alerts, account and help, in groups. Each row is [icon, title, tone, badge, action].
   const sec=t=>{const d=document.createElement('div');d.className='amsec';d.textContent=t;m.append(d)};
   const row=(ic,t,tone,badge,fn,cls)=>{const x=document.createElement('button');x.type='button';x.className='amrow'+(cls?' '+cls:'');
@@ -68,7 +80,6 @@ if(avatarBtn)avatarBtn.onclick=e=>{
   rw('tutorial walkthrough','🎓','Take the tour','t-green','',()=>startTour());
   rw('changes updates release notes','🆕','What’s new','t-blue','',page('whatsnew'));
   if(srv.image){const v=document.createElement('div');v.className='amver';v.textContent='Bus tracker '+srv.image+' ';verRefresh(v);verUpdate(v,srv.update);m.append(v)}   // which image build this is
-  row('↪️','Log out','t-red','',signOut,'amout');
   const none=document.createElement('div');none.className='amnone';none.textContent='Nothing matches. Try a shorter word.';none.hidden=true;m.insertBefore(none,m.querySelector('.amver')||m.querySelector('.amout'));
   const filt=()=>{const q=sin.value.trim().toLowerCase();let first=null,shown=0,sect=null,sectN=0;
     const endSect=()=>{if(sect)sect.hidden=!!q&&!sectN};
