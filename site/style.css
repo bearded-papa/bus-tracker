@@ -911,3 +911,15 @@ html.dark #padmin .ksech{background:#2a2f33}
 .tagb.tags{background:#e3e8f0;color:#1a1a1a}
 .dark .tagcard{background:#242a38;color:#fff}.dark .tagcard p{color:#c8d0dc}.dark .tagb.tags{background:#34405a;color:#fff}
 #tour .wmore{margin:8px 0}#tour .wmore summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}#tour .wmore p{font-size:14px}
+
+/* picture menu header: theme + log out beside the name */
+#amenu .amhd{flex-wrap:wrap}#amenu .amhd>span:nth-child(2){flex:1;min-width:0}
+#amenu .amnarrow{display:flex;gap:6px;align-items:center}#amenu .amwide{display:none}
+#amenu .ampill{display:flex;align-items:center;gap:4px;height:36px;min-height:36px;padding:0 10px;border-radius:18px;background:rgba(128,128,128,.18);font:600 13px system-ui,sans-serif}
+#amenu .amouti,#amenu .amoutb{display:flex;align-items:center;justify-content:center;gap:6px;height:36px;min-height:36px;border-radius:18px;background:rgba(197,34,31,.12);color:#c5221f;font:600 14px system-ui,sans-serif}
+#amenu .amouti{width:36px;padding:0}#amenu .amoutb{flex:1;padding:0 14px}
+#amenu .amhd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.dark #amenu .amouti,html.dark #amenu .amoutb{color:#f28b82;background:rgba(242,139,130,.16)}
+#amenu .amseg{display:flex;background:rgba(128,128,128,.18);border-radius:18px;padding:2px}
+#amenu .amseg button{width:30px;height:30px;min-height:30px;padding:0;border-radius:15px;text-align:center;font-size:15px}#amenu .amseg button.on{background:#1a73e8;color:#fff}
+@media (min-width:600px){#amenu{width:300px}#amenu .amnarrow{display:none}#amenu .amwide{display:flex;flex-basis:100%;gap:8px;align-items:center;padding-top:2px}}

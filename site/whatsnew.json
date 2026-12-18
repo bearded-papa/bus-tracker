@@ -1591,6 +1591,12 @@
    "date": "2026-12-17",
    "title": "Status says when alerts are paused, and old failures stop nagging",
    "text": "When Pause all alerts is on, Status now shows a red 'Alerts are paused' row, and the alert log says 'held: alerts are paused' instead of silently dropping an alert that was due. Failed test messages older than a day no longer turn the summary red. Status also shows the train timetable file and index, the SFTP inbox, and which alert routes (Telegram, Pushover, email) are set up."
+  },
+  {
+   "id": "2026-11-15.557",
+   "date": "2026-12-18",
+   "title": "Theme and Log out are now beside your name in the menu",
+   "text": "Open the picture menu: on a phone, a small pill by your name shows the theme (Auto, Light or Dark) and cycles it when you tap it, with a Log out icon next to it. On wide screens you get a three-way switch and a Log out button under your name. The Log out row at the bottom of the menu is gone."
   }
  ]
 }
