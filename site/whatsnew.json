@@ -1585,6 +1585,12 @@
    "date": "2026-12-17",
    "title": "Faster first load: the app's page files are requested together",
    "text": "The pages loaded by the main script (settings, alerts, saved, status and so on) are now announced in the page head, so the browser asks for them all at once instead of one level at a time. With a made-up 150 ms delay on every request, the page was ready in 0.42 s instead of 0.74 s, about two round trips saved on a first visit."
+  },
+  {
+   "id": "2026-11-15.556",
+   "date": "2026-12-17",
+   "title": "Status says when alerts are paused, and old failures stop nagging",
+   "text": "When Pause all alerts is on, Status now shows a red 'Alerts are paused' row, and the alert log says 'held: alerts are paused' instead of silently dropping an alert that was due. Failed test messages older than a day no longer turn the summary red. Status also shows the train timetable file and index, the SFTP inbox, and which alert routes (Telegram, Pushover, email) are set up."
   }
  ]
 }

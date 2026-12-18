@@ -289,6 +289,9 @@ def status_info(force_update=False):
                "commutes": [{"name": str(r.get("name", ""))[:30], "last": r.get("last", ""), "note": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[1], "note_t": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[0]} for r in STATE.get("commutes") or []],
                "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:], "notify_log": NOTIFY_LOG[-20:], "alert_log": ALERT_LOG[-30:], "tt_log": TT_LOG[-8:],
                "weather": dict(weather.STATS), "places": places.stats(), "map_builds": areas.build_history()[-5:], "counts": counts, "shape_files": nshp,
+               "trains": {"file": trainfile.status().get("have", False), "age_days": trainfile.age_days(), "index": trainindex.status(), "inbox": trainfile.inbox_status()},
+               "routes": {n: providers.available(n) for n in ("telegram", "pushover", "email")},
+               "paused": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
                "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), "public_url": bool(PUBLIC)}}
     return out
 
@@ -1119,6 +1122,7 @@ def notify_test():
 # ---------- watcher ----------
 ALERT_LOG = jlog_load("alerts", 100)   # [time, alert, what the watcher did and why]
 _al_seen = set()                       # alert ids already logged as watched
+_al_held = set()                       # alert ids already logged as held by a pause
 
 
 def _alog(al, text):
@@ -1156,7 +1160,7 @@ def check_alerts():
             e = estimate(d, trip, bus, j)
             if e == "passed":
                 lc = locate(d, trip, bus, uk_secs(datetime.datetime.now(datetime.timezone.utc)))
-                _alog(al, "dropped: the bus has already passed the stop" + (f" (bus {int(lc[0])} m from the route, at stop {lc[1]:.1f} of the trip, this stop is number {j}, scheduled {_hm(int(lc[2]))} there)" if lc else "")); drop.add(al["id"]); continue
+                _alog(al, "dropped: the bus has already passed the stop" + (" (alerts were paused, so no message was sent)" if paused() else "") + (f" (bus {int(lc[0])} m from the route, at stop {lc[1]:.1f} of the trip, this stop is number {j}, scheduled {_hm(int(lc[2]))} there)" if lc else "")); drop.add(al["id"]); continue
             if e is not None: eta, ok = ts + max(e, -alert_cfg()["early"]) - now, True   # a bus parked early at the station will wait for its time, so it never counts as more than EARLY_CAP early
         al["eta"], al["ok"] = int(eta), ok
         away = None
@@ -1168,6 +1172,8 @@ def check_alerts():
         if al["id"] not in _al_seen:
             _al_seen.add(al["id"]); fire = ts - lead if leave is None else min(ts - lead, int(leave))
             _alog(al, f"watching the {_hm(ts)} {trip[0]}: {'live' if ok else 'scheduled'}, about {max(0, round(eta / 60))} min away; will send by {_hm(fire)}" + (" (the leave time at the latest)" if leave is not None else ""))
+        if (eta <= lead or (leave is not None and now >= leave)) and eta > -600 and paused() and al["id"] not in _al_held:
+            _al_held.add(al["id"]); _alog(al, "held: alerts are paused (Settings, Alerts), so no message is sent")   # said once, so a pause is never silent
         if (eta <= lead or (leave is not None and now >= leave)) and eta > -600 and not paused():
             mins = max(1, round(eta / 60))
             msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"

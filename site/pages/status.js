@@ -90,6 +90,12 @@ export function initStatus(dep){
       const c=s.counts||{};row('Saved on the server',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
       for(const q of (s.commutes||[]))row('Daily alert: '+q.name,(q.last?'last made '+q.last:'never made yet')+(q.note?' · '+(q.note_t?when(q.note_t)+' ':'')+q.note:' · not checked yet'));
       {const q=(s.commutes||[]).find(x=>x.last);alInfo=q?'last made '+q.last:'none made yet'}
+      if(s.trains){const t=s.trains,ix=t.index||{},rp=ix.report||{},ib=t.inbox||{},ls=ib.last||{};
+        row('Train timetable',t.file?'file saved'+(t.age_days!=null?', '+t.age_days+' days old':''):'none uploaded yet',t.age_days>=30?'stbad':'');
+        row('Train index',ix.busy?'building: '+(ix.msg||''):ix.have?'built'+(rp.schedules?', '+rp.schedules+' schedules':'')+(rp.stations!=null?', '+rp.stations+' stations':''):(t.file?'not built yet':'none'),t.file&&!ix.have&&!ix.busy?'stbad':'');
+        row('Train inbox (SFTP)',(ib.waiting||[]).length?(ib.waiting.length+' file(s) waiting'):'empty'+(ls.t?', last pick-up '+when(ls.t)+(ls.ok===false?' FAILED: '+(ls.why||''):''):''))}
+      if(s.routes)row('Alert routes set up',['telegram','pushover','email'].map(n=>n+': '+(s.routes[n]?'yes':'no')).join(' · '));
+      if(s.paused&&s.paused.on)row('Alerts are paused',s.paused.until>0?'until '+new Date(s.paused.until*1000).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'until you resume (Settings, Alerts). No alert messages are sent.','stbad');
       if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
       const k=s.keys||{};row('Set up',['Bus data '+(k.bods?'yes':'NO'),'Place search '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'Backup walking router '+(k.ors?'yes':'no')].join(' · '));
       if((s.commute_log||[]).length){
@@ -105,7 +111,7 @@ export function initStatus(dep){
           t.onclick=()=>{full=!full;gEls.forEach(e=>{e.style.display=full?'none':''});fEls.forEach(e=>{e.style.display=full?'':'none'});t.textContent=full?'Show grouped lines':'Show every line'};cur.append(t)}
       }
       if((s.alert_log||[]).length){{const sm=sec('Alert log (what the watcher did)');sum(sm,'latest: '+when(s.alert_log[s.alert_log.length-1][0]))}for(const x of s.alert_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
-      if((s.notify_log||[]).length){{const l=s.notify_log[s.notify_log.length-1];const sm=sec('Messages sent (Gotify and ntfy)');sum(sm,'latest: '+when(l[0])+', '+(l[2]?'accepted':'FAILED'))}for(const x of s.notify_log.slice().reverse())row(when(x[0])+' '+(x[1]==='ntfy'?'ntfy':'Gotify')+' · '+x[3],(x[2]?'accepted: ':'FAILED: ')+x[4],x[2]?'stok':'stbad')}
+      if((s.notify_log||[]).length){{const l=s.notify_log[s.notify_log.length-1];const sm=sec('Messages sent (Gotify and ntfy)');sum(sm,'latest: '+when(l[0])+', '+(l[2]?'accepted':'FAILED'))}for(const x of s.notify_log.slice().reverse())row(when(x[0])+' '+(x[1]==='ntfy'?'ntfy':'Gotify')+' · '+x[3],(x[2]?'accepted: ':'FAILED: ')+x[4],x[2]?'stok':(Date.now()/1000-x[0]<86400?'stbad':''))}
       if((s.map_builds||[]).length){const dur=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';{const l=s.map_builds[s.map_builds.length-1];const sm=sec('Map data builds (how long each took)');sum(sm,'latest: '+when(l.at)+', '+(l.ok?'done':'FAILED'))}for(const x of s.map_builds.slice().reverse())row(when(x.at)+' · '+(x.ok?'done':'FAILED'),dur(x.total)+': '+(x.stages||[]).map(g=>String(g[0]).replace(/:.*/,'')+' '+dur(g[1])+(g[2]?' ('+Math.round(g[2])+' MB)':'')).join(', ')+(x.peak_mb?' · build peak memory '+x.peak_mb+' MB':'')+(x.ok?'':' · '+(x.error||'')),x.ok?'':'stbad')}
       if((s.tt_log||[]).length){{const sm=sec('Timetable loads');sum(sm,'latest: '+when(s.tt_log[s.tt_log.length-1][0]))}for(const x of s.tt_log.slice().reverse())row(when(x[0])+' · for '+(x[2]||'?'),x[3]+' stops, '+x[4]+' trips')}
     }
