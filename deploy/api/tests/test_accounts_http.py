@@ -256,6 +256,13 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/settings", {"send": {"gotify": False}}, s)[0], 200)   # an ordinary setting still works
         self.assertEqual(self.call("GET", "/api/status", cookie=p)[0], 200)
 
+    def test_status_reports_pause_trains_and_routes(self):
+        p, s, sam = self.make_two()
+        c, out = self.call("GET", "/api/status", cookie=p)[:2]
+        self.assertEqual(c, 200)
+        self.assertIn("on", out["paused"]); self.assertEqual(set(out["routes"]), {"telegram", "pushover", "email"})
+        self.assertIn("index", out["trains"]); self.assertIn("inbox", out["trains"])
+
     def test_train_timetable_file_is_admin_only_and_uploads(self):
         import io, zipfile, time as _t, trainfile
         p, s, sam = self.make_two()
