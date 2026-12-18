@@ -1597,6 +1597,12 @@
    "date": "2026-12-18",
    "title": "Theme and Log out are now beside your name in the menu",
    "text": "Open the picture menu: on a phone, a small pill by your name shows the theme (Auto, Light or Dark) and cycles it when you tap it, with a Log out icon next to it. On wide screens you get a three-way switch and a Log out button under your name. The Log out row at the bottom of the menu is gone."
+  },
+  {
+   "id": "2026-11-15.558",
+   "date": "2026-12-18",
+   "title": "The manual's pictures and menu wording are up to date",
+   "text": "The manual now shows the picture menu (with Theme and Log out beside your name), the map, planner step 4, the journey sheet, My settings and the Admin page, and its wording no longer mentions the old More menu or the bottom bar. Some pictures (plan results, repeats, alerts, notifications) are still the older ones."
   }
  ]
 }
