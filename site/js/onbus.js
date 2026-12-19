@@ -2,7 +2,7 @@
 // "Are you on the 363?" and offers the one or two nearest buses. Tapping one follows it (its route and next stops) and offers a Get off alert for a stop you choose.
 // Plain script, loaded after pinned.js. The first part is pure (tested in deploy/js-tests/onbus.test.js); the second part draws the card and watches your location.
 // Uses: markers, startFollow, followed, showRoute, drawRoute, loadTT, TT, toggleOff, hhmm, stopName, tagCol, API, srv, manualLoc, distM, bearingTo.
-var OB={speed:5,span:15,spanMax:90,fixes:3,acc:80,near:40,nearMax:70,head:45,busAge:75e3,fixAge:20e3,streak:3,quiet:3600e3};   // metres per second, seconds, metres, degrees, milliseconds
+var OB={speed:4,span:10,spanMax:90,fixes:3,acc:80,near:40,nearMax:70,head:45,busAge:75e3,fixAge:20e3,streak:2,quiet:3600e3};   // 19 Dec: asks about 20 s after the bus moves off (was 5 m/s, 15 s, 3 in a row)   // metres per second, seconds, metres, degrees, milliseconds
 
 // ---- pure part ----
 // How you are moving, from your recent fixes ({lat,lon,t,acc,spd}), newest last: speed in m/s and heading in degrees, or null when there is too little to go on.
@@ -91,20 +91,94 @@ async function obPick(b){
     obGetOff(b);
   }catch(e){obHide()}finally{obBusy=false}
 }
+// The bus (from the repeat's alert rule) you are probably on: its line matches, and the trip calls at the repeat's start stop around where you boarded and at its end stop ahead.
+function obRepeatMatch(tr,trip,line){
+  for(const c of (srv.commutes||[])){
+    if(!c||c.on===false||!c.stop||!c.to)continue;
+    if(c.route&&String(c.route)!==String(line))continue;
+    const sA=tr[5].findIndex(si=>String(TT.stops[si][0])===String(c.stop));
+    const kT=tr[5].findIndex((si,k)=>k>trip.cut&&String(TT.stops[si][0])===String(c.to));
+    if(sA>=0&&sA<=trip.cut+2&&kT>0)return{c,k:kT};
+  }
+  return null;
+}
+// You said yes: the ride card. Next stops with a bell each, your repeat's stop first if this is your usual bus, and a box to plan on from here.
 function obGetOff(b){
   const c=obCard(),m=b.m,trip=m._trip,hd=obE('div','obhd'),tt=obE('div','obtt');
-  tt.append(obE('b','','You are on the '+b.line+(b.dest?' to '+b.dest:'')),obE('small','',trip?'I am following it on the map. Pick the stop where you get off.':'I am following it on the map. Its stop times are not in the saved timetable, so I cannot offer a Get off alert.'));
-  const x=obE('button','obx','✕');x.type='button';x.setAttribute('aria-label','Close');x.onclick=obHide;hd.append(tt,x);c.append(hd);
-  if(!trip||!API||(srv.cfg&&srv.cfg.getoff===false)){if(trip&&!API)c.append(obE('small','obnote','Get off alerts need the server, which this page cannot reach right now.'));return}
-  const tr=TT.trips[trip.ti],sel=obE('select','obsel');sel.setAttribute('aria-label','Get off at');
-  for(let k=trip.cut+1;k<tr[5].length&&k<=trip.cut+30;k++){const o=document.createElement('option');o.value=k;o.textContent=hhmm(tr[6][k])+'  '+stopName(tr[5][k]);sel.append(o)}
+  const x=obE('button','obx','✕');x.type='button';x.setAttribute('aria-label','Close');x.onclick=obHide;
+  if(!trip||!TT){
+    tt.append(obE('b','','You are on the '+b.line+(b.dest?' to '+b.dest:'')),obE('small','','I am following it on the map. Its stop times are not in the saved timetable, so I cannot offer stops or a Get off alert.'));
+    hd.append(tt,x);c.append(hd);return;
+  }
+  const tr=TT.trips[trip.ti],nb=obE('b','');const tg=obE('span','obtag',b.line);try{tg.style.background=tagCol(b.line)}catch(e){}
+  nb.append(tg,document.createTextNode(' to '+(b.dest||stopName(tr[5][tr[5].length-1]))));
+  tt.append(nb,obE('small','','Following it on the map · live'));hd.append(tt,x);c.append(hd);
+  const canAlert=!!API&&!(srv.cfg&&srv.cfg.getoff===false);
   const off=k=>{const si=tr[5][k],code=TT.stops[si][0];return{code,name:stopName(si),tr,at:tr[6][k],key:[code,tr[0],tr[3],tr[4],trip.date].join('|')+'|off'}};
-  const btn=obE('button','jmain','Set Get off alert');btn.type='button';
-  const paint=()=>{const o=off(+sel.value);btn.textContent=srv.alerts.some(a=>akey(a)===o.key)?'✓ Alert set. Tap to remove':'Set Get off alert'};
-  sel.onchange=paint;paint();
-  btn.onclick=async()=>{btn.disabled=true;await toggleOff([off(+sel.value)],trip.date,false);btn.disabled=false;paint()};
-  const row=obE('div','obrow');row.append(sel,btn);c.append(row);
-  c.append(obE('small','obnote','I tell you about 3 minutes before the stop. Following the bus can be stopped with the button on the map.'));
+  const paints=[],isSet=k=>srv.alerts.some(a=>akey(a)===off(k).key);
+  const bell=k=>{const bt=obE('button','obbell');bt.type='button';bt.setAttribute('aria-label','Get off alert at '+stopName(tr[5][k]));
+    const paint=()=>{const on=isSet(k);bt.textContent=on?'✓':'🔔';bt.classList.toggle('on',on)};paints.push(paint);paint();
+    bt.onclick=async()=>{bt.disabled=true;try{await toggleOff([off(k)],trip.date,false)}catch(e){}bt.disabled=false;paints.forEach(f=>f())};return bt};
+  const rep=canAlert?obRepeatMatch(tr,trip,b.line):null;
+  if(rep){const r=obE('div','obsmart'),t=obE('div','');t.append(obE('b','','🔔 This is your '+String(rep.c.name||'usual')+' bus'),obE('small','','Get off alert at '+stopName(tr[5][rep.k])+' (your repeat’s stop), '+hhmm(tr[6][rep.k])));
+    const bt=obE('button','obbell obset');bt.type='button';const paint=()=>{const on=isSet(rep.k);bt.textContent=on?'✓ Set':'Set it';bt.classList.toggle('on',on)};paints.push(paint);paint();
+    bt.onclick=async()=>{bt.disabled=true;try{await toggleOff([off(rep.k)],trip.date,false)}catch(e){}bt.disabled=false;paints.forEach(f=>f())};r.append(t,bt);c.append(r)}
+  for(let k=trip.cut+1;k<tr[5].length&&k<=trip.cut+3;k++){
+    const row=obE('div','obstop');row.append(obE('i',''),obE('span','',stopName(tr[5][k])),obE('em','',hhmm(tr[6][k])));if(canAlert)row.append(bell(k));c.append(row);
+  }
+  if(!canAlert)c.append(obE('small','obnote',API?'Get off alerts are switched off on this server.':'Get off alerts need the server, which this page cannot reach right now.'));
+  obDest(c,b,tr,trip);
+  const bar=obE('div','obrow2'),all=obE('button','obgo','All stops'),stop=obE('button','obgo','Stop following');all.type=stop.type='button';
+  all.onclick=()=>{try{showRoute(m)}catch(e){}obHide()};stop.onclick=()=>{try{stopFollow()}catch(e){}obHide()};bar.append(all,stop);c.append(bar);
+}
+// "Where are you going?": saved places (Home and Work are stored as stops) and a search of stop names and places; choosing one plans on from this bus.
+function obDest(c,b,tr,trip){
+  const wrap=obE('div','obdest'),inp=obE('input','obq');inp.type='search';inp.placeholder='Where are you going? Add a destination…';inp.setAttribute('aria-label','Destination');inp.autocomplete='off';
+  const chips=obE('div','obchips'),res=obE('div','obres'),plan=obE('div','obplan');
+  const go=d=>{res.textContent='';inp.value=d.name;chips.hidden=true;obPlan(d,b,tr,trip,plan)};
+  for(const [k,ic,nm] of [['home','🏠','Home'],['work','💼','Work']]){
+    const code=places[k];if(!code)continue;const si=TT.stops.findIndex(x=>String(x[0])===String(code));if(si<0)continue;
+    const ch=obE('button','obchip',ic+' '+nm);ch.type='button';ch.onclick=()=>go({name:nm+' ('+stopName(si)+')',lat:TT.stops[si][1],lon:TT.stops[si][2]});chips.append(ch);
+  }
+  let seq=0;
+  inp.oninput=()=>{clearTimeout(inp._t);const q=inp.value.trim(),my=++seq;res.textContent='';plan.textContent='';if(q.length<3)return;
+    inp._t=setTimeout(async()=>{
+      const out=[],seen=new Set(),ql=q.toLowerCase();
+      TT.stops.forEach((st,i)=>{const n=stopName(i);if(out.length<3&&n.toLowerCase().includes(ql)&&!seen.has(n)){seen.add(n);out.push({name:n,sub:'Bus stop',lat:st[1],lon:st[2]})}});
+      try{const ps=await placeSearch(q,true);if(ps)for(const p of ps.slice(0,4))out.push(p)}catch(e){}
+      if(my!==seq)return;res.textContent='';
+      for(const p of out.slice(0,6)){const r=obE('button','obr');r.type='button';r.append(obE('b','',p.name),obE('small','',p.sub||''));r.onclick=()=>go(p);res.append(r)}
+      if(!out.length)res.append(obE('small','obnote','Nothing found. Try a stop name, a place or a postcode.'));
+    },350)};
+  wrap.append(inp,chips,res,plan);c.append(wrap);
+}
+// Plans on from this bus: leaving it at any of its next four stops (or staying on), so the first leg is this very bus. Shows the best three; Follow this plan opens the usual journey sheet.
+function obPlan(d,b,tr,trip,box){
+  box.textContent='';
+  const say=t=>{box.textContent='';box.append(obE('small','obnote',t))};
+  try{
+    const nowS=ukSvc(new Date()),FL=[];
+    for(let k=trip.cut+1;k<tr[5].length&&k<=trip.cut+4;k++)FL.push({i:tr[5][k],d:0,o:tr[5][k]});
+    const TL=stopsNear(d.lat,d.lon);
+    if(!FL.length||!TL.length){say('No bus stops near that place in your downloaded map area.');return}
+    const me=obFixes[obFixes.length-1]||{lat:TT.stops[FL[0].i][1],lon:TT.stops[FL[0].i][2]};
+    const ov={from:{lat:me.lat,lon:me.lon,label:'This bus',list:FL},to:{lat:d.lat,lon:d.lon,label:d.name,list:TL},f0:FL[0].i,t0:TL[0].i};
+    const sv={mw:jny.maxWalk,d:jny.direct,u:jny.useStop};let items;
+    try{jny.maxWalk=0;jny.direct=false;jny.useStop=null;items=planOptions(nowS,true,false,nowS,ov,null,false)}finally{jny.maxWalk=sv.mw;jny.direct=sv.d;jny.useStop=sv.u}
+    items=items.slice().sort((p,q)=>p.there-q.there).slice(0,3);
+    if(!items.length){say('No way found from this bus to there in the next while.');return}
+    const ends={f:[me.lat,me.lon],t:[d.lat,d.lon]},W=fn=>fn();
+    box.append(obE('small','obnote','From where this bus is now, to '+d.name+':'));
+    items.forEach((x,i)=>{
+      const lg=x.legs,f=lg[0],stay=f.tr===tr,card=obE('div','obpl');
+      card.append(obE('b','',stay?'Stay on the '+f.tr[0]:'Get off at '+stopName(x.f.i)+' for the '+f.tr[0]));
+      let t='to '+stopName(f.tr[5][f.b])+' '+hhmm(f.tr[6][f.b]);
+      if(lg.length>1)t+=', then the '+lg[1].tr[0]+' at '+hhmm(lg[1].tr[6][lg[1].a]);
+      if(x.t&&x.t.d>=40)t+=', walk '+walkMin(x.t.d)+' min';
+      card.append(obE('div','',t),obE('small','','There '+hhmm(x.there)+' · '+(lg.length>1?chgWord(lg.length-1):'no change')));
+      const bt=obE('button','jmain','Follow this plan');bt.type='button';bt.onclick=()=>{obHide();showJourney(x.legs,x.walk,ends,optNav(items,i,ends,W))};card.append(bt);box.append(card);
+    });
+  }catch(e){say('Could not plan that: '+(e&&e.message||'error'))}
 }
 function obBoot(){
   obStart();
