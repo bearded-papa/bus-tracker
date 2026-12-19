@@ -1611,7 +1611,13 @@
    "text": "Pressing Start on a saved repeat, or its Next bus line on the Saved card, now plans from the stop the repeat's alert uses (for example Fartown Bar) instead of the nearest stop, whichever device you are on. The Start from stop you pick in the planner is also saved to your account now, like your theme and clock, so a new device starts with it. Open the app once on the phone that has your choice so it is sent to the server."
   },
   {
-   "id": "2026-11-15.560",
+   "id": "2026-11-15.561",
+   "date": "2026-12-19",
+   "title": "A better \"Are you on this bus?\" card, and it asks sooner",
+   "text": "It now asks about 20 seconds after the bus moves off (it needed 5 m/s for 15 s and three matches in a row before). After you tap Yes the card shows your next three stops with a bell each for a Get off alert, and if the bus is one of your saved repeats a green row sets the Get off alert at the repeat's stop in one tap. A new box, Where are you going?, takes a place, a stop or a postcode (Home and Work are chips) and plans on from this bus: stay on it, or get off at one of its next stops for another bus, with Follow this plan to open the usual journey sheet. Not tried on a real ride yet."
+  },
+  {
+   "id": "2026-11-15.562",
    "date": "2026-12-19",
    "title": "Alert wording no longer says Gotify only",
    "text": "The Alerts page now says alerts are sent to your phone through your notification routes, and points to Settings > Notifications if none is set up. The help text, the backup note and the Status page also name every route (Gotify, ntfy, Telegram, Pushover, email, web push), and the Status message log shows the right route name for each message instead of calling everything else Gotify."
