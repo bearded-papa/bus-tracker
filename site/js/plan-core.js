@@ -148,3 +148,10 @@ function pcSearch(ctx,req){
   });
   return{items,ms:Date.now()-started,cut};
 }
+// The start stop a saved repeat's daily alert really uses. The alert rule lives on the server (rule.stop is the stop id, rule.jid the saved repeat's id), so every device
+// can read it, unlike the "Start from" choice kept in one browser's localStorage. Returns the stop's index in stops (stop id is stops[i][0]), or -1 when the repeat has no alert.
+function pcRepeatStart(commutes,jid,stops){
+  const c=(commutes||[]).find(x=>x&&x.jid!=null&&String(x.jid)===String(jid)&&x.stop);
+  if(!c)return -1;
+  return stops.findIndex(s=>String(s[0])===String(c.stop));
+}

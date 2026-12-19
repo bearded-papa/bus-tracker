@@ -1603,6 +1603,12 @@
    "date": "2026-12-18",
    "title": "The manual's pictures and menu wording are up to date",
    "text": "The manual now shows the picture menu (with Theme and Log out beside your name), the map, planner step 4, the journey sheet, My settings and the Admin page, and its wording no longer mentions the old More menu or the bottom bar. Some pictures (plan results, repeats, alerts, notifications) are still the older ones."
+  },
+  {
+   "id": "2026-11-15.559",
+   "date": "2026-12-19",
+   "title": "Start on a saved repeat uses your chosen start stop on every device",
+   "text": "Pressing Start on a saved repeat, or its Next bus line on the Saved card, now plans from the stop the repeat's alert uses (for example Fartown Bar) instead of the nearest stop, whichever device you are on. The Start from stop you pick in the planner is also saved to your account now, like your theme and clock, so a new device starts with it. Open the app once on the phone that has your choice so it is sent to the server."
   }
  ]
 }

@@ -227,6 +227,9 @@ class Http(unittest.TestCase):
         self.call("PUT", "/api/prefs", {"bt-theme": "light"}, p)
         self.assertEqual(self.call("GET", "/api/state", cookie=p)[1]["prefs"], {"bt-theme": "light"})   # the whole set is replaced
         self.assertEqual(self.call("PUT", "/api/prefs", {"bt-theme": "x" * 200}, p)[1]["prefs"], {})
+        self.assertEqual(self.call("PUT", "/api/prefs", {"jstart": "Fartown Bar"}, p)[1]["prefs"], {"jstart": "Fartown Bar"})   # the Start from stop follows the account to every device
+        self.assertEqual(self.call("GET", "/api/state", cookie=p)[1]["prefs"]["jstart"], "Fartown Bar")
+        self.assertEqual(self.call("PUT", "/api/prefs", {"jstart": "y" * 200}, p)[1]["prefs"], {})
         self.call("POST", "/api/users/config", {"demo": True}, p)
         tok = self.call("POST", "/api/auth/demo", {})[2]
         self.assertEqual(self.call("PUT", "/api/prefs", {"bt-theme": "dark"}, tok)[0], 403)              # the demo keeps its settings in the browser only
