@@ -488,7 +488,7 @@ export function initSettings(dep){
     if(!dep.API()){note(d,'The server cannot be reached right now.');return}
     const card=document.createElement('div');card.className='wncard';d.append(card);
     const b=document.createElement('b');b.textContent='Backup file';const sm=document.createElement('small');sm.className='setnote';sm.style.display='block';
-    sm.textContent='Saved journeys, favourites, your places, daily alerts and the settings that live on the server. Gotify and ntfy details, tokens and the topic are never included.';
+    sm.textContent='Saved journeys, favourites, your places, daily alerts and the settings that live on the server. Notification details, tokens and topics are never included.';
     const bar=document.createElement('div');bar.className='setbar';const dl=document.createElement('button');dl.type='button';dl.className='jmain';dl.textContent='Download backup';
     const rsb=document.createElement('button');rsb.type='button';rsb.textContent='Restore from file…';
     const fi=document.createElement('input');fi.type='file';fi.accept='application/json,.json';fi.hidden=true;

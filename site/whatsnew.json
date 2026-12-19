@@ -1609,6 +1609,12 @@
    "date": "2026-12-19",
    "title": "Start on a saved repeat uses your chosen start stop on every device",
    "text": "Pressing Start on a saved repeat, or its Next bus line on the Saved card, now plans from the stop the repeat's alert uses (for example Fartown Bar) instead of the nearest stop, whichever device you are on. The Start from stop you pick in the planner is also saved to your account now, like your theme and clock, so a new device starts with it. Open the app once on the phone that has your choice so it is sent to the server."
+  },
+  {
+   "id": "2026-11-15.560",
+   "date": "2026-12-19",
+   "title": "Alert wording no longer says Gotify only",
+   "text": "The Alerts page now says alerts are sent to your phone through your notification routes, and points to Settings > Notifications if none is set up. The help text, the backup note and the Status page also name every route (Gotify, ntfy, Telegram, Pushover, email, web push), and the Status message log shows the right route name for each message instead of calling everything else Gotify."
   }
  ]
 }
