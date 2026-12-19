@@ -79,13 +79,14 @@ function pruneSaved(){const k=savedJ.length;savedJ=savedJ.filter(x=>x.kind!=='tr
 const sameRoute=(a,b)=>a.kind==='route'&&b.kind==='route'&&samePt(a.from,b.from)&&samePt(a.to,b.to)&&(a.when||0)===(b.when||0)&&!!a.arrive===!!b.arrive;
 // A saved route is planned again on the timetable in use today, and says when nothing runs.
 function routeStatus(sr){
-  const sv={f:jny.from,t:jny.to,fo:jny.fromOpts,to:jny.toOpts,mw:jny.maxWalk,d:jny.direct};
+  const sv={f:jny.from,t:jny.to,fo:jny.fromOpts,to:jny.toOpts,mw:jny.maxWalk,d:jny.direct,u:jny.useStop};
   try{
     if(!TT)return null;
     const fo=stopsNear(sr.from.lat,sr.from.lon),to=stopsNear(sr.to.lat,sr.to.lon);
     if(!fo.length||!to.length)return{bad:true,text:'Outside your downloaded map area'};
     jny.fromOpts={lat:sr.from.lat,lon:sr.from.lon,label:sr.from.label,list:fo};jny.toOpts={lat:sr.to.lat,lon:sr.to.lon,label:sr.to.label,list:to};
     jny.from=fo[0].i;jny.to=to[0].i;jny.maxWalk=0;jny.direct=false;
+    {const ri=sr.id!=null?pcRepeatStart(srv.commutes,sr.id,TT.stops):-1;if(ri>=0&&distM(sr.from.lat,sr.from.lon,TT.stops[ri][1],TT.stops[ri][2])<=1500)jny.useStop=stopName(ri)}   // the stop this repeat's alert uses, on every device
     const nowS=ukSvc(new Date()),kToday=TT.date?dayDiff(ukToday(),TT.date):0,off=86400*(kToday>=0&&kToday<=1?kToday:0);
     let T=sr.when!=null?sr.when+off:null,arr=false;
     if(sr.arrive&&T!=null){arr=true;if(T<=nowS)return{bad:false,text:'Arrival time has passed for today'}}
@@ -95,7 +96,7 @@ function routeStatus(sr){
     const x=items[0],wf=Math.round(x.f.d/WALKSPD);
     const lv=x.ts-wf-nowS,lvT=lv<=60?'now':lv<3600?`in ${Math.round(lv/60)} min`:`in ${Math.floor(lv/3600)} h ${String(Math.round(lv%3600/60)).padStart(2,'0')} min`;   // how long until you should set off, as of drawing the card
     return{bad:false,text:old+`Next bus: leave ${hhmm(x.ts-wf)} (${lvT}) · there ${hhmm(x.there)}${x.legs.length>1?' · '+chgWord(x.legs.length-1):''}`};
-  }catch(e){return null}finally{jny.from=sv.f;jny.to=sv.t;jny.fromOpts=sv.fo;jny.toOpts=sv.to;jny.maxWalk=sv.mw;jny.direct=sv.d}
+  }catch(e){return null}finally{jny.from=sv.f;jny.to=sv.t;jny.fromOpts=sv.fo;jny.toOpts=sv.to;jny.maxWalk=sv.mw;jny.direct=sv.d;jny.useStop=sv.u}
 }
 // Alerts for a saved journey: the server makes a commute rule (first bus after / before your time, on the days you pick).
 // With "Leave alert" it messages you walk-to-the-stop + 5 min before that bus instead of 3 min before. Direct buses only.
@@ -168,6 +169,9 @@ async function openSavedRoute(sr,useMe){
       const o=setOpts(k,pl.lat,pl.lon,pl.label);
       if(!o.list.length){bad.push(nm+' has no bus stops in your downloaded map area');jny.go=false;continue}
       jny[k]=o.list[0].i;jny[k+'Label']=pl.label;jny[k+'Note']=''}
+    // Starting a saved repeat plans from the stop its alert uses (read from the server's rule, so it is the same on every device), if that stop is within 1500 m of the start; else the device's own Start from choice.
+    {const ri=sr.id!=null&&jny.go?pcRepeatStart(srv.commutes,sr.id,TT.stops):-1,fo0=jny.fromOpts;
+     if(ri>=0&&fo0&&fo0.lat!=null&&distM(fo0.lat,fo0.lon,TT.stops[ri][1],TT.stops[ri][2])<=1500)jny.useStop=stopName(ri)}
     if(bad.length)toastMsg(bad.join('. ')+'. Pick it in the planner.');
     jcol=jny.go;if(pageOpen==='journey')drawJourney();else openPage('journey');
     return true;

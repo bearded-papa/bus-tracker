@@ -1994,7 +1994,7 @@ class H(BaseHTTPRequestHandler):
             if self.path == "/api/prefs":   # this account's device settings and read messages, so a new device starts with them (only the keys below; the whole set is replaced)
                 pr = self.body()
                 if not isinstance(pr, dict): raise ValueError
-                clean = {k: v for k, v in pr.items() if k in PREF_KEYS and isinstance(v, str) and len(v) <= (20000 if k == "bt-read" else 40)}
+                clean = {k: v for k, v in pr.items() if k in PREF_KEYS and isinstance(v, str) and len(v) <= (20000 if k == "bt-read" else 80 if k == "jstart" else 40)}
                 with LOCK: STATE["prefs"] = clean; save_state(STATE)
                 return self.send(200, {"prefs": clean})
             if self.path == "/api/favs":
@@ -2307,7 +2307,7 @@ class H(BaseHTTPRequestHandler):
 
 
 # ----- the demo account: read-only apart from its own saved places, trips and stops; wiped every 24 hours -----
-PREF_KEYS = ("bt-theme", "bt-style", "bt-pace", "bt-clock", "bt-start", "bt-text", "bt-pinshw", "bt-awake", "bt-read", "bt-autoupd")
+PREF_KEYS = ("bt-theme", "bt-style", "bt-pace", "bt-clock", "bt-start", "bt-text", "bt-pinshw", "bt-awake", "bt-read", "bt-autoupd", "jstart")
 DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/pois", "/api/walk")
 DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs")
 
