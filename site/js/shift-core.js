@@ -37,7 +37,7 @@ function shCheck(ctx,homeL,workL,startS,finishS){
   };
   const a=run(homeL,workL,startS,true),b=run(workL,homeL,finishS,false);
   return{
-    in:{n:a.n,leave:a.best&&a.best.leave,arrive:a.best&&a.best.arrive,spare:a.best?startS-a.best.arrive:null,safe:a.next?a.next.leave:null,changes:a.best?a.best.changes:null},
+    in:{n:a.n,leave:a.best&&a.best.leave,arrive:a.best&&a.best.arrive,spare:a.best?startS-a.best.arrive:null,safe:a.next?a.next.leave:null,safeArrive:a.next?a.next.arrive:null,changes:a.best?a.best.changes:null},
     home:{n:b.n,leave:b.best&&b.best.leave,arrive:b.best&&b.best.arrive,next:b.next?b.next.leave:null,changes:b.best?b.best.changes:null}
   }
 }
