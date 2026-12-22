@@ -1711,6 +1711,12 @@
    "date": "2026-12-22",
    "title": "Android test app: fix saving the server address",
    "text": "The first Android test build could not save the server address ('setup plug-in missing'). The setup screen now talks to the app's own address store directly, so entering the address should save it and open the site. Not tried on a phone yet. Install the new android-latest build."
+  },
+  {
+   "id": "2026-11-15.578",
+   "date": "2026-12-22",
+   "title": "Android test app: updates will install over the old one",
+   "text": "Each Android test build used to be signed with a new throwaway key, so Android refused to install it over the previous one. Once you save the signing key as two repository secrets (one-off steps are in the build workflow), every build is signed the same way and installs as an update. Until then, uninstall the old app first."
   }
  ]
 }
