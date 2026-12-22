@@ -217,6 +217,21 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/state", cookie=tok2)[0], 401)                      # switching it off signs the demo out
         self.assertEqual(self.call("POST", "/api/auth/demo", {})[0], 403)
 
+    def test_shifts_are_kept_on_the_account(self):
+        p, s, sam = self.make_two()
+        self.assertEqual(self.call("GET", "/api/shifts", cookie=p)[1], {"shifts": None})
+        ok = {"anchor": "2026-12-14", "pattern": ["7", "7", "-", "8", "8", "-", "-"] * 2, "types": {"7": {"start": "07:00", "finish": "15:30"}, "8": {"start": "08:00", "finish": "99:99"}},
+              "home": {"name": "Home <b>", "lat": 53.64, "lon": -1.78}, "work": None, "swaps": {"2026-12-25": "-", "bad": "7", "2026-12-26": "x"}}
+        st, d, _, _ = self.call("PUT", "/api/shifts", ok, p)
+        self.assertEqual(st, 200)
+        sh = d["shifts"]
+        self.assertEqual(sh["types"]["8"], {"start": "08:00", "finish": ""})              # a bad time is dropped, not kept
+        self.assertEqual(sh["swaps"], {"2026-12-25": "-"}); self.assertEqual(sh["home"]["name"], "Home b"); self.assertIsNone(sh["work"])
+        self.assertEqual(self.call("GET", "/api/shifts", cookie=p)[1]["shifts"], sh)
+        self.assertEqual(self.call("GET", "/api/shifts", cookie=s)[1], {"shifts": None})   # each account has its own
+        for bad in ({**ok, "anchor": "2026-12-15"}, {**ok, "pattern": ["7"] * 13}, {**ok, "pattern": ["9"] * 14}, []):
+            self.assertEqual(self.call("PUT", "/api/shifts", bad, p)[0], 400)
+
     def test_prefs_are_kept_on_the_account(self):
         p, s, sam = self.make_two()
         self.assertEqual(self.call("GET", "/api/state", cookie=p)[1]["prefs"], {})

@@ -127,7 +127,7 @@ const favStops=()=>places.stops||(places.stops=[]);
 let API=false,pageOpen=null;
 let NOTES=[];try{NOTES=JSON.parse(localStorage.getItem('bnotes')||'[]')}catch(e){}
 const notesN=()=>NOTES.length,notesSave=()=>{try{localStorage.setItem('bnotes',JSON.stringify(NOTES))}catch(e){}};
-const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],messages:['Alerts','pmsg'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere'],status:['Status','pstatus'],history:['Bus history','phistory'],settings:['Settings','psettings'],weather:['Weather','pweather'],admin:['Admin','padmin']};
+const PAGES={stops:['Saved','pstops'],routes:['Saved','proutes'],alerts:['Alerts','alerts'],messages:['Alerts','pmsg'],data:['Map data','pdata'],journey:['Plan a journey','pjourney'],saved:['Saved','psaved'],trips:['Saved','ptrips'],shifts:['Saved','pshifts'],disruptions:['Alerts','pdis'],whatsnew:["What's new",'pwn'],notes:['Beta notes','pnotes'],where:['My location','pwhere'],status:['Status','pstatus'],history:['Bus history','phistory'],settings:['Settings','psettings'],weather:['Weather','pweather'],admin:['Admin','padmin']};
 const ICONLAB={'✕':'Remove','✎':'Rename'};
 const pbtn=(parent,text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;if(ICONLAB[text]){b.setAttribute('aria-label',ICONLAB[text]);b.title=ICONLAB[text]}if(cls)b.className=cls;b.onclick=fn;parent.append(b);return b};
 // The colour map icon from the bottom bar, for buttons, banners and the tour (replaces the 🗺 emoji).
@@ -176,7 +176,7 @@ function renderPage(){
   paintBack();
   document.getElementById('page').hidden=!pageOpen;
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
-  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='messages')drawMsgPage();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='weather'&&window.WX){const wel=document.getElementById('pweather');window.WX.draw(wel);if(!TT)loadTT().then(()=>{if(pageOpen==='weather')window.WX.draw(wel)}).catch(()=>{})}else if(pageOpen==='status')drawStatusPage();else if(pageOpen==='history')drawHistoryPage();else if((pageOpen==='settings'||pageOpen==='admin')&&window.drawSettingsPage){drawSettingsPage.mode=pageOpen;drawSettingsPage()}
+  if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='messages')drawMsgPage();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='shifts')drawShiftsPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='weather'&&window.WX){const wel=document.getElementById('pweather');window.WX.draw(wel);if(!TT)loadTT().then(()=>{if(pageOpen==='weather')window.WX.draw(wel)}).catch(()=>{})}else if(pageOpen==='status')drawStatusPage();else if(pageOpen==='history')drawHistoryPage();else if((pageOpen==='settings'||pageOpen==='admin')&&window.drawSettingsPage){drawSettingsPage.mode=pageOpen;drawSettingsPage()}
 }
 // Back and close return to the menu when the page was opened from it, otherwise to the map.
 function backPage(){if(pageBackTo&&(pageOpen==='data'||pageOpen==='status'||pageOpen==='notes'||pageOpen==='history')){const t=pageBackTo;openPage(t);return}const m=pageFromMenu,av=pageFromAvatar;closePage();pageFromMenu=false;pageFromAvatar=false;if(av&&avatarBtn){avatarBtn.click();return}if(m){menuOpen=true;drawChips()}}
@@ -469,7 +469,7 @@ function drawRoutesPage(){
   if(!favs.length)pempty(d,'★','No saved routes yet','Type a route number at the top, then tap ☆ beside it to save it here.');
 }
 // Pages that belong together share a row of tabs: Saved (Places, Routes, Repeats, One-off) and Alerts (Alerts, Disruptions).
-const SAVED_TABS=[['stops','Places'],['routes','Routes'],['saved','Repeats'],['trips','One-offs']];
+const SAVED_TABS=[['stops','Places'],['routes','Routes'],['saved','Repeats'],['trips','One-offs'],['shifts','Shifts']];
 let savedTab='stops',scrollDis=false,disOnly=false;
 const TAB_DESC={stops:'Stops and places you use. Press and hold the map to pin a place. ✎ renames, ✕ removes.',routes:'Tap a route to show only its buses on the map. Tap it again to show everything.',saved:'Repeats: journeys you do again and again. Each one is planned again on today\'s timetable whenever you open it (it says when no bus runs). It stays saved until you remove it. Tap a card to plan it now.',trips:'One-off trips: one exact trip with its real buses and times, for one day. It is removed automatically once it has arrived.'};
 function pdesc(d,text){const p=document.createElement('p');p.className='pdesc';p.textContent=text;d.append(p)}

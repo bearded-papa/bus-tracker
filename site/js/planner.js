@@ -509,6 +509,19 @@ function loadTomorrow(){
     }catch(e){return null}
   })();
 }
+// Any one day's timetable as a bundle (the Shifts check uses this): today's is the one in memory, tomorrow's is loadTomorrow, a later day is its own file
+// built by the server (data/timetable-<date>.json). Not kept: the caller works on one day at a time and lets it go, because a day is about 20 MB unpacked.
+async function loadDay(date){
+  try{
+    if(TT&&TT.date===date)return{TT,tripsAt,stopGrid,idx:null};
+    if(date===ukTomorrow())return await loadTomorrow();
+    const r=await fetch('data/timetable-'+date+'.json',{cache:'no-cache'});if(!r.ok)return null;
+    const j=await r.json();if(!j||j.v!==1||j.date!==date)return null;
+    const sg=new Map(),ta=pcTripsAt(j.trips,j.stops.length);
+    j.stops.forEach((st,i)=>push(sg,cellOf(st[1],st[2]),i));
+    return{TT:j,stopGrid:sg,tripsAt:ta,idx:null};
+  }catch(e){return null}
+}
 // Run fn with the timetable globals pointing at bundle b (synchronously; they are put back afterwards).
 function runWith(b,fn){
   if(!b)return fn();
