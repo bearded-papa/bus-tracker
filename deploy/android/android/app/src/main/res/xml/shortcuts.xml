@@ -3,6 +3,7 @@
     <shortcut
         android:shortcutId="change_server"
         android:enabled="true"
+        android:icon="@drawable/ic_sc_server"
         android:shortcutShortLabel="@string/shortcut_change_server"
         android:shortcutLongLabel="@string/shortcut_change_server_long">
         <intent
@@ -13,6 +14,7 @@
     <shortcut
         android:shortcutId="plan"
         android:enabled="true"
+        android:icon="@drawable/ic_sc_plan"
         android:shortcutShortLabel="@string/shortcut_plan">
         <intent
             android:action="uk.bustracker.app.OPEN"
@@ -24,6 +26,7 @@
     <shortcut
         android:shortcutId="near"
         android:enabled="true"
+        android:icon="@drawable/ic_sc_near"
         android:shortcutShortLabel="@string/shortcut_near">
         <intent
             android:action="uk.bustracker.app.OPEN"
@@ -35,6 +38,7 @@
     <shortcut
         android:shortcutId="saved"
         android:enabled="true"
+        android:icon="@drawable/ic_sc_saved"
         android:shortcutShortLabel="@string/shortcut_saved">
         <intent
             android:action="uk.bustracker.app.OPEN"
