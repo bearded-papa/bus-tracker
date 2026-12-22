@@ -172,6 +172,17 @@ def match(d, by, bus, aimed_secs):
     return best
 
 
+def why_unmatched(d, by, bus, aimed_secs):
+    """Why no trip matched, in the order the rule checks it: 'line' (no trip of that route number in the timetable), 'start' (the route is there but no trip
+    starts at the bus's first stop), 'time' (a trip starts there but not within two minutes of the planned time), 'operator' (the time fits but another company runs it)."""
+    ln = bus["line"].lower()
+    if not any(k[0] == ln for k in by): return "line"
+    c = by.get((ln, bus["origin"]))
+    if not c: return "start"
+    if not any(min(abs(s - aimed_secs) for s in (st, st + 86400, st - 86400)) <= 120 for st, _ in c): return "time"
+    return "operator"
+
+
 # ---------- one poll ----------
 def process(buses, now, d, mt, db=None):
     """Handle one batch of live buses. Returns the number of stop-time rows saved. Everything the timetable and the maths need comes through DEP['lib']."""
@@ -191,7 +202,8 @@ def process(buses, now, d, mt, db=None):
         ti = prev["ti"] if prev else match(d, by, b, L.uk_secs(a))
         if ti is None:
             if not prev:   # once per run, like the matched count, so the share is fair (a bus that never matches is seen on every check)
-                ST["unmatched"] += 1; u = ST["unm"].setdefault(b["line"], {"n": 0, "op": b["op"], "origin": b["origin"]}); u["n"] += 1; u["op"], u["origin"] = b["op"], b["origin"]
+                ST["unmatched"] += 1; u = ST["unm"].setdefault(b["line"], {"n": 0, "op": b["op"], "origin": b["origin"], "why": {}}); u["n"] += 1; u["op"], u["origin"] = b["op"], b["origin"]
+                w = why_unmatched(d, by, b, L.uk_secs(a)); u.setdefault("why", {})[w] = u["why"].get(w, 0) + 1
                 if len(ST["unm"]) > 300: ST["unm"].pop(next(iter(ST["unm"])))
             STATE[key] = {"rec": rec_ep, "ti": None, "k": None, "t": rec_ep}; continue
         trip = d["trips"][ti]
@@ -408,7 +420,7 @@ def status():
         out["gaps"] = [{"from": r[0], "to": r[1], "why": r[2]} for r in q("SELECT started, ended, why FROM gaps ORDER BY started DESC LIMIT 10")]
         out["positions"] = q("SELECT COUNT(*) FROM positions")[0][0]
         # Routes whose buses could not be matched to a timetable trip since the server started: the first thing to look at if the match share is low.
-        out["unmatched_routes"] = [{"route": k, "buses": v["n"], "operator": v["op"], "origin": v["origin"]} for k, v in sorted(ST["unm"].items(), key=lambda kv: -kv[1]["n"])[:10]]
+        out["unmatched_routes"] = [{"route": k, "buses": v["n"], "operator": v["op"], "origin": v["origin"], "why": max(v.get("why") or {"": 0}, key=lambda w: (v.get("why") or {"": 0})[w])} for k, v in sorted(ST["unm"].items(), key=lambda kv: -kv[1]["n"])[:10]]
         wk = (time.time() - 7 * 86400)
         # By operator and by stop, last 7 days. Lateness = actual minus planned; on time = a minute early to five minutes late.
         out["operators"] = [{"op": r[0] or "?", "rows": r[1], "on_time": round((r[2] or 0) / r[1], 3), "avg_late": round(r[3] / 60, 1)} for r in q(

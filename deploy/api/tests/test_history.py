@@ -141,6 +141,7 @@ class Recorder(unittest.TestCase):
         self.feed([bus("15:01:00", 53.6410, -1.8000)])
         self.db.commit(); u = history.status()["unmatched_routes"]
         self.assertEqual((u[0]["route"], u[0]["buses"]), ("99", 1)); self.assertEqual(history.ST["matched"], 1)
+        self.assertEqual(u[0]["why"], "line")                                  # no route 99 in the test timetable
 
 
 if __name__ == "__main__":
