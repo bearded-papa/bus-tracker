@@ -5,7 +5,7 @@ build_areas() reads the zip once and makes one timetable per area (stops within 
 day's trips that call at them). merge() joins several area files into the single timetable.json the page loads.
 
 Run as a script it builds areas in a separate process, so the API container gets its memory back afterwards:
-  python3 gtfs.py build ZIP DAY OUTDIR AREAS_JSON [DAY2 OUTDIR2]      (AREAS_JSON: [{"id":..,"lat":..,"lon":..,"radius_km":..}]; DAY2 is built from the same read of the feed)
+  python3 gtfs.py build ZIP DAY OUTDIR AREAS_JSON [DAY2 OUTDIR2 [DAY3 OUTDIR3 ...]]      (AREAS_JSON: [{"id":..,"lat":..,"lon":..,"radius_km":..}]; the later days are built from the same read of the feed)
 """
 import csv, datetime, io, json, math, os, re, sys, zipfile
 
@@ -357,13 +357,13 @@ def write_json(path, data):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (6, 8) or sys.argv[1] != "build":
+    if len(sys.argv) < 6 or len(sys.argv) % 2 or sys.argv[1] != "build":
         sys.exit(__doc__)
     zpath, day, outdir, ajson = sys.argv[2:6]
     if ajson.startswith("@"):       # the areas are in a file (county borders make them too long for the command line)
         with open(ajson[1:]) as f: ajson = f.read()
     jobs = [(datetime.date.fromisoformat(day), outdir)]
-    if len(sys.argv) == 8: jobs.append((datetime.date.fromisoformat(sys.argv[6]), sys.argv[7]))   # a second day (tomorrow) from the same read of the feed
+    for k in range(6, len(sys.argv) - 1, 2): jobs.append((datetime.date.fromisoformat(sys.argv[k]), sys.argv[k + 1]))   # more days (tomorrow, then the extra days) from the same read of the feed
     rep = {} if os.path.basename(os.path.abspath(outdir)) == "areas" else None     # only today's build reports, not the tomorrow one
     tag = re.sub(r"[^A-Za-z0-9_-]", "", os.path.splitext(os.path.basename(zpath))[0])[:24]       # the region name: keeps shape ids from different downloads apart
     shp_out = {}
@@ -373,7 +373,9 @@ if __name__ == "__main__":
         print("peak memory %d MB" % round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024), flush=True)
     except Exception: pass
     if shp_out:    # DATA_DIR/shapes/<region>.json: kept between builds and added to, because today's and tomorrow's trips use different shapes
-        sdir = os.path.join(os.path.dirname(os.path.abspath(outdir)) if rep is not None else os.path.dirname(os.path.dirname(os.path.abspath(outdir))), "shapes")
+        up = os.path.abspath(outdir)
+        while os.path.basename(up) != "areas" and os.path.dirname(up) != up: up = os.path.dirname(up)     # DATA/areas is the folder of today's build; the shapes folder sits beside it
+        sdir = os.path.join(os.path.dirname(up), "shapes")
         spath = os.path.join(sdir, (tag or "feed") + ".json")
         try: old = json.load(open(spath)) if os.path.exists(spath) else {}
         except Exception: old = {}

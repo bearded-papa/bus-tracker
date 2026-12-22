@@ -1920,6 +1920,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"last": last, "items": items})
         if self.path.split("?")[0] == "/api/trains/file":   # how old the uploaded timetable file is (any signed-in user: the pop-over cards read it)
             return self.send(200, trainfile.age_info())
+        if self.path.split("?")[0] == "/api/timetable/days":   # which days' bus timetables can be loaded (today, tomorrow, the extra days): the Shifts check says "not checked" for the rest
+            return self.send(200, {"days": areas.days_available()})
         if self.path.split("?")[0] == "/api/trains/scheduled":   # trains from the uploaded timetable file (tomorrow, or beyond the live board's 3 hours); no live delays
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             crs, to = (qs.get("crs") or [""])[0].upper(), (qs.get("to") or [""])[0].upper()

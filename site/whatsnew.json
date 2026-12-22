@@ -1657,6 +1657,12 @@
    "date": "2026-12-22",
    "title": "Bus history: fairer match figure and unmatched routes",
    "text": "The 'matched to a timetable trip' figure on Bus history counted unmatched buses on every check but matched ones once, so it looked too low. Both are now counted once per bus run. A new list shows which bus lines could not be matched, so matching problems can be found and fixed. API container redeploy needed."
+  },
+  {
+   "id": "2026-11-15.569",
+   "date": "2026-12-22",
+   "title": "The server now builds a week of bus timetables",
+   "text": "Each night the server now also builds the bus timetables for the next five days after tomorrow, so a week of days can be looked up. Nothing in the app uses them yet: they are for the coming Shifts check. The nightly build takes a few minutes longer, and any day the bus feed does not cover is left out. API container redeploy needed; set EXTRA_DAYS=0 in the stack to switch it off."
   }
  ]
 }

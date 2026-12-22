@@ -3,7 +3,7 @@
 Each area is stored as DATA_DIR/areas/<id>.json; the page loads their merge, written to TIMETABLE (site/data/timetable.json).
 A region's GTFS zip is downloaded to DATA_DIR/tmp, turned into area files by gtfs.py in a separate process, then deleted.
 """
-import datetime, json, math, os, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import datetime, json, math, os, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -238,6 +238,79 @@ def tom_path(): return os.path.join(os.path.dirname(TT_PATH), "timetable-tomorro
 def tfile(i): return os.path.join(adir(), "tomorrow", i + ".json")
 
 
+# Extra days: the next EXTRA_DAYS days after tomorrow, so the Shifts check can look a week ahead. EXTRA_DAYS=0 switches them off.
+EXTRA_DAYS = int(os.environ.get("EXTRA_DAYS", "5"))     # today + tomorrow + 5 = seven days
+EXTRA_BATCH = 2                                         # days built per read of the feed: keeps the build's memory close to today's two-day build
+THIN = 0.10                                             # an extra day with under this share of today's trips is treated as an incomplete feed, not as a quiet day
+
+
+def extra_dates(base=None):
+    t = base or today()
+    return [(t + datetime.timedelta(days=k)).isoformat() for k in range(2, 2 + max(0, EXTRA_DAYS))]
+
+
+def day_dir(date): return os.path.join(adir(), "days", date)
+def day_path(date): return os.path.join(os.path.dirname(TT_PATH), "timetable-" + date + ".json")
+
+
+def build_extra(z, sfile, log=_log):
+    """Build the extra days from the zip that is still on disk, EXTRA_BATCH days per read. A batch that fails is logged and skipped: nothing else depends on it."""
+    dates = extra_dates(); here = os.path.dirname(os.path.abspath(__file__))
+    for k in range(0, len(dates), EXTRA_BATCH):
+        batch = dates[k:k + EXTRA_BATCH]; args = []
+        for d in batch:
+            os.makedirs(day_dir(d), exist_ok=True); args += [d, day_dir(d)]
+        try:
+            p = subprocess.run([sys.executable, os.path.join(here, "gtfs.py"), "build", z, args[0], args[1], "@" + sfile] + args[2:], capture_output=True, text=True, timeout=3600)
+            if p.returncode: log("extra days %s not built: %s" % (", ".join(batch), (p.stderr.strip().splitlines() or ["exit %d" % p.returncode])[-1][:160]))
+        except Exception as e: log("extra days %s not built: %r" % (", ".join(batch), e))
+
+
+def remerge_extra():
+    """One merged timetable per extra day, only when every installed area has a build for exactly that day and it is not obviously incomplete. Old days are removed."""
+    ids = installed_ids(); keep = set(extra_dates())
+    try: today_trips = len(json.load(open(TT_PATH)).get("trips") or [])
+    except Exception: today_trips = 0
+    for d in sorted(keep):
+        try:
+            ds = []
+            for i in sorted(ids):
+                with open(os.path.join(day_dir(d), i + ".json")) as f: x = json.load(f)
+                if x.get("date") != d: raise ValueError(f"{i} is for {x.get('date')}")
+                ds.append(x)
+            m = gtfs.merge(ds) if ds else None
+            if not m: raise ValueError("nothing to merge")
+            if today_trips and len(m.get("trips") or []) < THIN * today_trips: raise ValueError("only %d trips, looks like an incomplete feed" % len(m["trips"]))
+            gtfs.write_json(day_path(d), m)
+        except Exception as e:
+            _log("extra day %s not written: %s" % (d, e))
+            try: os.remove(day_path(d))
+            except OSError: pass
+    base = os.path.dirname(TT_PATH)
+    try:
+        for n in os.listdir(base):    # merged files for days that are over, or no longer wanted
+            m = re.fullmatch(r"timetable-(\d{4}-\d{2}-\d{2})\.json", n)
+            if m and m.group(1) not in keep:
+                try: os.remove(os.path.join(base, n))
+                except OSError: pass
+        for n in os.listdir(os.path.join(adir(), "days")) if os.path.isdir(os.path.join(adir(), "days")) else []:
+            if n not in keep:
+                shutil.rmtree(os.path.join(adir(), "days", n), ignore_errors=True)
+    except OSError: pass
+
+
+def days_available():
+    """The dates whose bus timetable can be loaded: today, tomorrow (when built) and the extra days, with their trip counts."""
+    out = []; tom = str(today() + datetime.timedelta(days=1))
+    for date, paths in [(str(today()), [TT_PATH]), (tom, [tom_path(), day_path(tom)])] + [(d, [day_path(d)]) for d in extra_dates()]:
+        for path in paths:      # between midnight and the 03:30 build, tomorrow's file is the one that was an extra day yesterday
+            try:
+                with open(path) as f: j = json.load(f)
+                if j.get("date") == date: out.append({"date": date, "trips": len(j.get("trips") or [])}); break
+            except Exception: pass
+    return out
+
+
 def remerge_tomorrow():
     """Tomorrow's timetable, only when every installed area has a build for exactly tomorrow (never a partial or old one)."""
     ids = installed_ids(); want = (today() + datetime.timedelta(days=1)).isoformat(); ds = []
@@ -263,6 +336,8 @@ def remerge():
             except OSError: pass
         return
     remerge_tomorrow()
+    try: remerge_extra()
+    except Exception as e: _log("extra days merge failed:", e)
     ds = []
     for i in sorted(ids):
         try:
@@ -414,6 +489,9 @@ def run_job(ids):
                     why = last or ("killed by signal %d (probably out of memory)" % -p.returncode if p.returncode < 0 else "exit code %d, no message" % p.returncode)
                     raise RuntimeError("build failed: " + why)
                 ok_any = True
+                if EXTRA_DAYS > 0:
+                    with LOCK: JOB["msg"] = "next days: " + ", ".join(a["name"] for a in lst)
+                    build_extra(z, sfile)
                 for ln in (p.stdout or "").splitlines():
                     if "failed" in ln: _log("build:", ln[:200])
                     m = re.fullmatch(r"peak memory (\d+) MB", ln.strip())

@@ -61,5 +61,20 @@ class TwoDays(unittest.TestCase):
                 self.assertEqual(both[d]["h"][k], one["h"][k])
 
 
+class CommandLine(unittest.TestCase):
+    def test_a_third_and_fourth_day_come_from_the_same_command(self):
+        import json, subprocess
+        out = tempfile.mkdtemp(); areas_dir = os.path.join(out, "areas"); sub = [os.path.join(areas_dir, "days", d) for d in ("2026-11-21", "2026-11-22", "2026-11-23")]
+        af = os.path.join(out, "a.json"); open(af, "w").write(json.dumps(AREAS))
+        args = [sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gtfs.py"), "build", feed(FILES), "2026-11-20", os.path.join(areas_dir, "tomorrow"), "@" + af,
+                "2026-11-21", sub[0], "2026-11-22", sub[1], "2026-11-23", sub[2]]
+        for d in [os.path.join(areas_dir, "tomorrow")] + sub: os.makedirs(d)
+        p = subprocess.run(args, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(len(json.load(open(os.path.join(areas_dir, "tomorrow", "h.json")))["trips"]), 2)     # Friday: both trips
+        self.assertEqual(len(json.load(open(os.path.join(sub[0], "h.json")))["trips"]), 0)                       # Saturday: none run
+        self.assertEqual(len(json.load(open(os.path.join(sub[2], "h.json")))["trips"]), 1)                       # Monday: the weekday trip
+
+
 if __name__ == "__main__":
     unittest.main()
