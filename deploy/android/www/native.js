@@ -16,6 +16,8 @@
     signOut:function(){return call('AppSetup','signOut')},
     lockStatus:function(){return call('AppSetup','lockStatus')},
     lockSet:function(on){return call('AppSetup','lockSet',{on:!!on})},
+    ongoingStatus:function(){return call('AppSetup','ongoingStatus')},
+    ongoingSet:function(on){return call('AppSetup','ongoingSet',{on:!!on})},
     openServer:function(){return call('AppSetup','openServer')},
     clean:function(v){v=(v||'').trim().replace(/\/+$/,'');if(!v)return '';if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(v))v='https://'+v;return v},
     // The request is made by the app itself (CapacitorHttp), so the website's browser rules about other addresses do not get in the way.

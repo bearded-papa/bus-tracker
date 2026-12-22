@@ -80,6 +80,15 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Put the newest Android test app in the image
+        # So the Android app can tell when a newer build exists and download it from your own server (/app/version.json and /app/bus-tracker-android.apk). The repository is private, so the app cannot ask GitHub itself.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site/app
+          gh release download android-latest --repo "$GITHUB_REPOSITORY" --pattern bus-tracker-android.apk --pattern version.json --dir site/app --clobber
+          ls -l site/app
       - name: Version number
         id: ver
         run: |

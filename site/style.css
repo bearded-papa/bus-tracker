@@ -962,3 +962,4 @@ html.dark .shcell.s-ok em{color:#6fcf8c}html.dark .shcell.s-lift em{color:#ff8a8
 .csseg{display:flex;gap:6px;margin:8px 0 4px;max-width:260px}.csseg button{flex:1;min-height:40px;font:inherit;font-weight:600;border:1px solid rgba(128,128,128,.5);border-radius:8px;background:transparent;color:inherit}.csseg button.on{background:#1a73e8;border-color:#1a73e8;color:#fff}
 
 .shcur.shok{color:#188038;font-weight:600}html.dark .shcur.shok{color:#6fcf8c}
+.jrepsel[hidden]{display:none}

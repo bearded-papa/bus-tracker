@@ -59,7 +59,7 @@ export function initShifts(dep){
     if(my!==run)return;
     const have=new Map(avail.map(x=>[x.date,x]));days=avail.map(x=>x.date);
     const c=cache(),today=ukToday();
-    for(let k=0;k<14;k++){
+    for(let k=0;k<28;k++){
       const date=shAdd(today,k),kind=shKind(rota,date);
       if(kind==='-'||kind==null)continue;
       const a=have.get(date);
@@ -182,11 +182,13 @@ export function initShifts(dep){
   function paint(d,my){
     const top=el('div','shtop');d.append(top);
     const cal=el('div','shgrid');const det=el('div');
-    const today=ukToday(),start=monday(today);
+    const view={off:0,weeks:4};
+    const today=ukToday(),mon0=monday(today);
     const drawCal=()=>{
+      const start=shAdd(mon0,view.off),n=view.weeks*7;
       // problems first
       top.replaceChildren();
-      const bad=Object.keys(results).sort().filter(k=>results[k].state==='lift'),nc=Object.keys(results).filter(k=>results[k].state==='unchecked').length,pend=[...new Array(14).keys()].some(k=>{const dt=shAdd(today,k);return shKind(rota,dt)!=='-'&&!results[dt]});
+      const bad=Object.keys(results).sort().filter(k=>results[k].state==='lift'),nc=Object.keys(results).filter(k=>results[k].state==='unchecked').length,pend=[...new Array(28).keys()].some(k=>{const dt=shAdd(today,k);return shKind(rota,dt)!=='-'&&!results[dt]});
       const h=el('div','shsum'+(bad.length?' bad':''));
       h.append(el('b',null,pend?'Checking your shifts…':bad.length?bad.length+(bad.length===1?' shift needs':' shifts need')+' a lift':'Every checked shift has a bus in and a bus home'));
       top.append(h);
@@ -196,7 +198,7 @@ export function initShifts(dep){
       top.append(el('small',null,'Scheduled times from the timetable, not live ones. Re-checked whenever the timetable changes.'));
       cal.replaceChildren();
       for(const x of WD)cal.append(el('div','shhd',x));
-      for(let k=0;k<14;k++){
+      for(let k=0;k<n;k++){
         const date=shAdd(start,k),kind=shKind(rota,date),r=results[date],past=date<today;
         const b=el('button','shcell k'+kind+(past?' past':'')+(date===today?' today':'')+(sel===date?' sel':'')+(r?' s-'+r.state:''));b.type='button';
         b.append(el('i',null,String(+date.slice(8))+((rota.swaps||{})[date]!=null?' ↺':'')),el('b',null,(KL[kind]||'?').replace(' ','')));
