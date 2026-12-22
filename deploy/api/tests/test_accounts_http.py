@@ -230,6 +230,8 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("PUT", "/api/prefs", {"jstart": "Fartown Bar"}, p)[1]["prefs"], {"jstart": "Fartown Bar"})   # the Start from stop follows the account to every device
         self.assertEqual(self.call("GET", "/api/state", cookie=p)[1]["prefs"]["jstart"], "Fartown Bar")
         self.assertEqual(self.call("PUT", "/api/prefs", {"jstart": "y" * 200}, p)[1]["prefs"], {})
+        big = self.call("PUT", "/api/prefs", {"bt-read": "m" * 15000, "jstart": "Fartown Bar"}, p)   # a long read-messages list used to make the whole save fail with 400
+        self.assertEqual(big[0], 200); self.assertEqual(len(big[1]["prefs"]["bt-read"]), 15000); self.assertEqual(big[1]["prefs"]["jstart"], "Fartown Bar")
         self.call("POST", "/api/users/config", {"demo": True}, p)
         tok = self.call("POST", "/api/auth/demo", {})[2]
         self.assertEqual(self.call("PUT", "/api/prefs", {"bt-theme": "dark"}, tok)[0], 403)              # the demo keeps its settings in the browser only

@@ -187,7 +187,7 @@ class DailyChecks(Base):
         m._last_try.clear(); self.run_check(rule(), hms(9, 0)); self.assertFalse(m.STATE["alerts"])
 
     def test_skips_a_day_it_does_not_run_paused_and_already_made(self):
-        self.run_check(rule(days=[0, 1]), hms(6, 20)); self.assertEqual(self.note(), "not a day this one runs")     # 18 Nov 2026 is a Wednesday
+        self.run_check(rule(days=[0, 1]), hms(6, 20)); self.assertEqual(self.note(), "not a day this one runs (it runs Mon, Tue)")     # 18 Nov 2026 is a Wednesday
         self.run_check(rule(on=False), hms(6, 20)); self.assertEqual(self.note(), "paused")
         self.run_check(rule(last=TODAY), hms(6, 20)); self.assertEqual(self.note(), "alert already made today")
         self.assertFalse(m.STATE["alerts"])
