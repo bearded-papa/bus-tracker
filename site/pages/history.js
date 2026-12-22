@@ -38,6 +38,15 @@ export function initHistory(dep){
     row('Raw positions kept (2 days)',String((h.positions||0).toLocaleString('en-GB')));
     if(h.errors)row('Failed checks since start',String(h.errors));
     if(h.disk)row('Disk space free',(h.disk.free/1073741824).toFixed(1)+' GB of '+(h.disk.total/1073741824).toFixed(0)+' GB'+(h.disk.low?' (low)':''),h.disk.low?'stbad':'stok');
+    if(h.plan){   // the data-gathering plan: a countdown and what to do at each check-in (admins also get a message when each one is due)
+      const pl=h.plan,c=el('div','wncard');c.append(el('b',null,'Data-gathering plan'));
+      const day=86400,nowS=Math.floor(Date.now()/1000);
+      c.append(el('small',null,pl.since?'Started '+when(pl.since)+'. Day '+Math.min(99,Math.floor((nowS-pl.since)/day)+1)+' of 14.':'Starts when the first bus is saved.'));
+      pl.stages.forEach(g=>{const due=g.due&&nowS>=g.due,left=g.due-nowS,r=el('div','strow');r.append(el('span',null,(due?'✓ ':'○ ')+g.title));
+        r.append(el('b',due?'stok':null,!g.due?'day '+g.days:due?'due now':'in '+(left>=day?Math.ceil(left/day)+' days':Math.max(1,Math.round(left/3600))+' h')));c.append(r);
+        if(!g.due||nowS<g.due+3*day)c.append(el('small',null,g.todo))});
+      d.append(c);
+    }
     const bar=el('div','ntbar');d.append(bar);
     const sw=el('button','jtool',h.on?'Switch recording off':'Switch recording on');sw.onclick=async()=>{sw.disabled=true;try{await api('POST','/history',{on:!h.on});toastMsg(h.on?'Recording switched off':'Recording switched on')}catch(e){toastMsg('Could not change it')}drawHistoryPage()};bar.append(sw);
     const rf=el('button','jtool','Refresh');rf.onclick=()=>drawHistoryPage();bar.append(rf);

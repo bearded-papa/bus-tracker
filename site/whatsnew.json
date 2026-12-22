@@ -1639,6 +1639,12 @@
    "date": "2026-12-22",
    "title": "Fixed settings not saving to the account",
    "text": "Saving your device settings to the account (including the Start from stop) failed with an error once the read-messages list grew long, so settings were not following you between devices. The size limit is raised. The daily alert log now also says which days a repeat runs when it skips a day. API container redeploy needed."
+  },
+  {
+   "id": "2026-11-15.566",
+   "date": "2026-12-22",
+   "title": "Bus history has a countdown and check-in reminders",
+   "text": "Admin > Bus history now shows a data-gathering plan: how many days of the 14 have passed, and what to do at day 1, week 1 and week 2. Each admin also gets a message when a check-in is due. It starts counting from the first bus the recorder saved. API container redeploy needed."
   }
  ]
 }

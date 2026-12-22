@@ -124,6 +124,17 @@ class Recorder(unittest.TestCase):
         b = history.brief(); self.assertTrue(b["key"]); self.assertIn("disk_low", b)
         self.assertEqual(history.export_csv(99).splitlines()[0], text[0])    # a silly number of days is capped, not an error
 
+    def test_plan_countdown_messages_once_each(self):
+        sent = []; old = history.tell; history.tell = lambda a, b: sent.append(a)
+        try:
+            self.assertEqual(history.plan()["since"], 0); history.check_stages(10 ** 10); self.assertEqual(sent, [])   # nothing before the first bus
+            history.ST["since"] = 1000; history.ST["stages_told"] = []
+            history.check_stages(1000 + 3600); self.assertEqual(sent, [])
+            history.check_stages(1000 + 86400 + 5); history.check_stages(1000 + 86400 + 60); self.assertEqual(sent, ["Bus history: Day 1 check"])
+            history.check_stages(1000 + 15 * 86400); self.assertEqual(len(sent), 3)
+            p = history.plan(1000 + 100); self.assertEqual([x["told"] for x in p["stages"]], [True, True, True]); self.assertEqual(p["stages"][1]["due"], 1000 + 7 * 86400)
+        finally: history.tell = old; history.ST["since"] = 0; history.ST["stages_told"] = []
+
 
 if __name__ == "__main__":
     unittest.main()
