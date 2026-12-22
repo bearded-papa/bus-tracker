@@ -1291,6 +1291,9 @@ def _cn(rid, text):
 def _hm(secs): return f"{int(secs) // 3600 % 24:02d}:{int(secs) % 3600 // 60:02d}"
 
 
+_DAYN = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
 def rule_runs(r, day):
     """Does daily rule r run on this date? A rule with a week pattern (`weeks`: one list of weekdays per week, counted from the Monday in `anchor`) follows it; any other rule uses its weekdays."""
     wk = r.get("weeks")
@@ -1520,7 +1523,7 @@ def check_commutes():
         _cn_name[r["id"]] = str(r.get("name", ""))[:30]
         if not r.get("on", True): _cn(r["id"], "paused"); continue
         if r.get("last") == today: _cn(r["id"], "alert already made today"); continue
-        if not rule_runs(r, nowdt.date()): _cn(r["id"], "not a day this one runs"); continue
+        if not rule_runs(r, nowdt.date()): _cn(r["id"], "not a day this one runs (it runs " + (", ".join(_DAYN[i] for i in sorted(set(r.get("days") or []))) or "no days") + (", week pattern" if r.get("weeks") else "") + ")"); continue
         try: check_early(r, d, now, today)
         except Exception as e: log("early set-off check failed:", repr(e))
         mode, lo, hi, walk = _commute_window(r)
@@ -2002,7 +2005,7 @@ class H(BaseHTTPRequestHandler):
                 with LOCK: STATE["journeys"] = j; save_state(STATE)
                 return self.send(200, self.view())
             if self.path == "/api/prefs":   # this account's device settings and read messages, so a new device starts with them (only the keys below; the whole set is replaced)
-                pr = self.body()
+                pr = self.body(30000)   # bt-read (the read message ids) may be up to 20000 characters, so the usual 8 KB cap on a body refused the whole save
                 if not isinstance(pr, dict): raise ValueError
                 clean = {k: v for k, v in pr.items() if k in PREF_KEYS and isinstance(v, str) and len(v) <= (20000 if k == "bt-read" else 80 if k == "jstart" else 40)}
                 with LOCK: STATE["prefs"] = clean; save_state(STATE)
