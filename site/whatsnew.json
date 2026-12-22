@@ -1771,6 +1771,12 @@
    "date": "2026-12-22",
    "title": "Clearer Follow my shifts box, no stray \"This phone\"",
    "text": "In a repeat's alert settings, \"Follow my shifts\" is now a highlighted box above the day buttons. The Alerts page no longer shows an empty \"This phone\" heading in the Android app. The Android app's long-press icon shortcuts now have icons."
+  },
+  {
+   "id": "2026-11-15.588",
+   "date": "2026-12-22",
+   "title": "Shifts check works for journeys with a change",
+   "text": "The Shifts calendar showed \"?\" (check failed) for any shift whose best way needed a change of bus, because the check was missing the data for changes. It now has it. If a day still cannot be checked, the reason now includes the error."
   }
  ]
 }

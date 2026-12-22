@@ -59,3 +59,17 @@ test('no bus in time, or none home, is a lift; no data is unchecked, never fine'
   assert.deepEqual([shVerdict(c).state, shVerdict(c).noIn, shVerdict(c).noHome], ['lift', true, true]);
   assert.equal(shVerdict(null).state, 'unchecked');
 });
+
+test('a way in that needs a change works when the context has the stop grid, and the check needs it', () => {
+  const stops = [['H', 1, 1], ['M', 1.5, 1.5], ['W', 2, 2]];
+  const trips = [['1', 0, 0, 0, 0, [0, 1], [6 * 3600, 6 * 3600 + 900]], ['2', 0, 0, 0, 0, [1, 2], [6 * 3600 + 1500, 6 * 3600 + 2400]],
+    ['3', 0, 0, 0, 0, [2, 1], [15 * 3600 + 600, 15 * 3600 + 1500]], ['4', 0, 0, 0, 0, [1, 0], [15 * 3600 + 2100, 15 * 3600 + 3000]]];
+  const tripsAt = new Map([[0, []], [1, []], [2, []]]);
+  trips.forEach((t, i) => t[5].forEach(s => tripsAt.get(s).push(i)));
+  const stopGrid = new Map();
+  stops.forEach((s, i) => { const k = Math.floor(s[1] * 100) + ',' + Math.floor(s[2] * 100); (stopGrid.get(k) || stopGrid.set(k, []).get(k)).push(i); });
+  const base = { TT: { stops, trips }, tripsAt, WALKSPD: 1.25 };
+  assert.throws(() => shCheck(base, [{ i: 0, d: 0 }], [{ i: 2, d: 0 }], 7 * 3600, 15 * 3600));   // what the Shifts page did before: it crashed
+  const c = shCheck(Object.assign({ stopGrid, WALKMAX: 400, maxWait: 60 }, base), [{ i: 0, d: 0 }], [{ i: 2, d: 0 }], 7 * 3600, 15 * 3600);
+  assert.equal(c.in.n, 1); assert.equal(c.in.changes, 1); assert.equal(shVerdict(c).noIn, false);
+});

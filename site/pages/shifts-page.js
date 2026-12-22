@@ -32,10 +32,10 @@ export function initShifts(dep){
   function compute(b,kind){
     const t=rota.types[kind];
     try{
-      const ctx={TT:b.TT,tripsAt:b.tripsAt,WALKSPD:+(localStorage.getItem('bt-pace')||1.25)||1.25},hl=near(b,E().home),wl=near(b,E().work);
+      const ctx={TT:b.TT,tripsAt:b.tripsAt,stopGrid:b.stopGrid,WALKMAX:400,maxWait:60,WALKSPD:+(localStorage.getItem('bt-pace')||1.25)||1.25}   // stopGrid, WALKMAX and maxWait are what a journey with a change needs (the planner passes the same),hl=near(b,E().home),wl=near(b,E().work);
       if(!hl.length||!wl.length)return{state:'unchecked',why:'no bus stops near '+(!hl.length?'home':'work')};
       const chk=shCheck(ctx,hl,wl,shSecs(t.start),shSecs(t.finish));return Object.assign({chk,start:shSecs(t.start),finish:shSecs(t.finish)},shVerdict(chk));
-    }catch(e){return{state:'unchecked',why:'check failed'}}
+    }catch(e){try{console.error('shift check',e)}catch(_){}return{state:'unchecked',why:'check failed ('+String(e&&e.message||e).slice(0,80)+')'}}
   }
   // Today's shift and its answer for the Commutes sheet: {kind, start, finish, res} or null (no rota, a day off, not ready, or no timetable for today).
   let tdAt=0,tdVal=null;
