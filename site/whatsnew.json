@@ -1669,6 +1669,12 @@
    "date": "2026-12-22",
    "title": "Saved has a new Shifts tab",
    "text": "Enter your rota once (home, work, 7 am and 8 am start and finish times, and your two-week pattern) and the Shifts tab shows the next two weeks as a calendar. Every shift with no bus that gets you in on time, or none that gets you home, is listed at the top so you can sort a lift. Tap a day for the details, including the leave time and a backup if the latest bus doesn't turn up. It looks as far ahead as the server has timetables; later days say 'not checked' and are never shown as fine. These are scheduled times, not live ones. API container redeploy needed."
+  },
+  {
+   "id": "2026-11-15.571",
+   "date": "2026-12-22",
+   "title": "Bus history says why a bus was not matched",
+   "text": "The 'Buses not matched to a timetable trip' list now gives the most common reason for each route: the route is not in the timetable, no trip starts at that first stop, the start time is more than 2 minutes off, or a different company runs it. That shows what to fix in the matching. API container redeploy needed."
   }
  ]
 }

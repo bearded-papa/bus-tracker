@@ -92,8 +92,8 @@ export function initHistory(dep){
     d.append(c4);
     if((h.unmatched_routes||[]).length){
       const c=el('div','wncard');c.append(el('b',null,'Buses not matched to a timetable trip'));
-      c.append(el('small',null,'Since the server started, by bus line. If a line you know is missing from your timetable shows here, tell Build: that is the first thing to fix.'));
-      h.unmatched_routes.forEach(o=>{const r=el('div','strow');r.append(el('span',null,'Route '+o.route+(o.operator?' ('+o.operator+')':'')));r.append(el('b',null,o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
+      c.append(el('small',null,'Since the server started, by bus line. The reason is the most common one for that line. If a line you know is in your timetable shows here, tell Build: that is the first thing to fix.'));
+      h.unmatched_routes.forEach(o=>{const r=el('div','strow');const WHY={line:'route not in the timetable',start:'no trip from that first stop',time:'start time more than 2 min off',operator:'different company'};r.append(el('span',null,'Route '+o.route+(o.operator?' ('+o.operator+')':'')+(o.why?' · '+(WHY[o.why]||o.why):'')));r.append(el('b',null,o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
     }
     const c3=el('div','wncard');c3.append(el('b',null,'Times recording stopped'));
     if(!(h.gaps||[]).length)c3.append(el('small',null,'None yet. Times in a gap should be left out of any figures.'));
