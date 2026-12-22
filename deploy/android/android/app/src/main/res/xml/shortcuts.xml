@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="change_server"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_change_server"
+        android:shortcutLongLabel="@string/shortcut_change_server_long">
+        <intent
+            android:action="uk.bustracker.app.SETUP"
+            android:targetPackage="uk.bustracker.app"
+            android:targetClass="uk.bustracker.app.MainActivity" />
+    </shortcut>
+</shortcuts>

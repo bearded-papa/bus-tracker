@@ -1,0 +1,7 @@
+{
+  "appId": "uk.bustracker.app",
+  "appName": "Bus Tracker",
+  "webDir": "www",
+  "server": { "androidScheme": "https", "allowNavigation": ["*"] },
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}

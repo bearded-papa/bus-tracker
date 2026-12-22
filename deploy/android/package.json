@@ -1,0 +1,11 @@
+{
+  "name": "bus-tracker-android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Android wrapper (Capacitor) for the Bus Tracker site. Built by .github/workflows/android.yml.",
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/cli": "8.7.1",
+    "@capacitor/core": "8.7.1"
+  }
+}

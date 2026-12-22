@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bus Tracker</string>
+    <string name="title_activity_main">Bus Tracker</string>
+    <string name="package_name">uk.bustracker.app</string>
+    <string name="custom_url_scheme">uk.bustracker.app</string>
+    <string name="shortcut_change_server">Change server</string>
+    <string name="shortcut_change_server_long">Change the server address</string>
+</resources>

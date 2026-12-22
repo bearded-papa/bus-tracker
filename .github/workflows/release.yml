@@ -63,7 +63,7 @@ jobs:
           set -euo pipefail
           base=$(sed -n 's/^  BASE_VERSION: "\(.*\)"/\1/p' .github/workflows/docker-beta.yml | head -1)
           prev=$(git tag --list "v${base}-beta.*" | sort -V | tail -1)
-          log=$(git log --first-parent --format='- %s' ${prev:+"$prev..main"} -- site deploy)
+          log=$(git log --first-parent --format='- %s' ${prev:+"$prev..main"} -- site deploy ':(exclude)deploy/android')
           if [ -z "$log" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Nothing new since ${prev:-the start}: no release today."; exit 0; fi
           { echo "Nightly release. Changes since ${prev:-the start}:"; echo; echo "$log"; } > notes.md
           echo "skip=false" >> "$GITHUB_OUTPUT"

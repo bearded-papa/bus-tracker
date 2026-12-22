@@ -1699,6 +1699,12 @@
    "date": "2026-12-22",
    "title": "Bus history: buses from outside your area, and fewer false gaps",
    "text": "Most buses the recorder could not match start outside your downloaded map area (Sheffield and Manchester buses passing the edge), so no trip in the timetable can match them. They now say 'starts outside your map area', and Bus history shows a second figure: the share matched among buses that start inside your area. The recorder also retries a slow feed answer once and skips a box that keeps failing, instead of calling the whole minute a gap. API container redeploy needed."
+  },
+  {
+   "id": "2026-11-15.576",
+   "date": "2026-12-22",
+   "title": "First test build of an Android app",
+   "text": "There is now a first test version of Bus Tracker as an Android app, built by a GitHub workflow and installed by hand (no Play Store). For now it only asks for your server address once, then shows the site full screen; long-press the app icon for 'Change server'. Nothing is set up beyond that yet. The first thing to test is that signing in (the proxy login and the app's own) works and stays signed in. Nothing about the website changes."
   }
  ]
 }
