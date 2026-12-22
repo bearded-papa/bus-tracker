@@ -1,0 +1,30 @@
+// The "This app" screen: the server address, the three Android settings (with their current state), security, the setup guide again and sign out.
+(function(){
+  var list=document.getElementById('list'),msg=document.getElementById('msg');
+  var server='',st={location:'none',notifications:false,battery:false};
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function say(t,c){msg.textContent=t||'';msg.className=c||''}
+  function row(title,sub,right,fn,off){
+    var b=el('button','row'+(off?' off':''));b.type='button';
+    var t=el('span');t.append(el('b',null,title));if(sub)t.append(el('small',null,sub));
+    b.append(t,right);if(fn&&!off)b.onclick=fn;else b.disabled=!!off;list.append(b);
+  }
+  function pill(on,yes,no){return el('span','pill'+(on?' on':''),on?yes:no)}
+  function draw(){
+    list.replaceChildren();
+    row('Server address',server||'Not set',el('span',null,'›'),function(){location.href='index.html'});
+    row('Location, all the time',st.location==='always'?'On':st.location==='foreground'?'Only while the app is open':'Off',pill(st.location==='always','On','Set up'),function(){location.href='index.html?step=location'});
+    row('Notifications',st.notifications?'On':'Off',pill(st.notifications,'On','Set up'),function(){location.href='index.html?step=notifications'});
+    row('Battery: Unrestricted',st.battery?'On':'Off',pill(st.battery,'On','Set up'),function(){location.href='index.html?step=battery'});
+    row('Security','Fingerprint unlock: coming in a later step',el('span','mut','Soon'),null,true);
+    row('Run the setup guide again','',el('span',null,'›'),function(){location.href='index.html?step=location'});
+    row('Sign out','Forgets your sign-in on this phone',el('span',null,'›'),function(){
+      say('Signing out…');
+      BT.signOut().catch(function(e){say(e.message||'Could not sign out.','bad')});
+    });
+  }
+  document.getElementById('back').onclick=function(){BT.openServer().catch(function(e){say(e.message||'Could not open the server.','bad')})};
+  BT.addr.get().then(function(r){server=(r&&r.url)||'';draw()}).catch(function(){draw()});
+  BT.onShow(function(){BT.status().then(function(s){st=s;draw()}).catch(function(){})});
+  draw();
+})();

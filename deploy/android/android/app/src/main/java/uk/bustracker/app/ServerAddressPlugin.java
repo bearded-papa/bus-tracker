@@ -37,6 +37,7 @@ public class ServerAddressPlugin extends Plugin {
         if (!valid(url)) { call.reject("That is not a valid https address."); return; }
         prefs(getContext()).edit().putString(KEY, url).apply();
         call.resolve();
+        if (Boolean.FALSE.equals(call.getBoolean("open", true))) return;      // the setup guide saves first and opens the site when it ends
         final String target = url;
         getActivity().runOnUiThread(() -> getBridge().getWebView().loadUrl(target));
     }

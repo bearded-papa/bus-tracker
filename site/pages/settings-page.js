@@ -36,6 +36,10 @@ export function initSettings(dep){
   }
   function drawHub(d){
     const signedIn=!!(dep.me&&dep.me());
+    if(/BusTrackerApp/.test(navigator.userAgent)){   // only inside the Android app: its own screen (server address, permissions, sign out)
+      const app=group(d,'This phone');
+      app('📱','t-purple','This app','Server address, permissions and sign out',()=>{location.href='https://localhost/app.html'});
+    }
     const all=group(d,'On all your devices');   // kept on the server for your account
     if(!signedIn)all('👤','t-blue','My account','Password and sign out',()=>goto('account'));   // signed in: My account opens from the round picture menu instead
     all('🔔','t-green','Notifications','Gotify, ntfy, Telegram, Pushover, email and how to send',()=>goto('notifications'));
