@@ -1705,6 +1705,12 @@
    "date": "2026-12-22",
    "title": "First test build of an Android app",
    "text": "There is now a first test version of Bus Tracker as an Android app, built by a GitHub workflow and installed by hand (no Play Store). For now it only asks for your server address once, then shows the site full screen; long-press the app icon for 'Change server'. Nothing is set up beyond that yet. The first thing to test is that signing in (the proxy login and the app's own) works and stays signed in. Nothing about the website changes."
+  },
+  {
+   "id": "2026-11-15.577",
+   "date": "2026-12-22",
+   "title": "Android test app: fix saving the server address",
+   "text": "The first Android test build could not save the server address ('setup plug-in missing'). The setup screen now talks to the app's own address store directly, so entering the address should save it and open the site. Not tried on a phone yet. Install the new android-latest build."
   }
  ]
 }
