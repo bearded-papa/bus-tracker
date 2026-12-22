@@ -46,7 +46,7 @@ test('finds the latest bus in, the safe one before it, and the first bus home', 
   const c = shCheck(ctx, H, W, 7 * 3600, 15 * 3600);
   assert.equal(c.in.n, 3);                                    // the 07:10 bus arrives too late
   assert.equal(c.in.leave, 6 * 3600 + 1800 - 100); assert.equal(c.in.arrive, 6 * 3600 + 3000);
-  assert.equal(c.in.safe, 6 * 3600 - 100);                    // if the 06:30 doesn't turn up, the 06:00 still gets in
+  assert.equal(c.in.safe, 6 * 3600 - 100); assert.equal(c.in.safeArrive, 6 * 3600 + 1800);                    // if the 06:30 doesn't turn up, the 06:00 still gets in
   assert.equal(c.in.spare, 7 * 3600 - (6 * 3600 + 3000));
   assert.equal(c.home.n, 1); assert.equal(c.home.arrive, 15 * 3600 + 1500 + 100);
   assert.equal(shVerdict(c).state, 'ok'); assert.ok(shVerdict(c).thinHome);

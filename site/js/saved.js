@@ -557,7 +557,7 @@ setInterval(()=>{if(pageOpen==='journey'&&jny.when==null&&jny.from>=0&&jny.to>=0
 
 // Commutes sheet (option C, 9 Dec): a pull-up sheet over the map that lists your saved repeats, nearest time first, with the next bus and a ▶ Start button each.
 // It reuses routeStatus() (the same text as the Saved repeat cards), hides itself behind pages, the stop sheet, the plan bar and the guide, and shows the weather at home.
-var csOver={},csOpen=true,csShown=false,csBtn=null,csWx='',csWxT=0,csEl=null;
+var csShift=null,csShiftAt=0,csOver={},csOpen=true,csShown=false,csBtn=null,csWx='',csWxT=0,csEl=null;
 function csButton(){   // the Regular trips button (a clock) in the right-hand stack; it opens and closes the commutes sheet
   if(csBtn)return csBtn;const lay=document.getElementById('lay');if(!lay)return null;
   csBtn=document.createElement('button');csBtn.id='trips';csBtn.type='button';csBtn.hidden=true;csBtn.title='Regular trips';csBtn.setAttribute('aria-label','Regular trips');
@@ -568,6 +568,34 @@ async function csWeather(){
   if(!API||Date.now()-csWxT<900000)return;csWxT=Date.now();
   try{const p=homeWorkPt('home');if(!p)return;const d=await api('GET',`/weather?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}`);if(d&&d.now)csWx=`${d.now.ic||''} ${d.now.temp!=null?Math.round(d.now.temp)+'°C':''}`.trim()}catch(e){logErr('commute weather',e&&e.message||e)}
 }
+// Today's shift for the top of the sheet: one big Leave at time. Safe = still there on time if the latest bus doesn't turn up; Latest = the last bus that gets you in.
+function csShiftLoad(){
+  if(!window.drawShiftsPage||!drawShiftsPage.today||Date.now()-csShiftAt<30000)return;csShiftAt=Date.now();
+  drawShiftsPage.today().then(v=>{const a=JSON.stringify(csShift&&[csShift.kind,csShift.res&&csShift.res.chk]),b=JSON.stringify(v&&[v.kind,v.res&&v.res.chk]);csShift=v;if(a!==b)drawCommute()}).catch(()=>{})
+}
+function csShiftCard(){
+  const v=csShift;if(!v)return null;
+  const mode=(()=>{try{return localStorage.getItem('bt-shmode')==='latest'?'latest':'safe'}catch(e){return'safe'}})();
+  const c=document.createElement('div');c.className='csshift';
+  const tg=document.createElement('div');tg.className='csstag';tg.textContent=`Today · ${v.kind==='7'?'7 am':'8 am'} shift, start ${v.start}`;c.append(tg);
+  const r=v.res,ch=r&&r.chk,hm=s=>{s=Math.round(s/60);return String(Math.floor(s/60)%24).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+  const sm=(t,cls)=>{const e=document.createElement('div');e.className='csssm'+(cls?' '+cls:'');e.textContent=t;return e};
+  if(!ch){c.append(sm('Not checked: no timetable for today, so no leave time. It is not a sign the buses are fine.'));return c}
+  if(!ch.in.n){c.append(sm('No bus gets you in by '+v.start+'. Time to sort a lift.','bad'));return c}
+  const nowS=ukSvc(new Date()),haveSafe=ch.in.safe!=null,passed=haveSafe&&ch.in.safe<nowS&&ch.in.leave>=nowS,useSafe=mode==='safe'&&haveSafe&&!passed;
+  const leave=useSafe?ch.in.safe:ch.in.leave,arr=useSafe?ch.in.safeArrive:ch.in.arrive;
+  const big=document.createElement('div');big.className='csslv';big.textContent='Leave at '+hm(leave);c.append(big);
+  c.append(sm('Arrive '+hm(arr)+' · '+Math.max(0,Math.round((r.start-arr)/60))+' min to spare'));
+  const seg=document.createElement('div');seg.className='csseg';
+  for(const [k,l] of [['safe','Safe'],['latest','Latest']]){const b=document.createElement('button');b.type='button';b.className=(k===(useSafe?'safe':'latest')?'on':'');b.textContent=l;b.setAttribute('aria-pressed',String(b.className==='on'));
+    b.onclick=()=>{try{localStorage.setItem('bt-shmode',k);try{prefsPush&&prefsPush()}catch(e){}}catch(e){}drawCommute()};seg.append(b)}
+  c.append(seg);
+  if(passed)c.append(sm('The safe time has passed. Leave by '+hm(ch.in.leave)+' to catch the last bus that gets you in.','bad'));
+  else if(!haveSafe)c.append(sm('No safe option: only one bus gets you in on time. If it doesn\'t turn up you will be late.','bad'));
+  else c.append(sm(useSafe?'Latest: leave '+hm(ch.in.leave)+' (arrive '+hm(ch.in.arrive)+').':'Safe: leave '+hm(ch.in.safe)+' (arrive '+hm(ch.in.safeArrive)+').'));
+  c.append(sm('Scheduled times, not live ones.'));
+  return c;
+}
 function csGap(){try{const pin=(typeof pinEl!=='undefined'&&pinEl&&!pinEl.hidden)?pinEl:null;if(pin&&csShown)pin.hidden=true;const e=csEl&&!csEl.hidden?csEl:(pin&&!pin.hidden?pin:null);document.documentElement.style.setProperty('--cs',(e?e.offsetHeight+8:0)+'px')}catch(e){}}   // lifts the map's own bottom controls (bus key, scale) above this sheet
 function drawCommute(){
   try{
@@ -577,7 +605,7 @@ function drawCommute(){
     if(csBusy())csShown=false;   // opening a plan, stop or page closes the sheet
     if(cb)cb.classList.toggle('on',csShown);
     if(!TT||!list.length||!csShown||csBusy()){csEl.hidden=true;csGap();return}
-    csWeather();
+    csWeather();csShiftLoad();
     const nowS=ukSvc(new Date());
     list.sort((a,b)=>(a.when==null?1e9:(a.when-nowS+86400)%86400)-(b.when==null?1e9:(b.when-nowS+86400)%86400));
     const top=list.slice(0,3).map(v=>{const o=csOver[v.name+'|'+v.from.lat+'|'+v.to.lat];return o===undefined?v:Object.assign({},v,{when:o,_k:v.name+'|'+v.from.lat+'|'+v.to.lat,_chg:1})}),rows=top.map(sv=>({sv,st:csOpen?routeStatus(sv):null}));   // the plans are only worked out while the sheet is open
@@ -587,6 +615,7 @@ function drawCommute(){
     const t=document.createElement('span');t.className='cstt';t.textContent=csOpen?`Commutes · ${dayWord(ukToday())}`:`Commutes · ${rows[0].sv.name}`;
     const w=document.createElement('span');w.className='csw';w.textContent=csWx;
     h.append(g,t,w);h.onclick=()=>{csShown=false;drawCommute()};csEl.append(h);
+    const shc=csOpen?csShiftCard():null;if(shc)csEl.append(shc);
     if(csOpen){
       for(const {sv,st} of rows){
         const r=document.createElement('div');r.className='csrow';
@@ -599,7 +628,7 @@ function drawCommute(){
         ti.onclick=e=>e.stopPropagation();ch.onclick=e=>e.stopPropagation();
         ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(!m)return;csOver[sv._k||sv.name+'|'+sv.from.lat+'|'+sv.to.lat]=+m[1]*3600+(+m[2])*60;drawCommute()};
         ch.append(ti);if(sv._chg){const r=document.createElement('button');r.type='button';r.className='cstime cstreset';r.textContent='↺ usual';r.setAttribute('aria-label','Back to the usual time');r.onclick=e=>{e.stopPropagation();delete csOver[sv._k];drawCommute()};n.append(ch,' ',r)}else n.append(ch);
-        const s=document.createElement('small');s.textContent=st?st.text:'Not available yet';if(st&&st.bad)s.className='bad';
+        const s=document.createElement('small');s.textContent=st?(shc&&!st.bad?st.text.replace(/Next bus:.*$/,'').trim():st.text):'Not available yet';if(st&&st.bad)s.className='bad';if(shc&&!s.textContent)s.hidden=true;
         b.append(n,s);b.onclick=()=>openSavedRoute(sv);
         const go=document.createElement('button');go.type='button';go.className='csgo';go.textContent='▶ Start';go.setAttribute('aria-label','Start the guide for '+sv.name);go.onclick=()=>followSaved(sv);
         r.append(b,go);csEl.append(r);

@@ -13,7 +13,7 @@ export function initShifts(dep){
   const dname=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
   const monday=d=>shAdd(d,-((new Date(d+'T12:00:00Z').getUTCDay()+6)%7));
   const KL={'-':'Off','7':'7 am','8':'8 am'};
-  let rota=null,loaded=false,editing=false,sel=null,run=0,results={},days=[],err='';
+  let rota=null,loaded=false,loadedAt=0,editing=false,sel=null,run=0,results={},days=[],err='';
   const CK='bt-shcheck';
   // What a saved answer depends on: the places and the times. Change any and the old answers are not used.
   const sig=r=>JSON.stringify([r.home,r.work,r.types,r.pattern]);
@@ -26,7 +26,30 @@ export function initShifts(dep){
   }
   async function load(){
     try{const r=await api('GET','/shifts');rota=r&&r.shifts||null;err=''}catch(e){err=String(e&&e.message||e)}
-    loaded=true;
+    loaded=true;loadedAt=Date.now();
+  }
+  // One day's answer from that day's timetable bundle (used by the Shifts tab and by today's card on the Commutes sheet).
+  function compute(b,kind){
+    const t=rota.types[kind];
+    try{
+      const ctx={TT:b.TT,tripsAt:b.tripsAt,WALKSPD:+(localStorage.getItem('bt-pace')||1.25)||1.25},hl=near(b,E().home),wl=near(b,E().work);
+      if(!hl.length||!wl.length)return{state:'unchecked',why:'no bus stops near '+(!hl.length?'home':'work')};
+      const chk=shCheck(ctx,hl,wl,shSecs(t.start),shSecs(t.finish));return Object.assign({chk,start:shSecs(t.start),finish:shSecs(t.finish)},shVerdict(chk));
+    }catch(e){return{state:'unchecked',why:'check failed'}}
+  }
+  // Today's shift and its answer for the Commutes sheet: {kind, start, finish, res} or null (no rota, a day off, not ready, or no timetable for today).
+  let tdAt=0,tdVal=null;
+  async function today(){
+    if(Date.now()-tdAt<60000)return tdVal;
+    tdAt=Date.now();tdVal=null;
+    try{
+      if(!loaded||Date.now()-loadedAt>300000)await load();
+      if(!rota||!shReady(E()))return tdVal;
+      const d=ukToday(),kind=shKind(rota,d);if(kind==='-'||kind==null)return tdVal;
+      const b=await loadDay(d);if(!b)return tdVal;
+      const t=rota.types[kind];tdVal={kind,start:t.start,finish:t.finish,res:compute(b,kind)};
+    }catch(e){tdVal=null}
+    return tdVal;
   }
   // Check every day with a shift in the next 14 days, one timetable at a time. Days the server has no timetable for stay "not checked".
   async function check(my,redraw){
@@ -46,18 +69,14 @@ export function initShifts(dep){
       redraw(date);
       const b=await loadDay(date);if(my!==run)return;
       if(!b){results[date]={state:'unchecked',why:'timetable would not load'};continue}
-      const t=rota.types[kind],res=(()=>{try{
-        const ctx={TT:b.TT,tripsAt:b.tripsAt,WALKSPD:+(localStorage.getItem('bt-pace')||1.25)||1.25},hl=near(b,E().home),wl=near(b,E().work);
-        if(!hl.length||!wl.length)return{state:'unchecked',why:'no bus stops near '+(!hl.length?'home':'work')};
-        const chk=shCheck(ctx,hl,wl,shSecs(t.start),shSecs(t.finish));return Object.assign({chk,start:shSecs(t.start),finish:shSecs(t.finish)},shVerdict(chk));
-      }catch(e){return{state:'unchecked',why:'check failed'}}})();
+      const res=compute(b,kind);
       results[date]=res;c.d[date]={made:a.made,kind,res};putCache(c);
       await new Promise(r=>setTimeout(r,30));   // let the page breathe between days
     }
     redraw(null);
   }
   async function save(r){
-    try{const o=await api('PUT','/shifts',r);rota=o.shifts;err='';return true}catch(e){toastMsg('Could not save the rota ('+(e.detail||e.message)+')');return false}
+    try{const o=await api('PUT','/shifts',r);rota=o.shifts;err='';tdAt=0;return true}catch(e){toastMsg('Could not save the rota ('+(e.detail||e.message)+')');return false}
   }
   // ---- the setup form: places, times, the fortnight ----
   function placePick(label,cur,set,pk){
@@ -189,8 +208,10 @@ export function initShifts(dep){
     drawCal();
     check(my,()=>{if(my===run)drawCal()}).then(()=>{if(my===run)drawCal()});
   }
-  return async function drawShiftsPage(){
+  const page=async function drawShiftsPage(){
     const d=document.getElementById('pshifts');if(d){d.innerHTML='';d.append(el('div','shnone','Loading…'))}
     editing=false;sel=null;await load();draw();
   };
+  page.today=today;
+  return page;
 }
