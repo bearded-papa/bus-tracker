@@ -77,3 +77,9 @@ test('every script in site/js and site/pages is in the saved list', () => {
     for (const f of fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.js')))
       assert.ok(shell.includes(dir + '/' + f), dir + '/' + f + ' is missing from SHELL');
 });
+
+test('the Android app file and version under /app/ are never handled by the worker', () => {
+  const t = rig();
+  assert.strictEqual(t.handled('https://x.test/app/bus-tracker-android.apk'), false);
+  assert.strictEqual(t.handled('https://x.test/app/version.json'), false);
+});
