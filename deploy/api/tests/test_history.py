@@ -12,8 +12,8 @@ D = {"date": "2026-12-22", "stops": STOPS, "trips": [TRIP]}
 AIMED = "2026-12-22T15:00:00+00:00"
 
 
-def bus(t, lat, lon, op="NOCX", line="12", vid="V1"):
-    return {"id": vid, "line": line, "op": op, "origin": "O1", "aimed": AIMED, "lat": lat, "lon": lon, "time": f"2026-12-22T{t}+00:00"}
+def bus(t, lat, lon, op="NOCX", line="12", vid="V1", origin="O1"):
+    return {"id": vid, "line": line, "op": op, "origin": origin, "aimed": AIMED, "lat": lat, "lon": lon, "time": f"2026-12-22T{t}+00:00"}
 
 
 class Recorder(unittest.TestCase):
@@ -142,6 +142,29 @@ class Recorder(unittest.TestCase):
         self.db.commit(); u = history.status()["unmatched_routes"]
         self.assertEqual((u[0]["route"], u[0]["buses"]), ("99", 1)); self.assertEqual(history.ST["matched"], 1)
         self.assertEqual(u[0]["why"], "line")                                  # no route 99 in the test timetable
+        self.feed([bus("15:03:00", 53.6410, -1.8000, line="99", vid="V8", origin="9999NOWHERE")])
+        self.db.commit(); st = history.status()
+        self.assertEqual(st["outside"], 1)                                     # starts at a stop that is not in the downloaded areas
+        self.assertLess(st["matched_share"], st["matched_share_inside"])
+
+
+    def test_one_slow_box_does_not_lose_the_whole_check(self):
+        calls = []
+        def flaky(box):
+            calls.append(box)
+            if box == "b1" and calls.count("b1") == 1: raise TimeoutError("slow")      # first try of b1 times out, the retry works
+            if box == "b3": raise TimeoutError("always slow")                            # b3 never answers
+            return [bus("15:01:00", 53.6410, -1.8000, vid="V" + box)]
+        old = (history.fetch, history.tiles); history.fetch = flaky; history.tiles = lambda b: b
+        history.DEP.update(boxes=lambda: ["b1", "b2", "b3"])
+        try:
+            history.poll_once(self.now + 7200)                                           # does not raise: two of three boxes answered
+            self.assertEqual(history.ST["box_errors"], 1)
+            self.assertEqual(history.ST["buses"], 2)
+            history.fetch = lambda box: (_ for _ in ()).throw(TimeoutError("down"))
+            with self.assertRaises(TimeoutError): history.poll_once(self.now + 7300)     # every box failed: the feed is down
+        finally:
+            history.fetch, history.tiles = old
 
 
 if __name__ == "__main__":

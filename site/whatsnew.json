@@ -1693,6 +1693,12 @@
    "date": "2026-12-22",
    "title": "One Leave at time for today's shift",
    "text": "When today is a work day on your Shifts rota, the Commutes sheet starts with today's shift and one big 'Leave at' time, with the arrival time and how many minutes to spare. Choose Safe (you still get there on time if one bus doesn't turn up) or Latest (the last bus that gets you in); the other is shown in small print and your choice is remembered. If there is no safe option it says so. The repeats below no longer show a second 'Next bus' time while the card is there. Scheduled times, not live ones."
+  },
+  {
+   "id": "2026-11-15.575",
+   "date": "2026-12-22",
+   "title": "Bus history: buses from outside your area, and fewer false gaps",
+   "text": "Most buses the recorder could not match start outside your downloaded map area (Sheffield and Manchester buses passing the edge), so no trip in the timetable can match them. They now say 'starts outside your map area', and Bus history shows a second figure: the share matched among buses that start inside your area. The recorder also retries a slow feed answer once and skips a box that keeps failing, instead of calling the whole minute a gap. API container redeploy needed."
   }
  ]
 }

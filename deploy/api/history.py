@@ -25,7 +25,7 @@ LOCK = threading.Lock()
 ST = {"on": True, "running": False, "last_poll": 0, "last_bus": 0, "polls": 0, "errors": 0, "error": "", "buses": 0, "matched": 0, "unmatched": 0,
       "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "since": 0, "stages_told": [], "unm": {}, "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
 STATE = {}          # (vehicle, route, origin, aimed epoch) -> last sighting of that run
-IDX = {"mt": None, "by": {}}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
+IDX = {"mt": None, "by": {}, "ids": frozenset()}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
 _db = {"c": None}
 
 
@@ -154,7 +154,7 @@ def _index(d, mt):
     if IDX["mt"] == mt: return IDX["by"]
     by = {}
     for i, t in enumerate(d["trips"]): by.setdefault((str(t[0]).lower(), t[3]), []).append((t[4], i))
-    IDX["mt"], IDX["by"] = mt, by
+    IDX["mt"], IDX["by"], IDX["ids"] = mt, by, frozenset([str(x[0]) for x in d["stops"]] + [str(k[1]) for k in by])
     return by
 
 
@@ -173,9 +173,10 @@ def match(d, by, bus, aimed_secs):
 
 
 def why_unmatched(d, by, bus, aimed_secs):
-    """Why no trip matched, in the order the rule checks it: 'line' (no trip of that route number in the timetable), 'start' (the route is there but no trip
+    """Why no trip matched, in the order the rule checks it: 'area' (the bus starts outside the downloaded areas), 'line' (no trip of that route number in the timetable), 'start' (the route is there but no trip
     starts at the bus's first stop), 'time' (a trip starts there but not within two minutes of the planned time), 'operator' (the time fits but another company runs it)."""
     ln = bus["line"].lower()
+    if bus["origin"] and IDX["ids"] and bus["origin"] not in IDX["ids"]: return "area"      # it starts at a stop outside the downloaded areas, which a trip cut at the area edge cannot match
     if not any(k[0] == ln for k in by): return "line"
     c = by.get((ln, bus["origin"]))
     if not c: return "start"
@@ -204,6 +205,7 @@ def process(buses, now, d, mt, db=None):
             if not prev:   # once per run, like the matched count, so the share is fair (a bus that never matches is seen on every check)
                 ST["unmatched"] += 1; u = ST["unm"].setdefault(b["line"], {"n": 0, "op": b["op"], "origin": b["origin"], "why": {}}); u["n"] += 1; u["op"], u["origin"] = b["op"], b["origin"]
                 w = why_unmatched(d, by, b, L.uk_secs(a)); u.setdefault("why", {})[w] = u["why"].get(w, 0) + 1
+                if w == "area": ST["outside"] = ST.get("outside", 0) + 1
                 if len(ST["unm"]) > 300: ST["unm"].pop(next(iter(ST["unm"])))
             STATE[key] = {"rec": rec_ep, "ti": None, "k": None, "t": rec_ep}; continue
         trip = d["trips"][ti]
@@ -282,8 +284,16 @@ def poll_once(now=None):
     if not boxes: raise RuntimeError("no map areas downloaded")
     mt = DEP["lib"].TT.mtime; ST["tiles"] = len(boxes)
     seen = {}
+    failed = 0; last = None
     for bx in boxes:
-        for b in fetch(bx): seen[(b["id"], b["line"], b["origin"], b["aimed"])] = b    # a bus on a tile edge can come twice
+        for attempt in (1, 2):      # one slow answer from the feed should not lose the whole check: try again once, then skip that box
+            try:
+                for b in fetch(bx): seen[(b["id"], b["line"], b["origin"], b["aimed"])] = b    # a bus on a tile edge can come twice
+                break
+            except Exception as e:
+                last = e
+                if attempt == 2: failed += 1; ST["box_errors"] = ST.get("box_errors", 0) + 1
+    if failed == len(boxes) and boxes: raise last      # every box failed: the feed is really down
     db = conn(); register_day(d, db)
     process(list(seen.values()), now, d, mt, db); db.commit()
     ST["last_poll"] = now; ST["polls"] += 1
@@ -406,6 +416,7 @@ def status():
         out["days"] = [{"date": r[0], "rows": r[1]} for r in q("SELECT service_date, COUNT(*) FROM stop_times GROUP BY service_date ORDER BY service_date DESC LIMIT 14")][::-1]
         # match rate since the recorder started, this process only (a restart resets it): matched buses against all buses seen
         tot = ST["matched"] + ST["unmatched"]; out["matched_share"] = round(ST["matched"] / tot, 3) if tot else None
+        ins = tot - ST.get("outside", 0); out["outside"] = ST.get("outside", 0); out["matched_share_inside"] = round(ST["matched"] / ins, 3) if ins > 0 else None   # buses that start inside the downloaded areas
         out["matched"], out["unmatched"] = ST["matched"], ST["unmatched"]
         # planned trips by status for the latest closed day, and per route recorded time rows
         cl = q("SELECT MAX(substr(k,8)) FROM meta WHERE k LIKE 'closed:%'")[0][0]

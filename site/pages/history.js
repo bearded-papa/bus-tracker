@@ -34,6 +34,7 @@ export function initHistory(dep){
     row('Last check',when(h.last_poll));
     row('Newest bus record',when(h.last_bus));
     row('Request boxes',String(h.tiles||0)+' every '+h.poll_seconds+' s');
+    if(h.matched_share_inside!=null&&h.outside)row('Matched, buses starting inside your map area',Math.round(h.matched_share_inside*100)+'% ('+h.outside+' buses start outside it and cannot be matched)',h.matched_share_inside<.7?'stbad':'stok');
     if(h.matched_share!=null)row('Matched to a timetable trip',Math.round(h.matched_share*100)+'% ('+h.matched+' of '+(h.matched+h.unmatched)+' since the server started)',h.matched_share<.7?'stbad':'stok');
     row('Raw positions kept (2 days)',String((h.positions||0).toLocaleString('en-GB')));
     if(h.errors)row('Failed checks since start',String(h.errors));
@@ -93,7 +94,7 @@ export function initHistory(dep){
     if((h.unmatched_routes||[]).length){
       const c=el('div','wncard');c.append(el('b',null,'Buses not matched to a timetable trip'));
       c.append(el('small',null,'Since the server started, by bus line. The reason is the most common one for that line. If a line you know is in your timetable shows here, tell Build: that is the first thing to fix.'));
-      h.unmatched_routes.forEach(o=>{const r=el('div','strow');const WHY={line:'route not in the timetable',start:'no trip from that first stop',time:'start time more than 2 min off',operator:'different company'};r.append(el('span',null,'Route '+o.route+(o.operator?' ('+o.operator+')':'')+(o.why?' · '+(WHY[o.why]||o.why):'')));r.append(el('b',null,o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
+      h.unmatched_routes.forEach(o=>{const r=el('div','strow');const WHY={area:'starts outside your map area',line:'route not in the timetable',start:'no trip from that first stop',time:'start time more than 2 min off',operator:'different company'};r.append(el('span',null,'Route '+o.route+(o.operator?' ('+o.operator+')':'')+(o.why?' · '+(WHY[o.why]||o.why):'')));r.append(el('b',null,o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
     }
     const c3=el('div','wncard');c3.append(el('b',null,'Times recording stopped'));
     if(!(h.gaps||[]).length)c3.append(el('small',null,'None yet. Times in a gap should be left out of any figures.'));
