@@ -31,3 +31,29 @@ def next_buses(d, code, n=4, now=0):
     s = d["stops"][idx]
     return {"stop": {"code": str(code), "name": s[3]}, "date": d.get("date"), "now": now,
             "buses": [{"line": l, "to": h, "secs": secs, "time": hhmm(secs), "mins": max(0, (secs - now + 59) // 60)} for secs, l, h in out[:max(1, min(8, int(n)))]]}
+
+
+def _dist(la1, lo1, la2, lo2):
+    import math
+    dy = (la2 - la1) * 111320.0
+    dx = (lo2 - lo1) * 111320.0 * math.cos(math.radians((la1 + la2) / 2))
+    return math.hypot(dx, dy)
+
+
+def pin_buses(d, pins, n, now, maxm=900):
+    """Next buses at the stop nearest the Home map pin before midday (the Work pin after it, else the other one): the first of the five nearest stops within maxm that has a bus
+    left today. None when there is no usable pin or no stop near it."""
+    if not d or not d.get("stops"): return None
+    first, second = ("home", "work") if now < 12 * 3600 else ("work", "home")
+    for role in (first, second):
+        pin = next((p for p in (pins or []) if p.get("role") == role and p.get("lat") is not None and p.get("lon") is not None), None)
+        if not pin: continue
+        near = sorted((_dist(pin["lat"], pin["lon"], s[1], s[2]), str(s[0])) for s in d["stops"])
+        near = [c for dd, c in near[:5] if dd <= maxm] if near and near[0][0] <= maxm else []
+        best = None
+        for c in near:
+            r = next_buses(d, c, n, now)
+            if best is None: best = r
+            if r.get("buses"): return r
+        if best is not None: return best
+    return None

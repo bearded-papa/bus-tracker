@@ -37,3 +37,22 @@ class NextBuses(unittest.TestCase):
 
 
 if __name__ == "__main__": unittest.main()
+
+
+class PinBuses(unittest.TestCase):
+    D = NextBuses.D
+
+    def test_uses_the_pin_nearest_stop_before_midday_and_work_pin_after(self):
+        pins = [{"role": "home", "lat": 53.0004, "lon": -1.0}, {"role": "work", "lat": 53.2, "lon": -1.0002}]
+        r = nextbus.pin_buses(self.D, pins, 4, 6 * 3600)
+        self.assertEqual(r["stop"]["code"], "H1")
+        r2 = nextbus.pin_buses(self.D, pins, 4, 13 * 3600)
+        self.assertEqual(r2["stop"]["code"], "W1")
+
+    def test_no_pin_or_no_stop_near_gives_none(self):
+        self.assertIsNone(nextbus.pin_buses(self.D, [], 4, 6 * 3600))
+        self.assertIsNone(nextbus.pin_buses(self.D, [{"role": "home", "lat": 54.0, "lon": -1.0}], 4, 6 * 3600))
+
+    def test_falls_back_to_the_other_pin(self):
+        r = nextbus.pin_buses(self.D, [{"role": "work", "lat": 53.2, "lon": -1.0}], 4, 6 * 3600)
+        self.assertEqual(r["stop"]["code"], "W1")

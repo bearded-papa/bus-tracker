@@ -1947,7 +1947,11 @@ class H(BaseHTTPRequestHandler):
             code = (qs.get("stop") or [""])[0] or nextbus.pick_stop(pl, now)
             try: n = int((qs.get("n") or ["4"])[0])
             except ValueError: n = 4
-            if not code: return self.send(200, {"stop": None, "buses": [], "note": "no Home or Work stop is saved"})
+            if not code:   # no Home / Work stop saved: use the Home / Work pins on the map (the nearest stop to the pin)
+                with LOCK: pins = list(((STATE.get("journeys") or {}).get("myplaces")) or [])
+                r = nextbus.pin_buses(timetable(), pins, n, now)
+                if r is not None: return self.send(200, r)
+                return self.send(200, {"stop": None, "buses": [], "note": "no Home or Work stop or pin is saved"})
             return self.send(200, nextbus.next_buses(timetable(), code, n, now))
         if self.path.split("?")[0] == "/api/timetable/days":   # which days' bus timetables can be loaded (today, tomorrow, the extra days): the Shifts check says "not checked" for the rest
             return self.send(200, {"days": areas.days_available()})

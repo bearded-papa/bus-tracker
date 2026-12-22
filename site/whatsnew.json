@@ -1783,6 +1783,12 @@
    "date": "2026-12-22",
    "title": "Android app update button no longer shows an unstyled page",
    "text": "Pressing Update on the app update bar could show a plain unstyled page, because the page saver answered the download with the home page. It now leaves the app file alone so the phone downloads it. Settings > This phone also has a \"Check for app update\" row."
+  },
+  {
+   "id": "2026-11-15.591",
+   "date": "2026-12-23",
+   "title": "Next-bus widget uses your Home and Work pins",
+   "text": "The Android next-bus widget and notification now work from your Home and Work map pins (the nearest stop to each). A saved Home or Work stop still wins if you have one. The server needs redeploying for this."
   }
  ]
 }
