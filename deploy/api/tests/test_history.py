@@ -18,7 +18,7 @@ def bus(t, lat, lon, op="NOCX", line="12", vid="V1"):
 
 class Recorder(unittest.TestCase):
     def setUp(self):
-        history._db["c"] = None; history.STATE.clear(); history.IDX.update(mt=None, by={})
+        history._db["c"] = None; history.STATE.clear(); history.ST["unm"] = {}; history.IDX.update(mt=None, by={})
         for k in history.ST:
             if isinstance(history.ST[k], int) and k != "on": history.ST[k] = 0
         history.DEP.update(data=os.path.join(TMP, "h" + str(id(self))), key="x", log=lambda *a: None, boxes=lambda: [], tt=lambda: D, lib=server)
@@ -134,6 +134,13 @@ class Recorder(unittest.TestCase):
             history.check_stages(1000 + 15 * 86400); self.assertEqual(len(sent), 3)
             p = history.plan(1000 + 100); self.assertEqual([x["told"] for x in p["stages"]], [True, True, True]); self.assertEqual(p["stages"][1]["due"], 1000 + 7 * 86400)
         finally: history.tell = old; history.ST["since"] = 0; history.ST["stages_told"] = []
+
+    def test_unmatched_buses_are_counted_once_per_run_and_listed(self):
+        for t in ("15:01:00", "15:01:30", "15:02:00"): self.feed([bus(t, 53.6410, -1.8000, line="99", vid="V9")])   # the same unmatched bus on three checks
+        self.assertEqual(history.ST["unmatched"], 1)
+        self.feed([bus("15:01:00", 53.6410, -1.8000)])
+        self.db.commit(); u = history.status()["unmatched_routes"]
+        self.assertEqual((u[0]["route"], u[0]["buses"]), ("99", 1)); self.assertEqual(history.ST["matched"], 1)
 
 
 if __name__ == "__main__":

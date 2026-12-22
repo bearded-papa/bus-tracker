@@ -90,6 +90,11 @@ export function initHistory(dep){
     const nb=el('div','ntbar');nb.append(nsw('Quiet or full-disk message','stale'),nsw('Daily summary','daily'));c4.append(nb);
     const dl=el('div','ntbar');[[1,'Download 1 day (CSV)'],[7,'Download 7 days (CSV)']].forEach(([n,t])=>{const a=el('a','jtool',t);a.href='api/history/export.csv?days='+n;a.setAttribute('download','');dl.append(a)});c4.append(dl);
     d.append(c4);
+    if((h.unmatched_routes||[]).length){
+      const c=el('div','wncard');c.append(el('b',null,'Buses not matched to a timetable trip'));
+      c.append(el('small',null,'Since the server started, by bus line. If a line you know is missing from your timetable shows here, tell Build: that is the first thing to fix.'));
+      h.unmatched_routes.forEach(o=>{const r=el('div','strow');r.append(el('span',null,'Route '+o.route+(o.operator?' ('+o.operator+')':'')));r.append(el('b',null,o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
+    }
     const c3=el('div','wncard');c3.append(el('b',null,'Times recording stopped'));
     if(!(h.gaps||[]).length)c3.append(el('small',null,'None yet. Times in a gap should be left out of any figures.'));
     (h.gaps||[]).forEach(g=>{const r=el('div','strow');r.append(el('span',null,when(g.from)+' to '+when(g.to)));r.append(el('b',null,g.why));c3.append(r)});

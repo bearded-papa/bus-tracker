@@ -1651,6 +1651,12 @@
    "date": "2026-12-22",
    "title": "Clearer reason when a repeat skips a week",
    "text": "When a repeat with a week pattern (for example every 2 weeks or a shift rota) does not run today, the Status log now says which week of the pattern it is and which days that week runs, instead of just 'not a day this one runs'. API container redeploy needed."
+  },
+  {
+   "id": "2026-11-15.568",
+   "date": "2026-12-22",
+   "title": "Bus history: fairer match figure and unmatched routes",
+   "text": "The 'matched to a timetable trip' figure on Bus history counted unmatched buses on every check but matched ones once, so it looked too low. Both are now counted once per bus run. A new list shows which bus lines could not be matched, so matching problems can be found and fixed. API container redeploy needed."
   }
  ]
 }
