@@ -1645,6 +1645,12 @@
    "date": "2026-12-22",
    "title": "Bus history has a countdown and check-in reminders",
    "text": "Admin > Bus history now shows a data-gathering plan: how many days of the 14 have passed, and what to do at day 1, week 1 and week 2. Each admin also gets a message when a check-in is due. It starts counting from the first bus the recorder saved. API container redeploy needed."
+  },
+  {
+   "id": "2026-11-15.567",
+   "date": "2026-12-22",
+   "title": "Clearer reason when a repeat skips a week",
+   "text": "When a repeat with a week pattern (for example every 2 weeks or a shift rota) does not run today, the Status log now says which week of the pattern it is and which days that week runs, instead of just 'not a day this one runs'. API container redeploy needed."
   }
  ]
 }
