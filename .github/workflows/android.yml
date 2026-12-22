@@ -41,8 +41,7 @@ jobs:
       - name: Make the signing key and show it on the run page
         run: |
           set -euo pipefail
-          pw=$(openssl rand -hex 16)
-          echo "::add-mask::$pw"
+          pw=$(openssl rand -hex 16)  # not masked on purpose: GitHub would show it as *** on the run page
           keytool -genkeypair -keystore "$RUNNER_TEMP/bt.jks" -alias bustracker -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass "$pw" -keypass "$pw" -dname "CN=Bus Tracker test builds" >/dev/null 2>&1
           b64=$(base64 -w0 "$RUNNER_TEMP/bt.jks")
