@@ -82,14 +82,17 @@ export function initShifts(dep){
   function placePick(label,cur,set,pk){
     const box=el('div','shbox');box.append(el('b',null,label));
     const pn=pin(pk),txt=c=>c?c.name||'chosen':pn?'From your '+label+' pin: '+(pn.name||'pinned stop'):'Not chosen yet (no '+label+' pin either)';
-    const show=el('div','shcur',txt(cur));box.append(show);
+    const show=el('div','shcur'+(pn&&!cur?' shok':''),pn&&!cur?'✓ '+txt(cur):txt(cur));box.append(show);   // a green tick when the place is already taken from the pin
     const inp=el('input','shin');inp.type='search';inp.placeholder='Search for a place or postcode';inp.setAttribute('aria-label',label+' search');
     const out=el('div','shres');let t=null;
     inp.oninput=()=>{clearTimeout(t);const q=inp.value.trim();out.replaceChildren();if(q.length<3)return;
       t=setTimeout(async()=>{try{const ps=(await placeSearch(q,true))||[];out.replaceChildren();if(!ps.length)out.append(el('div','shnone','Nothing found'));
-        for(const p of ps.slice(0,5)){const b=el('button','shopt',p.name+(p.sub?' · '+p.sub:''));b.type='button';b.onclick=()=>{set({name:p.name,lat:p.lat,lon:p.lon});show.textContent=p.name;if(rb)rb.hidden=false;out.replaceChildren();inp.value=''};out.append(b)}}catch(e){}},400)};
-    box.append(inp,out);
-    var rb=null;if(pn){rb=el('button','shlink','↺ Use my '+label+' pin');rb.type='button';rb.hidden=!cur;rb.onclick=()=>{set(null);show.textContent=txt(null);rb.hidden=true};box.append(rb)}
+        for(const p of ps.slice(0,5)){const b=el('button','shopt',p.name+(p.sub?' · '+p.sub:''));b.type='button';b.onclick=()=>{set({name:p.name,lat:p.lat,lon:p.lon});show.className='shcur';show.textContent=p.name;if(rb)rb.hidden=false;out.replaceChildren();inp.value=''};out.append(b)}}catch(e){}},400)};
+    // With a pin and no other place chosen, the search stays folded away behind "Choose a different place".
+    const fold=!!pn&&!cur;inp.hidden=fold;
+    let chg=null;if(fold){chg=el('button','shlink','Choose a different place');chg.type='button';chg.onclick=()=>{inp.hidden=false;chg.hidden=true;inp.focus()};}
+    box.append(inp,out);if(chg)box.append(chg);
+    var rb=null;if(pn){rb=el('button','shlink','↺ Use my '+label+' pin');rb.type='button';rb.hidden=!cur;rb.onclick=()=>{set(null);show.className='shcur shok';show.textContent='✓ '+txt(null);rb.hidden=true;inp.hidden=true;out.replaceChildren();if(chg)chg.hidden=false;else{chg=el('button','shlink','Choose a different place');chg.type='button';chg.onclick=()=>{inp.hidden=false;chg.hidden=true;inp.focus()};box.append(chg)}};box.append(rb)}
     return box;
   }
   function form(d){

@@ -61,7 +61,7 @@ export function initAlerts(dep){
       const dd=c.days.length===7?'Every day':c.days.map(d=>DAYN[d]).join(' ');
       const l1=document.createElement('b');l1.textContent=c.name;
       const sorted=c.days.slice().sort((x,y)=>x-y),run=sorted.length>=3&&sorted.every((d,k)=>k===0||d===sorted[k-1]+1);
-      const ddt=c.weeks?weeksText(c):c.days.length===7?'Every day':run?DAYN[sorted[0]]+'–'+DAYN[sorted[sorted.length-1]]:dd;
+      const ddt=c.shifts?'Follows my shifts':c.weeks?weeksText(c):c.days.length===7?'Every day':run?DAYN[sorted[0]]+'–'+DAYN[sorted[sorted.length-1]]:dd;
       const l2=document.createElement('div');l2.className='crow2';l2.textContent=`${ddt} · ${c.mode==='arrive'?'arrive by':c.lead?'ready to leave at':'leave at'} ${hhmm(c.time)}`;
       const l2b=document.createElement('div');l2b.className='crow2';l2b.textContent=`${sn?sn[3]+(c.to&&tn?' → '+tn[3]:''):''}${c.route?(sn?' · ':'')+'route '+c.route:''}`;
       const l2c=document.createElement('div');l2c.className='crow2';

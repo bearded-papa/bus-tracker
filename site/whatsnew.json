@@ -1747,6 +1747,12 @@
    "date": "2026-12-22",
    "title": "Android app: Quick Settings tile and fingerprint unlock",
    "text": "Android test app: a \"Near me\" tile you can add to the Quick Settings panel (swipe down, pencil, drag it in) opens the stop boards in one tap. In Settings > This app you can turn on fingerprint (or screen lock) unlock: the app asks when you open it after being away for 30 seconds."
+  },
+  {
+   "id": "2026-11-15.584",
+   "date": "2026-12-22",
+   "title": "Daily alerts can follow your shifts",
+   "text": "A repeat's daily alert now has \"Follow my shifts\" (shown once you have saved a rota in the Shifts tab). The alert then runs only on the days your shifts say are 7 am or 8 am days, swaps included, so you no longer enter your days twice. On an existing alert use the \"Follow my shifts\" button; \"Use my own days\" goes back. Needs the API redeployed. The Shifts page now shows a green tick when Home and Work are already taken from your pins, with the search folded behind \"Choose a different place\", and the fortnight grid fits a phone screen."
   }
  ]
 }
