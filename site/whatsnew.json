@@ -1633,6 +1633,12 @@
    "date": "2026-12-22",
    "title": "Bus history now warns you and breaks things down",
    "text": "The bus recorder now tells admins if no bus has been saved for 30 minutes or the disk is nearly full, and sends a short summary each morning (both can be switched off under Admin > Bus history). That page also shows each bus company's on-time share, the stops where buses run latest, free disk space, and a download of the saved times as CSV. The Status page has a new Bus recorder row that turns red when something is wrong. API container redeploy needed. Not tried on real recorded data yet."
+  },
+  {
+   "id": "2026-11-15.565",
+   "date": "2026-12-22",
+   "title": "Bus history has a countdown and check-in reminders",
+   "text": "Admin > Bus history now shows a data-gathering plan: how many days of the 14 have passed, and what to do at day 1, week 1 and week 2. Each admin also gets a message when a check-in is due. It starts counting from the first bus the recorder saved. API container redeploy needed."
   }
  ]
 }

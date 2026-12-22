@@ -23,7 +23,7 @@ TILE = (0.6, 0.4)                   # largest request box, degrees (lon, lat); b
 DEP = {"lib": None, "key": "", "log": print, "data": "/data", "boxes": lambda: [], "tt": lambda: None}
 LOCK = threading.Lock()
 ST = {"on": True, "running": False, "last_poll": 0, "last_bus": 0, "polls": 0, "errors": 0, "error": "", "buses": 0, "matched": 0, "unmatched": 0,
-      "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
+      "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "since": 0, "stages_told": [], "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
 STATE = {}          # (vehicle, route, origin, aimed epoch) -> last sighting of that run
 IDX = {"mt": None, "by": {}}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
 _db = {"c": None}
@@ -40,8 +40,39 @@ def init(data, key, log, boxes, timetable, lib):
     DEP.update(data=data, key=key, log=log, boxes=boxes, tt=timetable, lib=lib)
     try:
         with open(cfgpath()) as f: c = json.load(f)
+        ST["since"] = int(c.get("since") or 0); ST["stages_told"] = [int(x) for x in c.get("stages_told") or []]
         ST["on"] = bool(c.get("on", True)); ST["notes"] = {"stale": bool(c.get("stale", True)), "daily": bool(c.get("daily", True))}
     except (OSError, ValueError): ST["on"] = True
+
+
+# The data-gathering plan: three check-ins counted from the first saved bus. Each one has a short "what to do" and a message to every admin when it arrives.
+STAGES = [
+    (1, "Day 1 check", "Open Admin > Bus history. Recording should be green, stop times saved should climb each hour, and 'matched to a timetable trip' should be 70% or more. Tell Build what looks wrong."),
+    (7, "Week 1 check", "Look at Planned trips by route for routes with mostly 'no sign', and at the bus company table for odd or missing companies. Send Build the routes that look wrong so matching can be fixed."),
+    (14, "Week 2 decision", "Enough data to decide. Ask Build to start the picked extras (coloured route coverage map, lateness range chart) and say which parked ideas you want: route reliability badge, 'usually late here' on stop sheets, set-off nudges, weekly summary."),
+]
+
+
+def save_cfg():
+    os.makedirs(hdir(), exist_ok=True)
+    tmp = cfgpath() + ".tmp"
+    with open(tmp, "w") as f: json.dump({"on": ST["on"], **ST["notes"], "since": ST["since"], "stages_told": ST["stages_told"]}, f)
+    os.replace(tmp, cfgpath())
+
+
+def plan(now=None):
+    """The countdown: when the first bus was saved and, for each check-in, when it is due and whether admins have been told."""
+    now = int(now or time.time())
+    if not ST["since"]: return {"since": 0, "stages": [{"days": d, "title": t, "todo": w, "due": 0, "told": False} for d, t, w in STAGES]}
+    return {"since": ST["since"], "now": now, "stages": [{"days": d, "title": t, "todo": w, "due": ST["since"] + d * 86400, "told": d in ST["stages_told"]} for d, t, w in STAGES]}
+
+
+def check_stages(now):
+    """Message every admin once when a check-in comes due. Never blocks the recorder."""
+    if not ST["since"]: return
+    for d, t, w in STAGES:
+        if now >= ST["since"] + d * 86400 and d not in ST["stages_told"]:
+            ST["stages_told"].append(d); save_cfg(); tell("Bus history: " + t, w + " (The plan is on Admin > Bus history.)")
 
 
 def set_on(on, stale=None, daily=None):
@@ -49,10 +80,7 @@ def set_on(on, stale=None, daily=None):
     if on is not None: ST["on"] = bool(on)
     if stale is not None: ST["notes"]["stale"] = bool(stale)
     if daily is not None: ST["notes"]["daily"] = bool(daily)
-    os.makedirs(hdir(), exist_ok=True)
-    tmp = cfgpath() + ".tmp"
-    with open(tmp, "w") as f: json.dump({"on": ST["on"], **ST["notes"]}, f)
-    os.replace(tmp, cfgpath())
+    save_cfg()
 
 
 def conn():
@@ -244,6 +272,9 @@ def poll_once(now=None):
     db = conn(); register_day(d, db)
     process(list(seen.values()), now, d, mt, db); db.commit()
     ST["last_poll"] = now; ST["polls"] += 1
+    if not ST["since"] and ST["last_bus"]:   # the countdown starts when the first bus was seen (from the file, if the recorder ran before this version)
+        first = db.execute("SELECT MIN(first_seen) FROM runs").fetchone()[0]
+        ST["since"] = int(first or now); save_cfg()
 
 
 def loop():
@@ -292,7 +323,9 @@ def disk():
 
 
 def watch(now):
-    """Tell admins (once per problem) when the recorder has saved no bus for STALE seconds, or when the disk is nearly full (at most once a day)."""
+    """Tell admins (once per problem) when the recorder has saved no bus for STALE seconds, or when the disk is nearly full (at most once a day).
+    Also sends the check-in messages of the data-gathering plan when they come due."""
+    check_stages(now)
     if not ST["notes"]["stale"] or not DEP["key"]: return
     if ST["on"] and ST["started"] and now - max(ST["last_bus"], ST["started"]) > STALE:
         if not ST["stale_told"]:
@@ -346,7 +379,7 @@ def brief():
 # ---------- what the admin page shows ----------
 def status():
     out = {"on": ST["on"], "key": bool(DEP["key"]), "running": ST["running"], "last_poll": ST["last_poll"], "last_bus": ST["last_bus"], "polls": ST["polls"],
-           "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL, "notes": dict(ST["notes"]), "disk": disk(), "quiet": brief()["quiet"]}
+           "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL, "notes": dict(ST["notes"]), "disk": disk(), "quiet": brief()["quiet"], "plan": plan()}
     try: size = os.path.getsize(dbpath())
     except OSError: size = 0
     out["file_bytes"] = size
