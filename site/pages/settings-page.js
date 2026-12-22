@@ -39,6 +39,15 @@ export function initSettings(dep){
     if(/BusTrackerApp/.test(navigator.userAgent)){   // only inside the Android app: its own screen (server address, permissions, sign out)
       const app=group(d,'This phone');
       app('📱','t-purple','This app','Server address, permissions and sign out',()=>{location.href='https://localhost/app.html'});
+      const bm=/BTCode\/(\d+)/.exec(navigator.userAgent),mine=bm?+bm[1]:0;
+      app('⬇️','t-green','Check for app update',bm?'This is build '+mine+'. Tap to see if a newer one is ready':'This app is an older build: install the newest from the android-latest release once',async()=>{
+        if(!mine){toastMsg('This app is too old to check. Install the newest APK once, then this works.',4500);return}
+        try{
+          const r=await fetch('/app/version.json',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+          if(+j.code>mine){toastMsg('Newer build '+j.code+' found. Downloading…',3000);setTimeout(()=>{location.href='/app/bus-tracker-android.apk'},600)}
+          else toastMsg('You have the newest app (build '+mine+').',3000)
+        }catch(e){toastMsg('Could not check: the server has no app file yet.',3500)}
+      });
     }
     const all=group(d,'On all your devices');   // kept on the server for your account
     if(!signedIn)all('👤','t-blue','My account','Password and sign out',()=>goto('account'));   // signed in: My account opens from the round picture menu instead
