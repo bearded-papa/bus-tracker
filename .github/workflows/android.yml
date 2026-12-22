@@ -1,0 +1,82 @@
+# Builds the Android wrapper app (deploy/android) into an APK you install by hand on your phone (sideloaded: no Play Store).
+# - On a pull request that touches deploy/android: build a debug APK and keep it as a run artifact, so a broken Android build shows up before merge.
+# - By hand (Actions > Android app > Run workflow) on main: build it and publish it as the "android-latest" pre-release. Open that release on your phone, download
+#   bus-tracker-android.apk and install it. Each run replaces the previous android-latest, so the link stays the same.
+# The APK is a debug build signed with the standard Android debug key. No keys or passwords are used or stored here.
+name: Android app
+
+on:
+  pull_request:
+    paths:
+      - "deploy/android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "What is new in this build (shown on the release)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: deploy/android
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: deploy/android/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install the Capacitor packages and copy the web screens into the Android project
+        run: |
+          npm ci
+          npx cap sync android
+      - name: Build the debug APK
+        working-directory: deploy/android/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Name the APK
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk ../../bus-tracker-android.apk
+          ls -l ../../bus-tracker-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bus-tracker-android
+          path: bus-tracker-android.apk
+          retention-days: 30
+
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bus-tracker-android
+      - name: Publish as the android-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NOTES: ${{ inputs.notes }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          { echo "Android test build of commit ${SHA::7}, made $(date -u '+%d %b %Y %H:%M') UTC."; echo; echo "${NOTES:-No notes.}"; echo; echo "Download bus-tracker-android.apk below on your phone and install it (allow installs from your browser when asked). This is a debug build."; } > notes.md
+          gh release delete android-latest --repo "$REPO" --cleanup-tag --yes || true
+          gh release create android-latest bus-tracker-android.apk --repo "$REPO" --target main --title "Android test build" --notes-file notes.md --prerelease

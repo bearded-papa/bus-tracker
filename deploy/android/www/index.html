@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark"><title>Bus Tracker setup</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--tx:#1d1f23;--mut:#5f6368;--bd:#d0d4da;--acc:#1a73e8;--bad:#d93025;--ok:#188038}
+@media(prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b1f29;--tx:#e8eaed;--mut:#9aa0a6;--bd:#3a4052;--acc:#8ab4f8;--bad:#ff8a80;--ok:#6fcf8c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 24px}
+main{max-width:480px;margin:0 auto}h1{font-size:22px;margin:16px 0 4px}p{color:var(--mut);margin:6px 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;font-weight:600;margin-bottom:6px}input{width:100%;font:inherit;padding:12px;border:1px solid var(--bd);border-radius:10px;background:transparent;color:inherit;min-height:48px}
+button{width:100%;min-height:48px;margin-top:10px;font:inherit;font-weight:700;border:0;border-radius:10px;background:var(--acc);color:#fff}
+html:not(.x) button{color:#fff}@media(prefers-color-scheme:dark){button{color:#10131a}}
+button:disabled{opacity:.6}#msg{margin-top:10px;font-size:15px}.bad{color:var(--bad)}.ok{color:var(--ok)}small{color:var(--mut)}
+</style></head><body><main>
+<h1>Bus Tracker</h1>
+<p>This app shows your own Bus Tracker server. Type its web address once and it is remembered on this phone.</p>
+<div class="card">
+<label for="addr">Server address</label>
+<input id="addr" type="url" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://your-server-address">
+<button id="go" type="button">Check and open</button>
+<div id="msg" role="status"></div>
+</div>
+<p><small>The address is the one you use in your browser. Signing in works as on the website. This is a test build: nothing else is set up yet.</small></p>
+</main>
+<script src="setup.js"></script></body></html>
