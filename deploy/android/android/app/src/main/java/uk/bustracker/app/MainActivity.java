@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
@@ -20,8 +21,12 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ServerAddressPlugin.class);
+        registerPlugin(AppSetupPlugin.class);
         super.onCreate(savedInstanceState);
         getBridge().setWebViewClient(new AppClient(getBridge()));
+        // The website shows its "This app" row only when it sees this word in the browser name.
+        WebSettings ws = getBridge().getWebView().getSettings();
+        ws.setUserAgentString(ws.getUserAgentString() + " BusTrackerApp/1");
         route(getIntent());
     }
 

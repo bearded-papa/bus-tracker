@@ -1717,6 +1717,12 @@
    "date": "2026-12-22",
    "title": "Android test app: updates will install over the old one",
    "text": "Each Android test build used to be signed with a new throwaway key, so Android refused to install it over the previous one. Once you save the signing key as two repository secrets (one-off steps are in the build workflow), every build is signed the same way and installs as an update. Until then, uninstall the old app first."
+  },
+  {
+   "id": "2026-11-15.579",
+   "date": "2026-12-22",
+   "title": "Android app: set-up guide and \"This app\" screen",
+   "text": "The Android test app now has a set-up guide that explains each setting in plain words: your server address, location all the time, notifications and battery Unrestricted. Each step can be skipped. Inside the app, Settings has a \"This app\" row with the server address, the permission states, run the guide again and sign out. The website looks the same everywhere else."
   }
  ]
 }
