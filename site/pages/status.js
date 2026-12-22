@@ -37,7 +37,7 @@ export function initStatus(dep){
     const card=document.createElement('div');card.className='wncard tstcard2';d.append(card);
     const add=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const x=document.createElement('span');x.textContent=k;const y=document.createElement('b');y.textContent=v;if(cls)y.className=cls;r.append(x,y);card.append(r);L.push('Test notification '+k+': '+v)};
     const wt=document.createElement('div');wt.className='strow';wt.textContent='Sending…';card.append(wt);card.scrollIntoView({block:'nearest'});
-    try{const res=await api('POST','/notify/test',{});wt.remove();for(const x of res.results||[])add(x.channel,(x.ok?'accepted: ':'FAILED: ')+x.detail,x.ok?'stok':'stbad');add('Check your phone','Gotify and ntfy accepting it only means the server took it. Look at the phone to see it arrive.')}
+    try{const res=await api('POST','/notify/test',{});wt.remove();for(const x of res.results||[])add(x.channel,(x.ok?'accepted: ':'FAILED: ')+x.detail,x.ok?'stok':'stbad');add('Check your phone','A route accepting it only means the server took it. Look at the phone to see it arrive.')}
     catch(e){wt.remove();add('Test','could not ask the server: '+String(e&&e.message||e),'stbad')}
     card.scrollIntoView({block:'nearest'});nb.disabled=false;nb.textContent='Send test notification';
   });
@@ -97,7 +97,7 @@ export function initStatus(dep){
       if(s.routes)row('Alert routes set up',['telegram','pushover','email'].map(n=>n+': '+(s.routes[n]?'yes':'no')).join(' · '));
       if(s.paused&&s.paused.on)row('Alerts are paused',s.paused.until>0?'until '+new Date(s.paused.until*1000).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'until you resume (Settings, Alerts). No alert messages are sent.','stbad');
       if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
-      const k=s.keys||{};row('Set up',['Bus data '+(k.bods?'yes':'NO'),'Place search '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),'Public URL '+(k.public_url?'yes':'NO'),'Backup walking router '+(k.ors?'yes':'no')].join(' · '));
+      const k=s.keys||{};row('Set up',['Bus data '+(k.bods?'yes':'NO'),'Place search '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),...(s.routes?['telegram','pushover','email'].map(n=>n[0].toUpperCase()+n.slice(1)+' '+(s.routes[n]?'yes':'no')):[]),'Public URL '+(k.public_url?'yes':'NO'),'Backup walking router '+(k.ors?'yes':'no')].join(' · '));
       if((s.commute_log||[]).length){
         // Repeats of the same line for the same alert (same result as that alert's previous line) are shown once with a count. The report still carries every line.
         const smDal=sec('Daily alert log');sum(smDal,'latest: '+when(s.commute_log[s.commute_log.length-1][0]));
@@ -111,7 +111,7 @@ export function initStatus(dep){
           t.onclick=()=>{full=!full;gEls.forEach(e=>{e.style.display=full?'none':''});fEls.forEach(e=>{e.style.display=full?'':'none'});t.textContent=full?'Show grouped lines':'Show every line'};cur.append(t)}
       }
       if((s.alert_log||[]).length){{const sm=sec('Alert log (what the watcher did)');sum(sm,'latest: '+when(s.alert_log[s.alert_log.length-1][0]))}for(const x of s.alert_log.slice().reverse())row(when(x[0])+' '+x[1],x[2])}
-      if((s.notify_log||[]).length){{const l=s.notify_log[s.notify_log.length-1];const sm=sec('Messages sent (Gotify and ntfy)');sum(sm,'latest: '+when(l[0])+', '+(l[2]?'accepted':'FAILED'))}for(const x of s.notify_log.slice().reverse())row(when(x[0])+' '+(x[1]==='ntfy'?'ntfy':'Gotify')+' · '+x[3],(x[2]?'accepted: ':'FAILED: ')+x[4],x[2]?'stok':(Date.now()/1000-x[0]<86400?'stbad':''))}
+      if((s.notify_log||[]).length){{const l=s.notify_log[s.notify_log.length-1];const sm=sec('Messages sent (every route)');sum(sm,'latest: '+when(l[0])+', '+(l[2]?'accepted':'FAILED'))}for(const x of s.notify_log.slice().reverse())row(when(x[0])+' '+({gotify:'Gotify',ntfy:'ntfy',telegram:'Telegram',pushover:'Pushover',email:'Email',push:'Web push'}[x[1]]||String(x[1]))+' · '+x[3],(x[2]?'accepted: ':'FAILED: ')+x[4],x[2]?'stok':(Date.now()/1000-x[0]<86400?'stbad':''))}
       if((s.map_builds||[]).length){const dur=t=>t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s';{const l=s.map_builds[s.map_builds.length-1];const sm=sec('Map data builds (how long each took)');sum(sm,'latest: '+when(l.at)+', '+(l.ok?'done':'FAILED'))}for(const x of s.map_builds.slice().reverse())row(when(x.at)+' · '+(x.ok?'done':'FAILED'),dur(x.total)+': '+(x.stages||[]).map(g=>String(g[0]).replace(/:.*/,'')+' '+dur(g[1])+(g[2]?' ('+Math.round(g[2])+' MB)':'')).join(', ')+(x.peak_mb?' · build peak memory '+x.peak_mb+' MB':'')+(x.ok?'':' · '+(x.error||'')),x.ok?'':'stbad')}
       if((s.tt_log||[]).length){{const sm=sec('Timetable loads');sum(sm,'latest: '+when(s.tt_log[s.tt_log.length-1][0]))}for(const x of s.tt_log.slice().reverse())row(when(x[0])+' · for '+(x[2]||'?'),x[3]+' stops, '+x[4]+' trips')}
     }
