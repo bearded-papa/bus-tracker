@@ -24,6 +24,6 @@
       return true;
     },
     // Calls fn now and again each time the app comes back to the front (after an Android prompt or settings screen).
-    onShow:function(fn){fn();document.addEventListener('visibilitychange',function(){if(!document.hidden)fn()});window.addEventListener('focus',fn)}
+    onShow:function(fn){fn();document.addEventListener('visibilitychange',function(){if(!document.hidden)fn()});window.addEventListener('focus',fn);window.addEventListener('btresume',fn);window.addEventListener('pageshow',fn)}
   };
 })();

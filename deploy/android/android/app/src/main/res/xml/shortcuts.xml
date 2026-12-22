@@ -10,4 +10,37 @@
             android:targetPackage="uk.bustracker.app"
             android:targetClass="uk.bustracker.app.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="plan"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_plan">
+        <intent
+            android:action="uk.bustracker.app.OPEN"
+            android:targetPackage="uk.bustracker.app"
+            android:targetClass="uk.bustracker.app.MainActivity">
+            <extra android:name="open" android:value="plan" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="near"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_near">
+        <intent
+            android:action="uk.bustracker.app.OPEN"
+            android:targetPackage="uk.bustracker.app"
+            android:targetClass="uk.bustracker.app.MainActivity">
+            <extra android:name="open" android:value="near" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="saved"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_saved">
+        <intent
+            android:action="uk.bustracker.app.OPEN"
+            android:targetPackage="uk.bustracker.app"
+            android:targetClass="uk.bustracker.app.MainActivity">
+            <extra android:name="open" android:value="saved" />
+        </intent>
+    </shortcut>
 </shortcuts>

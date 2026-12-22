@@ -199,6 +199,9 @@ async function drawJourney(){
   goStep(jny.from<0?0:jny.to<0?1:jny.go?3:Math.max(2,jstep));
   // Leaving from here is the usual case: when the phone has already shared its position, start From as the nearest stop and ask only where you are going.
   if(jny.from<0&&jny.to<0&&lastMe&&!window.jAutoFind)chooseNear('from',lastMe.lat,lastMe.lng,'My location','Nearest stop to you');
+  // Text shared into the Android app (share a place from another app): it is typed into Going to and searched, so the person only taps the right result.
+  if(window.jShare){const t=String(window.jShare).split('\n')[0].replace(/https?:\/\/\S+/g,'').trim().slice(0,80);window.jShare=null;
+    if(t&&fields.to){goStep(jny.from>=0?1:0);fields.to.value=t;fields.to._go=true;setTimeout(()=>fields.to.oninput(),50);if(jny.from<0)toastMsg('Now choose where you are leaving from')}}
   if(window.jAutoFind){window.jAutoFind=false;if(jny.from>=0&&jny.to>=0&&jny.from!==jny.to){jny.day=0;jny.when=null;jny.arrive=false;paint();goStep(3);find()}}   // 'Missed it' on the guide: straight to the results for now
   const row=document.createElement('div');row.className='bacts';
   pbtn(row,'✕ Clear',()=>resetPlan(),'follow grey2');

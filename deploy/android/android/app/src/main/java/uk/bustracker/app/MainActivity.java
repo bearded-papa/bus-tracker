@@ -30,6 +30,15 @@ public class MainActivity extends BridgeActivity {
         route(getIntent());
     }
 
+    /** Tells the set-up screens the app is back in front (after an Android prompt or settings screen), so they re-read the settings at once. */
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('btresume'))", null);
+        }
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -46,8 +55,33 @@ public class MainActivity extends BridgeActivity {
             return;
         }
         if (url.isEmpty()) return;                 // the setup screen is what the bridge loads by itself
+        String hash = pageHash(intent);            // an icon shortcut or text shared into the app: open the site on that page
+        if (hash != null) {
+            String base = url.endsWith("/") ? url : url + "/";
+            getBridge().getWebView().loadUrl(base + "?app=" + System.currentTimeMillis() + hash);   // a new query so the page really reloads
+            return;
+        }
         String now = getBridge().getWebView().getUrl();
         if (now == null || now.startsWith(getBridge().getLocalUrl())) getBridge().getWebView().loadUrl(url);
+    }
+
+    static final String ACTION_OPEN = "uk.bustracker.app.OPEN";
+
+    /** "#open=plan" and so on for an icon shortcut, or "#open=share&text=..." for text shared into the app; null for an ordinary start. */
+    private static String pageHash(Intent intent) {
+        if (intent == null) return null;
+        String act = intent.getAction();
+        if (ACTION_OPEN.equals(act)) {
+            String k = intent.getStringExtra("open");
+            if ("plan".equals(k) || "near".equals(k) || "saved".equals(k) || "alerts".equals(k)) return "#open=" + k;
+        } else if (Intent.ACTION_SEND.equals(act)) {
+            String t = intent.getStringExtra(Intent.EXTRA_TEXT);
+            if (t != null && !t.trim().isEmpty()) {
+                if (t.length() > 300) t = t.substring(0, 300);
+                return "#open=share&text=" + Uri.encode(t);
+            }
+        }
+        return null;
     }
 
     /** A page of the server that cannot load (no connection, wrong address) shows the setup screen with the reason, so the address can be fixed. */
