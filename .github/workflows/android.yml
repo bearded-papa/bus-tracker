@@ -132,4 +132,4 @@ jobs:
           printf '{"code":%s,"name":"1.0.%s"}\n' "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_NUMBER" > version.json    # the same number the app was built with (versionCode)
           gh release create android-latest bus-tracker-android.apk version.json --repo "$REPO" --target main --title "Android test build" --notes-file notes.md --prerelease
           # Rebuild the server image now, so it picks up this APK and the app can offer it as an update (best effort: a failure here does not undo the release).
-          gh workflow run docker-beta.yml --repo "$REPO" --ref main || echo "Could not start the image build; the next main build will include the APK.
+          gh workflow run docker-beta.yml --repo "$REPO" --ref main || echo "Could not start the image build; the next main build will include the APK."

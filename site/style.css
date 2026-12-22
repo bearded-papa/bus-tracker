@@ -963,3 +963,4 @@ html.dark .shcell.s-ok em{color:#6fcf8c}html.dark .shcell.s-lift em{color:#ff8a8
 
 .shcur.shok{color:#188038;font-weight:600}html.dark .shcur.shok{color:#6fcf8c}
 .jrepsel[hidden]{display:none}
+.fsbox{background:#e8f0fe;border:2px solid #1a73e8;border-radius:12px;padding:10px 12px}.fsbox small{font-weight:400;opacity:.8}.fsbox input{width:26px;height:26px;flex:none}html.dark .fsbox{background:#223656;border-color:#4d8ff5}
