@@ -1294,6 +1294,18 @@ def _hm(secs): return f"{int(secs) // 3600 % 24:02d}:{int(secs) % 3600 // 60:02d
 _DAYN = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
+def skip_note(r, day):
+    """Why a daily rule does not run today, in words: a week pattern says which week of the pattern this is, otherwise it lists the weekdays."""
+    wk = r.get("weeks")
+    if wk and r.get("anchor"):
+        try:
+            a = datetime.date.fromisoformat(r["anchor"]); i = (((day - datetime.timedelta(days=day.weekday())) - a).days // 7) % len(wk)
+            runs = ", ".join(_DAYN[d] for d in sorted(set(wk[i]))) or "no days"
+            return f"not today: this is week {i + 1} of its {len(wk)}-week pattern, and that week runs {runs} ({_DAYN[day.weekday()]} is not one of them)"
+        except Exception: pass
+    return "not a day this one runs (it runs " + (", ".join(_DAYN[i] for i in sorted(set(r.get("days") or []))) or "no days") + ")"
+
+
 def rule_runs(r, day):
     """Does daily rule r run on this date? A rule with a week pattern (`weeks`: one list of weekdays per week, counted from the Monday in `anchor`) follows it; any other rule uses its weekdays."""
     wk = r.get("weeks")
@@ -1523,7 +1535,7 @@ def check_commutes():
         _cn_name[r["id"]] = str(r.get("name", ""))[:30]
         if not r.get("on", True): _cn(r["id"], "paused"); continue
         if r.get("last") == today: _cn(r["id"], "alert already made today"); continue
-        if not rule_runs(r, nowdt.date()): _cn(r["id"], "not a day this one runs (it runs " + (", ".join(_DAYN[i] for i in sorted(set(r.get("days") or []))) or "no days") + (", week pattern" if r.get("weeks") else "") + ")"); continue
+        if not rule_runs(r, nowdt.date()): _cn(r["id"], skip_note(r, nowdt.date())); continue
         try: check_early(r, d, now, today)
         except Exception as e: log("early set-off check failed:", repr(e))
         mode, lo, hi, walk = _commute_window(r)

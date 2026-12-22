@@ -561,6 +561,15 @@ class SavedLogs(unittest.TestCase):
         self.assertEqual(len(t.TT_LOG), 1)
 
 
+
+class SkipNote(unittest.TestCase):
+    def test_a_week_pattern_names_the_week_and_days(self):
+        import datetime as dt
+        r = {"days": [0, 1, 2, 3, 4, 5], "weeks": [[0, 1, 2, 3, 4, 5], []], "anchor": "2026-12-14"}
+        self.assertIn("week 2 of its 2-week pattern", m.skip_note(r, dt.date(2026, 12, 22)))   # Tuesday of the off week
+        self.assertIn("no days", m.skip_note(r, dt.date(2026, 12, 22)))
+        self.assertIn("(it runs Mon, Tue)", m.skip_note({"days": [0, 1]}, dt.date(2026, 11, 18)))
+
 if __name__ == "__main__":
     unittest.main()
 
