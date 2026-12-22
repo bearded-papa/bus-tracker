@@ -1621,6 +1621,12 @@
    "date": "2026-12-19",
    "title": "Alert wording no longer says Gotify only",
    "text": "The Alerts page now says alerts are sent to your phone through your notification routes, and points to Settings > Notifications if none is set up. The help text, the backup note and the Status page also name every route (Gotify, ntfy, Telegram, Pushover, email, web push), and the Status message log shows the right route name for each message instead of calling everything else Gotify."
+  },
+  {
+   "id": "2026-11-15.563",
+   "date": "2026-12-22",
+   "title": "The server now remembers how late buses run",
+   "text": "A quiet recorder on the server now saves, for every bus in your downloaded map areas, when it passed each stop and how late that was. Nothing changes on the map, in the planner or in alerts yet: this is the start of a record, so later versions can say which buses to trust. Admins can see it under Admin > Bus history: whether it is recording, how much it has saved, how well buses match the timetable, small charts, and a switch to turn it off. It needs the API container redeployed in Arcane. Not tried against the real timetable yet: check Bus history after a day and tell me what looks wrong."
   }
  ]
 }

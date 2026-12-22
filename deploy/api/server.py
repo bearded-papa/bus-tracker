@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, places, providers, trainfile, trainindex, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, history, places, providers, trainfile, trainindex, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -1848,6 +1848,8 @@ class H(BaseHTTPRequestHandler):
         if me.get("demo") and not demo_budget(path): return self.send_auth(429, {"error": "The demo has used its share of that for this hour. Try again later."})
         if method != "GET" and (path.startswith("/api/areas") or path == "/api/areas") and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can change the map data"})
+        if path.startswith("/api/history") and not me.get("admin"):
+            return self.send_auth(403, {"error": "Only an admin can see the lateness recorder"})
         if path.startswith("/api/trainfile") and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can manage the train timetable file"})
         if (path in ("/api/status", "/api/shape-report") or (path == "/api/settings" and method == "POST" and self.logs_change())) and not me.get("admin"):
@@ -1973,6 +1975,7 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/status":
             return self.send(200, dict(status_info("update=1" in self.path), seen_as={"ip": self.client_ip(), "proxy": bool(self.headers.get("X-Forwarded-For"))}))
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
+        if self.path.split("?")[0] == "/api/history": return self.send(200, history.status())
         self.send(404, {"error": "not found"})
 
     def _do_PUT(self):
@@ -2009,6 +2012,8 @@ class H(BaseHTTPRequestHandler):
 
     def _do_POST(self):
         try:
+            if self.path == "/api/history":   # the lateness recorder's on/off switch (admin only: checked in guarded())
+                history.set_on(bool(self.body().get("on"))); return self.send(200, history.status())
             if self.path.startswith("/api/areas"):
                 try:
                     if self.path == "/api/areas/custom":
@@ -2383,6 +2388,8 @@ if __name__ == "__main__":
     threading.Thread(target=updatecheck.loop, daemon=True).start()
     threading.Thread(target=providers.tg_loop, args=(tg_connected,), daemon=True).start()
     threading.Thread(target=warm_shapes, daemon=True).start()
+    history.init(DATA, KEY, log, areas.area_boxes, timetable, sys.modules[__name__])   # the lateness recorder: its own thread, its own file
+    threading.Thread(target=history.loop, daemon=True).start()
     threading.Thread(target=demo_loop, daemon=True).start()
     log(f"bus-tracker API on :{port}; Gotify {'on' if gurl() and gtok() else 'NOT configured'}; ntfy {'on' if nurl() and ntopic() else 'off'}; BODS key {'set' if KEY else 'MISSING'}")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

@@ -288,9 +288,9 @@ html.dark #pbody .jacts .jlbl{background:#223656;color:#8ab4f8}html.dark #pbody 
 html.dark #pbody .jalp .jsavrow button,html.dark #pbody .jalbtns button,html.dark #alerts button{background:#223656;color:#8ab4f8}
 html.dark #pbody .jalp .jsavrow button.sel,html.dark #pbody .jalbtns button.sel,html.dark #alerts button.on{background:#1a73e8;color:#fff}
 /* Status, Map data, Beta notes, My location and Weather: same rule as the Plan page (rounded squares, 44px, 14px text, for actions). */
-#pstatus .jtool,#pnotes .jtool:not([aria-label]),#pwhere .jtool,#pdata .dbtn,#pbody .wx-msg button{border:0;border-radius:12px;min-height:44px;font-size:14px;font-weight:600;padding:0 14px;display:flex;align-items:center;justify-content:center;text-align:center!important;line-height:1.2;background:#e8f0fe;color:#1a73e8}
-#pstatus .ntbar,#pnotes>.ntbar,#pwhere .jtools,#pwhere .ntbar{gap:8px}
-#pstatus .ntbar>.jtool,#pnotes>.ntbar>.jtool{flex:1 1 40%}#pstatus .ntbar>.jmain,#pnotes>.ntbar>.jmain{flex:1 1 100%}
+#pstatus .jtool,#phistory .jtool,#pnotes .jtool:not([aria-label]),#pwhere .jtool,#pdata .dbtn,#pbody .wx-msg button{border:0;border-radius:12px;min-height:44px;font-size:14px;font-weight:600;padding:0 14px;display:flex;align-items:center;justify-content:center;text-align:center!important;line-height:1.2;background:#e8f0fe;color:#1a73e8}
+#pstatus .ntbar,#phistory .ntbar,#pnotes>.ntbar,#pwhere .jtools,#pwhere .ntbar{gap:8px}
+#pstatus .ntbar>.jtool,#phistory .ntbar>.jtool,#pnotes>.ntbar>.jtool{flex:1 1 40%}#pstatus .ntbar>.jmain,#pnotes>.ntbar>.jmain{flex:1 1 100%}
 #pstatus .jtool.jmain,#pnotes .jtool.jmain,#pdata .dbtn{background:#1a73e8!important;color:#fff!important}
 #pstatus .jtool.jdel,#pnotes .jtool.jdel{background:#fff;color:#d93025;border:1.5px solid #d93025}
 #pbody .wx-msg button{margin:8px auto 0;min-width:140px}
@@ -936,3 +936,5 @@ html.dark #amenu .amouti,html.dark #amenu .amoutb{color:#f28b82;background:rgba(
 #onbus .obpl{margin-top:8px;padding:8px 10px;border:1px solid rgba(128,128,128,.35);border-radius:12px}#onbus .obpl b{display:block}#onbus .obpl small{display:block;opacity:.7;margin:2px 0 6px}#onbus .obpl .jmain{width:100%}
 #onbus .obrow2{display:flex;gap:8px;margin-top:8px}#onbus .obgo{flex:1;min-height:44px;border:0;border-radius:12px;background:rgba(26,115,232,.14);color:#1a73e8;font:600 14px system-ui,sans-serif;cursor:pointer}
 html.dark #onbus .obq{background:#3a4152;color:#e8eaed;border-color:#464d5d}html.dark #onbus .obgo{color:#8ab4f8;background:rgba(138,180,248,.14)}
+
+#phistory .wncard small{display:block;margin:4px 0 6px}#phistory .wncard>b{display:block;margin-bottom:6px}#phistory .wncard{background:#fff;border:1px solid #e3e3e3;border-radius:14px;padding:12px 14px;margin:8px 0}html.dark #phistory .wncard{background:#252a36;border-color:#3a4152}html.dark #phistory svg{color:#8ab4f8!important}
