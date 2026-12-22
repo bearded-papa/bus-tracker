@@ -70,7 +70,7 @@ export function initShifts(dep){
   function form(d){
     const w=JSON.parse(JSON.stringify(rota||{anchor:monday(ukToday()),pattern:new Array(14).fill('-'),types:{'7':{start:'',finish:''},'8':{start:'',finish:''}},home:null,work:null,swaps:{}}));
     const card=el('div','wncard shform');d.append(card);
-    card.append(el('b',null,rota?'Edit my rota':'Set up my shifts'),el('small',null,'Your own times and places. Nothing is filled in for you, and nothing here is guessed.'));
+    card.append(el('b',null,rota?'Edit my pattern':'Set up my shifts'),el('small',null,'Your own times and places. Nothing is filled in for you, and nothing here is guessed.'));
     card.append(placePick('Home',w.home,p=>w.home=p),placePick('Work',w.work,p=>w.work=p));
     const tm=el('div','shbox');tm.append(el('b',null,'Start and finish times'));
     for(const k of ['7','8']){
@@ -102,11 +102,32 @@ export function initShifts(dep){
     bar.append(ok);
     if(rota){const c=el('button',null,'Cancel');c.type='button';c.onclick=()=>{editing=false;draw()};bar.append(c)}
     card.append(bar);
+    if(rota&&Object.keys(rota.swaps||{}).length){const cl=el('button','shlink','Clear my '+Object.keys(rota.swaps).length+' single-day change'+(Object.keys(rota.swaps).length===1?'':'s'));cl.type='button';cl.onclick=async()=>{if(!confirm('Put every single-day change back to your pattern?'))return;const w2=JSON.parse(JSON.stringify(rota));w2.swaps={};if(await save(w2)){editing=false;draw()}};card.append(cl)}
+  }
+  // Change this one date only (Off, 7 am, 8 am). The repeating fortnight is not touched; choosing what the pattern already says removes the change.
+  async function swapTo(date,v){
+    if(v!=='-'){const t=rota.types[v]||{};if(shSecs(t.start)==null||shSecs(t.finish)==null){toastMsg('Fill in the '+KL[v]+' start and finish first');editing=true;draw();return}}
+    const w=JSON.parse(JSON.stringify(rota));w.swaps=w.swaps||{};
+    const base=shKind(Object.assign({},w,{swaps:{}}),date);
+    if(v===base)delete w.swaps[date];else w.swaps[date]=v;
+    delete results[date];
+    if(await save(w)){run++;draw()}
+  }
+  function swapBar(box,date,kind){
+    if(date<ukToday())return;
+    const base=shKind(Object.assign({},rota,{swaps:{}}),date),changed=(rota.swaps||{})[date]!=null;
+    const seg=el('div','shseg');
+    for(const v of ['-','7','8']){const b=el('button','shpick'+(v===kind?' on':''),v==='-'?'Off':KL[v]);b.type='button';b.setAttribute('aria-pressed',v===kind?'true':'false');b.onclick=()=>{if(v!==kind)swapTo(date,v)};seg.append(b)}
+    box.append(seg);
+    if(changed){box.append(el('small',null,'Normally '+(base==='-'?'off':KL[base]+' start')+' (your pattern). Changed for this date only.'));
+      const r=el('button','shlink','↺ Back to my pattern');r.type='button';r.onclick=()=>swapTo(date,base);box.append(r)}
+    else box.append(el('small',null,'Changes this date only.'));
   }
   // ---- the answer for one day, in words ----
   function detail(date,r){
     const box=el('div','wncard shdet');const kind=shKind(rota,date);
     box.append(el('b',null,dname(date)+' · '+(kind==='-'?'Off':KL[kind]+' start')));
+    swapBar(box,date,kind);
     if(kind==='-'){box.append(el('small',null,'A day off. Nothing to check.'));return box}
     const t=rota.types[kind];
     if(!r||r.state==='unchecked'){box.append(el('div','shnc','Not checked'),el('small',null,(r&&r.why)||'No timetable for this day yet, so it is not checked. It is not a sign the buses are fine.'));return box}
@@ -127,7 +148,7 @@ export function initShifts(dep){
     if(err&&!rota){d.append(el('div','shnone','The server did not answer ('+err+'). It may need updating for this page.'));return}
     if(editing||!rota){form(d);return}
     const my=++run;
-    if(!shReady(rota)){d.append(el('div','shnone','Your rota is missing some times.'));const b=el('button','jfind','Edit my rota');b.type='button';b.onclick=()=>{editing=true;draw()};d.append(b);return}
+    if(!shReady(rota)){d.append(el('div','shnone','Your rota is missing some times.'));const b=el('button','jfind','Edit my pattern');b.type='button';b.onclick=()=>{editing=true;draw()};d.append(b);return}
     paint(d,my);
   }
   function paint(d,my){
@@ -150,7 +171,7 @@ export function initShifts(dep){
       for(let k=0;k<14;k++){
         const date=shAdd(start,k),kind=shKind(rota,date),r=results[date],past=date<today;
         const b=el('button','shcell k'+kind+(past?' past':'')+(date===today?' today':'')+(sel===date?' sel':'')+(r?' s-'+r.state:''));b.type='button';
-        b.append(el('i',null,String(+date.slice(8))),el('b',null,(KL[kind]||'?').replace(' ','')));
+        b.append(el('i',null,String(+date.slice(8))+((rota.swaps||{})[date]!=null?' ↺':'')),el('b',null,(KL[kind]||'?').replace(' ','')));
         if(kind!=='-'&&!past)b.append(el('em',null,r?(r.state==='ok'?'✓':r.state==='lift'?'⚠':'?'):'…'));
         b.setAttribute('aria-label',dname(date)+', '+(KL[kind]||'')+(r?', '+(r.state==='ok'?'buses fine':r.state==='lift'?'needs a lift':'not checked'):''));
         b.onclick=()=>{sel=sel===date?null:date;drawCal()};cal.append(b);
@@ -158,7 +179,7 @@ export function initShifts(dep){
       det.replaceChildren();if(sel&&sel>=start)det.append(detail(sel,results[sel]));
     };
     d.append(cal,det);
-    const bar=el('div','shbar');const ed=el('button',null,'Edit my rota');ed.type='button';ed.onclick=()=>{editing=true;draw()};bar.append(ed);d.append(bar);
+    const bar=el('div','shbar');const ed=el('button',null,'✎ Edit my pattern');ed.type='button';ed.onclick=()=>{editing=true;draw()};bar.append(ed);d.append(bar,el('small','shnote','Edit my pattern changes every fortnight. To change one day, tap it above.'));
     drawCal();
     check(my,()=>{if(my===run)drawCal()}).then(()=>{if(my===run)drawCal()});
   }
