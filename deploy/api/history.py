@@ -23,7 +23,7 @@ TILE = (0.6, 0.4)                   # largest request box, degrees (lon, lat); b
 DEP = {"lib": None, "key": "", "log": print, "data": "/data", "boxes": lambda: [], "tt": lambda: None}
 LOCK = threading.Lock()
 ST = {"on": True, "running": False, "last_poll": 0, "last_bus": 0, "polls": 0, "errors": 0, "error": "", "buses": 0, "matched": 0, "unmatched": 0,
-      "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "since": 0, "stages_told": [], "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
+      "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "since": 0, "stages_told": [], "unm": {}, "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
 STATE = {}          # (vehicle, route, origin, aimed epoch) -> last sighting of that run
 IDX = {"mt": None, "by": {}}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
 _db = {"c": None}
@@ -190,7 +190,10 @@ def process(buses, now, d, mt, db=None):
         db.execute("INSERT INTO positions VALUES(?,?,?,?,?,?)", (now, b["id"], b["line"], b["lat"], b["lon"], rec_ep))
         ti = prev["ti"] if prev else match(d, by, b, L.uk_secs(a))
         if ti is None:
-            ST["unmatched"] += 1; STATE[key] = {"rec": rec_ep, "ti": None, "k": None, "t": rec_ep}; continue
+            if not prev:   # once per run, like the matched count, so the share is fair (a bus that never matches is seen on every check)
+                ST["unmatched"] += 1; u = ST["unm"].setdefault(b["line"], {"n": 0, "op": b["op"], "origin": b["origin"]}); u["n"] += 1; u["op"], u["origin"] = b["op"], b["origin"]
+                if len(ST["unm"]) > 300: ST["unm"].pop(next(iter(ST["unm"])))
+            STATE[key] = {"rec": rec_ep, "ti": None, "k": None, "t": rec_ep}; continue
         trip = d["trips"][ti]
         if not prev: ST["matched"] += 1
         if not prev and not (trip[2] and b["op"]): ST["no_operator"] += 1   # one side gave no operator, so it could not be checked
@@ -404,6 +407,8 @@ def status():
         out["hours"] = [{"h": r[0], "rows": r[1]} for r in q("SELECT (actual-?)/3600, COUNT(*) FROM stop_times WHERE actual>=? GROUP BY 1 ORDER BY 1", (since, since))]
         out["gaps"] = [{"from": r[0], "to": r[1], "why": r[2]} for r in q("SELECT started, ended, why FROM gaps ORDER BY started DESC LIMIT 10")]
         out["positions"] = q("SELECT COUNT(*) FROM positions")[0][0]
+        # Routes whose buses could not be matched to a timetable trip since the server started: the first thing to look at if the match share is low.
+        out["unmatched_routes"] = [{"route": k, "buses": v["n"], "operator": v["op"], "origin": v["origin"]} for k, v in sorted(ST["unm"].items(), key=lambda kv: -kv[1]["n"])[:10]]
         wk = (time.time() - 7 * 86400)
         # By operator and by stop, last 7 days. Lateness = actual minus planned; on time = a minute early to five minutes late.
         out["operators"] = [{"op": r[0] or "?", "rows": r[1], "on_time": round((r[2] or 0) / r[1], 3), "avg_late": round(r[3] / 60, 1)} for r in q(
