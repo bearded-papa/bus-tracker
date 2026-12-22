@@ -3,6 +3,7 @@ package uk.bustracker.app;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -31,9 +32,33 @@ public class MainActivity extends BridgeActivity {
     }
 
     /** Tells the set-up screens the app is back in front (after an Android prompt or settings screen), so they re-read the settings at once. */
+    private boolean unlocked = false, prompting = false;
+    private long leftAt = 0;
+
+    @Override
+    public void onStop() {
+        leftAt = System.currentTimeMillis();
+        super.onStop();
+    }
+
+    /** With the lock on, the page stays hidden until the phone's fingerprint / screen-lock prompt succeeds; away for under 30 seconds does not ask again. */
+    private void checkLock() {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        if (!AppLock.enabled(this)) { unlocked = true; getBridge().getWebView().setVisibility(View.VISIBLE); return; }
+        if (unlocked && System.currentTimeMillis() - leftAt < 30000) return;
+        unlocked = false;
+        getBridge().getWebView().setVisibility(View.INVISIBLE);
+        if (prompting) return;
+        prompting = true;
+        AppLock.prompt(this, () -> {
+            prompting = false; unlocked = true; getBridge().getWebView().setVisibility(View.VISIBLE);
+        }, () -> { prompting = false; finish(); });
+    }
+
     @Override
     public void onResume() {
         super.onResume();
+        checkLock();
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('btresume'))", null);
         }

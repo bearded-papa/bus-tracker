@@ -9,4 +9,5 @@
     <string name="shortcut_plan">Plan a journey</string>
     <string name="shortcut_near">Near me</string>
     <string name="shortcut_saved">Saved</string>
+    <string name="tile_label">Near me</string>
 </resources>

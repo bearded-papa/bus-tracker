@@ -1741,6 +1741,12 @@
    "date": "2026-12-22",
    "title": "Android app: icon shortcuts and share a place into the app",
    "text": "In the Android app, long-press the icon for Plan a journey, Near me and Saved. Sharing a place name from another app to Bus Tracker opens the planner with that place typed into Going to and searched, so you only tap the right result."
+  },
+  {
+   "id": "2026-11-15.583",
+   "date": "2026-12-22",
+   "title": "Android app: Quick Settings tile and fingerprint unlock",
+   "text": "Android test app: a \"Near me\" tile you can add to the Quick Settings panel (swipe down, pencil, drag it in) opens the stop boards in one tap. In Settings > This app you can turn on fingerprint (or screen lock) unlock: the app asks when you open it after being away for 30 seconds."
   }
  ]
 }

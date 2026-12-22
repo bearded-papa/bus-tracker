@@ -105,6 +105,24 @@ public class AppSetupPlugin extends Plugin {
         try { openSettings(getActivity()); call.resolve(); } catch (Exception e) { call.reject("Could not open Android settings."); }
     }
 
+    @PluginMethod
+    public void lockStatus(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("available", AppLock.available(getContext()));
+        o.put("on", AppLock.enabled(getContext()));
+        call.resolve(o);
+    }
+
+    /** on=true asks for the fingerprint (or screen lock) once to prove it works, then turns the lock on; on=false turns it off. */
+    @PluginMethod
+    public void lockSet(final PluginCall call) {
+        final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        if (!on) { AppLock.set(getContext(), false); call.resolve(); return; }
+        getActivity().runOnUiThread(() -> AppLock.prompt(getActivity(),
+            () -> { AppLock.set(getContext(), true); call.resolve(); },
+            () -> call.reject("The lock was not turned on (no fingerprint or screen lock was confirmed).")));
+    }
+
     /** Forgets the sign-in: removes the site's cookies and stored data from this app, then opens the server again (its sign-in page). */
     @PluginMethod
     public void signOut(PluginCall call) {
