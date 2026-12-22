@@ -1681,6 +1681,12 @@
    "date": "2026-12-22",
    "title": "Shifts: change one day, or edit your pattern",
    "text": "On the Shifts tab, tap a day and pick Off, 7 am or 8 am to change that date only. Changed days show a small arrow, and 'Back to my pattern' undoes it. The new choice is checked straight away. A separate 'Edit my pattern' button changes the repeating fortnight and keeps your single-day changes; there is also a button to clear them all. These are scheduled times, not live ones. Nothing to redeploy on the server beyond the Shifts tab update."
+  },
+  {
+   "id": "2026-11-15.573",
+   "date": "2026-12-22",
+   "title": "Shifts: Home and Work follow your pins",
+   "text": "On the Shifts tab, Home and Work now come from your Home and Work pins by default, and follow them if you move a pin. You can still choose a different place for either, and 'Use my pin' puts it back."
   }
  ]
 }

@@ -19,7 +19,7 @@ import {initStatus} from '../pages/status.js';
 import {initHistory} from '../pages/history.js';
 import {initShifts} from '../pages/shifts-page.js';
 // The Status page lives in status.js (step 3 of the split). It is set up here, after the classic scripts, and reached by the name drawStatusPage.
-window.drawShiftsPage=initShifts({api:(...a)=>api(...a),tabsBar:(...a)=>tabsBar(...a),placeSearch:(...a)=>placeSearch(...a),loadDay:(...a)=>loadDay(...a),ukToday:()=>ukToday(),toastMsg:(...a)=>toastMsg(...a),distM:(...a)=>distM(...a),SAVED_TABS:()=>SAVED_TABS});
+window.drawShiftsPage=initShifts({pins:()=>{const f=k=>{try{const i=TT.stops.findIndex(x=>x[0]===places[k]);if(!places[k]||i<0)return null;const x=TT.stops[i];return{name:stopName(i),lat:x[1],lon:x[2]}}catch(e){return null}};return{home:f('home'),work:f('work')}},api:(...a)=>api(...a),tabsBar:(...a)=>tabsBar(...a),placeSearch:(...a)=>placeSearch(...a),loadDay:(...a)=>loadDay(...a),ukToday:()=>ukToday(),toastMsg:(...a)=>toastMsg(...a),distM:(...a)=>distM(...a),SAVED_TABS:()=>SAVED_TABS});
 window.drawHistoryPage=initHistory({api:(...a)=>api(...a),hero:(...a)=>hero(...a),toastMsg:(...a)=>toastMsg(...a)});
 window.drawStatusPage=initStatus({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),reportDialog:(...a)=>reportDialog(...a),toastMsg:(...a)=>toastMsg(...a),ttStale:()=>ttStale(),API:()=>API,ERRL:()=>ERRL,SRCH:()=>SRCH,WALKSPD:()=>WALKSPD,TT:()=>TT,clearErrors:()=>{ERRL=[];try{localStorage.removeItem('bt-errs')}catch(e){}}});
 window.WX=initWeather({
