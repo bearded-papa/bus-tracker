@@ -33,7 +33,7 @@ export function initAlerts(dep){
       r.append(t,x);a.append(r);
     }
     if(API)drawCommutes(a);
-    {const t1=document.createElement('div');t1.className='phead2';t1.style.marginTop='14px';t1.textContent='This phone';a.append(t1);bnRow(a)}
+    {const t1=document.createElement('div');t1.className='phead2';t1.style.marginTop='14px';t1.textContent='This phone';a.append(t1);const n0=a.childNodes.length;bnRow(a);if(a.childNodes.length===n0)t1.remove()}   // no browser-notification row here (the Android app has none): no empty heading
   }
   function setOffNote(c){
     const RDY=dep.ready(),TT=dep.TT();

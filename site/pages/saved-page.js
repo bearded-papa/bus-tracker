@@ -107,8 +107,8 @@ export function initSaved(dep){
               const ex2=document.createElement('small');const upx=()=>{ex2.textContent=leave?'Leave alert: tells you when to set off (the walk to the first stop plus '+dep.ready()/60+' minutes).':'3 min before: tells you about 3 minutes before the first bus reaches the stop.'};upx();k1.addEventListener('click',upx);k2.addEventListener('click',upx);
               const [ib,ibox]=mkInfo('The time is when you usually set off (or must arrive). The alert is made from about then and picks the first suitable bus each day.');h3.append(ib);
               // "Follow my shifts": shown only when a rota has been saved in the Shifts tab. The alert then runs on the days it says are shifts, so the days below are not needed.
-              let followSh=false;const fsw=document.createElement('label');fsw.className='jrepsel';fsw.hidden=true;
-              const fsl=document.createElement('span');fsl.textContent='Follow my shifts';const fsc=document.createElement('input');fsc.type='checkbox';fsw.append(fsl,fsc);
+              let followSh=false;const fsw=document.createElement('label');fsw.className='jrepsel fsbox';fsw.hidden=true;
+              const fsl=document.createElement('span');fsl.textContent='Follow my shifts';const fsb=document.createElement('small');fsb.textContent='Use the days from my Shifts tab';fsl.append(document.createElement('br'),fsb);const fsc=document.createElement('input');fsc.type='checkbox';fsw.append(fsl,fsc);
               const fsn=document.createElement('small');fsn.hidden=true;fsn.textContent='Runs only on the days your Shifts tab says are 7 am or 8 am days (swaps included). Change your days there and this follows.';
               const showDays=()=>{dr.style.display=followSh?'none':'flex';rrow.style.display=followSh?'none':'';sum.hidden=hint.hidden=followSh||mode==='every';fsn.hidden=!followSh;h1.textContent=followSh?'1. Which days (from your shifts)':'1. Which days'};
               fsc.onchange=()=>{followSh=fsc.checked;showDays()};
