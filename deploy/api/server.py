@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 from geo import bng_to_wgs84, _km, rad, dist_m, seg_frac, uk_secs, parse_time   # moved to geo.py; kept here under the same names
 from journeys import _txt, _num, _pt, _trip, clean_journeys   # moved to journeys.py
 from shifts import clean_shifts
+import nextbus
 
 DATA = os.environ.get("DATA_DIR", "/data")
 SHAPES = {}          # region tag -> (file mtime, {shape key: flat points}), loaded on first use (reloaded when the server restarts)
@@ -1939,6 +1940,15 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, trainfile.age_info())
         if self.path.split("?")[0] == "/api/shifts":   # the work-shift rota (Shifts tab): null until it has been saved
             with LOCK: return self.send(200, {"shifts": STATE.get("shifts")})
+        if self.path.split("?")[0] == "/api/next":   # next scheduled buses at ?stop=CODE, or at the Home / Work stop by time of day; &n= how many (the Android widget and ongoing notification)
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            now = uk_secs(datetime.datetime.now(datetime.timezone.utc))
+            with LOCK: pl = dict(STATE.get("places") or {})
+            code = (qs.get("stop") or [""])[0] or nextbus.pick_stop(pl, now)
+            try: n = int((qs.get("n") or ["4"])[0])
+            except ValueError: n = 4
+            if not code: return self.send(200, {"stop": None, "buses": [], "note": "no Home or Work stop is saved"})
+            return self.send(200, nextbus.next_buses(timetable(), code, n, now))
         if self.path.split("?")[0] == "/api/timetable/days":   # which days' bus timetables can be loaded (today, tomorrow, the extra days): the Shifts check says "not checked" for the rest
             return self.send(200, {"days": areas.days_available()})
         if self.path.split("?")[0] == "/api/trains/scheduled":   # trains from the uploaded timetable file (tomorrow, or beyond the live board's 3 hours); no live delays

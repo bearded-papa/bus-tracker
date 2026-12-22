@@ -1753,6 +1753,18 @@
    "date": "2026-12-22",
    "title": "Daily alerts can follow your shifts",
    "text": "A repeat's daily alert now has \"Follow my shifts\" (shown once you have saved a rota in the Shifts tab). The alert then runs only on the days your shifts say are 7 am or 8 am days, swaps included, so you no longer enter your days twice. On an existing alert use the \"Follow my shifts\" button; \"Use my own days\" goes back. Needs the API redeployed. The Shifts page now shows a green tick when Home and Work are already taken from your pins, with the search folded behind \"Choose a different place\", and the fortnight grid fits a phone screen."
+  },
+  {
+   "id": "2026-11-15.585",
+   "date": "2026-12-22",
+   "title": "Android app: next-bus widget, ongoing notification and update notice",
+   "text": "Android app: a home-screen widget (add \"Next bus\") shows the next buses at your Home stop before midday and your Work stop after. Settings > This app has a \"Next bus notification\" switch that keeps the next bus in your notifications. The app now tells you when a newer version exists (a bar with Update and Later) and downloads it from your own server. The server has a new /api/next call for this, so redeploy the API. Times are timetable times, not live ones."
+  },
+  {
+   "id": "2026-11-15.586",
+   "date": "2026-12-22",
+   "title": "Shifts calendar shows four weeks",
+   "text": "The calendar on the Shifts tab now shows four weeks instead of two. Shifts further ahead are checked as soon as the server has a timetable for them."
   }
  ]
 }

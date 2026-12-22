@@ -10,4 +10,6 @@
     <string name="shortcut_near">Near me</string>
     <string name="shortcut_saved">Saved</string>
     <string name="tile_label">Near me</string>
+    <string name="widget_label">Next bus</string>
+    <string name="widget_description">The next buses at your Home or Work stop</string>
 </resources>

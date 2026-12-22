@@ -1,7 +1,7 @@
 // The "This app" screen: the server address, the three Android settings (with their current state), security, the setup guide again and sign out.
 (function(){
   var list=document.getElementById('list'),msg=document.getElementById('msg');
-  var server='',st={location:'none',notifications:false,battery:false},lk={available:false,on:false};
+  var server='',st={location:'none',notifications:false,battery:false},lk={available:false,on:false},og={on:false};
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   function say(t,c){msg.textContent=t||'';msg.className=c||''}
   function row(title,sub,right,fn,off){
@@ -21,6 +21,10 @@
       say(lk.on?'Turning the lock off…':'Confirm with your fingerprint or screen lock to turn it on…');
       BT.lockSet(!lk.on).then(function(){say('');return refreshLock()}).catch(function(e){say(e.message||'Could not change the lock.','bad')});
     });
+    row('Next bus notification',og.on?'On: the next bus at your Home or Work stop stays in your notifications':'Off. Shows the next bus at your Home stop (before midday) or Work stop',pill(og.on,'On','Off'),function(){
+      say(og.on?'Turning it off…':'Turning it on…');
+      BT.ongoingSet(!og.on).then(function(){say('');return refreshOngoing()}).catch(function(e){say(e.message||'Could not change it.','bad')});
+    });
     row('Run the setup guide again','',el('span',null,'›'),function(){location.href='index.html?step=location'});
     row('Sign out','Forgets your sign-in on this phone',el('span',null,'›'),function(){
       say('Signing out…');
@@ -30,7 +34,8 @@
   document.getElementById('back').onclick=function(){BT.openServer().catch(function(e){say(e.message||'Could not open the server.','bad')})};
   BT.addr.get().then(function(r){server=(r&&r.url)||'';draw()}).catch(function(){draw()});
   function refreshLock(){return BT.lockStatus().then(function(r){lk=r;draw()}).catch(function(){})}
-  refreshLock();
+  function refreshOngoing(){return BT.ongoingStatus().then(function(r){og=r;draw()}).catch(function(){})}
+  refreshLock();refreshOngoing();
   BT.onShow(function(){BT.status().then(function(s){st=s;draw()}).catch(function(){})});
   draw();
 })();
