@@ -168,3 +168,27 @@ function pushRow(o){
   refresh();
   box.append(bar,res);wrap.append(tg,box);card.append(wrap);
 }
+
+// The Android home screen widget's key (deploy/api/widget.py). The set-up code is this site's address plus the key, and the server shows a key once only.
+export async function widgetCard(d,{api,toastMsg}){
+  let s;try{s=await api('GET','/widget/key')}catch(e){return}   // an older server has no widget: show nothing
+  const h=el('div','sth','Home screen widget');const card=el('div','wncard');d.append(h,card);
+  const draw=code=>{
+    card.replaceChildren();
+    card.append(el('b','','Android widget'),el('small','setnote',code?'Paste this into the widget app now. It is not shown again.':s.on?'A key was made on '+new Date(s.made*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'. '+(s.seen?'The widget last asked at '+new Date(s.seen*1000).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':'The widget has not asked since the server last started.'):'Shows your next saved journey on your phone\'s home screen. It needs the widget app and a set-up code from here.'));
+    const res=el('div','setres');res.hidden=true;const show=(t,ok)=>{res.hidden=false;res.textContent=t;res.className='setres '+(ok?'stok':'stbad')};
+    const bar=el('div','setbar');
+    const btn=(text,fn,main)=>{const b=el('button',main?'jmain':'',text);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){show(String(e&&(e.detail||e.message)||e),false)}b.disabled=false};bar.append(b)};
+    if(code){
+      const lab=el('label','setf');lab.append(el('span','','Set-up code'));const inp=el('input');inp.readOnly=true;inp.value=code;inp.onfocus=()=>inp.select();lab.append(inp);card.append(lab);
+      btn('Copy',async()=>{try{await navigator.clipboard.writeText(code);toastMsg('Copied')}catch(e){inp.focus();inp.select();show('Could not copy it for you: it is selected, so copy it by hand.',false)}},true);
+      btn('Done',()=>draw());
+    }else{
+      btn(s.on?'Make a new code':'Make a set-up code',async()=>{const r=await api('POST','/widget/key',{});s=r;draw(location.origin+'/#'+r.key)},true);
+      if(s.on)btn('Turn off',async()=>{s=await api('DELETE','/widget/key');toastMsg('The widget can no longer read anything');draw()});
+    }
+    card.append(bar,res);
+    card.append(el('small','setnote','The code can only read what the widget shows. '+(s.on&&!code?'A new code stops the old one.':'')));
+  };
+  draw();
+}

@@ -1657,6 +1657,12 @@
    "date": "2026-12-22",
    "title": "Bus history: fairer match figure and unmatched routes",
    "text": "The 'matched to a timetable trip' figure on Bus history counted unmatched buses on every check but matched ones once, so it looked too low. Both are now counted once per bus run. A new list shows which bus lines could not be matched, so matching problems can be found and fixed. API container redeploy needed."
+  },
+  {
+   "id": "2026-11-15.569",
+   "date": "2026-12-22",
+   "title": "Home screen widget for Android",
+   "text": "Settings > Notifications has a new Home screen widget card. It makes a set-up code for the Bus tracker widget app, which shows your next saved journey on your phone's home screen: when to leave, which bus, whether it is running late, and if rain is likely. The code can only read what the widget shows, and you can turn it off there. API container redeploy needed. Behind Pangolin the address /api/widget must be let through without the sign-in (see the README). Not tried on a real phone yet."
   }
  ]
 }

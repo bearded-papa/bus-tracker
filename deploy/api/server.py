@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, history, places, providers, trainfile, trainindex, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, history, places, providers, trainfile, trainindex, trains, updatecheck, webpush, weather, widget, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -1397,6 +1397,85 @@ def test_commutes():
     return out
 
 
+# ---------- the phone's home screen widget (widget.py) ----------
+WIDGET_LIVE = 75 * 60   # look for the real bus when it is due within this long
+WIDGET_WAIT = 6         # seconds to wait for the live feed: the widget shows timetable times rather than keep the phone waiting
+
+
+def _widget_buses(lat, lon):
+    """The buses near a stop, or [] if the feed is slow or down."""
+    got = []
+
+    def go():
+        try: got.extend(fetch_buses(lat, lon))
+        except Exception as e: log("widget: BODS fetch failed:", e)
+    t = threading.Thread(target=go, daemon=True); t.start(); t.join(WIDGET_WAIT)
+    return list(got) if not t.is_alive() else []
+
+
+def widget_journeys(d, nowdt, now):
+    """Today's saved repeats that have not finished yet, each with its bus, as widget.cards wants them (times are epoch seconds)."""
+    base = int(nowdt.timestamp()) - now; out = []
+    with LOCK: rules = [dict(r) for r in STATE["commutes"]]
+    for r in rules:
+        if not r.get("on", True) or not rule_runs(r, nowdt.date()): continue
+        try:
+            best, why, si, tsi = _commute_find(r, d, 0)
+            if best is None: continue
+            ts, t, arr, ai, bi = best; walk = rule_walk(r)
+            if now > (arr or ts + widget.MISSED) + 3600: continue   # an hour's grace: a late bus is still this journey
+            st = d["stops"][bi]; due, late = ts, None
+            if -1800 < ts - now < WIDGET_LIVE:
+                bus = match_bus(_widget_buses(st[1], st[2]), str(t[0]), t[3], t[4])
+                e = estimate(d, t, bus, t[5].index(bi)) if bus else None
+                if e == "passed": due = min(ts, now)
+                elif e is not None: late = max(int(e), -alert_cfg()["early"]); due = ts + late
+            shift = max(0, due - ts)   # a late bus gets there late too
+            if now > (arr or due + widget.MISSED) + shift: continue
+            nxt = _commute_find(r, d, ts - walk + 61 if r.get("mode", "depart") == "depart" else ts + 61)[0]
+            q = urllib.parse.quote(str(t[0]))
+            out.append({"name": str(r.get("name", ""))[:30], "line": str(t[0]), "stop": st[3], "walk": walk, "due": base + due, "late": late, "lat": st[1], "lon": st[2],
+                        "to": d["stops"][ai][3] if ai is not None else "", "arr": base + arr + shift if arr is not None else 0, "next": base + nxt[0] if nxt and nxt[0] > ts else 0,
+                        "link": (f"/#repeat={urllib.parse.quote(str(r['jid']))}&route={q}" if r.get("jid") else f"/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={q}")})
+        except Exception as e: log("widget: a repeat was skipped:", repr(e))
+    return sorted(out, key=lambda j: j["due"])
+
+
+def widget_note(js, now_ts):
+    """'Rain likely around 16:00. Take a coat.' for the first of today's journeys that looks wet, or ''."""
+    for j in js:
+        if j["due"] < now_ts: continue
+        data, _ = weather.forecast(j["lat"], j["lon"])
+        h = weather.at(data, datetime.datetime.fromtimestamp(j["due"] - j["walk"], LON))
+        if h and weather.is_wet(h): return f"{'Snow' if h['ic'] in ('🌨', '❄️') else 'Rain'} likely around {h['t'][11:16]}. Take a coat."
+    return ""
+
+
+def widget_later(nowdt):
+    """The next day a repeat runs, for the quiet screen: 'Next: Work, tomorrow, leave at 07:40.'"""
+    with LOCK: rules = [dict(r) for r in STATE["commutes"]]
+    for n in range(1, 29):
+        day = nowdt.date() + datetime.timedelta(days=n)
+        got = sorted((r for r in rules if r.get("on", True) and rule_runs(r, day)), key=lambda r: r["time"])
+        if got:
+            r = got[0]; when = "tomorrow" if n == 1 else _DAYN[day.weekday()] if n < 7 else f"{_DAYN[day.weekday()]} {day.day} {day:%b}"
+            return f"Next: {str(r.get('name', ''))[:30]}, {when}, {'be there by' if r.get('mode') == 'arrive' else 'leave at'} {_hm(r['time'])}."
+    return "No saved journeys coming up."
+
+
+def widget_view():
+    """What the current account's widget should show now (GET /api/widget)."""
+    nowdt = datetime.datetime.now(LON); now = nowdt.hour * 3600 + nowdt.minute * 60 + nowdt.second; now_ts = int(nowdt.timestamp())
+    d = timetable(); fresh = bool(d) and d.get("date") == nowdt.strftime("%Y-%m-%d")
+    js = widget_journeys(d, nowdt, now) if fresh else []
+    ahead = [j for j in js if j["due"] > now_ts]
+    if not fresh: quiet = "Today's timetable isn't loaded yet, so journeys can't be shown."
+    elif ahead: quiet = f"Next: {ahead[0]['name']}. {'Leave at ' + _hm_at(ahead[0]['due'] - ahead[0]['walk'] - widget.SPARE) + ' for the ' if ahead[0]['walk'] else 'The '}{ahead[0]['line']} at {_hm_at(ahead[0]['due'])}."
+    else: quiet = widget_later(nowdt)
+    cs = widget.cards(js, _hm_at, quiet, widget_note(js, now_ts))
+    return {"v": 1, "now": now_ts, "check": widget.next_check(cs, now_ts), "ok": fresh, "cards": cs}
+
+
 EARLY_SPARE = 120   # the planner wants you at the stop at least 2 minutes before the bus
 EARLY_WINS = (5, 10, 15, 20, 30)   # minutes: how much earlier than the time you set a set-off may be suggested
 EARLY_GAPS = (0, 10, 15, 20, 30)   # minutes: only tell me if the bus I would normally catch is at least this much later (0 = always)
@@ -1855,6 +1934,10 @@ class H(BaseHTTPRequestHandler):
             self.send_response(code); self.send_header("Content-Type", "application/xml" if code == 200 else "text/plain"); self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data); return
         if not path.startswith("/api/") or (path == "/api/health" and method == "GET"): return getattr(self, "_do_" + method)()   # health needs no sign-in (the container healthcheck has none)
+        if path == "/api/widget":   # the phone's home screen widget: its own key instead of a sign-in, and nothing but this one answer (widget.py)
+            wu = widget.user_for(self.headers.get("X-Widget-Key")) if method == "GET" else None
+            if not wu: return self.send_auth(401, {"error": "widget key not accepted"})
+            with as_user(wu): return self.send_auth(200, widget_view())
         if self.cross_site(method): return self.send_auth(403, {"error": "Blocked: this request came from another site"})
         if self.auth_call(method): return
         me = accounts.user_for(self.cookie_token())
@@ -1907,6 +1990,7 @@ class H(BaseHTTPRequestHandler):
                     return self.send(200, {"route": rt, "per_area": {k: {n: v for n, v in (a.get("routes") or {}).items() if n.upper() == rt} for k, a in rep.get("areas", {}).items()}, "made": rep.get("made")})
                 return self.send(200, rep)
             except (OSError, ValueError): return self.send(404, {"error": "No shape report yet. Press Update now in Map data and look again after it finishes."})
+        if self.path == "/api/widget/key": return self.send(200, widget.info(cur_uid()))   # signed in only: is there a key, and when the widget last asked
         if self.path == "/api/notify/push-key":   # the public half of the server's push key, which the browser needs to subscribe
             if not webpush.lib_ok(): return self.send(404, {"error": "Web push is not installed in this server image."})
             return self.send(200, {"key": webpush.keys(DATA)[1]})
@@ -2112,6 +2196,8 @@ class H(BaseHTTPRequestHandler):
                         _save_secrets()
                     return self.send(200, settings_view())
                 return self.send(404, {"error": "not found"})
+            if self.path == "/api/widget/key":   # make the widget's key (shown once); the old one stops working
+                return self.send(200, dict(widget.info(cur_uid()), key=widget.make_key(cur_uid()), on=True))
             if self.path == "/api/notify/test":
                 ch = self.body().get("channel")
                 return self.send(200, notify_one(ch) if ch else {"results": notify_test()})
@@ -2295,6 +2381,7 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def _do_DELETE(self):
+        if self.path == "/api/widget/key": widget.drop_key(cur_uid()); return self.send(200, widget.info(cur_uid()))
         if self.path == "/api/trainfile":
             if trainfile.status()["busy"]: return self.send(409, {"error": "Still reading the file, try again in a minute"})
             trainfile.delete(); return self.send(200, dict(trainfile.status(), index=trainindex.status(), inbox=trainfile.inbox_status()))

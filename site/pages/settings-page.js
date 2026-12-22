@@ -1,6 +1,6 @@
 // The Settings page (⚙️), reached from the More menu. The settings live on the server (GET and POST /api/settings), so every device sees the same ones.
 // Wired like status.js: everything it needs from the rest of the page is passed in once (see initSettings in index.html).
-import {extraRows} from './notify-extra.js';
+import {extraRows,widgetCard} from './notify-extra.js';
 export function initSettings(dep){
   const {api,bnEnable,bnOn,bnPoll,hero,toastMsg}=dep;
   const open={};   // which route's details are open, kept when the page is redrawn after a save
@@ -663,6 +663,7 @@ export function initSettings(dep){
         bar.append(t);c2.append(bar);
       }
     }
+    widgetCard(d,{api,toastMsg});
   }
   drawSettingsPage.open=n=>{sub=n};   // open a settings page directly (the avatar menu uses it for My account)
   drawSettingsPage.sub=()=>sub;   // the header Back pill asks: is a sub-page showing?

@@ -241,6 +241,17 @@ docker exec bus-tracker-api python3 -c "import urllib.request as u;print(u.urlop
 
 Lead time and polling can be changed with `ALERT_LEAD_SECONDS` (default 180) and `POLL_SECONDS` (default 10).
 
+## Home screen widget (Android)
+
+The app in [`deploy/widget-app/`](deploy/widget-app/README.md) puts your next saved journey on an Android home screen: a countdown to when you need to leave, the bus, whether it is late, and whether rain is likely. It shows the saved repeats that have a daily alert.
+
+1. Update and restart the API container.
+2. If a sign-in proxy such as Pangolin is in front, let the exact path `/api/widget` through without signing in. Do not use a wildcard: `/api/widget/key`, which makes keys, must stay behind the sign-in.
+3. Install the app on the phone.
+4. In Settings, Notifications, Home screen widget, make a set-up code and paste it into the app.
+
+The widget sends its own key in an `X-Widget-Key` header. The key can read `GET /api/widget` for the account that made it and nothing else. The server keeps only a hash of it, in `widget-keys.json`.
+
 ## Backup and restore
 
 **In the app.** Settings, then Data and backup, has a Download backup button. The file holds your saved journeys, favourites, places and daily alerts. It never contains keys or passwords. The same page restores a backup and reports on the health of the saved data.
@@ -252,6 +263,7 @@ Lead time and polling can be changed with `ALERT_LEAD_SECONDS` (default 180) and
 | `users.json`, `sessions.json`, `accounts-config.json` | Accounts. Passwords are salted hashes and session tokens are stored as hashes. |
 | `users/<id>/` | Each account's saved state and its own notification and key details (`secrets.json`, mode 0600). |
 | `secrets.json` | Keys and notification details typed into the Keys and Notifications pages. |
+| `widget-keys.json` | A hash of each account's home screen widget key. |
 | `areas/`, `shapes/` | Downloaded timetable areas and bus road shapes. They can be rebuilt. |
 | `walk-cache.json` | Cached street routes. It can be rebuilt. |
 | `notes-img/` | Photos attached to beta notes. |

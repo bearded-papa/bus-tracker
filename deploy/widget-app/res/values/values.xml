@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">Bus Tracker widget</string>
+    <string name="widget">Next journey</string>
+    <string name="about">When to leave for your next saved journey</string>
+    <string name="intro">In Bus Tracker open Settings, then Notifications, and find Home screen widget. Make a set-up code, copy it and paste it here.</string>
+    <string name="code">Set-up code</string>
+    <string name="save">Save and check</string>
+    <string name="add">Put the widget on my home screen</string>
+    <string name="forget">Forget this code</string>
+    <string name="sleep">If the widget stops updating, open your phone\'s Settings, Battery, Background usage limits, and add this app to Never sleeping apps.</string>
+    <color name="card">#F2123C42</color>
+    <color name="alert">#F2A63A12</color>
+    <color name="alert_solid">#D4541F</color>
+    <color name="ink">#FFFFFF</color>
+    <color name="soft">#C9DBDC</color>
+    <color name="warm">#FFC9A6</color>
+    <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:colorAccent">#D4541F</item>
+    </style>
+</resources>
