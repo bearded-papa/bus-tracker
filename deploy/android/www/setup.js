@@ -76,8 +76,20 @@
     drawPerm(n);
   }
   // Re-read the Android settings whenever the app comes back to the front (after a prompt or the settings screen) and redraw the permission step.
-  BT.onShow(function(){
-    BT.status().then(function(s){st=s;if(NAMES[cur]!=='address')draw()}).catch(function(){});
-  });
+  // When the setting being asked for turns on, show "On" for a moment and go on to the next step by itself. Android gives no signal when its prompt closes,
+  // so the status is also read every 1.5 s while a permission step is showing.
+  var advancing=false;
+  function refresh(){
+    var k=NAMES[cur];if(k==='address')return;
+    BT.status().then(function(s){
+      var before=isOn(k);st=s;draw();
+      if(!before&&isOn(k)&&!advancing){
+        advancing=true;var at=cur;
+        setTimeout(function(){advancing=false;if(cur===at)next()},800);
+      }
+    }).catch(function(){});
+  }
+  BT.onShow(refresh);
+  setInterval(function(){if(!document.hidden)refresh()},1500);
   draw();
 })();

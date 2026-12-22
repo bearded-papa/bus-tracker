@@ -1723,6 +1723,12 @@
    "date": "2026-12-22",
    "title": "Android app: set-up guide and \"This app\" screen",
    "text": "The Android test app now has a set-up guide that explains each setting in plain words: your server address, location all the time, notifications and battery Unrestricted. Each step can be skipped. Inside the app, Settings has a \"This app\" row with the server address, the permission states, run the guide again and sign out. The website looks the same everywhere else."
+  },
+  {
+   "id": "2026-11-15.580",
+   "date": "2026-12-22",
+   "title": "Android set-up guide moves on by itself",
+   "text": "In the Android app's set-up guide, once a setting turns on (location, notifications or battery) the guide shows \"On\" for a moment and goes straight to the next step."
   }
  ]
 }
