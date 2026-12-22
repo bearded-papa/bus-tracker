@@ -231,6 +231,40 @@ class WeekPatterns(unittest.TestCase):
         self.assertTrue(self.runs(r, 2026, 11, 18)); self.assertFalse(self.runs(r, 2026, 11, 21))
 
 
+class FollowShifts(unittest.TestCase):
+    SH = {"anchor": "2026-12-14", "pattern": ["-", "-", "7", "7", "7", "-", "-"] + ["7", "7", "-", "-", "-", "8", "-"], "swaps": {"2026-12-16": "-", "2026-12-17": "-"}}
+
+    def setUp(self): self.saved = m.STATE.get("shifts"); m.STATE["shifts"] = self.SH
+    def tearDown(self):
+        if self.saved is None: m.STATE.pop("shifts", None)
+        else: m.STATE["shifts"] = self.saved
+
+    def runs(self, r, y, mo, d): return m.rule_runs(r, datetime.date(y, mo, d))
+
+    def test_a_rule_that_follows_shifts_runs_only_on_shift_days(self):
+        r = {"days": [0, 1, 2, 3, 4], "shifts": True}
+        self.assertFalse(self.runs(r, 2026, 12, 14))   # Mon week 1: off
+        self.assertTrue(self.runs(r, 2026, 12, 18))    # Fri week 1: 7am
+        self.assertTrue(self.runs(r, 2026, 12, 21))    # Mon week 2: 7am (its own days would also say yes)
+        self.assertTrue(self.runs(r, 2026, 12, 26))    # Sat week 2: 8am (its own days say no)
+        self.assertTrue(self.runs(r, 2026, 12, 22))    # Tue week 2: 7am
+        self.assertFalse(self.runs(r, 2026, 12, 23))   # Wed week 2: off (its own days would say yes)
+
+    def test_swaps_win_over_the_pattern(self):
+        r = {"days": [0, 1, 2, 3, 4], "shifts": True}
+        self.assertFalse(self.runs(r, 2026, 12, 16)); self.assertFalse(self.runs(r, 2026, 12, 17))   # 7am days swapped to off
+
+    def test_without_a_rota_it_uses_its_own_days(self):
+        m.STATE.pop("shifts", None)
+        r = {"days": [0], "shifts": True}
+        self.assertTrue(self.runs(r, 2026, 12, 14)); self.assertFalse(self.runs(r, 2026, 12, 15))
+
+    def test_a_rule_that_does_not_follow_ignores_the_rota(self):
+        r = {"days": [0]}
+        self.assertTrue(self.runs(r, 2026, 12, 14))
+        self.assertIn("day off", m.skip_note({"days": [0], "shifts": True}, datetime.date(2026, 12, 14)))
+
+
 REAL_NOTIFY = m.notify   # Base.setUp swaps m.notify for a recorder; the switch tests need the real one
 
 

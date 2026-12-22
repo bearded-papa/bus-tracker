@@ -1297,6 +1297,8 @@ _DAYN = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 def skip_note(r, day):
     """Why a daily rule does not run today, in words: a week pattern says which week of the pattern this is, otherwise it lists the weekdays."""
+    if r.get("shifts") and shift_kind(STATE.get("shifts"), day) is not None:
+        return "not today: your shifts say " + _DAYN[day.weekday()] + " " + day.isoformat() + " is a day off"
     wk = r.get("weeks")
     if wk and r.get("anchor"):
         try:
@@ -1307,8 +1309,22 @@ def skip_note(r, day):
     return "not a day this one runs (it runs " + (", ".join(_DAYN[i] for i in sorted(set(r.get("days") or []))) or "no days") + ")"
 
 
+def shift_kind(sh, day):
+    """What the work rota (STATE["shifts"], the Shifts tab) says for this date: "-" off, "7" or "8" a shift; None when there is no usable rota. A swap for the date wins over the fortnight pattern."""
+    try:
+        swap = (sh.get("swaps") or {}).get(day.isoformat())
+        if swap in ("-", "7", "8"): return swap
+        a = datetime.date.fromisoformat(sh["anchor"])
+        k = sh["pattern"][(day - a).days % 14]
+        return k if k in ("-", "7", "8") else None
+    except Exception: return None
+
+
 def rule_runs(r, day):
-    """Does daily rule r run on this date? A rule with a week pattern (`weeks`: one list of weekdays per week, counted from the Monday in `anchor`) follows it; any other rule uses its weekdays."""
+    """Does daily rule r run on this date? A rule that follows the shifts (`shifts`) runs on the days the rota says are shifts (when no rota is saved, it uses its own days). A rule with a week pattern (`weeks`: one list of weekdays per week, counted from the Monday in `anchor`) follows it; any other rule uses its weekdays."""
+    if r.get("shifts"):
+        k = shift_kind(STATE.get("shifts"), day)
+        if k is not None: return k != "-"
     wk = r.get("weeks")
     if wk and r.get("anchor"):
         try:
@@ -2214,11 +2230,12 @@ class H(BaseHTTPRequestHandler):
                 if jid and not re.fullmatch(r"[A-Za-z0-9]{1,20}", jid): raise ValueError
                 lead = max(60, min(3600, int(b["lead"]))) if b.get("lead") else 0
                 walk = max(0, min(3600, int(b["walk"]))) if lead and b.get("walk") is not None else None   # the walk alone: the time to get ready comes from Settings
+                follow_shifts = bool(b.get("shifts"))   # run on the days the Shifts tab says are shifts instead of the days above
                 follow = bool(b.get("follow")) and mode == "depart" and bool(route.strip())
                 then = re.sub(r"[^A-Za-z0-9 ,.'&()-]", "", _txt(b.get("then"), 80)).strip() if route.strip() else ""   # a planned change, e.g. 'then change at X for the 328': shown in the set-off message
                 with LOCK:
                     if len(STATE["commutes"]) >= lim("commutes"): return self.send(400, {"error": "too many commutes"})
-                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"weeks": weeks, "anchor": anchor.isoformat()} if weeks else {}), **({"jid": jid} if jid else {}), **({"lead": lead} if lead else {}), **({"walk": walk} if walk is not None else {}), **({"follow": True} if follow else {}), **({"then": then} if then else {})}); save_state(STATE)
+                    STATE["commutes"].append({"id": uuid.uuid4().hex[:10], "name": name, "stop": stop, "to": to, "mode": mode, "route": route, "days": days, "time": secs, "on": True, **({"weeks": weeks, "anchor": anchor.isoformat()} if weeks else {}), **({"jid": jid} if jid else {}), **({"shifts": True} if follow_shifts else {}), **({"lead": lead} if lead else {}), **({"walk": walk} if walk is not None else {}), **({"follow": True} if follow else {}), **({"then": then} if then else {})}); save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/early"):   # a daily alert's "set off earlier" notice: on/off, window and gap (minutes)
                 cid = self.path.split("/")[3]; b = self.body()
@@ -2229,6 +2246,15 @@ class H(BaseHTTPRequestHandler):
                         if x["id"] == cid:
                             if on and (x.get("mode", "depart") != "depart" or not x.get("lead")): return self.send(400, {"error": "Only a leave-at set-off alert can warn you to set off earlier"})
                             x["early"] = on; x["early_win"] = win * 60; x["early_gap"] = gap * 60; x.pop("early_now", None)
+                    save_state(STATE)
+                return self.send(200, self.view())
+            if self.path.startswith("/api/commutes/") and self.path.endswith("/shifts"):   # {"on": bool}: make an existing daily alert follow the Shifts tab, or go back to its own days
+                cid = self.path.split("/")[3]; on = bool(self.body().get("on"))
+                with LOCK:
+                    for x in STATE["commutes"]:
+                        if x["id"] == cid:
+                            if on: x["shifts"] = True
+                            else: x.pop("shifts", None)
                     save_state(STATE)
                 return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
