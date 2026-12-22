@@ -1,7 +1,13 @@
 // Setup screen of the Android wrapper: asks for the server address, checks that the server answers, then hands it to the native side, which saves it and opens the site.
 (function(){
   var addr=document.getElementById('addr'),go=document.getElementById('go'),msg=document.getElementById('msg');
-  var P=window.Capacitor&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('ServerAddress'):null;
+  // The page is plain HTML, so the Capacitor JavaScript library is not loaded here; the app's native bridge (window.Capacitor) is injected by Android itself
+  // and offers nativePromise(plugin, method, options) for calling our ServerAddress plug-in.
+  var C=window.Capacitor;
+  var P=C&&C.nativePromise?{
+    get:function(){return C.nativePromise('ServerAddress','get',{})},
+    set:function(o){return C.nativePromise('ServerAddress','set',o)}
+  }:(C&&C.Plugins&&C.Plugins.ServerAddress)||null;
   function say(t,c){msg.textContent=t;msg.className=c||''}
   function clean(v){
     v=(v||'').trim().replace(/\/+$/,'');
@@ -28,8 +34,9 @@
     try{
       await check(url);
       say('The server answered. Opening it…','ok');
-      if(!P)throw new Error('The app could not save the address (setup plug-in missing).');
+      if(!P)throw new Error('The app could not save the address (the app bridge is missing: '+(C?'no nativePromise':'no Capacitor')+').');
       await P.set({url:url});
+      setTimeout(function(){go.disabled=false},6000);      // the app opens the site by itself; this only frees the button if that did not happen
     }catch(e){
       say((e&&e.message?e.message:'Could not reach the server.')+' Check the address and that your phone has a connection.','bad');
       go.disabled=false;
