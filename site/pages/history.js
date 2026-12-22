@@ -37,6 +37,7 @@ export function initHistory(dep){
     if(h.matched_share!=null)row('Matched to a timetable trip',Math.round(h.matched_share*100)+'% ('+h.matched+' of '+(h.matched+h.unmatched)+' since the server started)',h.matched_share<.7?'stbad':'stok');
     row('Raw positions kept (2 days)',String((h.positions||0).toLocaleString('en-GB')));
     if(h.errors)row('Failed checks since start',String(h.errors));
+    if(h.disk)row('Disk space free',(h.disk.free/1073741824).toFixed(1)+' GB of '+(h.disk.total/1073741824).toFixed(0)+' GB'+(h.disk.low?' (low)':''),h.disk.low?'stbad':'stok');
     const bar=el('div','ntbar');d.append(bar);
     const sw=el('button','jtool',h.on?'Switch recording off':'Switch recording on');sw.onclick=async()=>{sw.disabled=true;try{await api('POST','/history',{on:!h.on});toastMsg(h.on?'Recording switched off':'Recording switched on')}catch(e){toastMsg('Could not change it')}drawHistoryPage()};bar.append(sw);
     const rf=el('button','jtool','Refresh');rf.onclick=()=>drawHistoryPage();bar.append(rf);
@@ -64,6 +65,22 @@ export function initHistory(dep){
       });
     }else{c2.append(el('b',null,'Planned trips'));c2.append(el('small',null,'The first count appears after 04:00 tomorrow, when the day is over.'))}
     d.append(c2);
+    if((h.operators||[]).length){   // last 7 days by bus company: on time = from a minute early to five minutes late
+      const c=el('div','wncard');c.append(el('b',null,'By bus company, last 7 days'));
+      h.operators.forEach(o=>{const r=el('div','strow');r.append(el('span',null,o.op+' ('+o.rows.toLocaleString('en-GB')+' stop times)'));r.append(el('b',o.on_time<.7?'stbad':null,Math.round(o.on_time*100)+'% on time · '+(o.avg_late>0?o.avg_late+' min late':Math.abs(o.avg_late)+' min early')+' on average'));c.append(r)});
+      c.append(el('small',null,'On time means from 1 minute early to 5 minutes late. Only companies with at least 20 saved stop times are shown.'));d.append(c);
+    }
+    if((h.stops||[]).length){
+      const c=el('div','wncard');c.append(el('b',null,'Stops where buses run latest, last 7 days'));
+      h.stops.forEach(o=>{const r=el('div','strow');r.append(el('span',null,o.stop));r.append(el('b',null,o.avg_late+' min on average ('+o.rows+')'));c.append(r)});d.append(c);
+    }
+    const c4=el('div','wncard');c4.append(el('b',null,'Messages and download'));
+    const nt=h.notes||{};
+    const nsw=(txt,key)=>{const b=el('button','jtool',txt+': '+(nt[key]?'on':'off'));b.onclick=async()=>{b.disabled=true;try{await api('POST','/history',{[key]:!nt[key]});drawHistoryPage()}catch(e){toastMsg('Could not save');b.disabled=false}};return b};
+    c4.append(el('small',null,'Admins get a message if no bus is saved for 30 minutes, or the disk is nearly full, and a daily summary each morning.'));
+    const nb=el('div','ntbar');nb.append(nsw('Quiet or full-disk message','stale'),nsw('Daily summary','daily'));c4.append(nb);
+    const dl=el('div','ntbar');[[1,'Download 1 day (CSV)'],[7,'Download 7 days (CSV)']].forEach(([n,t])=>{const a=el('a','jtool',t);a.href='api/history/export.csv?days='+n;a.setAttribute('download','');dl.append(a)});c4.append(dl);
+    d.append(c4);
     const c3=el('div','wncard');c3.append(el('b',null,'Times recording stopped'));
     if(!(h.gaps||[]).length)c3.append(el('small',null,'None yet. Times in a gap should be left out of any figures.'));
     (h.gaps||[]).forEach(g=>{const r=el('div','strow');r.append(el('span',null,when(g.from)+' to '+when(g.to)));r.append(el('b',null,g.why));c3.append(r)});

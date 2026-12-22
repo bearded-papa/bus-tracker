@@ -1627,6 +1627,12 @@
    "date": "2026-12-22",
    "title": "The server now remembers how late buses run",
    "text": "A quiet recorder on the server now saves, for every bus in your downloaded map areas, when it passed each stop and how late that was. Nothing changes on the map, in the planner or in alerts yet: this is the start of a record, so later versions can say which buses to trust. Admins can see it under Admin > Bus history: whether it is recording, how much it has saved, how well buses match the timetable, small charts, and a switch to turn it off. It needs the API container redeployed in Arcane. Not tried against the real timetable yet: check Bus history after a day and tell me what looks wrong."
+  },
+  {
+   "id": "2026-11-15.564",
+   "date": "2026-12-22",
+   "title": "Bus history now warns you and breaks things down",
+   "text": "The bus recorder now tells admins if no bus has been saved for 30 minutes or the disk is nearly full, and sends a short summary each morning (both can be switched off under Admin > Bus history). That page also shows each bus company's on-time share, the stops where buses run latest, free disk space, and a download of the saved times as CSV. The Status page has a new Bus recorder row that turns red when something is wrong. API container redeploy needed. Not tried on real recorded data yet."
   }
  ]
 }

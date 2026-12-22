@@ -290,7 +290,7 @@ def status_info(force_update=False):
                "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:], "notify_log": NOTIFY_LOG[-20:], "alert_log": ALERT_LOG[-30:], "tt_log": TT_LOG[-8:],
                "weather": dict(weather.STATS), "places": places.stats(), "map_builds": areas.build_history()[-5:], "counts": counts, "shape_files": nshp,
                "trains": {"file": trainfile.status().get("have", False), "age_days": trainfile.age_days(), "index": trainindex.status(), "inbox": trainfile.inbox_status()},
-               "routes": {n: providers.available(n) for n in ("telegram", "pushover", "email")},
+               "routes": {n: providers.available(n) for n in ("telegram", "pushover", "email")}, "history": history.brief(),
                "paused": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
                "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), "public_url": bool(PUBLIC)}}
     return out
@@ -1976,6 +1976,13 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, dict(status_info("update=1" in self.path), seen_as={"ip": self.client_ip(), "proxy": bool(self.headers.get("X-Forwarded-For"))}))
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
         if self.path.split("?")[0] == "/api/history": return self.send(200, history.status())
+        if self.path.split("?")[0] == "/api/history/export.csv":   # admin only (checked in guarded()); a download, never cached
+            try: days = int((urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("days") or ["1"])[0])
+            except ValueError: days = 1
+            data = history.export_csv(days).encode()
+            self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Disposition", 'attachment; filename="bus-history-%dd.csv"' % max(1, min(7, days))); self.send_header("Content-Length", str(len(data)))
+            self.end_headers(); self.wfile.write(data); return
         self.send(404, {"error": "not found"})
 
     def _do_PUT(self):
@@ -2013,7 +2020,7 @@ class H(BaseHTTPRequestHandler):
     def _do_POST(self):
         try:
             if self.path == "/api/history":   # the lateness recorder's on/off switch (admin only: checked in guarded())
-                history.set_on(bool(self.body().get("on"))); return self.send(200, history.status())
+                b = self.body(); history.set_on(None if b.get("on") is None else bool(b["on"]), b.get("stale"), b.get("daily")); return self.send(200, history.status())
             if self.path.startswith("/api/areas"):
                 try:
                     if self.path == "/api/areas/custom":
