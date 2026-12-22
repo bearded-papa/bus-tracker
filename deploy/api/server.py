@@ -25,6 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 from geo import bng_to_wgs84, _km, rad, dist_m, seg_frac, uk_secs, parse_time   # moved to geo.py; kept here under the same names
 from journeys import _txt, _num, _pt, _trip, clean_journeys   # moved to journeys.py
+from shifts import clean_shifts
 
 DATA = os.environ.get("DATA_DIR", "/data")
 SHAPES = {}          # region tag -> (file mtime, {shape key: flat points}), loaded on first use (reloaded when the server restarts)
@@ -1920,6 +1921,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"last": last, "items": items})
         if self.path.split("?")[0] == "/api/trains/file":   # how old the uploaded timetable file is (any signed-in user: the pop-over cards read it)
             return self.send(200, trainfile.age_info())
+        if self.path.split("?")[0] == "/api/shifts":   # the work-shift rota (Shifts tab): null until it has been saved
+            with LOCK: return self.send(200, {"shifts": STATE.get("shifts")})
         if self.path.split("?")[0] == "/api/timetable/days":   # which days' bus timetables can be loaded (today, tomorrow, the extra days): the Shifts check says "not checked" for the rest
             return self.send(200, {"days": areas.days_available()})
         if self.path.split("?")[0] == "/api/trains/scheduled":   # trains from the uploaded timetable file (tomorrow, or beyond the live board's 3 hours); no live delays
@@ -2024,6 +2027,10 @@ class H(BaseHTTPRequestHandler):
                 clean = {k: v for k, v in pr.items() if k in PREF_KEYS and isinstance(v, str) and len(v) <= (20000 if k == "bt-read" else 80 if k == "jstart" else 40)}
                 with LOCK: STATE["prefs"] = clean; save_state(STATE)
                 return self.send(200, {"prefs": clean})
+            if self.path == "/api/shifts":
+                sh = clean_shifts(self.body(30000))
+                with LOCK: STATE["shifts"] = sh; save_state(STATE)
+                return self.send(200, {"shifts": sh})
             if self.path == "/api/favs":
                 favs = self.body()
                 if not isinstance(favs, list): raise ValueError
@@ -2337,8 +2344,8 @@ class H(BaseHTTPRequestHandler):
 
 # ----- the demo account: read-only apart from its own saved places, trips and stops; wiped every 24 hours -----
 PREF_KEYS = ("bt-theme", "bt-style", "bt-pace", "bt-clock", "bt-start", "bt-text", "bt-pinshw", "bt-awake", "bt-read", "bt-autoupd", "jstart")
-DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/pois", "/api/walk")
-DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs")
+DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/pois", "/api/walk", "/api/shifts", "/api/timetable/days")
+DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs", "/api/shifts")
 
 
 DEMO_CAP = {"/api/geocode": 40, "/api/walk": 80, "/api/weather": 40}   # all demo visitors together, per hour: place search, walking routes and weather use the stack's keys and services
