@@ -30,6 +30,15 @@ public class MainActivity extends BridgeActivity {
         route(getIntent());
     }
 
+    /** Tells the set-up screens the app is back in front (after an Android prompt or settings screen), so they re-read the settings at once. */
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('btresume'))", null);
+        }
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
