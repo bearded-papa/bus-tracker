@@ -52,6 +52,9 @@ class View(ta.Base):
         self.d = ta.load([stop("A", "Clock Tower"), stop("B", "Town", 53.65, -1.78)],
                          [trip("501", hms(7, 48), [0, 1], [hms(7, 48), hms(8, 1)]), trip("501", hms(8, 9), [0, 1], [hms(8, 9), hms(8, 22)])])
         p = mock.patch.object(m.weather, "forecast", return_value=(None, "")); self.fc = p.start(); self.addCleanup(p.stop)
+        # other test files leave their own fake live buses on the server, so set "no live bus" here
+        for name, value in (("fetch_buses", []), ("match_bus", None)):
+            q = mock.patch.object(m, name, return_value=value); q.start(); self.addCleanup(q.stop)
 
     def rule(self, **k): return {"id": "r1", "name": "Work", "stop": "A", "to": "B", "mode": "depart", "route": "", "days": [0, 1, 2, 3, 4], "time": hms(7, 40), "walk": 360, "lead": 660, "on": True, **k}
     def at(self, t, **k): m.STATE["commutes"] = [self.rule(**k)]; ta.CLOCK.t = t; return m.widget_view()
