@@ -6,4 +6,7 @@
     <string name="custom_url_scheme">uk.bustracker.app</string>
     <string name="shortcut_change_server">Change server</string>
     <string name="shortcut_change_server_long">Change the server address</string>
+    <string name="shortcut_plan">Plan a journey</string>
+    <string name="shortcut_near">Near me</string>
+    <string name="shortcut_saved">Saved</string>
 </resources>

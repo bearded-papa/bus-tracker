@@ -338,6 +338,7 @@ if(manualLoc&&!fromLink)setTimeout(()=>locate(),0);
 function openFromHash(){
   const p=new URLSearchParams(location.hash.slice(1)),k=p.get('open');if(!k)return;
   p.delete('open');try{history.replaceState(null,'',location.pathname+location.search+(p.toString()?'#'+p.toString():''))}catch(e){}
+  if(k==='share'){window.jShare=p.get('text')||'';p.delete('text');try{history.replaceState(null,'',location.pathname+location.search+(p.toString()?'#'+p.toString():''))}catch(e){}openPage('journey');return}
   if(k==='plan')openPage('journey');else if(k==='near')toggleNear();else if(k==='saved')openPage(savedTab);else if(k==='alerts')openPage('alerts');
 }
 // ---- First-run tour: short cards, shown once per device and replayable from the menu ----
