@@ -16,7 +16,9 @@ window.drawSettingsPage=initSettings({api:(...a)=>api(...a),bnEnable:(...a)=>bnE
 // Settings > This device: open on Planner or Saved instead of the map (only when no link was followed)
 try{const sp=localStorage.getItem('bt-start');if((sp==='plan'||sp==='saved')&&!location.hash)setTimeout(()=>openPage(sp==='plan'?'journey':'saved'),1200)}catch(e){}
 import {initStatus} from '../pages/status.js';
+import {initHistory} from '../pages/history.js';
 // The Status page lives in status.js (step 3 of the split). It is set up here, after the classic scripts, and reached by the name drawStatusPage.
+window.drawHistoryPage=initHistory({api:(...a)=>api(...a),hero:(...a)=>hero(...a),toastMsg:(...a)=>toastMsg(...a)});
 window.drawStatusPage=initStatus({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),reportDialog:(...a)=>reportDialog(...a),toastMsg:(...a)=>toastMsg(...a),ttStale:()=>ttStale(),API:()=>API,ERRL:()=>ERRL,SRCH:()=>SRCH,WALKSPD:()=>WALKSPD,TT:()=>TT,clearErrors:()=>{ERRL=[];try{localStorage.removeItem('bt-errs')}catch(e){}}});
 window.WX=initWeather({
   api:(m,p)=>api(m,p),

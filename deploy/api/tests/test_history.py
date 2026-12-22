@@ -1,0 +1,97 @@
+"""The lateness recorder (history.py): tiles, matching, passing times, the end-of-day count, status. Made-up data only: proves nothing about the real timetable.
+Run: python3 -m unittest discover -s deploy/api/tests -v"""
+import os, sys, tempfile, unittest
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
+TMP = tempfile.mkdtemp()
+for k, v in (("BODS_API_KEY", "x"), ("DATA_DIR", os.path.join(TMP, "data")), ("TIMETABLE", os.path.join(TMP, "t.json"))): os.environ.setdefault(k, v)
+import server, history  # noqa: E402
+
+STOPS = [["A", 53.6400, -1.8000, "A"], ["B", 53.6500, -1.8000, "B"], ["C", 53.6500, -1.7800, "C"]]
+TRIP = ["12", "Town", "NOCX", "O1", 54000, [0, 1, 2], [54000, 54300, 54600]]   # 15:00 A, 15:05 B, 15:10 C
+D = {"date": "2026-12-22", "stops": STOPS, "trips": [TRIP]}
+AIMED = "2026-12-22T15:00:00+00:00"
+
+
+def bus(t, lat, lon, op="NOCX", line="12", vid="V1"):
+    return {"id": vid, "line": line, "op": op, "origin": "O1", "aimed": AIMED, "lat": lat, "lon": lon, "time": f"2026-12-22T{t}+00:00"}
+
+
+class Recorder(unittest.TestCase):
+    def setUp(self):
+        history._db["c"] = None; history.STATE.clear(); history.IDX.update(mt=None, by={})
+        for k in history.ST:
+            if isinstance(history.ST[k], int) and k != "on": history.ST[k] = 0
+        history.DEP.update(data=os.path.join(TMP, "h" + str(id(self))), key="x", log=lambda *a: None, boxes=lambda: [], tt=lambda: D, lib=server)
+        self.db = history.conn()
+        self.now = 1766415600   # 2026-12-22 15:00 UTC
+
+    def feed(self, buses):
+        return history.process(buses, self.now + 7200, D, 1, self.db)
+
+    def test_tiles_join_overlaps_and_cut_big_areas(self):
+        self.assertEqual(len(history.tiles([(53.0, -2.0, 53.2, -1.8), (53.1, -1.9, 53.3, -1.7)])), 1)
+        self.assertEqual(len(history.tiles([(53.0, -2.0, 53.1, -1.9), (54.0, -2.0, 54.1, -1.9)])), 2)
+        self.assertGreater(len(history.tiles([(52.0, -3.0, 54.0, 0.0)])), 4)
+        self.assertEqual(history.tiles([]), [])
+
+    def test_a_bus_leaving_and_passing_a_stop_is_saved_with_its_lateness(self):
+        self.feed([bus("15:00:30", 53.6400, -1.8000)])                # at the first stop
+        self.feed([bus("15:02:00", 53.6410, -1.8000)])                # moved off: leaves at 15:02 (2 min late)
+        self.feed([bus("15:08:00", 53.6505, -1.7999)])                # just past B
+        rows = self.db.execute("SELECT stop_idx, kind, planned, actual, gap FROM stop_times ORDER BY stop_idx").fetchall()
+        self.assertEqual([r[0] for r in rows], [0, 1])
+        self.assertEqual(rows[0][1], "left"); self.assertEqual(rows[0][3] - rows[0][2], 120)
+        self.assertEqual(rows[1][1], "passed"); self.assertTrue(120 <= rows[1][3] - rows[1][2] <= 420)
+        self.assertEqual(rows[1][4], 360)    # the two sightings it was worked out from were six minutes apart
+
+    def test_the_same_position_twice_saves_nothing_new(self):
+        b = bus("15:00:30", 53.6400, -1.8000)
+        self.feed([b]); self.feed([b])
+        self.assertEqual(self.db.execute("SELECT samples FROM runs").fetchone()[0], 1)
+
+    def test_a_gap_longer_than_ten_minutes_is_not_joined(self):
+        self.feed([bus("15:01:00", 53.6410, -1.8000)])
+        self.feed([bus("15:20:00", 53.6505, -1.7999)])
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 0)
+
+    def test_another_operator_on_the_same_route_number_is_not_matched(self):
+        self.feed([bus("15:01:00", 53.6410, -1.8000, op="OTHER")])
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM runs").fetchone()[0], 0)
+        self.assertEqual(history.ST["unmatched"], 1)
+
+    def test_a_bus_far_from_the_line_is_not_on_the_trip(self):
+        self.feed([bus("15:01:00", 53.6410, -1.8000)]); self.feed([bus("15:08:00", 53.70, -1.70)])
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 0)
+
+    def test_end_of_day_marks_seen_partly_and_no_sign(self):
+        t2 = ["12", "Town", "NOCX", "O1", 57600, [0, 1, 2], [57600, 57900, 58200]]   # 16:00: never seen
+        d = dict(D, trips=[TRIP, t2])
+        history.register_day(d, self.db)
+        self.feed([bus("15:00:30", 53.6400, -1.8000)]); self.feed([bus("15:01:00", 53.6410, -1.8000)]); self.feed([bus("15:06:00", 53.6505, -1.7999)])   # 2 of 3 stops recorded
+        history.close_day("2026-12-22", self.db)
+        st = dict(self.db.execute("SELECT planned, status FROM trips").fetchall())
+        self.assertEqual(sorted(st.values()), ["none", "seen"])
+        self.assertEqual(history.close_day("2026-12-22", self.db), 0)   # only once
+
+    def test_yesterdays_late_trips_are_not_planned_again_today(self):
+        d = dict(D, trips=[TRIP, ["12", "x", "NOCX", "O1", -600, [0, 1], [-600, 100]]])
+        self.assertEqual(history.register_day(d, self.db), 1)
+
+    def test_status_and_prune(self):
+        self.feed([bus("15:01:00", 53.6410, -1.8000)]); self.db.commit()
+        s = history.status(); self.assertEqual(s["runs"], 1); self.assertGreater(s["file_bytes"], 0)
+        history.prune(self.now + 7200 + 3 * 86400, self.db)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM positions").fetchone()[0], 0)
+
+    def test_the_off_switch_is_remembered(self):
+        history.set_on(False); history.ST["on"] = True
+        history.init(history.DEP["data"], "x", lambda *a: None, lambda: [], lambda: D, server)
+        self.assertFalse(history.ST["on"]); history.set_on(True)
+
+    def test_a_safe_copy_for_backups(self):
+        self.feed([bus("15:01:00", 53.6410, -1.8000)])
+        self.assertTrue(history.backup()); self.assertTrue(os.path.exists(os.path.join(history.hdir(), "history-backup.sqlite")))
+
+
+if __name__ == "__main__":
+    unittest.main()
