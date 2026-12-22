@@ -9,18 +9,21 @@ Times it could not have seen (the recorder or the feed was down) are written to 
 
 server.py hands in what it already knows (timetable, locate, parse_time...) through init(), so this file has no import of server.py.
 """
-import datetime, json, math, os, sqlite3, threading, time, urllib.parse, urllib.request
+import csv, datetime, io, json, math, os, shutil, sqlite3, threading, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 POLL = int(os.environ.get("HISTORY_SECONDS", "30"))
 KEEP_POSITIONS = 48 * 3600          # raw positions kept this long, to check a doubtful time against what the feed said
 MAX_GAP = 600                       # seconds: two sightings further apart than this are not joined into a passing time
+STALE = 1800                        # seconds with no bus saved before admins are told
+ON_TIME = (-60, 300)                # seconds: from a minute early to five minutes late counts as on time (the usual UK measure)
+LOW_DISK = (1 << 30, 0.10)          # admins are told when less than 1 GB or 10% of the disk is free
 MAX_OFF = 300                       # metres: a bus further than this from its trip's line is not on it
 TILE = (0.6, 0.4)                   # largest request box, degrees (lon, lat); bigger areas are cut into tiles
 DEP = {"lib": None, "key": "", "log": print, "data": "/data", "boxes": lambda: [], "tt": lambda: None}
 LOCK = threading.Lock()
 ST = {"on": True, "running": False, "last_poll": 0, "last_bus": 0, "polls": 0, "errors": 0, "error": "", "buses": 0, "matched": 0, "unmatched": 0,
-      "no_operator": 0, "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
+      "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
 STATE = {}          # (vehicle, route, origin, aimed epoch) -> last sighting of that run
 IDX = {"mt": None, "by": {}}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
 _db = {"c": None}
@@ -36,15 +39,19 @@ def init(data, key, log, boxes, timetable, lib):
     """lib: the bits of server.py needed to follow a bus along a trip: TT, parse_time, uk_secs, locate, LON."""
     DEP.update(data=data, key=key, log=log, boxes=boxes, tt=timetable, lib=lib)
     try:
-        with open(cfgpath()) as f: ST["on"] = bool(json.load(f).get("on", True))
+        with open(cfgpath()) as f: c = json.load(f)
+        ST["on"] = bool(c.get("on", True)); ST["notes"] = {"stale": bool(c.get("stale", True)), "daily": bool(c.get("daily", True))}
     except (OSError, ValueError): ST["on"] = True
 
 
-def set_on(on):
-    ST["on"] = bool(on)
+def set_on(on, stale=None, daily=None):
+    """The admin switches: recording on/off, and the two messages (stale recorder / disk space, daily summary). None leaves a switch as it was."""
+    if on is not None: ST["on"] = bool(on)
+    if stale is not None: ST["notes"]["stale"] = bool(stale)
+    if daily is not None: ST["notes"]["daily"] = bool(daily)
     os.makedirs(hdir(), exist_ok=True)
     tmp = cfgpath() + ".tmp"
-    with open(tmp, "w") as f: json.dump({"on": ST["on"]}, f)
+    with open(tmp, "w") as f: json.dump({"on": ST["on"], **ST["notes"]}, f)
     os.replace(tmp, cfgpath())
 
 
@@ -251,11 +258,12 @@ def loop():
                         gap(ST["down_since"], now, "feed or recorder was down: " + ST["error"][:80]); ST["down_since"] = 0
                     ST["error"] = ""
                     if now - last_prune > 3600: prune(now); last_prune = now
+                    watch(now)
                     lt = datetime.datetime.now(DEP["lib"].LON)
                     if lt.hour >= 4:
                         y = (lt - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
                         if last_close != y:
-                            close_day(y); last_close = y
+                            close_day(y); last_close = y; daily_summary(y)
                             try: backup()
                             except Exception as e: DEP["log"]("history backup:", repr(e)[:120])
                 except Exception as e:
@@ -266,13 +274,79 @@ def loop():
                 if ST["running"] and ST["last_poll"]: gap(ST["last_poll"], int(time.time()), "switched off" if not ST["on"] else "no BODS key")
                 ST["running"] = False
         except Exception as e: DEP["log"]("history recorder loop:", repr(e)[:150])
+        try: watch(int(time.time()))     # also while the feed is failing: that is when "no bus for 30 minutes" matters most
+        except Exception as e: DEP["log"]("history watch:", repr(e)[:120])
         time.sleep(POLL)
+
+
+# ---------- messages to admins ----------
+def tell(title, text):
+    """One message for every admin, through server.py's tell_admins. A failure here never stops the recorder."""
+    try: DEP["lib"].tell_admins(title, text)
+    except Exception as e: DEP["log"]("history message:", repr(e)[:120])
+
+
+def disk():
+    try: u = shutil.disk_usage(DEP["data"]); return {"free": u.free, "total": u.total, "low": u.free < LOW_DISK[0] or u.free < u.total * LOW_DISK[1]}
+    except OSError: return None
+
+
+def watch(now):
+    """Tell admins (once per problem) when the recorder has saved no bus for STALE seconds, or when the disk is nearly full (at most once a day)."""
+    if not ST["notes"]["stale"] or not DEP["key"]: return
+    if ST["on"] and ST["started"] and now - max(ST["last_bus"], ST["started"]) > STALE:
+        if not ST["stale_told"]:
+            ST["stale_told"] = now
+            tell("Bus recorder has gone quiet", "No bus has been recorded for %d minutes. Check Admin, Bus history%s." % (STALE // 60, (": " + ST["error"]) if ST["error"] else ""))
+    elif ST["stale_told"] and now - ST["last_bus"] < 300: ST["stale_told"] = 0   # buses are coming in again: ready to tell once more
+    dk, today = disk(), datetime.date.fromtimestamp(now).isoformat()
+    if dk and dk["low"] and ST["disk_told"] != today:
+        ST["disk_told"] = today
+        tell("Server disk is nearly full", "Only %.1f GB is free, and the bus history file keeps growing. Make space or switch recording off in Admin, Bus history." % (dk["free"] / 1e9))
+
+
+def daily_summary(date, db=None):
+    """One message each morning about the day just closed: trips seen, how many buses were on time, the worst route. Once per day."""
+    if not ST["notes"]["daily"] or ST["daily_told"] == date: return False
+    ST["daily_told"] = date; db = db or conn()
+    st = {r[0]: r[1] for r in db.execute("SELECT status, COUNT(*) FROM trips WHERE service_date=? GROUP BY status", (date,))}
+    tot = sum(st.values())
+    if not tot: return False
+    ot = db.execute("SELECT COUNT(*), SUM(actual-planned BETWEEN ? AND ?) FROM stop_times WHERE service_date=?", (ON_TIME[0], ON_TIME[1], date)).fetchone()
+    worst = db.execute("SELECT route, AVG(actual-planned), COUNT(*) FROM stop_times WHERE service_date=? GROUP BY route HAVING COUNT(*)>=30 ORDER BY AVG(actual-planned) DESC LIMIT 1", (date,)).fetchone()
+    t = "%s: %d of %d planned trips seen (%d%%)." % (date, st.get("seen", 0), tot, round(100 * st.get("seen", 0) / tot))
+    if ot and ot[0]: t += " %d%% of recorded stop times were on time (%d stop times)." % (round(100 * (ot[1] or 0) / ot[0]), ot[0])
+    if worst: t += " Latest on average: route %s, %.1f min." % (worst[0], worst[1] / 60)
+    tell("Bus history, yesterday", t); return True
+
+
+# ---------- CSV download ----------
+def export_csv(days):
+    """The saved stop times of the last `days` days (1 to 7) as CSV text. late_seconds is actual minus planned."""
+    days = max(1, min(7, int(days or 1))); since = int(time.time()) - days * 86400
+    out = io.StringIO(); w = csv.writer(out)
+    w.writerow(["service_date", "route", "operator", "origin", "vehicle", "stop_id", "planned_utc", "actual_utc", "late_seconds", "kind", "gap_seconds"])
+    if os.path.exists(dbpath()):
+        db = sqlite3.connect(dbpath(), timeout=10)
+        for r in db.execute("SELECT service_date, route, operator, origin, vehicle, stop, planned, actual, actual-planned, kind, gap FROM stop_times WHERE actual>=? ORDER BY actual", (since,)):
+            w.writerow(r)
+        db.close()
+    return out.getvalue()
+
+
+def brief():
+    """A few fields for the Status page: is the recorder doing its job."""
+    now = int(time.time()); dk = disk()
+    quiet = bool(ST["on"] and DEP["key"] and ST["started"] and now - max(ST["last_bus"], ST["started"]) > STALE)
+    tot = ST["matched"] + ST["unmatched"]
+    return {"on": ST["on"], "key": bool(DEP["key"]), "running": ST["running"], "last_bus": ST["last_bus"], "error": ST["error"][:120], "quiet": quiet,
+            "matched_share": round(ST["matched"] / tot, 3) if tot else None, "disk_low": bool(dk and dk["low"])}
 
 
 # ---------- what the admin page shows ----------
 def status():
     out = {"on": ST["on"], "key": bool(DEP["key"]), "running": ST["running"], "last_poll": ST["last_poll"], "last_bus": ST["last_bus"], "polls": ST["polls"],
-           "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL}
+           "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL, "notes": dict(ST["notes"]), "disk": disk(), "quiet": brief()["quiet"]}
     try: size = os.path.getsize(dbpath())
     except OSError: size = 0
     out["file_bytes"] = size
@@ -297,6 +371,13 @@ def status():
         out["hours"] = [{"h": r[0], "rows": r[1]} for r in q("SELECT (actual-?)/3600, COUNT(*) FROM stop_times WHERE actual>=? GROUP BY 1 ORDER BY 1", (since, since))]
         out["gaps"] = [{"from": r[0], "to": r[1], "why": r[2]} for r in q("SELECT started, ended, why FROM gaps ORDER BY started DESC LIMIT 10")]
         out["positions"] = q("SELECT COUNT(*) FROM positions")[0][0]
+        wk = (time.time() - 7 * 86400)
+        # By operator and by stop, last 7 days. Lateness = actual minus planned; on time = a minute early to five minutes late.
+        out["operators"] = [{"op": r[0] or "?", "rows": r[1], "on_time": round((r[2] or 0) / r[1], 3), "avg_late": round(r[3] / 60, 1)} for r in q(
+            "SELECT operator, COUNT(*), SUM(actual-planned BETWEEN ? AND ?), AVG(actual-planned) FROM stop_times WHERE actual>=? GROUP BY operator HAVING COUNT(*)>=20 ORDER BY COUNT(*) DESC LIMIT 12", (ON_TIME[0], ON_TIME[1], wk))]
+        names = {x[0]: x[3] for x in (((DEP["tt"]() or {}).get("stops")) or [])}
+        out["stops"] = [{"stop": names.get(r[0], r[0]), "rows": r[1], "avg_late": round(r[2] / 60, 1)} for r in q(
+            "SELECT stop, COUNT(*), AVG(actual-planned) FROM stop_times WHERE actual>=? AND kind='passed' GROUP BY stop HAVING COUNT(*)>=30 ORDER BY AVG(actual-planned) DESC LIMIT 8", (wk,))]
         db.close()
     except sqlite3.Error as e: out["error_db"] = repr(e)[:120]
     return out

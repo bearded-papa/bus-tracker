@@ -92,6 +92,38 @@ class Recorder(unittest.TestCase):
         self.feed([bus("15:01:00", 53.6410, -1.8000)])
         self.assertTrue(history.backup()); self.assertTrue(os.path.exists(os.path.join(history.hdir(), "history-backup.sqlite")))
 
+    def test_stale_recorder_message_is_sent_once_and_rearms(self):
+        sent = []; old = history.tell; history.tell = lambda a, b: sent.append(a)
+        try:
+            history.ST.update(started=1000, last_bus=1000, on=True)
+            history.watch(1000 + 600); self.assertEqual(sent, [])            # only 10 minutes quiet
+            history.watch(1000 + 2000); history.watch(1000 + 2100); self.assertEqual(len(sent), 1)   # told once
+            history.ST["last_bus"] = 1000 + 2200; history.watch(1000 + 2300); self.assertEqual(history.ST["stale_told"], 0)   # buses are back
+            history.watch(1000 + 2300 + 2000); self.assertEqual(len(sent), 2)
+            history.ST["notes"]["stale"] = False; history.ST["stale_told"] = 0; history.watch(1000 + 9000); self.assertEqual(len(sent), 2)   # switched off
+        finally: history.tell = old; history.ST["notes"]["stale"] = True
+
+    def test_daily_summary_once_and_only_when_there_is_data(self):
+        sent = []; old = history.tell; history.tell = lambda a, b: sent.append((a, b))
+        try:
+            history.register_day(D, self.db)
+            self.feed([bus("15:00:30", 53.6400, -1.8000)]); self.feed([bus("15:01:00", 53.6410, -1.8000)]); self.feed([bus("15:06:00", 53.6505, -1.7999)])
+            history.close_day("2026-12-22", self.db)
+            self.assertTrue(history.daily_summary("2026-12-22", self.db)); self.assertFalse(history.daily_summary("2026-12-22", self.db))
+            self.assertEqual(len(sent), 1); self.assertIn("1 of 1 planned trips seen", sent[0][1])
+        finally: history.tell = old; history.ST["daily_told"] = ""
+
+    def test_operator_and_stop_tables_csv_and_brief(self):
+        for i in range(25):   # 25 stop times for one company: 20 on time, 5 ten minutes late
+            self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "12", "NOCX", "O1", i, "V1", 1, "B", (lambda n: n - (600 if i < 5 else 30))(int(__import__("time").time())), int(__import__("time").time()), 30, "passed"))
+        self.db.commit()
+        s = history.status(); o = s["operators"][0]
+        self.assertEqual((o["op"], o["rows"], o["on_time"]), ("NOCX", 25, 0.8))
+        self.assertEqual(s["stops"], [])    # under 30 passes: not shown
+        text = history.export_csv(1).splitlines(); self.assertEqual(len(text), 26); self.assertTrue(text[0].startswith("service_date,route"))
+        b = history.brief(); self.assertTrue(b["key"]); self.assertIn("disk_low", b)
+        self.assertEqual(history.export_csv(99).splitlines()[0], text[0])    # a silly number of days is capped, not an error
+
 
 if __name__ == "__main__":
     unittest.main()

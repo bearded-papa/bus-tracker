@@ -90,6 +90,8 @@ export function initStatus(dep){
       const c=s.counts||{};row('Saved on the server',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
       for(const q of (s.commutes||[]))row('Daily alert: '+q.name,(q.last?'last made '+q.last:'never made yet')+(q.note?' · '+(q.note_t?when(q.note_t)+' ':'')+q.note:' · not checked yet'));
       {const q=(s.commutes||[]).find(x=>x.last);alInfo=q?'last made '+q.last:'none made yet'}
+      if(s.history&&s.history.key){const hh=s.history,bad=hh.on&&(hh.quiet||hh.error||hh.disk_low);   // the bus lateness recorder (Admin, Bus history has the detail)
+        row('Bus recorder',!hh.on?'switched off':hh.quiet?'no bus saved for over 30 minutes'+(hh.error?': '+hh.error:''):hh.disk_low?'recording, but the disk is nearly full':hh.error?'trouble: '+hh.error:hh.last_bus?'recording, newest bus '+when(hh.last_bus)+(hh.matched_share!=null?', '+Math.round(hh.matched_share*100)+'% matched':''):'starting',bad?'stbad':'')}
       if(s.trains){const t=s.trains,ix=t.index||{},rp=ix.report||{},ib=t.inbox||{},ls=ib.last||{};
         row('Train timetable',t.file?'file saved'+(t.age_days!=null?', '+t.age_days+' days old':''):'none uploaded yet',t.age_days>=30?'stbad':'');
         row('Train index',ix.busy?'building: '+(ix.msg||''):ix.have?'built'+(rp.schedules?', '+rp.schedules+' schedules':'')+(rp.stations!=null?', '+rp.stations+' stations':''):(t.file?'not built yet':'none'),t.file&&!ix.have&&!ix.busy?'stbad':'');
