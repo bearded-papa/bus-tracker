@@ -956,3 +956,4 @@ html.dark .shcell.s-ok em{color:#6fcf8c}html.dark .shcell.s-lift em{color:#ff8a8
 .shtime{flex:1 1 0;min-width:0}.shrow>span:first-child{min-width:70px}.shbar .jfind{background:#1a73e8;color:#fff;font-weight:700;border:0;border-radius:10px}
 .shseg{display:flex;gap:6px;margin:8px 0}.shpick{flex:1;min-height:44px;font:inherit;font-weight:600;border:1px solid rgba(128,128,128,.5);border-radius:8px;background:transparent;color:inherit}.shpick.on{background:#1a73e8;border-color:#1a73e8;color:#fff}
 .shlink{display:block;min-height:44px;margin:2px 0;padding:0;border:0;background:transparent;color:#1a73e8;font:inherit;font-size:14px;text-align:left}html.dark .shlink{color:#8ab4f8}.shnote{display:block;opacity:.7;margin:2px 2px 12px}
+.shlink[hidden]{display:none}

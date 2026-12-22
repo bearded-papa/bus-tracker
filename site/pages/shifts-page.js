@@ -3,6 +3,9 @@
 // this file draws the page, keeps the rota on the server (/api/shifts) and loads one day's timetable at a time. Wired in main.js like history.js.
 export function initShifts(dep){
   const {api,tabsBar,placeSearch,loadDay,ukToday,toastMsg,distM}=dep;
+  // Home and Work follow the Home and Work pins unless a place was chosen here (then rota.home / rota.work hold it; null means follow the pin).
+  const pin=k=>{try{return dep.pins()[k]||null}catch(e){return null}};
+  const E=()=>Object.assign({},rota,{home:rota.home||pin('home'),work:rota.work||pin('work')});
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const hm=s=>{s=Math.round(s/60);const h=Math.floor(s/60)%24,m=s%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
   const dm=s=>Math.max(1,Math.round(s/60))+' min';
@@ -14,7 +17,7 @@ export function initShifts(dep){
   const CK='bt-shcheck';
   // What a saved answer depends on: the places and the times. Change any and the old answers are not used.
   const sig=r=>JSON.stringify([r.home,r.work,r.types,r.pattern]);
-  const cache=()=>{try{const c=JSON.parse(localStorage.getItem(CK)||'null');return c&&c.sig===sig(rota)?c:{sig:sig(rota),d:{}}}catch(e){return{sig:sig(rota),d:{}}}};
+  const cache=()=>{const g=sig(E());try{const c=JSON.parse(localStorage.getItem(CK)||'null');return c&&c.sig===g?c:{sig:g,d:{}}}catch(e){return{sig:g,d:{}}}};
   const putCache=c=>{try{localStorage.setItem(CK,JSON.stringify(c))}catch(e){}};
   // The nearest stops to a place on one day's timetable: {i, d} (stop number, metres), within 800 m, at most 10; else the nearest 3 within 3 km.
   function near(b,pl){
@@ -28,7 +31,7 @@ export function initShifts(dep){
   // Check every day with a shift in the next 14 days, one timetable at a time. Days the server has no timetable for stay "not checked".
   async function check(my,redraw){
     results={};days=[];
-    if(!rota||!shReady(rota))return;
+    if(!rota||!shReady(E()))return;
     let avail=[];try{avail=(await api('GET','/timetable/days',undefined,true)).days||[]}catch(e){}
     if(my!==run)return;
     const have=new Map(avail.map(x=>[x.date,x]));days=avail.map(x=>x.date);
@@ -44,7 +47,7 @@ export function initShifts(dep){
       const b=await loadDay(date);if(my!==run)return;
       if(!b){results[date]={state:'unchecked',why:'timetable would not load'};continue}
       const t=rota.types[kind],res=(()=>{try{
-        const ctx={TT:b.TT,tripsAt:b.tripsAt,WALKSPD:+(localStorage.getItem('bt-pace')||1.25)||1.25},hl=near(b,rota.home),wl=near(b,rota.work);
+        const ctx={TT:b.TT,tripsAt:b.tripsAt,WALKSPD:+(localStorage.getItem('bt-pace')||1.25)||1.25},hl=near(b,E().home),wl=near(b,E().work);
         if(!hl.length||!wl.length)return{state:'unchecked',why:'no bus stops near '+(!hl.length?'home':'work')};
         const chk=shCheck(ctx,hl,wl,shSecs(t.start),shSecs(t.finish));return Object.assign({chk,start:shSecs(t.start),finish:shSecs(t.finish)},shVerdict(chk));
       }catch(e){return{state:'unchecked',why:'check failed'}}})();
@@ -57,21 +60,24 @@ export function initShifts(dep){
     try{const o=await api('PUT','/shifts',r);rota=o.shifts;err='';return true}catch(e){toastMsg('Could not save the rota ('+(e.detail||e.message)+')');return false}
   }
   // ---- the setup form: places, times, the fortnight ----
-  function placePick(label,cur,set){
+  function placePick(label,cur,set,pk){
     const box=el('div','shbox');box.append(el('b',null,label));
-    const show=el('div','shcur',cur?cur.name||'chosen':'Not chosen yet');box.append(show);
+    const pn=pin(pk),txt=c=>c?c.name||'chosen':pn?'From your '+label+' pin: '+(pn.name||'pinned stop'):'Not chosen yet (no '+label+' pin either)';
+    const show=el('div','shcur',txt(cur));box.append(show);
     const inp=el('input','shin');inp.type='search';inp.placeholder='Search for a place or postcode';inp.setAttribute('aria-label',label+' search');
     const out=el('div','shres');let t=null;
     inp.oninput=()=>{clearTimeout(t);const q=inp.value.trim();out.replaceChildren();if(q.length<3)return;
       t=setTimeout(async()=>{try{const ps=(await placeSearch(q,true))||[];out.replaceChildren();if(!ps.length)out.append(el('div','shnone','Nothing found'));
-        for(const p of ps.slice(0,5)){const b=el('button','shopt',p.name+(p.sub?' · '+p.sub:''));b.type='button';b.onclick=()=>{set({name:p.name,lat:p.lat,lon:p.lon});show.textContent=p.name;out.replaceChildren();inp.value=''};out.append(b)}}catch(e){}},400)};
-    box.append(inp,out);return box;
+        for(const p of ps.slice(0,5)){const b=el('button','shopt',p.name+(p.sub?' · '+p.sub:''));b.type='button';b.onclick=()=>{set({name:p.name,lat:p.lat,lon:p.lon});show.textContent=p.name;if(rb)rb.hidden=false;out.replaceChildren();inp.value=''};out.append(b)}}catch(e){}},400)};
+    box.append(inp,out);
+    var rb=null;if(pn){rb=el('button','shlink','↺ Use my '+label+' pin');rb.type='button';rb.hidden=!cur;rb.onclick=()=>{set(null);show.textContent=txt(null);rb.hidden=true};box.append(rb)}
+    return box;
   }
   function form(d){
     const w=JSON.parse(JSON.stringify(rota||{anchor:monday(ukToday()),pattern:new Array(14).fill('-'),types:{'7':{start:'',finish:''},'8':{start:'',finish:''}},home:null,work:null,swaps:{}}));
     const card=el('div','wncard shform');d.append(card);
-    card.append(el('b',null,rota?'Edit my pattern':'Set up my shifts'),el('small',null,'Your own times and places. Nothing is filled in for you, and nothing here is guessed.'));
-    card.append(placePick('Home',w.home,p=>w.home=p),placePick('Work',w.work,p=>w.work=p));
+    card.append(el('b',null,rota?'Edit my pattern':'Set up my shifts'),el('small',null,'Home and Work follow your Home and Work pins unless you choose another place. The times and fortnight are yours to enter: nothing is guessed.'));
+    card.append(placePick('Home',w.home,p=>w.home=p,'home'),placePick('Work',w.work,p=>w.work=p,'work'));
     const tm=el('div','shbox');tm.append(el('b',null,'Start and finish times'));
     for(const k of ['7','8']){
       const r=el('div','shrow');r.append(el('span',null,KL[k]+' shift'));
@@ -95,7 +101,7 @@ export function initShifts(dep){
     const ok=el('button','jfind','Save and check');ok.type='button';
     ok.onclick=async()=>{
       w.anchor=sel1.value==='1'?shAdd(thisMon,-7):thisMon;
-      if(!w.home||!w.work){toastMsg('Choose both home and work first');return}
+      if((!w.home&&!pin('home'))||(!w.work&&!pin('work'))){toastMsg('Choose both home and work first, or set Home and Work pins');return}
       for(const k of ['7','8'])if(w.pattern.includes(k)&&(!w.types[k].start||!w.types[k].finish)){toastMsg('Fill in the '+KL[k]+' start and finish');return}
       if(await save(w)){editing=false;draw()}
     };
@@ -148,7 +154,7 @@ export function initShifts(dep){
     if(err&&!rota){d.append(el('div','shnone','The server did not answer ('+err+'). It may need updating for this page.'));return}
     if(editing||!rota){form(d);return}
     const my=++run;
-    if(!shReady(rota)){d.append(el('div','shnone','Your rota is missing some times.'));const b=el('button','jfind','Edit my pattern');b.type='button';b.onclick=()=>{editing=true;draw()};d.append(b);return}
+    if(!shReady(E())){d.append(el('div','shnone',E().home&&E().work?'Your rota is missing some times.':'Set a Home and a Work pin (or choose places here) so the buses can be checked.'));const b=el('button','jfind','Edit my pattern');b.type='button';b.onclick=()=>{editing=true;draw()};d.append(b);return}
     paint(d,my);
   }
   function paint(d,my){
