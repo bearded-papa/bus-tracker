@@ -2,7 +2,10 @@
 # - On a pull request that touches deploy/android: build a debug APK and keep it as a run artifact, so a broken Android build shows up before merge.
 # - By hand (Actions > Android app > Run workflow) on main: build it and publish it as the "android-latest" pre-release. Open that release on your phone, download
 #   bus-tracker-android.apk and install it. Each run replaces the previous android-latest, so the link stays the same.
-# The APK is a debug build signed with the standard Android debug key. No keys or passwords are used or stored here.
+# The APK is a debug build. If the repository secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD exist it is signed with that one stable key, so each new
+# build installs over the old app; without them it gets a new throwaway key each time (then the old app has to be uninstalled first).
+# To make the key once: Run workflow with "make_signing_key" ticked, copy the two values from the run page into those two secrets, then delete that run.
+# No keys or passwords are stored in the repository.
 name: Android app
 
 on:
@@ -16,6 +19,11 @@ on:
         description: "What is new in this build (shown on the release)"
         required: false
         type: string
+      make_signing_key:
+        description: "One-off: make the app signing key (shown on the run page for you to save as two repository secrets) instead of building"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,7 +33,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  make-key:
+    if: github.event_name == 'workflow_dispatch' && inputs.make_signing_key
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Make the signing key and show it on the run page
+        run: |
+          set -euo pipefail
+          pw=$(openssl rand -hex 16)
+          echo "::add-mask::$pw"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/bt.jks" -alias bustracker -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$pw" -keypass "$pw" -dname "CN=Bus Tracker test builds" >/dev/null 2>&1
+          b64=$(base64 -w0 "$RUNNER_TEMP/bt.jks")
+          {
+            echo "## Android signing key"
+            echo "Make two repository secrets (Settings, Secrets and variables, Actions, New repository secret) with these exact names and values, then delete this run."
+            echo
+            echo "**ANDROID_KEYSTORE_PASSWORD**"
+            echo '```'; echo "$pw"; echo '```'
+            echo "**ANDROID_KEYSTORE_BASE64**"
+            echo '```'; echo "$b64"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build:
+    if: github.event_name != 'workflow_dispatch' || !inputs.make_signing_key
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -46,9 +78,27 @@ jobs:
         run: |
           npm ci
           npx cap sync android
+      - name: Use the stable signing key, if the secrets exist
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PW" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/bt.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/bt.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KS_PW" >> "$GITHUB_ENV"
+            echo "Signing with the stable key."
+          else
+            echo "No signing secrets: this build gets a throwaway debug key."
+          fi
       - name: Build the debug APK
         working-directory: deploy/android/android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Show which key signed it
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          tool=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          { echo "### Signing certificate"; echo '```'; "$tool" verify --print-certs "$apk" | grep -E "SHA-256|Signer #1 certificate DN"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Name the APK
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk ../../bus-tracker-android.apk
