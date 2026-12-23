@@ -75,3 +75,19 @@ class WidgetExtras(unittest.TestCase):
         self.assertEqual((r["name"], r["mins"]), ("Work", 10))
         self.assertIsNone(nextbus.leave_next([], lambda x: True, now))
         self.assertIsNone(nextbus.leave_next(rules[3:], lambda x: False, now))
+
+
+class NearMe(unittest.TestCase):
+    D = NextBuses.D
+
+    def test_nearest_stop_to_a_position_with_a_bus_left(self):
+        r = nextbus.near_buses(self.D, 53.001, -1.0, 4, 6 * 3600)          # next to the Home Road stop
+        self.assertEqual((r["stop"]["name"], r["role"]), ("Home Road", "near"))
+        self.assertEqual(r["buses"][0]["line"], "10")
+
+    def test_nothing_within_900_m_gives_none(self):
+        self.assertIsNone(nextbus.near_buses(self.D, 54.5, -1.0, 4, 6 * 3600))
+
+    def test_pin_answers_name_the_role(self):
+        r = nextbus.pin_buses(self.D, [{"role": "work", "lat": 53.2, "lon": -1.0}], 4, 13 * 3600)
+        self.assertEqual(r["role"], "work")

@@ -53,10 +53,18 @@ def pin_buses(d, pins, n, now, maxm=900):
         best = None
         for c in near:
             r = next_buses(d, c, n, now)
+            r["role"] = role
             if best is None: best = r
             if r.get("buses"): return r
         if best is not None: return best
     return None
+
+
+def near_buses(d, lat, lon, n, now, maxm=900):
+    """Next buses at the stop nearest a place (the phone's position): the first of the five nearest stops within maxm that has a bus left. None when no stop is that close."""
+    r = pin_buses(d, [{"role": "home", "lat": lat, "lon": lon}], n, now, maxm)
+    if r is not None: r["role"] = "near"
+    return r
 
 
 LATE_MIN = 2          # minutes: a bus counts as late on the widget only from here

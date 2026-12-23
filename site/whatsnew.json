@@ -1819,6 +1819,12 @@
    "date": "2026-12-23",
    "title": "Android app: location keeps updating by itself",
    "text": "In the Android app the blue dot, Here and the Are you on this bus? card now start watching your location on their own. Before, they waited for the browser to say location was allowed, which the app's browser often does not say, so your position only changed when you asked for it."
+  },
+  {
+   "id": "2026-11-15.595",
+   "date": "2026-12-23",
+   "title": "Android widget: scrollable, with labels",
+   "text": "The home-screen widget is now a scrollable list with a label for each part: \"Nearest to you\" (the stop closest to where the phone last was, when location is allowed), \"Home\" and \"Work\", each showing its stop name and the next buses. A stop that is both nearest and your Home shows both labels once. Needs the newest app (android-latest release) and an API redeploy."
   }
  ]
 }

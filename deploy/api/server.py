@@ -1335,6 +1335,37 @@ def rule_runs(r, day):
     return day.weekday() in r["days"]
 
 
+def next_all(la, lo, n, now):
+    """The widget's sections: Nearest to you (when the phone sent its position), Home and Work, each {label, stop, buses, ...}. A stop that is already shown under an
+    earlier label is not repeated: its label gets the other name added. `leave` and `rain` come once for the whole answer."""
+    d = timetable()
+    with LOCK:
+        pl = dict(STATE.get("places") or {}); pins = list(((STATE.get("journeys") or {}).get("myplaces")) or [])
+    secs = []
+    if la is not None and 49.5 <= la <= 61 and -9 <= lo <= 2.5:
+        r = nextbus.near_buses(d, la, lo, n, now)
+        secs.append(("Nearest to you", r if r is not None else {"stop": None, "buses": [], "note": "No bus stop within 900 m of you."}))
+    for role, label in (("home", "Home"), ("work", "Work")):
+        r = nextbus.next_buses(d, pl[role], n, now) if pl.get(role) else nextbus.pin_buses(d, [p for p in pins if p.get("role") == role], n, now)
+        secs.append((label, r if r is not None else {"stop": None, "buses": [], "note": f"Save a {label} stop or pin in Bus Tracker."}))
+    out = []
+    for label, r in secs:
+        code = (r.get("stop") or {}).get("code")
+        dup = next((o for o in out if code and (o.get("stop") or {}).get("code") == code), None)
+        if dup: dup["label"] += " · " + label; continue
+        r = dict(r); r["label"] = label; out.append(r)
+    ans = {"sections": out, "now": now}
+    first = next((o for o in out if o.get("buses")), None)
+    if first:   # extras for the first section that has a bus: lateness on every section's buses, leave-in and rain once
+        for o in out:
+            if o.get("buses"): next_extras(o, now)
+        for k in ("leave", "rain"):
+            if first.get(k): ans[k] = first.pop(k)
+        for o in out:
+            o.pop("leave", None); o.pop("rain", None)
+    return ans
+
+
 def next_extras(r, now):
     """Adds the widget's extras to a /api/next answer, each only when it matters and never at the cost of the answer: `late` on a bus (minutes, from the recorder),
     `leave` (the next daily leave-at journey today) and `rain` (a line when rain, ice or wind is forecast for the next hour at the stop)."""
@@ -2012,6 +2043,13 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, trainfile.age_info())
         if self.path.split("?")[0] == "/api/shifts":   # the work-shift rota (Shifts tab): null until it has been saved
             with LOCK: return self.send(200, {"shifts": STATE.get("shifts")})
+        if self.path.split("?")[0] == "/api/next/all":   # the widget: Nearest to you (?lat=&lon=), Home and Work, each with its next buses; &n= buses per section
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try: n = max(1, min(5, int((qs.get("n") or ["3"])[0])))
+            except ValueError: n = 3
+            try: la, lo = float((qs.get("lat") or [""])[0]), float((qs.get("lon") or [""])[0])
+            except ValueError: la = lo = None
+            return self.send(200, next_all(la, lo, n, uk_secs(datetime.datetime.now(datetime.timezone.utc))))
         if self.path.split("?")[0] == "/api/next":   # next scheduled buses at ?stop=CODE, or at the Home / Work stop by time of day; &n= how many (the Android widget and ongoing notification)
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             now = uk_secs(datetime.datetime.now(datetime.timezone.utc))
@@ -2019,12 +2057,20 @@ class H(BaseHTTPRequestHandler):
             code = (qs.get("stop") or [""])[0] or nextbus.pick_stop(pl, now)
             try: n = int((qs.get("n") or ["4"])[0])
             except ValueError: n = 4
+            try: la, lo = float((qs.get("lat") or [""])[0]), float((qs.get("lon") or [""])[0])
+            except ValueError: la = lo = None
+            if la is not None and 49.5 <= la <= 61 and -9 <= lo <= 2.5 and not (qs.get("stop") or [""])[0]:   # the phone's position: the stop nearest to it (the widget's "Nearest to me" mode)
+                r = nextbus.near_buses(timetable(), la, lo, n, now)
+                if r is not None: return self.send(200, next_extras(r, now))
+                return self.send(200, {"stop": None, "buses": [], "role": "near", "note": "no bus stop within 900 m of you"})
             if not code:   # no Home / Work stop saved: use the Home / Work pins on the map (the nearest stop to the pin)
                 with LOCK: pins = list(((STATE.get("journeys") or {}).get("myplaces")) or [])
                 r = nextbus.pin_buses(timetable(), pins, n, now)
                 if r is not None: return self.send(200, next_extras(r, now))
                 return self.send(200, {"stop": None, "buses": [], "note": "no Home or Work stop or pin is saved"})
-            return self.send(200, next_extras(nextbus.next_buses(timetable(), code, n, now), now))
+            r = nextbus.next_buses(timetable(), code, n, now)
+            if not (qs.get("stop") or [""])[0]: r["role"] = "home" if code == (pl.get("home") or "") and (now < 12 * 3600 or not pl.get("work")) else "work"
+            return self.send(200, next_extras(r, now))
         if self.path.split("?")[0] == "/api/timetable/days":   # which days' bus timetables can be loaded (today, tomorrow, the extra days): the Shifts check says "not checked" for the rest
             return self.send(200, {"days": areas.days_available()})
         if self.path.split("?")[0] == "/api/trains/scheduled":   # trains from the uploaded timetable file (tomorrow, or beyond the live board's 3 hours); no live delays
