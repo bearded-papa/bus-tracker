@@ -1951,6 +1951,12 @@
    "date": "2026-12-23",
    "title": "Get me home: a Home pill on the stop card",
    "text": "The big green Get me home button is gone from the map. Get me home now starts from a small green Home pill on the nearest-stop card, beside Last bus. It shows only where the stop card shows (near a stop)."
+  },
+  {
+   "id": "2026-11-15.617",
+   "date": "2026-12-23",
+   "title": "Train file receiver: no extra file needed",
+   "text": "The optional extra-limits file for the SFTP receiver is gone again: the receiver's compose file is back to a single file. The README's Keeping it safe section stays (what the failed root logins mean, asking Rail Data Marketplace for its source addresses, stopping the receiver between deliveries)."
   }
  ]
 }
