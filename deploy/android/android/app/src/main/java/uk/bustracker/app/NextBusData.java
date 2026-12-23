@@ -19,7 +19,7 @@ import org.json.JSONObject;
 /** Asks the person's server for the nearest stop and its next buses (/api/next/near), using the sign-in the app already holds. Used by the widget. */
 final class NextBusData {
     static final class Bus {
-        String line = "", to = "", time = "";
+        String line = "", to = "", time = "", veh = "";
         int mins, late, away = -1;
         boolean live, soon;
     }
@@ -105,6 +105,7 @@ final class NextBusData {
                 Bus x = new Bus();
                 x.line = b.optString("line");
                 x.to = b.optString("to");
+                x.veh = b.optString("veh", "");
                 x.time = b.optString("time");
                 x.mins = b.optInt("mins");
                 x.late = b.optInt("late", 0);

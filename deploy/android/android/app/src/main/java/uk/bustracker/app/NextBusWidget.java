@@ -48,6 +48,7 @@ public class NextBusWidget extends AppWidgetProvider {
         int[] left = { R.id.nb_b1, R.id.nb_b2, R.id.nb_b3 };
         int[] mins = { R.id.nb_t1, R.id.nb_t2, R.id.nb_t3 };
         int[] tags = { R.id.nb_g1, R.id.nb_g2, R.id.nb_g3 };
+        int[] rows = { R.id.nb_r1, R.id.nb_r2, R.id.nb_r3 };
         for (int k = 0; k < left.length; k++) {
             String a = "", m = "", g = "";
             int ink = 0xFFE8EAED, minInk = 0xFFFFFFFF, tagInk = 0xFF9AA0A6;
@@ -59,6 +60,11 @@ public class NextBusWidget extends AppWidgetProvider {
                 if (x.soon) { g = "too soon"; ink = 0x66E8EAED; minInk = 0x66FFFFFF; tagInk = 0x669AA0A6; }
                 else if (x.late >= 2) tagInk = 0xFFFFB74D;
                 else if (x.live) tagInk = 0xFF81C784;
+            }
+            if (r.error == null && k < r.buses.size()) {
+                NextBusData.Bus y = r.buses.get(k);       // tap a bus: its live position on the map, or (not live) its route
+                Intent tap = new Intent(c, MainActivity.class).setAction(MainActivity.ACTION_OPEN).putExtra("open", "bus").putExtra("route", y.line).putExtra("follow", y.veh);
+                v.setOnClickPendingIntent(rows[k], PendingIntent.getActivity(c, 20 + k, tap, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
             }
             v.setTextViewText(left[k], a);
             v.setTextViewText(mins[k], m);
