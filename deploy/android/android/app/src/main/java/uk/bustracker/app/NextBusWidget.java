@@ -36,23 +36,28 @@ public class NextBusWidget extends AppWidgetProvider {
     private static RemoteViews views(Context c, NextBusData.Near r) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_next_bus);
         v.setTextViewText(R.id.nb_label, r.label.isEmpty() ? "NEAREST TO YOU" : "\uD83D\uDCCD " + r.label.toUpperCase());
-        v.setTextViewText(R.id.nb_stop, r.error != null ? r.error : r.stop.isEmpty() ? r.note : r.stop);
-        v.setTextViewText(R.id.nb_walk, r.error == null && r.walk >= 0 && !r.stop.isEmpty() ? "\uD83D\uDEB6 " + r.walk + " min walk" : "");
+        v.setTextViewText(R.id.nb_stop, r.error != null ? r.error : r.stop.isEmpty() ? r.note : r.stop + (r.walk >= 0 ? "   \uD83D\uDEB6 " + r.walk + " min" : ""));
         int[] left = { R.id.nb_b1, R.id.nb_b2, R.id.nb_b3 };
-        int[] right = { R.id.nb_t1, R.id.nb_t2, R.id.nb_t3 };
+        int[] mins = { R.id.nb_t1, R.id.nb_t2, R.id.nb_t3 };
+        int[] tags = { R.id.nb_g1, R.id.nb_g2, R.id.nb_g3 };
         for (int k = 0; k < left.length; k++) {
-            String a = "", b = "";
-            int colour = 0xFFE8EAED;
+            String a = "", m = "", g = "";
+            int ink = 0xFFE8EAED, minInk = 0xFFFFFFFF, tagInk = 0xFF9AA0A6;
             if (r.error == null && k < r.buses.size()) {
                 NextBusData.Bus x = r.buses.get(k);
-                a = x.line + (x.to.isEmpty() ? "" : "  " + x.to);
-                b = (x.soon ? "too soon" : NextBusData.in(r, x)) + "\n" + NextBusData.detail(x);
-                if (x.soon) colour = 0x66E8EAED;
+                a = x.line + "  " + x.to;
+                m = NextBusData.in(r, x);
+                g = NextBusData.tag(x);
+                if (x.soon) { g = "too soon"; ink = 0x66E8EAED; minInk = 0x66FFFFFF; tagInk = 0x669AA0A6; }
+                else if (x.late >= 2) tagInk = 0xFFFFB74D;
+                else if (x.live) tagInk = 0xFF81C784;
             }
             v.setTextViewText(left[k], a);
-            v.setTextViewText(right[k], b);
-            v.setTextColor(left[k], colour);
-            v.setTextColor(right[k], b.isEmpty() ? 0xFFFFFFFF : colour == 0xFFE8EAED ? 0xFFFFFFFF : 0x66FFFFFF);
+            v.setTextViewText(mins[k], m);
+            v.setTextViewText(tags[k], g);
+            v.setTextColor(left[k], ink);
+            v.setTextColor(mins[k], minInk);
+            v.setTextColor(tags[k], tagInk);
         }
         StringBuilder w = new StringBuilder();
         if (r.error == null) for (String t : r.warns) w.append(w.length() > 0 ? "\n" : "").append(t);

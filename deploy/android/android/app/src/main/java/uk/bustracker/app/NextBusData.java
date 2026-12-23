@@ -124,12 +124,12 @@ final class NextBusData {
         return l <= 0 ? "now" : l + " min";
     }
 
-    /** The small second line under a bus's minutes: "06:39 · scheduled", "06:43 · +4 late" or "live · 3 stops away". */
-    static String detail(Bus b) {
-        if (!b.live) return b.time + " · scheduled";
-        if (b.late >= 2) return b.time + " · +" + b.late + " late";
-        if (b.away >= 0) return "live · " + (b.away == 0 ? "at the stop" : b.away + (b.away == 1 ? " stop away" : " stops away"));
-        return b.time + " · live";
+    /** The small tag after a bus's minutes: "live · 2 stops", "+4 late" (a live bus behind its time) or "sched" (no live position). */
+    static String tag(Bus b) {
+        if (!b.live) return "sched";
+        if (b.late >= 2) return "+" + b.late + " late";
+        if (b.away >= 0) return "live · " + (b.away == 0 ? "here" : b.away + (b.away == 1 ? " stop" : " stops"));
+        return "live";
     }
 
     /** The leave-in and rain line: "Leave in 7 min for Work · Rain now, 8°C. Take a coat." Empty when there is nothing to say. */
