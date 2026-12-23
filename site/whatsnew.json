@@ -1873,6 +1873,12 @@
    "date": "2026-12-23",
    "title": "Android widget: light and dark to match your phone",
    "text": "The widget now follows the phone's theme: a light card with dark text in light mode, the dark card as before in dark mode. On Android 12 and newer it flips the moment the theme does; on older versions at the next refresh (tap ↻). Needs the newest app (android-latest)."
+  },
+  {
+   "id": "2026-11-15.607",
+   "date": "2026-12-23",
+   "title": "Alerts: a failed send is written down, not dropped",
+   "text": "If sending an alert fails with an error, the alert log now says \"send failed\" with the reason, counts it like a refused send (given up after 5 tries) and the Status page shows an Alert watcher problem. One alert that fails no longer stops the others from being checked. An alert whose send-by time has passed with nothing sent is logged once as \"not sent\". Needs the API redeployed."
   }
  ]
 }
