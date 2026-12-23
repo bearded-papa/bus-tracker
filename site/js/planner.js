@@ -91,7 +91,7 @@ async function drawJourney(){
   sumT.onclick=()=>{jcol=false;colUpd();reopen()};
   const fields={},notes={},optBox={};
   const svb={};const drawOpts=k=>{if(svb[k])svb[k]()};
-  const choose=(key,si,label,note,keep)=>{jny.go=false;jny.trainVia=false;if(key==='to')jny.trainTo=null;if(!keep)jny[key+'Opts']=null;jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';drawOpts(key);advance(key);jRun()};
+  const choose=(key,si,label,note,keep)=>{jny.go=false;jny.trainVia=false;if(key==='to')jny.trainTo=null;if(!keep)jny[key+'Opts']=null;jny[key]=si;jny[key+'Label']=label||null;jny[key+'Note']=note||'';fields[key].value=label||stopName(si);notes[key].textContent=note||'';{const jf=fields[key].closest('.jf');if(jf)jf.classList.add('jset')}drawOpts(key);advance(key);jRun()};   // jset: once a place is chosen its buttons fold away (tap the box to bring them back), so the results are in view
   const chooseNear=(key,lat,lon,label,plain)=>{const o=setOpts(key,lat,lon,label);if(!o.list.length)return;const s=o.list[0];addRecent({label,lat,lon});choose(key,s.i,label,'',true)};
   const mk=(key,label,ph,into)=>{
     const w=document.createElement('div');w.className='jf';
@@ -143,13 +143,14 @@ async function drawJourney(){
     mapBtn(tools,'Pick on map',()=>startPick(key),'jtool');
     {const sb=pbtn(tools,'⭐ Save place',()=>{const o=jny[key+'Opts'];if(!o)return;const k=myPlaces.findIndex(x=>samePt(x,o));if(k>=0)myPlaces.splice(k,1);else myPlaces.push({label:o.label,lat:o.lat,lon:o.lon});saveJ();svb[key]()},'jtool');
      svb[key]=()=>{const o=jny[key+'Opts'],ok=o&&o.label&&!['My location','Home','Work'].includes(o.label);sb.hidden=!ok;if(ok)sb.textContent=myPlaces.some(x=>samePt(x,o))?'⭐ Saved place':'⭐ Save place'};svb[key]()}
+    inp.addEventListener('focus',()=>w.classList.remove('jset'));
     w.append(...(label?[l]:[]),inp,tools,nt,ob,sg);(into||d).append(w);
   };
   // Guided steps: From, To, Day, Time.
   const S=[0,1,2,3].map(()=>{const e=document.createElement('div');e.className='jstep';return e});
   ['Where are you leaving from?','Where are you going?','Which day?','What time?'].forEach((t,i)=>{const q=document.createElement('b');q.className='jq';q.textContent=t;S[i].append(q)});
   const bar=document.createElement('div'),nav=document.createElement('div');bar.className='jsteps';nav.className='jnav';
-  d.append(bar);for(const e of S)d.append(e);d.append(nav);
+  d.append(S[0],S[1]);const wl=document.createElement('button');wl.type='button';wl.className='jwl';d.append(wl,S[2],S[3]);void nav;   // one screen: From and To, then a one-line Day and Time that opens when tapped
   mk('from','','Place, postcode or stop name',S[0]);mk('to','','Place, postcode or stop name',S[1]);drawOpts('from');drawOpts('to');
   if(homeWorkPt('home')&&homeWorkPt('work')){
     const q=document.createElement('div');q.className='jwhen';
@@ -157,7 +158,7 @@ async function drawJourney(){
       // Home and Work are treated as places (a pinned spot, or their saved stop), so every stop within a mile of each is considered.
       const lab={home:'Home',work:'Work'};jny.go=false;jcol=false;
       for(const [key,pt,pl] of [['from',pa,a],['to',pb,b]]){const o=setOpts(key,pt.lat,pt.lon,lab[pl]);if(!o.list.length){say(lab[pl]+' has no bus stops nearby.');jny.go=false;return}jny[key]=o.list[0].i;jny[key+'Label']=lab[pl];jny[key+'Note']='';fields[key].value=lab[pl];notes[key].textContent=''}
-      jny.day=0;jny.when=null;jny.arrive=false;paint();goStep(3);find()};   // straight to the results for now, as the shortcut is meant to
+      jny.day=0;jny.when=null;jny.arrive=false;paint();goStep();find()};   // straight to the results for now, as the shortcut is meant to
     pbtn(q,'🏠 → 💼 Home to Work',()=>go('home','work'),'jtool');pbtn(q,'💼 → 🏠 Work to Home',()=>go('work','home'),'jtool');S[0].append(q);
   }
   pruneSaved();{const nr=savedJ.filter(x=>x.kind==='route').length,nt=savedJ.filter(x=>x.kind==='trip').length;if(nr||nt||myPlaces.length){const sl=document.createElement('div');sl.className='jsaved jwhen';pbtn(sl,`🧭 Saved repeats and one-offs (${nr+nt}) ›`,()=>openPage(nr?'saved':'trips'),'jtool');S[0].append(sl)}}
@@ -170,39 +171,36 @@ async function drawJourney(){
   const wd=document.createElement('div');wd.className='jwhen';S[2].append(wd);
   const tw=document.createElement('div');tw.className='jwhen';S[3].append(tw);
   const todayB=pbtn(wd,'📅 Today',()=>setDay(0),'jtool'),tomB=pbtn(wd,'🌅 Tomorrow',()=>setDay(1),'jtool');
-  const nowB=pbtn(tw,'🕒 Now',()=>{jny.when=null;jny.arrive=false;jwSave();paint();jRun()},'jtool');
+  const ready=()=>jny.from>=0&&jny.to>=0&&jny.from!==jny.to;
+  const nowB=pbtn(tw,'🕒 Now',()=>{jny.when=null;jny.arrive=false;jny.go=ready();jwSave();paint();jRun()},'jtool');
   const leaveB=pbtn(tw,'🚌 Leave at',()=>setKind(false),'jtool'),arB=pbtn(tw,'🎯 Arrive by',()=>setKind(true),'jtool');
   const ti=document.createElement('input');ti.type='time';ti.className='jtime';ti.setAttribute('aria-label','Time');tw.append(ti);
-  const setDay=n=>{const was=jny.day;jny.day=n;if(n&&!was)jny.when=28800;if(!n&&was){jny.when=null;jny.arrive=false}jny.go=false;jcol=false;jwSave();paint();goStep(3);jRun()}; // changing the day waits for the time and Find buses, even if a plan is showing
-  const setKind=ar=>{jny.arrive=ar;if(jny.when==null)jny.when=defWhen();jny.go=false;jcol=false;jwSave();paint();goStep(3);jRun()}; // choosing Leave at / Arrive by waits for the time and Find buses
-  ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(m){jny.when=+m[1]*3600+ +m[2]*60;jwSave();jRun()}};
+  const setDay=n=>{const was=jny.day;jny.day=n;if(n&&!was)jny.when=28800;if(!n&&was){jny.when=null;jny.arrive=false}jny.go=ready();jcol=false;jwSave();paint();jRun()}; // changing the day plans again at once when both places are set
+  const setKind=ar=>{jny.arrive=ar;if(jny.when==null)jny.when=defWhen();jny.go=ready();jcol=false;jwSave();paint();jRun()}; // choosing Leave at / Arrive by plans again at once when both places are set
+  ti.onchange=()=>{const m=/^(\d\d):(\d\d)$/.exec(ti.value);if(m){jny.when=+m[1]*3600+ +m[2]*60;jny.go=ready();jwSave();jRun()}};
   const NAMES=['From','To','Day','Time'];
   const summ=[()=>jny.from>=0?(jny.fromLabel||stopName(jny.from)):'',()=>jny.to>=0?(jny.toLabel||stopName(jny.to)):'',()=>jny.day?'Tomorrow':'Today',()=>jny.when==null&&!jny.day?'Now':(jny.arrive?'Arrive ':'Leave ')+hhmm(jny.when)];
   let step=jstep;
   const drawBar=()=>{bar.innerHTML='';NAMES.forEach((n,i)=>{const b=document.createElement('button');b.className='jstp'+(i===step?' on':'');const v=summ[i]();b.textContent=(i+1)+' '+n+(v&&i!==step?' · '+(v.length>16?v.slice(0,15)+'…':v):'');b.onclick=()=>goStep(i);bar.append(b)})};
-  const find=()=>{if(jny.from>=0&&jny.to>=0&&jny.from!==jny.to){jny.go=true;jcol=true;colUpd();drawOpts('from');drawOpts('to')}jRun()};
-  const goStep=i=>{
-    step=jstep=i;S.forEach((e,k)=>e.hidden=k!==i);drawBar();nav.innerHTML='';
-    if(i>0)pbtn(nav,'‹ Back',()=>goStep(i-1),'jtool');
-    if(i<3)pbtn(nav,'Next ›',()=>{if(i===0&&jny.from<0){say('Choose where you are leaving from first.');return}if(i===1&&jny.to<0){say('Choose where you are going first.');return}goStep(i+1)},'jtool');
-    else pbtn(nav,'🔍 Find buses',find,'follow jfind');
-    if(i===2)pbtn(nav,'🔍 Find buses',find,'follow jfind');   // the Day step says "Tap Find buses", so offer it here too
-  };
+  const find=()=>{if(ready()){jny.go=true;jcol=false;colUpd();drawOpts('from');drawOpts('to')}jRun()};
+  let wOpen=false;
+  const goStep=()=>{S[0].hidden=false;S[1].hidden=false;S[2].hidden=!wOpen;S[3].hidden=!wOpen;wl.setAttribute('aria-expanded',wOpen?'true':'false');drawBar()};   // the old four steps are now one screen
+  wl.onclick=()=>{wOpen=!wOpen;goStep()};
   const paint=()=>{
     colUpd();const m=mode();todayB.classList.toggle('sel',!jny.day);tomB.classList.toggle('sel',!!jny.day);
     nowB.hidden=!!jny.day;nowB.classList.toggle('sel',m==='now');leaveB.classList.toggle('sel',m!=='now'&&!jny.arrive);arB.classList.toggle('sel',m!=='now'&&!!jny.arrive);
-    ti.hidden=m==='now';ti.setAttribute('aria-label',jny.arrive?'Time to arrive by':'Time to leave');if(jny.when!=null)ti.value=hhmm24(jny.when);drawBar();
+    ti.hidden=m==='now';ti.setAttribute('aria-label',jny.arrive?'Time to arrive by':'Time to leave');if(jny.when!=null)ti.value=hhmm24(jny.when);drawBar();wl.textContent='📅 '+summ[2]()+' · 🕒 '+(jny.when==null&&!jny.day?'Leave now':summ[3]())+'  '+(wOpen?'▴':'▾');
   };
-  advance=key=>{goStep(key==='from'?(jny.to>=0?3:1):2)};
-  reopen=()=>goStep(3);
+  advance=()=>{if(ready()){jny.go=true;drawOpts('from');drawOpts('to')}};   // as soon as From and To are both set the results appear: no Next or Find buttons
+  reopen=()=>goStep();
   jPaint=paint;paint();colUpd();
-  goStep(jny.from<0?0:jny.to<0?1:jny.go?3:Math.max(2,jstep));
+  goStep();
   // Leaving from here is the usual case: when the phone has already shared its position, start From as the nearest stop and ask only where you are going.
   if(jny.from<0&&jny.to<0&&lastMe&&!window.jAutoFind)chooseNear('from',lastMe.lat,lastMe.lng,'My location','Nearest stop to you');
   // Text shared into the Android app (share a place from another app): it is typed into Going to and searched, so the person only taps the right result.
   if(window.jShare){const t=String(window.jShare).split('\n')[0].replace(/https?:\/\/\S+/g,'').trim().slice(0,80);window.jShare=null;
-    if(t&&fields.to){goStep(jny.from>=0?1:0);fields.to.value=t;fields.to._go=true;setTimeout(()=>fields.to.oninput(),50);if(jny.from<0)toastMsg('Now choose where you are leaving from')}}
-  if(window.jAutoFind){window.jAutoFind=false;if(jny.from>=0&&jny.to>=0&&jny.from!==jny.to){jny.day=0;jny.when=null;jny.arrive=false;paint();goStep(3);find()}}   // 'Missed it' on the guide: straight to the results for now
+    if(t&&fields.to){goStep();fields.to.value=t;fields.to._go=true;setTimeout(()=>fields.to.oninput(),50);if(jny.from<0)toastMsg('Now choose where you are leaving from')}}
+  if(window.jAutoFind){window.jAutoFind=false;if(jny.from>=0&&jny.to>=0&&jny.from!==jny.to){jny.day=0;jny.when=null;jny.arrive=false;paint();goStep();find()}}   // 'Missed it' on the guide: straight to the results for now
   const row=document.createElement('div');row.className='bacts';
   pbtn(row,'✕ Clear',()=>resetPlan(),'follow grey2');
   pbtn(row,'⇄ Swap',()=>{for(const k of ['Label','Note','Opts','']){[jny['from'+k],jny['to'+k]]=[jny['to'+k],jny['from'+k]]}
