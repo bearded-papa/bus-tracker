@@ -1,0 +1,249 @@
+"""The bus record archive: a nightly copy of the raw bus positions into monthly files, checked snapshots of the recorder's files, and what the Admin page shows about them.
+
+The recorder (history.py) keeps raw positions for 48 hours and then deletes them. This module copies them first, into DATA/history/archive/positions-YYYY-MM.sqlite (months by UTC date),
+and the clean-up only deletes positions whose copy has been counted and confirmed (`archived_to`, kept in the history file's meta table). Once a night it also makes SQLite-backup snapshots of
+the history file and the current month's archive under DATA/history/backups/, runs an integrity check on each, and keeps the newest KEEP_SNAPSHOTS of each. A failure is shown red on the Admin
+page and told to the admins once a day. Another machine of the owner's can copy the archive folder; it touches archive/.fetched when it has, so the page can say how long ago.
+
+Stage 1 of the bus record plan: nothing here changes what the map, the alerts or the recorder's lateness figures do.
+"""
+import csv, datetime, io, json, os, sqlite3, threading, time
+import history as H
+
+KEEP_SNAPSHOTS = 7
+BATCH = 50000
+NIGHT = (3, 30)                      # hour, minute (UK time) after which the nightly run starts
+FETCH_AMBER, FETCH_RED = 2 * 86400, 4 * 86400
+RESTORE_EVERY = 30 * 86400           # a restore test is due this often
+ENABLED = True                       # False only in tests that check the old clean-up
+RUN = {"running": False, "started": 0}
+UTC = datetime.timezone.utc
+
+
+def adir(): return os.path.join(H.hdir(), "archive")
+def bdir(): return os.path.join(H.hdir(), "backups")
+def apath(month): return os.path.join(adir(), "positions-" + month + ".sqlite")
+def month_of(ts): return datetime.datetime.fromtimestamp(ts, UTC).strftime("%Y-%m")
+
+
+def _meta_get(db, k, default=""):
+    r = db.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()
+    return r[0] if r else default
+
+
+def _meta_set(db, k, v):
+    db.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (k, str(v))); db.commit()
+
+
+def archived_to():
+    """The newest position time that is safely in the archive (0 when none yet). The recorder's clean-up never deletes beyond it."""
+    try:
+        db = sqlite3.connect(H.dbpath(), timeout=20)
+        try: return int(_meta_get(db, "archived_to", "0") or 0)
+        finally: db.close()
+    except (sqlite3.Error, ValueError): return 0
+
+
+def _open_month(month):
+    os.makedirs(adir(), exist_ok=True)
+    c = sqlite3.connect(apath(month), timeout=30)
+    c.executescript("""PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;
+        CREATE TABLE IF NOT EXISTS positions(ts INTEGER, vehicle TEXT, route TEXT, lat REAL, lon REAL, rec INTEGER);
+        CREATE UNIQUE INDEX IF NOT EXISTS pos_u ON positions(ts, vehicle, route, rec);""")
+    return c
+
+
+def copy_positions(now):
+    """Copies every position older than the recorder's keep time that is not yet archived, then checks the copy by counting. Returns the number of rows newly copied.
+    archived_to moves forward only after the count matches, so a failure leaves the rows where they are."""
+    cutoff = now - H.KEEP_POSITIONS
+    src = sqlite3.connect(H.dbpath(), timeout=30)
+    months = {}
+    try:
+        start = int(_meta_get(src, "archived_to", "0") or 0); first = start; last = start; copied = 0
+        while True:
+            rows = src.execute("SELECT ts, vehicle, route, lat, lon, rec FROM positions WHERE ts>=? AND ts<=? ORDER BY ts LIMIT ?", (last if last > first else first + 1, cutoff, BATCH)).fetchall()
+            if not rows: break
+            by = {}
+            for r in rows: by.setdefault(month_of(r[0]), []).append(r)
+            for m, rs in by.items():
+                c = months.get(m) or months.setdefault(m, _open_month(m)); before = c.total_changes
+                c.executemany("INSERT OR IGNORE INTO positions VALUES(?,?,?,?,?,?)", rs); c.commit(); copied += c.total_changes - before
+            nxt = rows[-1][0]
+            if len(rows) < BATCH: last = nxt; break
+            last = nxt if nxt > last else last + 1      # the next batch starts at the last time again (ties are ignored by the unique index)
+        if last <= first: return 0
+        want = src.execute("SELECT COUNT(*) FROM (SELECT DISTINCT ts, vehicle, route, rec FROM positions WHERE ts>? AND ts<=?)", (first, last)).fetchone()[0]
+        have = 0
+        for m in {month_of(first + 1), month_of(last)} | set(months):
+            c = months.get(m) or (_open_month(m) if os.path.exists(apath(m)) else None)
+            if c is not None: have += c.execute("SELECT COUNT(*) FROM positions WHERE ts>? AND ts<=?", (first, last)).fetchone()[0]
+        if have < want: raise RuntimeError("archive check failed: %d of %d positions copied" % (have, want))
+        _meta_set(src, "archived_to", last)
+        return copied
+    finally:
+        for c in months.values():
+            try: c.close()
+            except sqlite3.Error: pass
+        src.close()
+
+
+def _counts(path):
+    c = sqlite3.connect(path, timeout=30)
+    try:
+        ic = c.execute("PRAGMA integrity_check").fetchone()[0]
+        names = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('stop_times','runs','trips','positions')")]
+        return ic, {n: c.execute("SELECT COUNT(*) FROM " + n).fetchone()[0] for n in names}
+    finally: c.close()
+
+
+def _checks_path(): return os.path.join(bdir(), "checks.json")
+
+
+def _read_checks():
+    try:
+        with open(_checks_path()) as f: return json.load(f)
+    except (OSError, ValueError): return []
+
+
+def snapshot(now):
+    """SQLite-backup copies of the history file and the current month's archive, each integrity-checked; the newest KEEP_SNAPSHOTS of each are kept.
+    Returns one record per copy: {name, file, bytes, ok, check, counts}."""
+    os.makedirs(bdir(), exist_ok=True)
+    stamp = datetime.datetime.fromtimestamp(now, UTC).strftime("%Y%m%d-%H%M")
+    prev = {}
+    for rec in _read_checks(): prev[rec.get("name")] = rec      # the latest earlier snapshot of each name
+    out = []
+    for name, path in (("history", H.dbpath()), ("archive", apath(month_of(now)))):
+        if not os.path.exists(path): continue
+        dst = os.path.join(bdir(), "%s-%s.sqlite" % (name, stamp)); tmp = dst + ".tmp"
+        s = sqlite3.connect(path, timeout=30); o = sqlite3.connect(tmp)
+        try: s.backup(o)
+        finally: o.close(); s.close()
+        ic, counts = _counts(tmp); ok = ic == "ok"; why = ic[:80]
+        big = max(counts.values() or [0])
+        old = prev.get(name)
+        if ok and old and old.get("counts") and name == (old.get("name")):
+            for t, n in counts.items():
+                was = (old["counts"] or {}).get(t, 0)
+                if was > 1000 and n < was * 0.95: ok = False; why = "%s rows fell from %d to %d" % (t, was, n)
+        if ok and not big: ok = False; why = "the copy is empty"
+        os.replace(tmp, dst)
+        out.append({"name": name, "file": os.path.basename(dst), "bytes": os.path.getsize(dst), "ok": ok, "check": why, "counts": counts, "at": int(now)})
+        mine = sorted(f for f in os.listdir(bdir()) if f.startswith(name + "-") and f.endswith(".sqlite"))
+        for old_f in mine[:-KEEP_SNAPSHOTS]:
+            try: os.remove(os.path.join(bdir(), old_f))
+            except OSError: pass
+    log = (_read_checks() + out)[-60:]
+    tmp = _checks_path() + ".tmp"
+    with open(tmp, "w") as f: json.dump(log, f)
+    os.replace(tmp, _checks_path())
+    return out
+
+
+def _sizes():
+    """Total bytes of the archive files, by date, kept so the page can show growth."""
+    p = os.path.join(adir(), "sizes.json")
+    try:
+        with open(p) as f: return json.load(f)
+    except (OSError, ValueError): return {}
+
+
+def _archive_files():
+    try: names = sorted(f for f in os.listdir(adir()) if f.startswith("positions-") and f.endswith(".sqlite"))
+    except OSError: return []
+    return [{"month": n[10:17], "bytes": os.path.getsize(os.path.join(adir(), n))} for n in names]
+
+
+def run(now=None):
+    """One nightly run: copy, then snapshot. Records the result in archive/last_run.json and tells the admins once a day if anything failed."""
+    now = int(now or time.time()); t0 = time.time(); res = {"at": now, "ok": False, "copied": 0, "error": "", "snapshots": []}
+    RUN["running"] = True; RUN["started"] = now
+    try:
+        os.makedirs(adir(), exist_ok=True)
+        res["copied"] = copy_positions(now)
+        res["snapshots"] = snapshot(now)
+        bad = [s for s in res["snapshots"] if not s["ok"]]
+        if bad: res["error"] = "; ".join("%s: %s" % (s["name"], s["check"]) for s in bad)
+        else: res["ok"] = True
+        sz = _sizes(); sz[datetime.datetime.fromtimestamp(now, UTC).strftime("%Y-%m-%d")] = sum(f["bytes"] for f in _archive_files())
+        sz = dict(sorted(sz.items())[-60:])
+        with open(os.path.join(adir(), "sizes.json"), "w") as f: json.dump(sz, f)
+    except Exception as e:
+        res["error"] = repr(e)[:200]; H.DEP["log"]("bus archive:", res["error"])
+    finally:
+        res["seconds"] = round(time.time() - t0, 1); RUN["running"] = False
+        try:
+            with open(os.path.join(adir(), "last_run.json"), "w") as f: json.dump(res, f)
+        except OSError: pass
+    if res["error"]:
+        day = datetime.datetime.fromtimestamp(now, UTC).strftime("%Y-%m-%d")
+        if H.ST.get("archive_told") != day:
+            H.ST["archive_told"] = day
+            H.tell("Bus archive problem", "The nightly bus archive did not finish cleanly: %s. Positions stay on the server until it does. See Admin, Bus history, Data archive." % res["error"][:200])
+    return res
+
+
+def start(now=None):
+    """Runs the archive in its own thread (it takes a while, and the recorder must not pause for it). False when one is already running."""
+    if RUN["running"]: return False
+    threading.Thread(target=run, args=(now,), daemon=True).start()
+    return True
+
+
+def nightly(lt):
+    """Called from the recorder loop with the UK time now: starts one run per day after NIGHT."""
+    if (lt.hour, lt.minute) < NIGHT or RUN["running"]: return
+    today = lt.strftime("%Y-%m-%d")
+    try:
+        db = sqlite3.connect(H.dbpath(), timeout=20)
+        try:
+            if _meta_get(db, "archive_run") == today: return
+            _meta_set(db, "archive_run", today)
+        finally: db.close()
+    except sqlite3.Error: return
+    start()
+
+
+def status(now=None):
+    """Everything the Data archive card shows."""
+    now = int(now or time.time())
+    try:
+        with open(os.path.join(adir(), "last_run.json")) as f: last = json.load(f)
+    except (OSError, ValueError): last = None
+    files = _archive_files(); sz = _sizes(); days = sorted(sz)
+    growth = None
+    if len(days) >= 2: growth = int((sz[days[-1]] - sz[days[max(0, len(days) - 8)]]) / max(1, min(7, len(days) - 1)))     # bytes a day, over up to the last week
+    try: fetched = int(os.path.getmtime(os.path.join(adir(), ".fetched")))
+    except OSError: fetched = 0
+    try:
+        with open(os.path.join(adir(), "restore_test.json")) as f: tested = int(json.load(f).get("at") or 0)
+    except (OSError, ValueError): tested = 0
+    snaps = [s for s in _read_checks()][-2 * KEEP_SNAPSHOTS:]
+    return {"last": last, "running": RUN["running"], "archived_to": archived_to(), "files": files, "total_bytes": sum(f["bytes"] for f in files), "growth": growth,
+            "snapshots": snaps, "fetched": fetched, "fetch_age": (now - fetched) if fetched else None,
+            "fetch_state": "never" if not fetched else "red" if now - fetched > FETCH_RED else "amber" if now - fetched > FETCH_AMBER else "ok",
+            "restore_tested": tested, "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched")}
+
+
+def mark_restore_tested(now=None):
+    os.makedirs(adir(), exist_ok=True)
+    with open(os.path.join(adir(), "restore_test.json"), "w") as f: json.dump({"at": int(now or time.time())}, f)
+
+
+def month_csv(month):
+    """A generator of the CSV text of one archive month (header first), for a download that is too big to hold in memory. None for a month that is not archived."""
+    if len(month) != 7 or month[4] != "-" or not (month[:4] + month[5:]).isdigit() or not os.path.exists(apath(month)): return None
+    def gen():
+        c = sqlite3.connect(apath(month), timeout=30)
+        try:
+            buf = io.StringIO(); w = csv.writer(buf); w.writerow(["time_utc", "ts", "vehicle", "route", "lat", "lon", "recorded_at"]); yield buf.getvalue()
+            cur = c.execute("SELECT ts, vehicle, route, lat, lon, rec FROM positions ORDER BY ts")
+            while True:
+                rows = cur.fetchmany(20000)
+                if not rows: break
+                buf = io.StringIO(); w = csv.writer(buf)
+                for r in rows: w.writerow([datetime.datetime.fromtimestamp(r[0], UTC).strftime("%Y-%m-%d %H:%M:%S"), *r])
+                yield buf.getvalue()
+        finally: c.close()
+    return gen()

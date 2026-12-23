@@ -80,8 +80,12 @@ class Recorder(unittest.TestCase):
     def test_status_and_prune(self):
         self.feed([bus("15:01:00", 53.6410, -1.8000)]); self.db.commit()
         s = history.status(); self.assertEqual(s["runs"], 1); self.assertGreater(s["file_bytes"], 0)
-        history.prune(self.now + 7200 + 3 * 86400, self.db)
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM positions").fetchone()[0], 0)
+        later = self.now + 7200 + 3 * 86400
+        history.prune(later, self.db)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM positions").fetchone()[0], 1)    # not archived yet, so it is kept
+        import histarchive; histarchive.copy_positions(later)
+        history.prune(later, self.db)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM positions").fetchone()[0], 0)    # archived and counted: now it goes
 
     def test_the_off_switch_is_remembered(self):
         history.set_on(False); history.ST["on"] = True

@@ -90,6 +90,28 @@ export function initHistory(dep){
       c.append(el('small',null,(h.suspect_total||0).toLocaleString('en-GB')+' stop times in the last 7 days were more than an hour late or 15 minutes early, which is probably a bus matched to the wrong trip. Most affected routes first; tell Build what you see here.'));
       h.suspects.forEach(o=>{const r=el('div','strow');r.append(el('span',null,'Route '+o.route+' ('+o.operator+') · e.g. '+o.stop));r.append(el('b',null,o.avg_late+' min on average · '+o.rows+' times, '+o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
     }
+    if(h.archive&&!h.archive.error){   // the nightly archive of raw positions and the checked snapshots
+      const a=h.archive,c=el('div','wncard'),nowS=Math.floor(Date.now()/1000),day=86400;
+      c.append(el('b',null,'Data archive'));
+      c.append(el('small',null,'Every night after 03:30 the raw bus positions are copied into one file a month, then checked copies (snapshots) of the history file are made. Positions are only deleted from the history file once their copy has been counted.'));
+      const lr=a.last;
+      const rw=(k,v,cls)=>{const r=el('div','strow');r.append(el('span',null,k));r.append(el('b',cls||null,v));c.append(r)};
+      rw('Last run',a.running?'running now':lr?(lr.ok?'OK · ':'FAILED · ')+when(lr.at)+' · '+(lr.copied||0).toLocaleString('en-GB')+' positions copied · '+lr.seconds+' s':'not run yet',a.running?null:lr?(lr.ok?'stok':'stbad'):null);
+      if(lr&&lr.error)c.append(el('small','stbad',lr.error));
+      rw('Archived up to',a.archived_to?when(a.archived_to):'nothing yet');
+      rw('Archive size',size(a.total_bytes||0)+(a.growth!=null?' · about '+size(Math.max(0,a.growth))+' a day':''));
+      if(h.disk)rw('Disk space free',(h.disk.free/1073741824).toFixed(1)+' GB'+(h.disk.low?' (low)':''),h.disk.low?'stbad':'stok');
+      rw('Copied by your other machine',a.fetch_state==='never'?'never (it should touch '+a.marker+')':ago(a.fetched),a.fetch_state==='red'?'stbad':a.fetch_state==='amber'?'stwarn':a.fetch_state==='never'?null:'stok');
+      rw('Restore test',a.restore_tested?(a.restore_due?'due · last '+when(a.restore_tested):'done '+when(a.restore_tested)):'due: never done',a.restore_due?'stbad':'stok');
+      const sn=(a.snapshots||[]).slice(-7).reverse();
+      if(sn.length){c.append(el('b',null,'Latest snapshots'));sn.forEach(s=>{const r=el('div','strow');r.append(el('span',null,s.name+' · '+when(s.at)+' · '+size(s.bytes)));r.append(el('b',s.ok?'stok':'stbad',s.ok?'check OK':s.check));c.append(r)})}
+      const bar=el('div','ntbar');
+      const run=el('button','jtool',a.running?'Running…':'Run now');run.disabled=!!a.running;run.onclick=async()=>{run.disabled=true;try{await api('POST','/history/archive',{run:true});toastMsg('Started: refresh in a minute')}catch(e){toastMsg('Could not start it')}};bar.append(run);
+      const rt=el('button','jtool','I tested a restore');rt.onclick=async()=>{rt.disabled=true;try{await api('POST','/history/archive',{restore_tested:true});toastMsg('Noted');drawHistoryPage()}catch(e){toastMsg('Could not save');rt.disabled=false}};bar.append(rt);
+      (a.files||[]).forEach(f=>{const l=el('a','jtool',f.month+' (CSV, '+size(f.bytes)+' file)');l.href='api/history/archive/'+f.month+'.csv';l.setAttribute('download','');bar.append(l)});
+      c.append(bar);c.append(el('small',null,'To check a restore: copy a snapshot out of the backups folder, open it with sqlite3 and look at a few rows, then press the button. It is due every 30 days.'));
+      d.append(c);
+    }
     const c4=el('div','wncard');c4.append(el('b',null,'Messages and download'));
     const nt=h.notes||{};
     const nsw=(txt,key)=>{const b=el('button','jtool',txt+': '+(nt[key]?'on':'off'));b.onclick=async()=>{b.disabled=true;try{await api('POST','/history',{[key]:!nt[key]});drawHistoryPage()}catch(e){toastMsg('Could not save');b.disabled=false}};return b};
