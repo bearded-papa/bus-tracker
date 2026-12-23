@@ -68,7 +68,9 @@ def preview(scope, db=None):
     w, a = _where(sc, True)
     d = db.execute("SELECT MIN(service_date), MAX(service_date) FROM stop_times WHERE " + w, a).fetchone()
     total = sum(rows.values())
-    return {"scope": sc, "rows": rows, "total": total, "first": d[0] or "", "last": d[1] or "", "phrase": "FLUSH %d" % total, "open": not tuning_end(db), "tuning_end": tuning_end(db)}
+    w, a = _where(sc, True)
+    by_day = [{"date": r[0], "rows": r[1]} for r in db.execute("SELECT service_date, COUNT(*) FROM stop_times WHERE " + w + " GROUP BY service_date ORDER BY service_date LIMIT 90", a)]
+    return {"by_day": by_day, "scope": sc, "rows": rows, "total": total, "first": d[0] or "", "last": d[1] or "", "phrase": "FLUSH %d" % total, "open": not tuning_end(db), "tuning_end": tuning_end(db)}
 
 
 def _entry_hash(prev, e):
@@ -147,6 +149,16 @@ def suggest(db=None):
         if allr: share = " (%.1f%% of the %s stop times saved)" % (bad["total"] / allr * 100, format(allr, ","))
         out.append({"id": "suspect", "title": "Bad matches", "scope": bad["scope"], "rows": bad["total"],
                     "reason": "Removed %s stop times%s that were more than an hour late or 15 minutes early. That size of error comes from a bus being matched to the wrong timetable trip, not from real lateness. Recorded between %s and %s." % (format(bad["total"], ","), share, bad["first"], bad["last"])})
+    lo, hi = H.SUSPECT
+    sus = "SUM(NOT actual-planned BETWEEN %d AND %d)" % (lo, hi)
+    for date, n, k in db.execute("SELECT service_date, COUNT(*), %s FROM stop_times WHERE service_date<=? GROUP BY service_date ORDER BY service_date" % sus, (last,)).fetchall():
+        if k and k >= 50 and k / n >= 0.05:
+            out.append({"id": "susday-" + date, "title": "Bad matches on " + date, "scope": {"from": date, "to": date, "suspect": True}, "rows": k,
+                        "reason": "Removed %s stop times on %s (%.1f%% of that day's %s) that were more than an hour late or 15 minutes early: a bus matched to the wrong timetable trip, not real lateness." % (format(k, ","), date, k / n * 100, format(n, ","))})
+    for route, n, k in db.execute("SELECT route, COUNT(*), %s FROM stop_times WHERE service_date<=? GROUP BY route HAVING %s>=100 ORDER BY 3 DESC LIMIT 8" % (sus, sus), (last,)).fetchall():
+        if k / n >= 0.10:
+            out.append({"id": "susroute-" + route, "title": "Bad matches on route " + route, "scope": {"suspect": True, "route": route}, "rows": k,
+                        "reason": "Removed %s stop times on route %s (%.0f%% of its %s) that were more than an hour late or 15 minutes early. The route is matched to the wrong trip, so its lateness figures were not trustworthy while tuning." % (format(k, ","), route, k / n * 100, format(n, ","))})
     for date, m, u, o in db.execute("SELECT date, matched, unmatched, outside FROM daily_stats WHERE date<=? ORDER BY date", (last,)).fetchall():
         inside = m + max(0, u - o)
         if inside >= 200 and m / inside < GOOD_MATCH:
@@ -158,7 +170,9 @@ def suggest(db=None):
 
 def status(db=None):
     db = db or H.conn(); ok, bad = verify_log(db)
-    return {"open": not tuning_end(db), "tuning_end": tuning_end(db), "log": log(db)[::-1], "log_ok": ok, "log_bad": bad, "suggestions": suggest(db) if not tuning_end(db) else []}
+    lo, hi = H.SUSPECT
+    sbd = [{"date": r[0], "rows": r[1], "suspect": r[2] or 0} for r in db.execute("SELECT service_date, COUNT(*), SUM(NOT actual-planned BETWEEN ? AND ?) FROM stop_times GROUP BY service_date ORDER BY service_date DESC LIMIT 14", (lo, hi))][::-1]
+    return {"suspect_by_day": sbd, "open": not tuning_end(db), "tuning_end": tuning_end(db), "log": log(db)[::-1], "log_ok": ok, "log_bad": bad, "suggestions": suggest(db) if not tuning_end(db) else []}
 
 
 def log_csv(db=None):

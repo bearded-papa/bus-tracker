@@ -8,21 +8,37 @@ export function initArchive(dep){
   const num=n=>(n||0).toLocaleString('en-GB');
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const NS='http://www.w3.org/2000/svg';
-  // Size over time: a line of the archive's total size, one point a day (colour follows the page).
-  function line(pts,title){
-    const w=300,h=60,s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 '+w+' '+(h+4));s.setAttribute('role','img');s.setAttribute('aria-label',title);s.style.cssText='width:100%;height:auto;display:block';
-    const mx=Math.max(1,...pts.map(p=>p[1])),n=pts.length;if(n<2)return null;
-    const xy=pts.map((p,i)=>[i/(n-1)*w,h-p[1]/mx*(h-4)]);
-    const path=document.createElementNS(NS,'path');path.setAttribute('d','M'+xy.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L'));path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');path.setAttribute('stroke-linejoin','round');s.append(path);
-    return s;
-  }
-  // Bars, one per day, with the date under the first, middle and last bar.
-  function bars(vals,labels,title){
-    const w=300,h=70,n=vals.length||1,bw=w/n,mx=Math.max(1,...vals);
-    const sv=document.createElementNS(NS,'svg');sv.setAttribute('viewBox','0 0 '+w+' '+(h+16));sv.setAttribute('role','img');sv.setAttribute('aria-label',title);sv.style.cssText='width:100%;height:auto;display:block';
-    vals.forEach((v,i)=>{const r=document.createElementNS(NS,'rect'),bh=Math.max(v?1.5:0,v/mx*h);r.setAttribute('x',i*bw+1);r.setAttribute('width',Math.max(1,bw-2));r.setAttribute('y',h-bh);r.setAttribute('height',bh);r.setAttribute('rx','1.5');r.setAttribute('fill','currentColor');r.setAttribute('opacity','.55');const t=document.createElementNS(NS,'title');t.textContent=labels[i]+': '+num(v);r.append(t);sv.append(r)});
-    [0,Math.floor((n-1)/2),n-1].forEach((i,k)=>{if(!labels[i])return;const t=document.createElementNS(NS,'text');t.setAttribute('x',k===0?0:k===2?w:w/2);t.setAttribute('y',h+13);t.setAttribute('font-size','10');t.setAttribute('fill','currentColor');t.setAttribute('opacity','.7');t.setAttribute('text-anchor',k===0?'start':k===2?'end':'middle');t.textContent=labels[i].length===10?labels[i].slice(5):labels[i];sv.append(t)});
+  const compact=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?(n/1e3).toFixed(n>=1e4?0:1)+'k':String(Math.round(n));
+  // One chart, bars or a line (colours follow the page). Values sit above bars when there are few; the top of the scale is printed; the labels under it are every one when
+  // there are few, else the first, middle and last. opts.max fixes the top of the scale (100 for percentages).
+  function chart(kind,vals,labels,title,fmt,opts){
+    fmt=fmt||compact;opts=opts||{};
+    const w=300,h=84,top=14,bot=16,n=vals.length,mx=Math.max(opts.max||0,...vals,1),x0=0;
+    const sv=document.createElementNS(NS,'svg');sv.setAttribute('viewBox','0 0 '+w+' '+(h+top+bot));sv.setAttribute('role','img');sv.setAttribute('aria-label',title);sv.style.cssText='width:100%;height:auto;display:block;margin:2px 0 4px';
+    const mk=(t,at)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);sv.append(e);return e};
+    const txt=(x,y,t,anchor,o)=>{const e=mk('text',{x,y,'font-size':'9','fill':'currentColor','opacity':o||'.7','text-anchor':anchor||'middle'});e.textContent=t;return e};
+    const Y=v=>top+h-v/mx*h;
+    mk('line',{x1:0,x2:w,y1:top+h,y2:top+h,stroke:'currentColor','stroke-opacity':'.25'});
+    mk('line',{x1:0,x2:w,y1:top,y2:top,stroke:'currentColor','stroke-opacity':'.12','stroke-dasharray':'3 3'});
+    txt(0,top-3,fmt(mx),'start','.55');
+    const slot=w/n,cx=i=>kind==='bars'?slot*(i+.5):(n>1?i/(n-1)*(w-12)+6:w/2);
+    if(kind==='bars'){
+      const bw=Math.min(slot*.7,34);
+      vals.forEach((v,i)=>{const bh=Math.max(v?1.5:0,v/mx*h),r=mk('rect',{x:cx(i)-bw/2,y:top+h-bh,width:bw,height:bh,rx:2,fill:'currentColor',opacity:'.5'});const t=document.createElementNS(NS,'title');t.textContent=labels[i]+': '+fmt(v);r.append(t);if(n<=8)txt(cx(i),Math.max(top+8,top+h-bh-3),fmt(v),'middle','.9')});
+    }else{
+      mk('path',{d:'M'+vals.map((v,i)=>cx(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' L'),fill:'none',stroke:'currentColor','stroke-width':'2','stroke-linejoin':'round','stroke-linecap':'round'});
+      vals.forEach((v,i)=>{if(n<=16||i===n-1){const c=mk('circle',{cx:cx(i),cy:Y(v),r:i===n-1?3.5:2.2,fill:'currentColor'});const t=document.createElementNS(NS,'title');t.textContent=labels[i]+': '+fmt(v);c.append(t)}});
+      txt(Math.min(w-2,cx(n-1)),Math.max(top+8,Y(vals[n-1])-6),fmt(vals[n-1]),'end','.95');
+    }
+    (n<=8?vals.map((_,i)=>i):[0,Math.floor((n-1)/2),n-1]).forEach((i,k,arr)=>{if(!labels[i])return;const anc=n<=8?'middle':k===0?'start':k===arr.length-1?'end':'middle';txt(n<=8?cx(i):k===0?0:k===arr.length-1?w:w/2,h+top+12,labels[i].length===10?labels[i].slice(5):labels[i],anc)});
     return sv;
+  }
+  // A chart in a card of its own, or a plain "building up" note while there is too little data to say anything.
+  function chartCard(d,title,caption,kind,vals,labels,fmt,opts,min){
+    const c=el('div','wncard');c.append(el('b',null,title));if(caption)c.append(el('small',null,caption));
+    if(vals.length<(min||2))c.append(el('small',null,'Building up: this chart appears once there are '+(min||2)+' days of data (so far '+vals.length+').'));
+    else c.append(chart(kind,vals,labels,title,fmt,opts));
+    d.append(c);
   }
   async function drawArchivePage(){
     const d=document.getElementById('parchive');d.innerHTML='';d.classList.add('arcpage');
@@ -43,9 +59,8 @@ export function initArchive(dep){
     const st=bad.length?'bad':warn.length?'warn':'ok';
     const sum=el('div','stsum '+(st==='ok'?'stokc':st==='warn'?'stwarnc':'stbadc'));
     sum.append(el('b',null,st==='ok'?'All good':st==='warn'?'Needs a look':'Needs attention'));
-    sum.append(el('span',null,(bad.concat(warn)[0])||'Copied, checked and fetched'));
+    const all=bad.concat(warn);sum.append(el('span',null,all.length?all.join(' · '):'Copied, checked and fetched'));
     d.append(sum);
-    if(bad.length+warn.length>1){const c=el('div','wncard');bad.concat(warn).slice(1).forEach(t=>c.append(el('small',null,'• '+t)));d.append(c)}
 
     // Last night's run
     const run=el('div','wncard');run.append(el('b',null,'Last night\'s run'));
@@ -65,9 +80,7 @@ export function initArchive(dep){
     big(size(a.total_bytes||0),'archive, '+(a.files||[]).length+' month file'+((a.files||[]).length===1?'':'s'));
     big(String(a.days_held||0),'days archived');
     hold.append(grid);
-    const ln=line(a.sizes||[],'Archive size over time');
-    if(ln){hold.append(ln);hold.append(el('small',null,'Archive size, last '+(a.sizes||[]).length+' days'+(a.growth!=null?' · growing about '+size(Math.max(0,a.growth))+' a day':'')))}
-    else hold.append(el('small',null,'The size chart appears after two nightly runs.'));
+    if((a.sizes||[]).length>1)hold.append(el('small',null,'Archive size: growing about '+size(Math.max(0,a.growth||0))+' a day'));
     d.append(hold);
 
     // In the history file: every table, with dates
@@ -77,18 +90,18 @@ export function initArchive(dep){
     if((h.st_span||[])[0])rw(hf,'Stop times cover',h.st_span[0]+' to '+h.st_span[1]);
     if((h.pos_span||[]).length)rw(hf,'Positions cover',when(h.pos_span[0])+' to '+when(h.pos_span[1]));
     d.append(hf);
-    // Per day charts
-    if(true){
-      const ch=el('div','wncard');ch.append(el('b',null,'Per day'));
-      if((h.days||[]).length>1){ch.append(el('small',null,'Stop times saved per service day'));ch.append(bars(h.days.map(x=>x.rows),h.days.map(x=>x.date),'Stop times per day'))}
-      if((h.pos_days||[]).length>1){ch.append(el('small',null,'Bus positions in the history file per day (UTC)'));ch.append(bars(h.pos_days.map(x=>x.rows),h.pos_days.map(x=>x.date),'Positions per day'))}
-      const tr=((h.proof&&h.proof.trend)||[]).filter(t=>t.matched+t.unmatched>0);
-      if(tr.length>1){ch.append(el('small',null,'Share of buses matched to a timetable trip, per day (%)'));ch.append(bars(tr.map(t=>Math.round(t.matched/(t.matched+t.unmatched)*100)),tr.map(t=>t.date),'Match rate per day'))}
-      if((h.hours||[]).length>1){ch.append(el('small',null,'Stop times saved per hour, last 24 hours'));ch.append(bars(h.hours.map(x=>x.rows),h.hours.map(x=>'+'+x.h+'h'),'Stop times per hour'))}
-      const hs=(a.snapshots||[]).filter(x=>x.name==='history');
-      if(hs.length>1){ch.append(el('small',null,'History snapshot size over time (MB)'));ch.append(bars(hs.map(x=>Math.round(x.bytes/1048576)),hs.map(x=>new Date(x.at*1000).toISOString().slice(0,10)),'Snapshot size'))}
-      if(ch.children.length>1)d.append(ch);
-    }
+    // Charts, each in a card of its own
+    const lon=t=>new Date(t*1000).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit'})+':00';
+    chartCard(d,'Archive size','Total size of the archive files, one point a night.','line',(a.sizes||[]).map(x=>x[1]),(a.sizes||[]).map(x=>x[0]),size,null,3);
+    chartCard(d,'Stop times per day','Saved per service day.','bars',(h.days||[]).map(x=>x.rows),(h.days||[]).map(x=>x.date),null,null,2);
+    chartCard(d,'Bus positions per day','In the history file, per UTC day. Older ones are in the archive.','bars',(h.pos_days||[]).map(x=>x.rows),(h.pos_days||[]).map(x=>x.date),null,null,2);
+    chartCard(d,'Recording by hour','Stop times saved in each of the last 24 hours (UK time).','bars',(h.hours||[]).map(x=>x.rows),(h.hours||[]).map(x=>lon((h.hours_since||0)+x.h*3600)),null,null,2);
+    const tr=((h.proof&&h.proof.trend)||[]).filter(t=>t.matched+t.unmatched>0);
+    chartCard(d,'Match rate','Share of buses matched to a timetable trip, per day (%).','line',tr.map(t=>Math.round(t.matched/(t.matched+t.unmatched)*100)),tr.map(t=>t.date),v=>Math.round(v)+'%',{max:100},3);
+    const sb=((h.flush&&h.flush.suspect_by_day)||[]);
+    chartCard(d,'Suspect times','Share of each day\'s stop times that are more than an hour late or 15 minutes early, probably bad matches (%).','line',sb.map(x=>x.rows?Math.round(x.suspect/x.rows*1000)/10:0),sb.map(x=>x.date),v=>v+'%',null,3);
+    const hs=(a.snapshots||[]).filter(x=>x.name==='history');
+    chartCard(d,'History snapshot size','Size of each nightly copy of the history file.','line',hs.map(x=>x.bytes),hs.map(x=>new Date(x.at*1000).toISOString().slice(0,10)),size,null,3);
     // Archive by month
     if((a.files||[]).length){
       const mo=el('div','wncard');mo.append(el('b',null,'Archive by month'));
@@ -125,46 +138,65 @@ export function initArchive(dep){
     if(a.fetch_state==='amber'||a.fetch_state==='red')cp.append(el('small',a.fetch_state==='red'?'stbad':'stwarn','The copy is '+(a.fetch_state==='red'?'well':'a little')+' behind. Check the other machine is on and its fetch job is running.'));
     d.append(cp);
 
-    // Tuning flush: suggestions with a written reason, a preview, a typed confirmation, a one-way lock, and the open log
+    // Tuning flush: suggestions with a written reason, a date range with presets, a per-day preview, a typed confirmation, a one-way lock, and the open log
     const f=h.flush;
     if(f&&!f.error){
-      const fc=el('div','wncard');fc.append(el('b',null,'Tuning flush'));
+      const fc=el('div','wncard arcflush');fc.append(el('b',null,'Tuning flush'));
       fc.append(el('small',null,f.open?'While the recorder is still being tuned, bad data can be removed. Every flush needs a reason, a typed confirmation and a checked snapshot first, and is written to the log below for everyone to see. Raw positions are never touched. Today is never flushed. Locking the tuning period ends flushing for good.':'Locked since '+f.tuning_end+'. Nothing can be flushed any more.'));
-      const flushUI=(host,getScope,reason0,reasonEl)=>{
-        const box=el('div','arcflush');host.append(box);
-        const go=el('button','jtool','Preview');host.append(go);
+      const lab=(t,inp)=>{const l=el('label','arclab');l.append(el('span',null,t),inp);return l};
+      const ukDay=off=>new Date(Date.now()-off*864e5).toLocaleDateString('en-CA',{timeZone:'Europe/London'});
+      // The shared part of every flush: Preview shows what goes, day by day, then asks for the typed phrase.
+      const flushUI=(host,getScope,reasonEl)=>{
+        const box=el('div','arcprev');host.append(box);
+        const go=el('button','jtool','Preview what would go');host.append(go);
         go.onclick=async()=>{
           go.disabled=true;box.innerHTML='';
           try{
+            if(!reasonEl.value.trim()||reasonEl.value.trim().length<12){box.append(el('small','stbad','Write the reason first (at least 12 characters): it is shown to everyone who reads the record.'));go.disabled=false;return}
             const p=await api('POST','/history/flush',{action:'preview',scope:getScope()});
-            if(!p.total){box.append(el('small',null,'Nothing in that scope.'));go.disabled=false;return}
+            if(!p.total){box.append(el('small',null,'Nothing in that range.'));go.disabled=false;return}
             box.append(el('small',null,'This would remove '+num(p.total)+' rows ('+Object.keys(p.rows).map(k=>num(p.rows[k])+' '+k.replace('_',' ')).join(', ')+') from '+p.first+' to '+p.last+'. A checked snapshot is taken first.'));
+            (p.by_day||[]).slice(-10).forEach(x=>{const r=el('div','strow');r.append(el('span',null,x.date));r.append(el('b',null,num(x.rows)+' stop times'));box.append(r)});
+            if((p.by_day||[]).length>10)box.append(el('small',null,'…and '+((p.by_day||[]).length-10)+' earlier days.'));
             const inp=el('input','arcin');inp.placeholder='Type '+p.phrase;inp.setAttribute('aria-label','Type '+p.phrase+' to confirm');inp.autocapitalize='off';
             const ok=el('button','jtool stbadb','Flush now');
             ok.onclick=async()=>{ok.disabled=true;try{const r=await api('POST','/history/flush',{action:'run',scope:getScope(),reason:reasonEl.value,confirm:inp.value});toastMsg('Flushed '+num(r.removed)+' rows');drawArchivePage()}catch(e){toastMsg((e&&e.detail)||'Could not flush');ok.disabled=false}};
             const row=el('div','ntbar');row.append(inp,ok);box.append(row);
-          }catch(e){toastMsg((e&&e.detail)||'Could not preview');}
+          }catch(e){toastMsg((e&&e.detail)||'Could not preview')}
           go.disabled=false;
         };
       };
       if(f.open){
+        const grid=el('div','arcflgrid');fc.append(grid);
+        // Suggestions: each a tile with its reason ready to edit
         (f.suggestions||[]).forEach(sg=>{
           const sc=el('div','arcsug');sc.append(el('b',null,sg.title+' · '+num(sg.rows)+' rows'));
-          const ta=el('textarea','arcin');ta.value=sg.reason;ta.rows=4;ta.setAttribute('aria-label','Reason for flushing: '+sg.title);sc.append(ta);
-          flushUI(sc,()=>sg.scope,sg.reason,ta);fc.append(sc);
+          const sc0=sg.scope||{};sc.append(el('small',null,(sc0.from?sc0.from+(sc0.to&&sc0.to!==sc0.from?' to '+sc0.to:''):'All days so far')+(sc0.route?' · route '+sc0.route:'')+(sc0.suspect?' · only the suspect times':' · whole days')));
+          const ta=el('textarea','arcin');ta.value=sg.reason;ta.rows=5;ta.setAttribute('aria-label','Reason for flushing: '+sg.title);sc.append(ta);
+          flushUI(sc,()=>sg.scope,ta);grid.append(sc);
         });
-        if(!(f.suggestions||[]).length)fc.append(el('small',null,'Nothing looks worth flushing right now.'));
-        const cu=el('div','arcsug');cu.append(el('b',null,'Something else'));
-        const dr=el('div','ntbar'),d1=el('input','arcin'),d2=el('input','arcin'),rt=el('input','arcin');d1.type='date';d2.type='date';d1.setAttribute('aria-label','From date');d2.setAttribute('aria-label','To date');rt.placeholder='Route (optional)';rt.setAttribute('aria-label','Route');dr.append(d1,d2,rt);cu.append(dr);
-        const ta=el('textarea','arcin');ta.rows=3;ta.placeholder='Why is this data being flushed? (shown in the public log)';ta.setAttribute('aria-label','Reason for flushing');cu.append(ta);
-        flushUI(cu,()=>({from:d1.value,to:d2.value,route:rt.value}),'',ta);fc.append(cu);
-        const lk=el('div','arcsug');lk.append(el('b',null,'End the tuning period'));lk.append(el('small',null,'One way. After this date set, flushing is impossible whatever anyone types. Do this when the record starts to count.'));
-        const ld=el('input','arcin');ld.type='date';ld.value=new Date().toISOString().slice(0,10);ld.setAttribute('aria-label','Tuning period ends');
+        if(!(f.suggestions||[]).length){const sc=el('div','arcsug');sc.append(el('b',null,'Suggestions'));sc.append(el('small',null,'Nothing looks worth flushing right now. Days with a lot of bad matches, routes that are mostly bad and days that matched poorly show up here with a reason ready to edit.'));grid.append(sc)}
+        // A range of your own
+        const cu=el('div','arcsug');cu.append(el('b',null,'Choose a date range'));
+        cu.append(el('small',null,'Leave a date empty for "from the start" or "up to yesterday". Whole days are removed (stop times, runs, planned trips and daily counts), or only the suspect times if you tick the box.'));
+        const d1=el('input','arcin'),d2=el('input','arcin'),rt=el('input','arcin'),sus=el('input');d1.type='date';d2.type='date';rt.placeholder='all routes';sus.type='checkbox';
+        const first=(h.st_span||[])[0]||'';
+        const pre=el('div','ntbar');
+        [['Yesterday',()=>{d1.value=d2.value=ukDay(1)}],['Last 7 days',()=>{d1.value=ukDay(7);d2.value=ukDay(1)}],first?['First day ('+first+')',()=>{d1.value=d2.value=first}]:null,['Everything so far',()=>{d1.value='';d2.value=''}]].filter(Boolean).forEach(([t,fn])=>{const b=el('button','jtool',t);b.type='button';b.onclick=fn;pre.append(b)});
+        cu.append(pre);
+        const row=el('div','arcpair');row.append(lab('From',d1),lab('To',d2));cu.append(row);
+        cu.append(lab('Route (optional)',rt));
+        const sl=el('label','arccheck');sl.append(sus,el('span',null,'Only the suspect times (more than an hour late or 15 minutes early)'));cu.append(sl);
+        const ta=el('textarea','arcin');ta.rows=4;ta.placeholder='Why is this data being flushed? Shown in the public log.';ta.setAttribute('aria-label','Reason for flushing');cu.append(ta);
+        flushUI(cu,()=>({from:d1.value,to:d2.value,route:rt.value,suspect:sus.checked}),ta);grid.append(cu);
+        // The one-way lock
+        const lk=el('div','arcsug');lk.append(el('b',null,'End the tuning period'));lk.append(el('small',null,'One way. After this date is set, flushing is impossible whatever anyone types. Do this when the record starts to count.'));
+        const ld=el('input','arcin');ld.type='date';ld.value=ukDay(0);
         const lp=el('input','arcin');lp.placeholder='Type LOCK';lp.setAttribute('aria-label','Type LOCK to confirm');lp.autocapitalize='off';
         const lb=el('button','jtool stbadb','Lock for good');lb.onclick=async()=>{lb.disabled=true;try{await api('POST','/history/flush',{action:'lock',date:ld.value,confirm:lp.value});toastMsg('Locked');drawArchivePage()}catch(e){toastMsg((e&&e.detail)||'Could not lock');lb.disabled=false}};
-        const lr=el('div','ntbar');lr.append(ld,lp,lb);lk.append(lr);fc.append(lk);
+        lk.append(lab('Tuning period ends',ld),lp,lb);grid.append(lk);
       }
-      fc.append(el('b',null,'Flush log'));
+      fc.append(el('b','arclogh','Flush log'));
       fc.append(el('small',f.log_ok?'stok':'stbad',f.log_ok?'The log is intact (each entry is chained to the one before).':'The log has been tampered with at entry '+f.log_bad+'.'));
       if(!(f.log||[]).length)fc.append(el('small',null,'Nothing has ever been flushed.'));
       (f.log||[]).forEach(e=>{const r=el('div','arclog');r.append(el('b',null,(e.kind==='lock'?'Locked':'Flushed '+num(e.total)+' rows')+' · '+when(e.at)+' · by '+e.who));r.append(el('small',null,e.reason));fc.append(r)});

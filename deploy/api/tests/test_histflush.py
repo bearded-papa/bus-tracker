@@ -75,6 +75,17 @@ class Flush(unittest.TestCase):
         self.assertIn("suspect", s); self.assertIn("day-" + day(4), s)
         for x in s.values(): self.assertGreaterEqual(len(x["reason"]), histflush.MIN_REASON)
 
+    def test_suggestions_per_day_and_per_route_and_preview_by_day(self):
+        self.st(day(3), 400, route="12", late=30); self.st(day(3), 100, route="77", late=9000, off=1)    # route 77 is 100% bad
+        self.st(day(2), 600, route="12", late=30, off=2)
+        s = {x["id"]: x for x in histflush.suggest(self.db)}
+        self.assertIn("susday-" + day(3), s); self.assertNotIn("susday-" + day(2), s)
+        self.assertEqual(s["susroute-77"]["scope"], {"suspect": True, "route": "77"}); self.assertEqual(s["susroute-77"]["rows"], 100)
+        self.assertNotIn("susroute-12", s)
+        p = histflush.preview({"from": day(3), "to": day(2)}); self.assertEqual([(x["date"], x["rows"]) for x in p["by_day"]], [(day(3), 500), (day(2), 600)])
+        self.assertEqual(histflush.preview({"suspect": True, "route": "77"})["total"], 100)
+        sd = histflush.status(self.db)["suspect_by_day"]; self.assertEqual((sd[0]["date"], sd[0]["suspect"]), (day(3), 100))
+
     def test_the_day_hash_chain_is_rebuilt_after_a_flush(self):
         for n in (4, 3, 2): self.st(day(n), 3, off=n)
         histproof.nightly(day(1), self.db); self.assertTrue(histproof.verify(self.db)[0])
