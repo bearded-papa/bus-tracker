@@ -28,26 +28,39 @@ public class NextBusWidget extends AppWidgetProvider {
 
     /** Fetches and redraws every widget. Call from a background thread. */
     static void refresh(Context c) {
-        NextBusData.All r = NextBusData.fetchAll(c);
-        NextBusData.lastAll = r;
+        NextBusData.Near r = NextBusData.fetch(c);
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        int[] ids = m.getAppWidgetIds(new ComponentName(c, NextBusWidget.class));
-        for (int id : ids) m.updateAppWidget(id, views(c, r));
-        m.notifyAppWidgetViewDataChanged(ids, R.id.nb_list);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, NextBusWidget.class))) m.updateAppWidget(id, views(c, r));
     }
 
-    private static RemoteViews views(Context c, NextBusData.All r) {
+    private static RemoteViews views(Context c, NextBusData.Near r) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_next_bus);
-        v.setTextViewText(R.id.nb_title, "Next buses");
-        v.setRemoteAdapter(R.id.nb_list, new Intent(c, NextBusListService.class));
-        v.setEmptyView(R.id.nb_list, R.id.nb_empty);
-        v.setTextViewText(R.id.nb_empty, r.error != null ? r.error : "Save a Home or Work stop or pin in Bus Tracker first.");
-        v.setTextViewText(R.id.nb_x, NextBusData.extra(r));
+        v.setTextViewText(R.id.nb_label, r.label.isEmpty() ? "NEAREST TO YOU" : "\uD83D\uDCCD " + r.label.toUpperCase());
+        v.setTextViewText(R.id.nb_stop, r.error != null ? r.error : r.stop.isEmpty() ? r.note : r.stop);
+        v.setTextViewText(R.id.nb_walk, r.error == null && r.walk >= 0 && !r.stop.isEmpty() ? "\uD83D\uDEB6 " + r.walk + " min walk" : "");
+        int[] left = { R.id.nb_b1, R.id.nb_b2, R.id.nb_b3 };
+        int[] right = { R.id.nb_t1, R.id.nb_t2, R.id.nb_t3 };
+        for (int k = 0; k < left.length; k++) {
+            String a = "", b = "";
+            int colour = 0xFFE8EAED;
+            if (r.error == null && k < r.buses.size()) {
+                NextBusData.Bus x = r.buses.get(k);
+                a = x.line + (x.to.isEmpty() ? "" : "  " + x.to);
+                b = (x.soon ? "too soon" : NextBusData.in(r, x)) + "\n" + NextBusData.detail(x);
+                if (x.soon) colour = 0x66E8EAED;
+            }
+            v.setTextViewText(left[k], a);
+            v.setTextViewText(right[k], b);
+            v.setTextColor(left[k], colour);
+            v.setTextColor(right[k], b.isEmpty() ? 0xFFFFFFFF : colour == 0xFFE8EAED ? 0xFFFFFFFF : 0x66FFFFFF);
+        }
+        StringBuilder w = new StringBuilder();
+        if (r.error == null) for (String t : r.warns) w.append(w.length() > 0 ? "\n" : "").append(t);
+        v.setTextViewText(R.id.nb_w, w.toString());
+        v.setTextViewText(R.id.nb_x, r.error == null ? NextBusData.extra(r) : "");
         Intent open = new Intent(c, MainActivity.class).setAction(MainActivity.ACTION_OPEN).putExtra("open", "near");
         PendingIntent po = PendingIntent.getActivity(c, 11, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         v.setOnClickPendingIntent(R.id.nb_root, po);
-        v.setOnClickPendingIntent(R.id.nb_empty, po);
-        v.setPendingIntentTemplate(R.id.nb_list, PendingIntent.getActivity(c, 14, open, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         Intent re = new Intent(c, NextBusWidget.class).setAction(ACTION_REFRESH);
         v.setOnClickPendingIntent(R.id.nb_refresh, PendingIntent.getBroadcast(c, 12, re, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         return v;

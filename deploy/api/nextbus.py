@@ -20,17 +20,17 @@ def next_buses(d, code, n=4, now=0):
     idx = next((i for i, s in enumerate(d["stops"]) if str(s[0]) == str(code)), None)
     if idx is None: return {"stop": None, "buses": []}
     out = []
-    for t in d.get("trips", []):
+    for ti, t in enumerate(d.get("trips", [])):
         stops, times = t[5], t[6]
         try: k = stops.index(idx)
         except ValueError: continue
         if k >= len(stops) - 1: continue          # the trip ends here: nobody boards
         secs = times[k]
-        if secs >= now: out.append((secs, str(t[0]), str(t[1] or "")))
+        if secs >= now: out.append((secs, str(t[0]), str(t[1] or ""), ti, k))
     out.sort()
     s = d["stops"][idx]
     return {"stop": {"code": str(code), "name": s[3]}, "date": d.get("date"), "now": now,
-            "buses": [{"line": l, "to": h, "secs": secs, "time": hhmm(secs), "mins": max(0, (secs - now + 59) // 60)} for secs, l, h in out[:max(1, min(8, int(n)))]]}
+            "buses": [{"line": l, "to": h, "secs": secs, "time": hhmm(secs), "mins": max(0, (secs - now + 59) // 60), "ti": ti, "k": k} for secs, l, h, ti, k in out[:max(1, min(8, int(n)))]]}
 
 
 def _dist(la1, lo1, la2, lo2):
@@ -96,3 +96,25 @@ def leave_next(rules, runs_today, now, ahead=3 * 3600):
 
 
 STATS = {"calls": 0, "t": 0, "late": 0, "leave": False, "rain": False, "err": "", "err_t": 0}   # what the last widget / notification answer carried, for the Status page
+
+
+def is_last(d, code, line, secs):
+    """True when no later bus of this line leaves this stop today (a trip that ends here does not count)."""
+    idx = next((i for i, s in enumerate(d["stops"]) if str(s[0]) == str(code)), None)
+    if idx is None: return False
+    for t in d.get("trips", []):
+        if str(t[0]) != str(line): continue
+        stops, times = t[5], t[6]
+        try: k = stops.index(idx)
+        except ValueError: continue
+        if k < len(stops) - 1 and times[k] > secs: return False
+    return True
+
+
+WALK_PER_MIN = 80      # metres a minute on foot
+WALK_DETOUR = 1.25     # streets are longer than the straight line
+
+
+def walk_mins(metres):
+    """Whole minutes to walk `metres` in a straight line on real streets (at least 1)."""
+    return max(1, int(-(-metres * WALK_DETOUR // WALK_PER_MIN)))
