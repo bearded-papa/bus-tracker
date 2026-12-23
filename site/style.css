@@ -976,3 +976,8 @@ html.dark #spday{background:#3b2f12;color:#ffcc80}html.dark #spday b{color:#ffe0
 #startwhere button.swno{background:transparent;border-color:#9aa0a6;color:#5f6368}
 html.dark #startwhere{background:#242936;color:#e8eaed}html.dark #startwhere small{color:#9aa0a6}
 html.dark #startwhere button{background:#2e3a55;border-color:#8ab4f8;color:#d5e3ff}html.dark #startwhere button.swno{background:transparent;border-color:#6b7280;color:#aab}
+#bkrem{position:fixed;left:8px;right:8px;bottom:max(12px,env(safe-area-inset-bottom));z-index:3990;background:#e8f0fe;color:#1a3b73;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;box-shadow:0 6px 24px #0004}
+#bkrem button{font:inherit;font-weight:700;border-radius:10px;padding:7px 12px;border:1px solid #1a73e8;background:transparent;color:#1a73e8;cursor:pointer}
+#bkrem button.bkgo{background:#1a73e8;color:#fff}
+#appupd~#bkrem{bottom:84px}
+html.dark #bkrem{background:#1f2a44;color:#d5e3ff}html.dark #bkrem button{border-color:#8ab4f8;color:#8ab4f8}html.dark #bkrem button.bkgo{background:#8ab4f8;color:#10203a}
