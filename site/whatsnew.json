@@ -1981,6 +1981,12 @@
    "date": "2026-12-23",
    "title": "Bus history: bad matches no longer count as lateness",
    "text": "Stop times more than an hour late or 15 minutes early are almost surely a bus matched to the wrong trip, so they are now left out of the company and \"runs latest\" figures and shown on their own under Suspect times (route, company, an example stop). Routes with no trip seen now say whether the live feed uses that name and which line names their company does show. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.623",
+   "date": "2026-12-23",
+   "title": "Bus record: nightly archive and checked snapshots",
+   "text": "Every night after 03:30 the recorder copies the raw bus positions into one file a month (and no longer deletes them from the history file until the copy has been counted). It then makes checked snapshots of the history file and the current month, keeping the newest 7 of each. Admin > Bus history has a new Data archive card: last run, size and growth, disk space, snapshots and their checks, when your other machine last copied the archive, a restore-test reminder, Run now, and a CSV of each month. Needs the API redeployed."
   }
  ]
 }

@@ -2292,6 +2292,16 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, dict(status_info("update=1" in self.path), seen_as={"ip": self.client_ip(), "proxy": bool(self.headers.get("X-Forwarded-For"))}))
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
         if self.path.split("?")[0] == "/api/history": return self.send(200, history.status())
+        if self.path.startswith("/api/history/archive/") and self.path.endswith(".csv"):   # one archive month as a CSV, streamed (admin only: checked in guarded())
+            month = self.path[len("/api/history/archive/"):-4]
+            gen = history.histarchive.month_csv(month)
+            if gen is None: return self.send(404, {"error": "that month is not archived"})
+            self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Disposition", 'attachment; filename="bus-positions-%s.csv"' % month); self.send_header("Connection", "close"); self.end_headers()
+            try:
+                for chunk in gen: self.wfile.write(chunk.encode())
+            except (BrokenPipeError, ConnectionResetError): pass
+            self.close_connection = True; return
         if self.path.split("?")[0] == "/api/history/export.csv":   # admin only (checked in guarded()); a download, never cached
             try: days = int((urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("days") or ["1"])[0])
             except ValueError: days = 1
@@ -2339,6 +2349,11 @@ class H(BaseHTTPRequestHandler):
 
     def _do_POST(self):
         try:
+            if self.path == "/api/history/archive":   # Run now / "I tested a restore" (admin only: checked in guarded())
+                b = self.body()
+                if b.get("run"): history.histarchive.start()
+                if b.get("restore_tested"): history.histarchive.mark_restore_tested()
+                return self.send(200, history.status())
             if self.path == "/api/history":   # the lateness recorder's on/off switch (admin only: checked in guarded())
                 b = self.body(); history.set_on(None if b.get("on") is None else bool(b["on"]), b.get("stale"), b.get("daily")); return self.send(200, history.status())
             if self.path.startswith("/api/areas"):

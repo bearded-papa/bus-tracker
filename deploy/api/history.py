@@ -11,6 +11,7 @@ server.py hands in what it already knows (timetable, locate, parse_time...) thro
 """
 import csv, datetime, io, json, math, os, shutil, sqlite3, threading, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
+import histarchive      # imports this module back, so it only uses it inside functions
 
 POLL = int(os.environ.get("HISTORY_SECONDS", "30"))
 KEEP_POSITIONS = 48 * 3600          # raw positions kept this long, to check a doubtful time against what the feed said
@@ -273,8 +274,12 @@ def gap(started, ended, why, db=None):
 
 
 def prune(now, db=None):
+    """Deletes raw positions older than KEEP_POSITIONS, but only those the nightly archive has copied and confirmed (histarchive.archived_to): until then they stay."""
     db = db or conn()
-    ST["pruned"] += db.execute("DELETE FROM positions WHERE ts<?", (now - KEEP_POSITIONS,)).rowcount
+    import histarchive
+    r = db.execute("SELECT v FROM meta WHERE k='archived_to'").fetchone()
+    limit = min(now - KEEP_POSITIONS, int(r[0]) if r and str(r[0]).isdigit() else 0) if histarchive.ENABLED else now - KEEP_POSITIONS
+    ST["pruned"] += db.execute("DELETE FROM positions WHERE ts<=?", (limit,)).rowcount
     for k in [k for k, v in STATE.items() if now - v["t"] > 3600]: STATE.pop(k, None)
     db.commit()
 
@@ -320,6 +325,8 @@ def loop():
                     if now - last_prune > 3600: prune(now); last_prune = now
                     watch(now)
                     lt = datetime.datetime.now(DEP["lib"].LON)
+                    try: histarchive.nightly(lt)       # the nightly archive and checked snapshots, in their own thread
+                    except Exception as e: DEP["log"]("bus archive start:", repr(e)[:120])
                     if lt.hour >= 4:
                         y = (lt - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
                         if last_close != y:
@@ -443,6 +450,8 @@ def status():
         out["hours"] = [{"h": r[0], "rows": r[1]} for r in q("SELECT (actual-?)/3600, COUNT(*) FROM stop_times WHERE actual>=? GROUP BY 1 ORDER BY 1", (since, since))]
         out["gaps"] = [{"from": r[0], "to": r[1], "why": r[2]} for r in q("SELECT started, ended, why FROM gaps ORDER BY started DESC LIMIT 10")]
         out["positions"] = q("SELECT COUNT(*) FROM positions")[0][0]
+        try: out["archive"] = histarchive.status()
+        except Exception as e: out["archive"] = {"error": repr(e)[:120]}
         # Routes whose buses could not be matched to a timetable trip since the server started: the first thing to look at if the match share is low.
         out["unmatched_routes"] = [{"route": k, "buses": v["n"], "operator": v["op"], "origin": v["origin"], "why": max(v.get("why") or {"": 0}, key=lambda w: (v.get("why") or {"": 0})[w])} for k, v in sorted(ST["unm"].items(), key=lambda kv: -kv[1]["n"])[:10]]
         wk = (time.time() - 7 * 86400)
