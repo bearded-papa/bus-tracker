@@ -137,6 +137,28 @@ class Recorder(unittest.TestCase):
             p = history.plan(1000 + 100); self.assertEqual([x["told"] for x in p["stages"]], [True, True, True]); self.assertEqual(p["stages"][1]["due"], 1000 + 7 * 86400)
         finally: history.tell = old; history.ST["since"] = 0; history.ST["stages_told"] = []
 
+    def test_suspect_times_are_listed_and_left_out_of_the_averages(self):
+        import time as _t
+        now = int(_t.time())
+        for i in range(40):   # 40 stop times of one company that are 90 minutes late: a bad match, not lateness
+            self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "36", "BAD", "O1", i, "V2", 1, "B", now - 5400, now, 30, "passed"))
+        for i in range(25):   # and 25 that are one minute late
+            self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "12", "OKX", "O1", 100 + i, "V1", 1, "B", now - 60, now, 30, "passed"))
+        self.db.commit(); s = history.status()
+        self.assertEqual([o["op"] for o in s["operators"]], ["OKX"])      # the bad company is not in the averages
+        self.assertEqual(s["stops"], [])                                    # 40 suspect passes at stop B do not make it the latest stop
+        self.assertEqual(s["suspect_total"], 40)
+        self.assertEqual((s["suspects"][0]["route"], s["suspects"][0]["avg_late"], s["suspects"][0]["buses"]), ("36", 90, 1))
+
+    def test_a_route_with_nothing_seen_says_what_the_feed_calls_its_lines(self):
+        history.ST["live"] = {"NOCX": {"X1": 5, "7": 2}}
+        self.db.execute("INSERT INTO trips VALUES(?,?,?,?,?,?,?)", ("2026-12-22", "Yellow Line", "NOCX", "O1", 1000, 5, "none"))
+        self.db.execute("INSERT INTO meta VALUES(?,?)", ("closed:2026-12-22", "1")); self.db.commit()
+        try:
+            r = [x for x in history.status()["routes"] if x["route"] == "Yellow Line"][0]
+            self.assertEqual((r["op"], r["live_name"], r["op_lines"]), ("NOCX", False, ["X1", "7"]))
+        finally: history.ST["live"] = {}
+
     def test_unmatched_buses_are_counted_once_per_run_and_listed(self):
         for t in ("15:01:00", "15:01:30", "15:02:00"): self.feed([bus(t, 53.6410, -1.8000, line="99", vid="V9")])   # the same unmatched bus on three checks
         self.assertEqual(history.ST["unmatched"], 1)
