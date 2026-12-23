@@ -64,7 +64,7 @@ export function initArchive(dep){
 
     // What is kept, and why: every kind of data, where it lives, how long, and what it is for
     {
-      const k=a.kept||{records:[],proof:null,timetables:{count:0,bytes:0,last:null}},kc=el('div','wncard');kc.append(el('b',null,'What is kept, and why'));
+      const k=a.kept||{records:[],proof:null,timetables:{count:0,bytes:0,last:null}},kc=el('details','wncard arckept');const ks=el('summary',null,'What is kept, and why');kc.append(ks);ks.append(el('small',null,' 4 kept for good, tap to read'));
       kc.append(el('small',null,'Four things are kept for good, so any figure can be checked years later. The snapshots are only a safety net. Nothing is thrown away to save space.'));
       const row=(title,tag,tagcls,what,why,now)=>{const r=el('div','keeprow'),t=el('div','keephead');t.append(el('b',null,title));t.append(el('span','keeptag '+tagcls,tag));r.append(t);r.append(el('small',null,what));const w=el('small',null);w.append(el('i',null,'Why: '));w.append(document.createTextNode(why));r.append(w);if(now){const n=el('small','keepnow',now);r.append(n)}kc.append(r)};
       const pf=a.files||[],pm=pf.length,rec=k.records||[],rd=rec.reduce((x,e)=>x+e.days,0),rst=rec.reduce((x,e)=>x+e.stop_times,0),tt=k.timetables||{};
@@ -118,17 +118,15 @@ export function initArchive(dep){
     chartCard(d,'History snapshot size','Size of each nightly copy of the history file.','line',hs.map(x=>x.bytes),hs.map(x=>new Date(x.at*1000).toISOString().slice(0,10)),size,null,3);
     if(h.proof&&!h.proof.error){   // moved here from Bus history: it is about the record, not about how the buses run   // what makes the figures checkable: method log, chained daily hashes, match trend, timetable changes, too little data
       const p=h.proof,c=el('div','wncard');c.append(el('b',null,'Proof and checks'));
-      c.append(el('small',null,'Nothing here changes the figures. It lets anyone check them: the rules are logged, each day is fingerprinted, and the raw rows can be downloaded.'));
+      c.append(el('small',null,'Nothing here changes the figures. It lets anyone check them: the rules are logged, each day is fingerprinted, and the raw rows can be downloaded (see Download, further down).'));
       const rw=(k,v,cls)=>{const r=el('div','strow');r.append(el('span',null,k));r.append(el('b',cls||null,v));c.append(r)};
       rw('Matching rules',p.method_ok?'match the method log':'CHANGED without a log entry',p.method_ok?'stok':'stbad');
       rw('Daily hashes',p.chain.days?(p.chain.ok?'chain intact over '+p.chain.days+' days':'BROKEN at '+p.chain.bad):'none yet (first one after 04:00)',p.chain.days?(p.chain.ok?'stok':'stbad'):null);
       rw('Periods with no data',String(p.gap_count||0));
       if((p.method_log||[]).length){c.append(el('b',null,'Method log'));p.method_log.forEach(m=>{const r=el('div','strow');r.append(el('span',null,'v'+m.version+' · '+when(m.at)));r.append(el('b',m.version==='unlogged'?'stbad':null,m.what));c.append(r);c.append(el('small',null,'Why: '+m.why))})}
-      if((p.trend||[]).length){c.append(el('b',null,'Match rate by day'));p.trend.forEach(t=>{const tot=t.matched+t.unmatched,r=el('div','strow');r.append(el('span',null,t.date));r.append(el('b',null,(tot?Math.round(t.matched/tot*100):0)+'% of '+tot.toLocaleString('en-GB')+' buses ('+t.outside+' start outside your area)'));c.append(r)})}
       if((p.timetables||[]).length){c.append(el('b',null,'Timetable files loaded'));p.timetables.forEach(t=>{const r=el('div','strow');r.append(el('span',null,when(t.at)));r.append(el('b',null,'dated '+t.date+' · '+t.trips.toLocaleString('en-GB')+' trips'));c.append(r)})}
       if((p.cannot_judge||[]).length){c.append(el('b',null,'Too little data to judge ('+p.cannot_judge_total+' routes)'));p.cannot_judge.forEach(t=>{const r=el('div','strow');r.append(el('span',null,'Route '+t.route));r.append(el('b',null,t.rows+' stop times in 7 days · '+t.trips+' planned trips'));c.append(r)})}
       if((p.hashes||[]).length){c.append(el('b',null,'Daily hashes (chained)'));p.hashes.slice(0,7).forEach(x=>{const r=el('div','strow');r.append(el('span',null,x.date+' · '+x.rows.toLocaleString('en-GB')+' rows'));const b=el('b',null,x.hash.slice(0,16)+'…');b.title=x.hash;r.append(b);c.append(r)})}
-      const bar=el('div','ntbar');[['stop_times.csv','Every stop time (CSV)'],['gaps.csv','Gaps (CSV)'],['hashes.csv','Daily hashes (CSV)']].forEach(([f,t])=>{const l=el('a','jtool',t);l.href='api/history/'+f;l.setAttribute('download','');bar.append(l)});c.append(bar);
       d.append(c);
     }
 
@@ -140,8 +138,7 @@ export function initArchive(dep){
       const grid2=el('div','arcgrid');
       [['green',cv.green,'#1e8e3e'],['amber',cv.amber,'#e37400'],['red',cv.red,'#d93025']].forEach(([n,v,col])=>{const x=el('div','arcbig');const b=el('b',null,String(v));b.style.color=col;x.append(b);x.append(el('span',null,n==='green'?'routes well covered':n==='amber'?'partly covered':'poorly covered'));grid2.append(x)});
       cc.append(grid2);
-      if((cv.list||[]).length){cc.append(el('small',null,'Least covered routes (3 or more planned trips)'));
-        cv.list.forEach(r=>{const w=el('div','arcrow');w.append(el('span',null,'Route '+r.route));const bar=el('div','arcbar');const fi=el('i',r.share>.85?null:r.share>=.5?'stwarnf':'stbadf');fi.style.width=Math.round(r.share*100)+'%';bar.append(fi);w.append(bar);w.append(el('b',null,Math.round(r.share*100)+'% of '+r.trips));cc.append(w)})}
+      cc.append(el('small',null,'Which routes are missing, with the live-feed hints, is on Bus history under Planned trips, so it is not repeated here.'));
       d.append(cc);
     }
     // Archive by month
@@ -292,6 +289,7 @@ export function initArchive(dep){
       dl.append(el('small',null,'Raw positions, one row each. A big month can take a minute to start.'));
     }else dl.append(el('small',null,'Nothing archived yet: the first month file appears after the first nightly run.'));
     const rb2=el('div','ntbar');
+    [[1,'Last 1 day (CSV)'],[7,'Last 7 days (CSV)']].forEach(([n,t])=>{const l=el('a','jtool',t);l.href='api/history/export.csv?days='+n;l.setAttribute('download','');rb2.append(l)});
     [['stop_times.csv','Every stop time (CSV)'],['gaps.csv','Gaps (CSV)'],['hashes.csv','Daily hashes (CSV)']].forEach(([f,t])=>{const l=el('a','jtool',t);l.href='api/history/'+f;l.setAttribute('download','');rb2.append(l)});
     dl.append(rb2);
     const rn=el('div','ntbar'),btn=el('button','jtool',a.running?'Running…':'Run the nightly copy now');btn.disabled=!!a.running;btn.onclick=async()=>{btn.disabled=true;try{await api('POST','/history/archive',{run:true});toastMsg('Started: refresh in a minute')}catch(e){toastMsg('Could not start it');btn.disabled=false}};rn.append(btn);dl.append(rn);
