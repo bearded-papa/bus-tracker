@@ -2,6 +2,8 @@
 // image gets from the newest Android test build, and if that build is newer than this one shows a bar with an Update button. The button goes to the APK on this
 // same server; the app downloads it (with the sign-in it already holds) and offers to install it. "Later" hides the bar for that build.
 (function(){
+  // Starts the download of the app file in a hidden frame, so the page you are on is never replaced (the app catches the download and offers to install it). Used by the bar below and by Settings.
+  window.btAppDownload=()=>{const f=document.createElement('iframe');f.style.display='none';f.src='/app/bus-tracker-android.apk';document.body.append(f);setTimeout(()=>f.remove(),120000)};
   const m=/BTCode\/(\d+)/.exec(navigator.userAgent);if(!m)return;
   const mine=+m[1];
   async function check(){
@@ -16,7 +18,7 @@
       const up=document.createElement('button'),later=document.createElement('button');
       for(const b of [up,later])b.style.cssText='font:inherit;font-weight:700;border-radius:10px;padding:8px 12px;border:0;cursor:pointer';
       up.textContent='Update';up.style.cssText+=';background:#fff;color:#1a73e8';later.textContent='Later';later.style.cssText+=';background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)';
-      up.onclick=()=>{bar.remove();location.href='/app/bus-tracker-android.apk'};
+      up.onclick=()=>{bar.remove();window.btAppDownload()};
       later.onclick=()=>{try{localStorage.setItem('bt-app-skip',String(code))}catch(e){}bar.remove()};
       bar.append(t,up,later);document.body.append(bar);
     }catch(e){}

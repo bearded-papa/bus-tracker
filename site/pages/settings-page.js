@@ -44,7 +44,7 @@ export function initSettings(dep){
         if(!mine){toastMsg('This app is too old to check. Install the newest APK once, then this works.',4500);return}
         try{
           const r=await fetch('/app/version.json',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
-          if(+j.code>mine){toastMsg('Newer build '+j.code+' found. Downloading…',3000);setTimeout(()=>{location.href='/app/bus-tracker-android.apk'},600)}
+          if(+j.code>mine){toastMsg('Newer build '+j.code+' found. Downloading…',3000);setTimeout(()=>{if(window.btAppDownload)window.btAppDownload();else location.href='/app/bus-tracker-android.apk'},600)}
           else toastMsg('You have the newest app (build '+mine+').',3000)
         }catch(e){toastMsg('Could not check: the server has no app file yet.',3500)}
       });
