@@ -29,6 +29,7 @@ final class NextBusData {
         String label = "", stop = "", note = "";
         int walk = -1;                 // minutes on foot to the stop, -1 when the phone's position is not known
         String leave = "", rain = "";
+        boolean other = false;         // there is a stop across the road, so the arrows show
         int leaveMins = -1;
         long fetchedAt = System.currentTimeMillis();
         final List<String> warns = new ArrayList<>();
@@ -36,6 +37,13 @@ final class NextBusData {
     }
 
     private NextBusData() {}
+
+    static final String PREFS = "bt_widget";
+
+    /** Which side of the road the widget shows: false = the nearest stop, true = the one across the road. Flipped by the arrows. */
+    static boolean side(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("side", false); }
+
+    static void flip(Context c) { c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("side", !side(c)).apply(); }
 
     /** The phone's last known position if location is allowed and it is under 30 minutes old, else null. Never asks for a new fix: the widget must stay cheap. */
     static Location where(Context c) {
@@ -62,7 +70,7 @@ final class NextBusData {
         try {
             String base = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
             Location w = where(c);
-            String q = "/api/next/near?n=3" + (w == null ? "" : String.format(Locale.US, "&lat=%.5f&lon=%.5f", w.getLatitude(), w.getLongitude()));
+            String q = "/api/next/near?n=3" + (side(c) ? "&side=1" : "") + (w == null ? "" : String.format(Locale.US, "&lat=%.5f&lon=%.5f", w.getLatitude(), w.getLongitude()));
             h = (HttpURLConnection) new URL(base + q).openConnection();
             h.setConnectTimeout(8000);
             h.setReadTimeout(12000);
@@ -88,6 +96,7 @@ final class NextBusData {
             JSONObject lv = o.optJSONObject("leave");
             if (lv != null) { r.leaveMins = lv.optInt("mins", -1); r.leave = lv.optString("name"); }
             r.rain = o.optString("rain", "");
+            r.other = o.optBoolean("other", false);
             JSONArray ws = o.optJSONArray("warns");
             if (ws != null) for (int i = 0; i < ws.length(); i++) r.warns.add(ws.optString(i));
             JSONArray a = o.optJSONArray("buses");

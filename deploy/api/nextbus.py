@@ -67,6 +67,58 @@ def near_buses(d, lat, lon, n, now, maxm=900):
     return r
 
 
+def _bearing(a, b, c, e):
+    import math
+    y = math.sin(math.radians(e - b)) * math.cos(math.radians(c))
+    x = math.cos(math.radians(a)) * math.sin(math.radians(c)) - math.sin(math.radians(a)) * math.cos(math.radians(c)) * math.cos(math.radians(e - b))
+    return (math.degrees(math.atan2(y, x)) + 360) % 360
+
+
+def partner_stop(d, idx, maxapart=250):
+    """The stop on the other side of the road, as the map's pinned card pairs them (pinPick): within maxapart metres, buses going the opposite way
+    (90 degrees round, 60 when the name is the same; the same name also wins a near tie by 40 m). Direction at a stop = the commonest of its first 12 trips' legs,
+    as the page works it out. Returns the stop index or None."""
+    st = d["stops"]
+    s = st[idx]
+    cand = {i for i, x in enumerate(st) if abs(x[1] - s[1]) < 0.004 and abs(x[2] - s[2]) < 0.007 and _dist(s[1], s[2], x[1], x[2]) <= maxapart}
+    cand.add(idx)
+    seen = {i: [] for i in cand}
+    open_ = set(cand)
+    for t in d.get("trips", []):
+        sq = t[5]
+        if not any(i in open_ for i in sq): continue
+        for k, i in enumerate(sq):
+            if i in open_:
+                a = st[i if k + 1 < len(sq) else sq[k - 1]]; c = st[sq[k + 1] if k + 1 < len(sq) else i]
+                if k + 1 >= len(sq) and k == 0: continue
+                if _dist(a[1], a[2], c[1], c[2]) < 5: continue
+                seen[i].append(_bearing(a[1], a[2], c[1], c[2]))
+                if len(seen[i]) >= 12: open_.discard(i)
+        if not open_: break
+    def brg(i):
+        v = seen.get(i) or []
+        if not v: return None
+        cnt = {}
+        first = {}
+        for g in v:
+            q = round(g / 45) % 8; cnt[q] = cnt.get(q, 0) + 1; first.setdefault(q, g)
+        return first[max(cnt, key=lambda q: cnt[q])]
+    b0 = brg(idx)
+    if b0 is None: return None
+    nm = lambda x: " ".join(str(x[3] or "").strip().lower().split())
+    best, bs = None, 1e9
+    for i in cand:
+        if i == idx: continue
+        b1 = brg(i)
+        if b1 is None: continue
+        same = nm(st[i]) == nm(s)
+        df = abs(((b0 - b1) % 360 + 540) % 360 - 180)
+        if df < (60 if same else 90): continue
+        sc = _dist(s[1], s[2], st[i][1], st[i][2]) - (40 if same else 0)
+        if sc < bs: best, bs = i, sc
+    return best
+
+
 LATE_MIN = 2          # minutes: a bus counts as late on the widget only from here
 LATE_WITHIN = 2700    # seconds: only a bus seen at this stop in the last 45 minutes tells us anything
 

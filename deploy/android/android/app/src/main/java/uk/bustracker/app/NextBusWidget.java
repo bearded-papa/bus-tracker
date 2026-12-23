@@ -12,23 +12,25 @@ import android.widget.RemoteViews;
 /** The home-screen widget: the next buses at the Home stop (before midday) or the Work stop (after). Refreshes about every 30 minutes, whenever it is tapped on the arrow, and when the app opens. */
 public class NextBusWidget extends AppWidgetProvider {
     static final String ACTION_REFRESH = "uk.bustracker.app.WIDGET_REFRESH";
+    static final String ACTION_FLIP = "uk.bustracker.app.WIDGET_FLIP";
 
     @Override
     public void onReceive(final Context c, final Intent i) {
         String a = i.getAction();
-        if (!(AppWidgetManager.ACTION_APPWIDGET_UPDATE.equals(a) || AppWidgetManager.ACTION_APPWIDGET_ENABLED.equals(a) || ACTION_REFRESH.equals(a))) {
+        if (!(AppWidgetManager.ACTION_APPWIDGET_UPDATE.equals(a) || AppWidgetManager.ACTION_APPWIDGET_ENABLED.equals(a) || ACTION_REFRESH.equals(a) || ACTION_FLIP.equals(a))) {
             super.onReceive(c, i);
             return;
         }
         final BroadcastReceiver.PendingResult pr = goAsync();      // keeps the process alive while the answer comes back
         new Thread(() -> {
-            try { refresh(c); } finally { pr.finish(); }
+            try { if (ACTION_FLIP.equals(a)) NextBusData.flip(c); refresh(c); } finally { pr.finish(); }
         }).start();
     }
 
     /** Fetches and redraws every widget. Call from a background thread. */
     static void refresh(Context c) {
         NextBusData.Near r = NextBusData.fetch(c);
+        if (r.error == null && !r.other && NextBusData.side(c)) NextBusData.flip(c);     // no stop across the road here any more: back to the nearest
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : m.getAppWidgetIds(new ComponentName(c, NextBusWidget.class))) m.updateAppWidget(id, views(c, r));
     }
@@ -36,6 +38,12 @@ public class NextBusWidget extends AppWidgetProvider {
     private static RemoteViews views(Context c, NextBusData.Near r) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_next_bus);
         v.setTextViewText(R.id.nb_label, r.label.isEmpty() ? "NEAREST TO YOU" : "\uD83D\uDCCD " + r.label.toUpperCase());
+        int arrows = r.error == null && r.other ? android.view.View.VISIBLE : android.view.View.GONE;
+        v.setViewVisibility(R.id.nb_prev, arrows);
+        v.setViewVisibility(R.id.nb_next, arrows);
+        Intent fl = new Intent(c, NextBusWidget.class).setAction(ACTION_FLIP);
+        v.setOnClickPendingIntent(R.id.nb_prev, PendingIntent.getBroadcast(c, 13, fl, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        v.setOnClickPendingIntent(R.id.nb_next, PendingIntent.getBroadcast(c, 14, fl, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         v.setTextViewText(R.id.nb_stop, r.error != null ? r.error : r.stop.isEmpty() ? r.note : r.stop + (r.walk >= 0 ? "   \uD83D\uDEB6 " + r.walk + " min" : ""));
         int[] left = { R.id.nb_b1, R.id.nb_b2, R.id.nb_b3 };
         int[] mins = { R.id.nb_t1, R.id.nb_t2, R.id.nb_t3 };

@@ -1855,6 +1855,12 @@
    "date": "2026-12-23",
    "title": "Notice on bank holidays and changed days",
    "text": "When today's timetable is a special one (Christmas Day, Boxing Day and the other bank holidays, or a day when the bus companies change many services) a slim strip under the title bar says so, so a missing bus does not look like a fault. Tap ✕ to hide it for the day. It appears after the next timetable build on the server."
+  },
+  {
+   "id": "2026-11-15.602",
+   "date": "2026-12-23",
+   "title": "Android widget: flip to the other side of the road",
+   "text": "When there is a stop across the road, the widget shows ◀ and ▶ beside the stop name. Tap either one to see the buses at the stop going the other way, and tap again to come back. It is the same pairing the map's pinned stop card uses. Needs the newest app (android-latest) and the API redeployed."
   }
  ]
 }
