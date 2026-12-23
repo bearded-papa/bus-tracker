@@ -107,6 +107,7 @@ def flush(scope, reason, confirm, who, now=None):
         db.execute("DELETE FROM day_hashes WHERE date>=?", (first,))      # the chain is rebuilt from the first affected day; the flush log below records why
         _append(db, "flush", str(who or "admin")[:40], reason[:600], sc, p["rows"], p["total"], hist[0]["file"], now)
     for r in db.execute("SELECT DISTINCT service_date FROM stop_times WHERE service_date>=? AND service_date<? ORDER BY 1", (first, _today())).fetchall(): histproof.hash_day(db, r[0], now)
+    forget()
     return {"removed": p["total"], "rows": p["rows"], "snapshot": hist[0]["file"]}
 
 
@@ -119,6 +120,7 @@ def set_tuning_end(date, confirm, who, now=None):
     with db:
         db.execute("INSERT INTO meta VALUES('tuning_end',?)", (str(date),))
         _append(db, "lock", str(who or "admin")[:40], "Tuning period ends on %s. Flushing is locked for good." % date, {}, {}, 0, "", now)
+    forget()
     return {"tuning_end": str(date)}
 
 
@@ -138,24 +140,35 @@ def verify_log(db=None):
     return True, 0
 
 
-def suggest(db=None):
+_CACHE = {"at": 0, "v": None}
+CACHE_SECS = 300
+
+
+def _agg(db):
+    """The two aggregate scans of stop_times the suggestions and the chart share: per service day and per route, with the number of suspect times in each."""
+    lo, hi = H.SUSPECT; sus = "SUM(NOT actual-planned BETWEEN %d AND %d)" % (lo, hi)
+    days = [(r[0], r[1], r[2] or 0) for r in db.execute("SELECT service_date, COUNT(*), %s FROM stop_times GROUP BY service_date ORDER BY service_date" % sus)]
+    routes = [(r[0], r[1], r[2] or 0) for r in db.execute("SELECT route, COUNT(*), %s FROM stop_times WHERE service_date<=? GROUP BY route HAVING %s>=100" % (sus, sus), (norm({})["to"],))]
+    return days, routes
+
+
+def suggest(db=None, agg=None):
     """What looks worth flushing, each with a ready-written reason and the scope that does it. Nothing is flushed by asking."""
     db = db or H.conn(); out = []
     last = norm({})["to"]
-    bad = preview({"suspect": True}, db)
-    if bad["total"]:
-        share = ""
-        allr = db.execute("SELECT COUNT(*) FROM stop_times WHERE service_date<=?", (last,)).fetchone()[0]
-        if allr: share = " (%.1f%% of the %s stop times saved)" % (bad["total"] / allr * 100, format(allr, ","))
-        out.append({"id": "suspect", "title": "Bad matches", "scope": bad["scope"], "rows": bad["total"],
-                    "reason": "Removed %s stop times%s that were more than an hour late or 15 minutes early. That size of error comes from a bus being matched to the wrong timetable trip, not from real lateness. Recorded between %s and %s." % (format(bad["total"], ","), share, bad["first"], bad["last"])})
-    lo, hi = H.SUSPECT
-    sus = "SUM(NOT actual-planned BETWEEN %d AND %d)" % (lo, hi)
-    for date, n, k in db.execute("SELECT service_date, COUNT(*), %s FROM stop_times WHERE service_date<=? GROUP BY service_date ORDER BY service_date" % sus, (last,)).fetchall():
-        if k and k >= 50 and k / n >= 0.05:
-            out.append({"id": "susday-" + date, "title": "Bad matches on " + date, "scope": {"from": date, "to": date, "suspect": True}, "rows": k,
+    days, routes = agg or _agg(db)
+    old = [d for d in days if d[0] <= last]
+    k_all = sum(d[2] for d in old); n_all = sum(d[1] for d in old)
+    if k_all:
+        share = " (%.1f%% of the %s stop times saved)" % (k_all / n_all * 100, format(n_all, ",")) if n_all else ""
+        bad = [d[0] for d in old if d[2]]
+        out.append({"id": "suspect", "title": "Bad matches", "scope": norm({"suspect": True}), "rows": k_all,
+                    "reason": "Removed %s stop times%s that were more than an hour late or 15 minutes early. That size of error comes from a bus being matched to the wrong timetable trip, not from real lateness. Recorded between %s and %s." % (format(k_all, ","), share, bad[0], bad[-1])})
+    for date, n, k in old:
+        if k >= 50 and k / n >= 0.05:
+            out.append({"id": "susday-" + date, "title": "Bad matches on " + date, "scope": {"from": date, "to": date, "suspect": True, "route": ""}, "rows": k,
                         "reason": "Removed %s stop times on %s (%.1f%% of that day's %s) that were more than an hour late or 15 minutes early: a bus matched to the wrong timetable trip, not real lateness." % (format(k, ","), date, k / n * 100, format(n, ","))})
-    for route, n, k in db.execute("SELECT route, COUNT(*), %s FROM stop_times WHERE service_date<=? GROUP BY route HAVING %s>=100 ORDER BY 3 DESC LIMIT 8" % (sus, sus), (last,)).fetchall():
+    for route, n, k in sorted(routes, key=lambda r: -r[2])[:8]:
         if k / n >= 0.10:
             out.append({"id": "susroute-" + route, "title": "Bad matches on route " + route, "scope": {"suspect": True, "route": route}, "rows": k,
                         "reason": "Removed %s stop times on route %s (%.0f%% of its %s) that were more than an hour late or 15 minutes early. The route is matched to the wrong trip, so its lateness figures were not trustworthy while tuning." % (format(k, ","), route, k / n * 100, format(n, ","))})
@@ -168,11 +181,37 @@ def suggest(db=None):
     return out
 
 
-def status(db=None):
-    db = db or H.conn(); ok, bad = verify_log(db)
-    lo, hi = H.SUSPECT
-    sbd = [{"date": r[0], "rows": r[1], "suspect": r[2] or 0} for r in db.execute("SELECT service_date, COUNT(*), SUM(NOT actual-planned BETWEEN ? AND ?) FROM stop_times GROUP BY service_date ORDER BY service_date DESC LIMIT 14", (lo, hi))][::-1]
-    return {"suspect_by_day": sbd, "open": not tuning_end(db), "tuning_end": tuning_end(db), "log": log(db)[::-1], "log_ok": ok, "log_bad": bad, "suggestions": suggest(db) if not tuning_end(db) else []}
+_BUSY = {"on": False}
+
+
+def status_async():
+    """For the web request: the kept answer at once, or {"pending": True} while it is worked out in a thread of its own, so the request never waits on the big scans."""
+    import threading
+    if _CACHE["v"] is not None and time.time() - _CACHE["at"] < CACHE_SECS: return _CACHE["v"]
+    if not _BUSY["on"]:
+        _BUSY["on"] = True
+        def work():
+            try: status(sqlite3.connect(H.dbpath(), timeout=60), force=True)
+            except Exception as e: H.DEP["log"]("flush status:", repr(e)[:120])
+            finally: _BUSY["on"] = False
+        threading.Thread(target=work, daemon=True).start()
+    return _CACHE["v"] if _CACHE["v"] is not None else {"pending": True}
+
+
+def status(db=None, force=False):
+    """The flush card's data. The aggregate scans take seconds on a big file, so the answer is kept for CACHE_SECS and dropped after any flush or lock."""
+    now = time.time()
+    if not force and _CACHE["v"] is not None and now - _CACHE["at"] < CACHE_SECS: return _CACHE["v"]
+    db = db or H.conn(); ok, bad = verify_log(db); open_ = not tuning_end(db)
+    agg = _agg(db)
+    sbd = [{"date": d, "rows": n, "suspect": k} for d, n, k in agg[0][-14:]]
+    v = {"suspect_by_day": sbd, "open": open_, "tuning_end": tuning_end(db), "log": log(db)[::-1], "log_ok": ok, "log_bad": bad, "suggestions": suggest(db, agg) if open_ else []}
+    _CACHE["v"], _CACHE["at"] = v, now
+    return v
+
+
+def forget():
+    _CACHE["v"] = None
 
 
 def log_csv(db=None):

@@ -51,7 +51,7 @@ class Flush(unittest.TestCase):
         p = histflush.preview({"from": day(3), "to": day(3)}); self.assertFalse(p["open"])
         with self.assertRaises(ValueError): histflush.flush({"from": day(3), "to": day(3)}, REASON, p["phrase"], "Paul")
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 5)
-        self.assertEqual(histflush.log(self.db)[0]["kind"], "lock"); self.assertEqual(histflush.status(self.db)["suggestions"], [])
+        self.assertEqual(histflush.log(self.db)[0]["kind"], "lock"); self.assertEqual(histflush.status(self.db, force=True)["suggestions"], [])
 
     def test_the_log_cannot_be_edited_or_deleted_and_a_forged_entry_is_caught(self):
         histflush.set_tuning_end(day(1), "LOCK", "Paul")
@@ -78,13 +78,29 @@ class Flush(unittest.TestCase):
     def test_suggestions_per_day_and_per_route_and_preview_by_day(self):
         self.st(day(3), 400, route="12", late=30); self.st(day(3), 100, route="77", late=9000, off=1)    # route 77 is 100% bad
         self.st(day(2), 600, route="12", late=30, off=2)
-        s = {x["id"]: x for x in histflush.suggest(self.db)}
+        histflush.forget(); s = {x["id"]: x for x in histflush.suggest(self.db)}
         self.assertIn("susday-" + day(3), s); self.assertNotIn("susday-" + day(2), s)
         self.assertEqual(s["susroute-77"]["scope"], {"suspect": True, "route": "77"}); self.assertEqual(s["susroute-77"]["rows"], 100)
         self.assertNotIn("susroute-12", s)
         p = histflush.preview({"from": day(3), "to": day(2)}); self.assertEqual([(x["date"], x["rows"]) for x in p["by_day"]], [(day(3), 500), (day(2), 600)])
         self.assertEqual(histflush.preview({"suspect": True, "route": "77"})["total"], 100)
-        sd = histflush.status(self.db)["suspect_by_day"]; self.assertEqual((sd[0]["date"], sd[0]["suspect"]), (day(3), 100))
+        sd = histflush.status(self.db, force=True)["suspect_by_day"]; self.assertEqual((sd[0]["date"], sd[0]["suspect"]), (day(3), 100))
+
+    def test_the_flush_status_is_kept_for_a_while_and_dropped_after_a_flush(self):
+        self.st(day(3), 5); histflush.forget()
+        a = histflush.status(self.db); self.st(day(2), 5, off=3)
+        self.assertIs(histflush.status(self.db), a)                                  # kept
+        sc = {"from": day(3), "to": day(3)}; histflush.flush(sc, REASON, histflush.preview(sc)["phrase"], "Paul")
+        self.assertIsNot(histflush.status(self.db), a); self.assertEqual(len(histflush.status(self.db)["log"]), 1)
+
+    def test_the_web_status_answers_at_once_and_fills_in_from_a_thread(self):
+        self.st(day(3), 5); histflush.forget()
+        r = histflush.status_async(); self.assertTrue(r.get("pending") or "log" in r)
+        for _ in range(100):
+            r = histflush.status_async()
+            if "log" in r: break
+            time.sleep(0.05)
+        self.assertIn("log", r); self.assertTrue(r["open"])
 
     def test_the_day_hash_chain_is_rebuilt_after_a_flush(self):
         for n in (4, 3, 2): self.st(day(n), 3, off=n)

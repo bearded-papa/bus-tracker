@@ -98,8 +98,7 @@ export function initArchive(dep){
     chartCard(d,'Recording by hour','Stop times saved in each of the last 24 hours (UK time).','bars',(h.hours||[]).map(x=>x.rows),(h.hours||[]).map(x=>lon((h.hours_since||0)+x.h*3600)),null,null,2);
     const tr=((h.proof&&h.proof.trend)||[]).filter(t=>t.matched+t.unmatched>0);
     chartCard(d,'Match rate','Share of buses matched to a timetable trip, per day (%).','line',tr.map(t=>Math.round(t.matched/(t.matched+t.unmatched)*100)),tr.map(t=>t.date),v=>Math.round(v)+'%',{max:100},3);
-    const sb=((h.flush&&h.flush.suspect_by_day)||[]);
-    chartCard(d,'Suspect times','Share of each day\'s stop times that are more than an hour late or 15 minutes early, probably bad matches (%).','line',sb.map(x=>x.rows?Math.round(x.suspect/x.rows*1000)/10:0),sb.map(x=>x.date),v=>v+'%',null,3);
+    const sphost=el('div','arcph');d.append(sphost);   // filled in when the flush figures arrive
     const hs=(a.snapshots||[]).filter(x=>x.name==='history');
     chartCard(d,'History snapshot size','Size of each nightly copy of the history file.','line',hs.map(x=>x.bytes),hs.map(x=>new Date(x.at*1000).toISOString().slice(0,10)),size,null,3);
     // Route coverage: how much of each route's planned trips were seen on the last closed day
@@ -160,9 +159,10 @@ export function initArchive(dep){
     d.append(cp);
 
     // Tuning flush: suggestions with a written reason, a date range with presets, a per-day preview, a typed confirmation, a one-way lock, and the open log
-    const f=h.flush;
+    const fhost=el('div','arcflush');d.append(fhost);fhost.append(el('small',null,'Loading the flush figures…'));
+    const buildFlush=f=>{
     if(f&&!f.error){
-      const fc=el('div','wncard arcflush');fc.append(el('b',null,'Tuning flush'));
+      const fc=el('div','wncard');fc.append(el('b',null,'Tuning flush'));
       fc.append(el('small',null,f.open?'While the recorder is still being tuned, bad data can be removed. Every flush needs a reason, a typed confirmation and a checked snapshot first, and is written to the log below for everyone to see. Raw positions are never touched. Today is never flushed. Locking the tuning period ends flushing for good.':'Locked since '+f.tuning_end+'. Nothing can be flushed any more.'));
       const lab=(t,inp)=>{const l=el('label','arclab');l.append(el('span',null,t),inp);return l};
       const ukDay=off=>new Date(Date.now()-off*864e5).toLocaleDateString('en-CA',{timeZone:'Europe/London'});
@@ -222,8 +222,19 @@ export function initArchive(dep){
       if(!(f.log||[]).length)fc.append(el('small',null,'Nothing has ever been flushed.'));
       (f.log||[]).forEach(e=>{const r=el('div','arclog');r.append(el('b',null,(e.kind==='lock'?'Locked':'Flushed '+num(e.total)+' rows')+' · '+when(e.at)+' · by '+e.who));r.append(el('small',null,e.reason));fc.append(r)});
       const lb2=el('div','ntbar'),dlk=el('a','jtool','Flush log (CSV)');dlk.href='api/history/flush_log.csv';dlk.setAttribute('download','');lb2.append(dlk);fc.append(lb2);
-      d.append(fc);
+      fhost.append(fc);
     }
+    };
+    const loadFlush=async n=>{
+      try{
+        const f=await api('GET','/history/flush',undefined,true);
+        if(f.pending){if(n<20)setTimeout(()=>{if(document.getElementById('parchive').contains(fhost))loadFlush(n+1)},3000);else{fhost.innerHTML='';fhost.append(el('small','stwarn','The flush figures are taking a long time. Refresh the page in a minute.'))}return}
+        fhost.innerHTML='';buildFlush(f);
+        const sb=f.suspect_by_day||[];
+        chartCard(sphost,'Suspect times','Share of each day\'s stop times that are more than an hour late or 15 minutes early, probably bad matches (%).','line',sb.map(x=>x.rows?Math.round(x.suspect/x.rows*1000)/10:0),sb.map(x=>x.date),v=>v+'%',null,3);
+      }catch(e){fhost.innerHTML='';fhost.append(el('small','stbad','Could not load the flush figures ('+((e&&e.detail)||(e&&e.message)||e)+').'))}
+    };
+    loadFlush(0);
 
     // Downloads and run
     const dl=el('div','wncard');dl.append(el('b',null,'Download'));
