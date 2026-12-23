@@ -1889,6 +1889,12 @@
   {
    "id": "2026-11-15.607",
    "date": "2026-12-23",
+   "title": "Alerts: a failed send is written down, not dropped",
+   "text": "If sending an alert fails with an error, the alert log now says \"send failed\" with the reason, counts it like a refused send (given up after 5 tries) and the Status page shows an Alert watcher problem. One alert that fails no longer stops the others from being checked. An alert whose send-by time has passed with nothing sent is logged once as \"not sent\". Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.608",
+   "date": "2026-12-23",
    "title": "Get me home button",
    "text": "A green Get me home button at the bottom of the map. One tap uses your location and your saved Home and shows the best way now (leave in X min, walk to which stop, which bus, home about when) plus two alternatives. A bus with a live position shows how late it is; one without says Timetable time. It checks again every minute while open, and shows the last way home tonight with a button to set the warning. Buses and walking only for now, no taxi price."
   }
