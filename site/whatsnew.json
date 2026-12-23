@@ -1943,6 +1943,12 @@
   {
    "id": "2026-11-15.616",
    "date": "2026-12-23",
+   "title": "Train file receiver: safer by default",
+   "text": "The SFTP receiver for the daily train file now has an optional extra-limits file (only the rdm user may log in, 3 tries, 20 seconds) and a Keeping it safe section in its README: failed root logins in its log are scanners being refused, how to ask Rail Data Marketplace for its source addresses and allow only those, and stopping the receiver between deliveries. The manual's Trains section points to it. Nothing changes until you update the receiver's compose file."
+  },
+  {
+   "id": "2026-11-15.617",
+   "date": "2026-12-23",
    "title": "Get me home: a Home pill on the stop card",
    "text": "The big green Get me home button is gone from the map. Get me home now starts from a small green Home pill on the nearest-stop card, beside Last bus. It shows only where the stop card shows (near a stop)."
   }
