@@ -90,6 +90,21 @@ export function initHistory(dep){
       c.append(el('small',null,(h.suspect_total||0).toLocaleString('en-GB')+' stop times in the last 7 days were more than an hour late or 15 minutes early, which is probably a bus matched to the wrong trip. Most affected routes first; tell Build what you see here.'));
       h.suspects.forEach(o=>{const r=el('div','strow');r.append(el('span',null,'Route '+o.route+' ('+o.operator+') · e.g. '+o.stop));r.append(el('b',null,o.avg_late+' min on average · '+o.rows+' times, '+o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
     }
+    if(h.proof&&!h.proof.error){   // what makes the figures checkable: method log, chained daily hashes, match trend, timetable changes, too little data
+      const p=h.proof,c=el('div','wncard');c.append(el('b',null,'Proof and checks'));
+      c.append(el('small',null,'Nothing here changes the figures. It lets anyone check them: the rules are logged, each day is fingerprinted, and the raw rows can be downloaded.'));
+      const rw=(k,v,cls)=>{const r=el('div','strow');r.append(el('span',null,k));r.append(el('b',cls||null,v));c.append(r)};
+      rw('Matching rules',p.method_ok?'match the method log':'CHANGED without a log entry',p.method_ok?'stok':'stbad');
+      rw('Daily hashes',p.chain.days?(p.chain.ok?'chain intact over '+p.chain.days+' days':'BROKEN at '+p.chain.bad):'none yet (first one after 04:00)',p.chain.days?(p.chain.ok?'stok':'stbad'):null);
+      rw('Periods with no data',String(p.gap_count||0));
+      if((p.method_log||[]).length){c.append(el('b',null,'Method log'));p.method_log.forEach(m=>{const r=el('div','strow');r.append(el('span',null,'v'+m.version+' · '+when(m.at)));r.append(el('b',m.version==='unlogged'?'stbad':null,m.what));c.append(r);c.append(el('small',null,'Why: '+m.why))})}
+      if((p.trend||[]).length){c.append(el('b',null,'Match rate by day'));p.trend.forEach(t=>{const tot=t.matched+t.unmatched,r=el('div','strow');r.append(el('span',null,t.date));r.append(el('b',null,(tot?Math.round(t.matched/tot*100):0)+'% of '+tot.toLocaleString('en-GB')+' buses ('+t.outside+' start outside your area)'));c.append(r)})}
+      if((p.timetables||[]).length){c.append(el('b',null,'Timetable files loaded'));p.timetables.forEach(t=>{const r=el('div','strow');r.append(el('span',null,when(t.at)));r.append(el('b',null,'dated '+t.date+' · '+t.trips.toLocaleString('en-GB')+' trips'));c.append(r)})}
+      if((p.cannot_judge||[]).length){c.append(el('b',null,'Too little data to judge ('+p.cannot_judge_total+' routes)'));p.cannot_judge.forEach(t=>{const r=el('div','strow');r.append(el('span',null,'Route '+t.route));r.append(el('b',null,t.rows+' stop times in 7 days · '+t.trips+' planned trips'));c.append(r)})}
+      if((p.hashes||[]).length){c.append(el('b',null,'Daily hashes (chained)'));p.hashes.slice(0,7).forEach(x=>{const r=el('div','strow');r.append(el('span',null,x.date+' · '+x.rows.toLocaleString('en-GB')+' rows'));const b=el('b',null,x.hash.slice(0,16)+'…');b.title=x.hash;r.append(b);c.append(r)})}
+      const bar=el('div','ntbar');[['stop_times.csv','Every stop time (CSV)'],['gaps.csv','Gaps (CSV)'],['hashes.csv','Daily hashes (CSV)']].forEach(([f,t])=>{const l=el('a','jtool',t);l.href='api/history/'+f;l.setAttribute('download','');bar.append(l)});c.append(bar);
+      d.append(c);
+    }
     if(h.archive&&!h.archive.error){   // the nightly archive of raw positions and the checked snapshots
       const a=h.archive,c=el('div','wncard'),nowS=Math.floor(Date.now()/1000),day=86400;
       c.append(el('b',null,'Data archive'));
