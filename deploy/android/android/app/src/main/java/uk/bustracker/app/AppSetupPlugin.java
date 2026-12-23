@@ -123,24 +123,6 @@ public class AppSetupPlugin extends Plugin {
             () -> call.reject("The lock was not turned on (no fingerprint or screen lock was confirmed).")));
     }
 
-    @PluginMethod
-    public void ongoingStatus(PluginCall call) {
-        JSObject o = new JSObject();
-        o.put("on", NextBusService.enabled(getContext()));
-        call.resolve(o);
-    }
-
-    /** Turns the ongoing "next bus" notification on or off. */
-    @PluginMethod
-    public void ongoingSet(PluginCall call) {
-        try {
-            NextBusService.set(getContext(), Boolean.TRUE.equals(call.getBoolean("on", false)));
-            call.resolve();
-        } catch (Exception e) {
-            call.reject("Could not start it: " + e.getMessage());
-        }
-    }
-
     /** Forgets the sign-in: removes the site's cookies and stored data from this app, then opens the server again (its sign-in page). */
     @PluginMethod
     public void signOut(PluginCall call) {

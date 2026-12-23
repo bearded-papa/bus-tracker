@@ -111,6 +111,8 @@ class Recorder(unittest.TestCase):
             history.close_day("2026-12-22", self.db)
             self.assertTrue(history.daily_summary("2026-12-22", self.db)); self.assertFalse(history.daily_summary("2026-12-22", self.db))
             self.assertEqual(len(sent), 1); self.assertIn("1 of 1 planned trips seen", sent[0][1])
+            history.ST["daily_told"] = ""; history.init(history.DEP["data"], "x", lambda *a: None, lambda: [], lambda: D, server)   # a restart: it remembers it was sent
+            self.assertEqual(history.ST["daily_told"], "2026-12-22"); self.assertFalse(history.daily_summary("2026-12-22", self.db)); self.assertEqual(len(sent), 1)
         finally: history.tell = old; history.ST["daily_told"] = ""
 
     def test_operator_and_stop_tables_csv_and_brief(self):
