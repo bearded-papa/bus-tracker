@@ -186,19 +186,35 @@ export function initArchive(dep){
     if(a.fetch_state==='never')cp.append(el('small',null,'It should touch '+a.marker+' when it has copied the files.'));
     if(a.fetch_state==='amber'||a.fetch_state==='red')cp.append(el('small',a.fetch_state==='red'?'stbad':'stwarn','The copy is '+(a.fetch_state==='red'?'well':'a little')+' behind. Check the other machine is on and its fetch job is running.'));
     const dt=el('details','arcdet');dt.append(el('summary',null,'How to set up the copy on another machine'));
-    const gp=(t)=>dt.append(el('p',null,t)),gc=(t)=>{const pre=el('pre',null,t);dt.append(pre)};
-    gp('This copies the archive files off the Dell with rsync over SSH, then touches the marker file so this page shows the copy is fresh. Use a machine that can reach the Dell over SSH with a key (no passwords in scripts). Replace USER@DELL with the login you use for the Dell.');
-    gp('1. On the Dell, the files are in the api-data folder of the bus tracker stack. The archive (one raw-positions file a month) is in history/archive and the checked snapshots are in history/backups. The usual path is:');
-    gc('/mnt/docker/appdata/dell/bus-tracker/api-data/history');
-    gp('2. Try one copy by hand from the other machine (it only downloads what is new):');
-    gc('mkdir -p ~/bus-archive\nrsync -avh --partial --progress USER@DELL:/mnt/docker/appdata/dell/bus-tracker/api-data/history/archive/ ~/bus-archive/');
-    gp('3. Save this as ~/bus-archive-fetch.sh and make it executable (chmod +x). It stops at the first error, so the marker is only touched after a good copy:');
-    gc('#!/bin/sh\nset -e\nDELL=USER@DELL\nSRC=/mnt/docker/appdata/dell/bus-tracker/api-data/history\nmkdir -p ~/bus-archive ~/bus-backups\nrsync -a --partial --exclude .fetched $DELL:$SRC/archive/ ~/bus-archive/\nrsync -a --partial $DELL:$SRC/backups/ ~/bus-backups/\nssh $DELL touch $SRC/archive/.fetched');
-    gp('The touch has to be allowed to write in that folder, which is owned by user id 1000 on the Dell. If it says permission denied, use a login that owns the folder, or run the touch with sudo.');
-    gp('4. Run it every night after the archive has finished (it starts after 03:30 UK time), for example at 04:30 with cron on Linux or a Mac (crontab -e):');
-    gc('30 4 * * * /home/YOU/bus-archive-fetch.sh');
-    gp('5. Check it worked: after a run, Last fetched above should say a few minutes ago. To check a copied file, run: sqlite3 ~/bus-archive/positions-2026-12.sqlite "PRAGMA integrity_check". On Windows use WSL, or tell me what machine it is and I will write the steps for it.');
-    gp('The red warning and the admin message appear if it has not fetched for 4 days.');
+    let cfg={login:'USER@DELL',path:'/mnt/docker/appdata/dell/bus-tracker/api-data/history'};
+    try{Object.assign(cfg,JSON.parse(localStorage.getItem('bt-arccopy')||'{}'))}catch(e){}     // only the login name and a folder path are kept, on this device; never a password or key
+    const copyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(e2){return false}}};
+    dt.append(el('p',null,'This copies the whole archive folder off the Dell: raw positions, the monthly records, the proof file and the timetable copies. Each command below has a Copy button. Type your own login and folder first and every command updates.'));
+    const f1=el('label','arcfld','Login for the Dell (user@address)'),in1=el('input','arcin');in1.value=cfg.login;in1.setAttribute('autocapitalize','off');in1.setAttribute('spellcheck','false');f1.append(in1);
+    const f2=el('label','arcfld','Folder on the Dell (history folder of the api-data volume)'),in2=el('input','arcin');in2.value=cfg.path;in2.setAttribute('autocapitalize','off');in2.setAttribute('spellcheck','false');f2.append(in2);
+    dt.append(f1,f2);
+    const body=el('div','arcsteps');dt.append(body);
+    const fill=t=>t.split('LOGIN').join(in1.value.trim()||'USER@DELL').split('DPATH').join((in2.value.trim()||cfg.path).replace(/\/$/,''));
+    const STEPS=[
+      ['1. Let the other machine sign in without a password','Do this once, on the other machine. If you already use an SSH key for the Dell, skip the first command. The last command should print ok without asking for a password.',['ssh-keygen -t ed25519','ssh-copy-id LOGIN','ssh LOGIN echo ok']],
+      ['2. Try one copy by hand','It only downloads what is new, so running it again is cheap. The first copy can be big. Afterwards check you see positions-, records- and proof files and a timetables folder.',['mkdir -p ~/bus-archive\nrsync -avh --partial --progress LOGIN:DPATH/archive/ ~/bus-archive/','ls ~/bus-archive']],
+      ['3. Save the nightly script','Save as ~/bus-archive-fetch.sh and make it runnable. It stops at the first error, so the marker that this page reads is only touched after a good copy. It also copies the 7 safety snapshots.',['cat > ~/bus-archive-fetch.sh <<\'EOF\'\n#!/bin/sh\nset -e\nDELL=LOGIN\nSRC=DPATH\nmkdir -p ~/bus-archive ~/bus-backups\nrsync -a --partial --exclude .fetched $DELL:$SRC/archive/ ~/bus-archive/\nrsync -a --partial $DELL:$SRC/backups/ ~/bus-backups/\nssh $DELL touch $SRC/archive/.fetched\nEOF\nchmod +x ~/bus-archive-fetch.sh','~/bus-archive-fetch.sh']],
+      ['4. Run it every night','The archive finishes after 03:30 UK time, so 04:30 is safe. Open the schedule with crontab -e and add this line (Linux, Mac or WSL on Windows). Replace YOU with your username on that machine.',['crontab -e','30 4 * * * /home/YOU/bus-archive-fetch.sh']],
+      ['5. Check it worked','Last fetched above should say a few minutes ago after a run. This checks that a copied file is sound; it should print ok.',['sqlite3 ~/bus-archive/positions-2026-12.sqlite "PRAGMA integrity_check"','du -sh ~/bus-archive ~/bus-backups']]
+    ];
+    const render=()=>{
+      body.innerHTML='';
+      STEPS.forEach(([t,w,cmds])=>{body.append(el('b','arcstep',t));body.append(el('p',null,w));cmds.forEach(c=>{const txt=fill(c),box=el('div','arccmd'),pre=el('pre',null,txt),cb=el('button','jtool arccopy','Copy');cb.onclick=async()=>{const ok=await copyText(txt);cb.textContent=ok?'Copied':'Press and hold to copy';setTimeout(()=>{cb.textContent='Copy'},1800)};box.append(pre,cb);body.append(box)})});
+      const all=STEPS.map(x=>'# '+x[0]+'\n'+x[2].map(fill).join('\n')).join('\n\n');
+      const ca=el('button','jtool','Copy all the commands');ca.onclick=async()=>{const ok=await copyText(all);ca.textContent=ok?'Copied all':'Could not copy';setTimeout(()=>{ca.textContent='Copy all the commands'},1800)};
+      const nb=el('div','ntbar');nb.append(ca);body.append(nb);
+      body.append(el('p',null,'If touch says permission denied, use a login that owns the folder on the Dell (user id 1000), or add sudo in front of touch. The red warning and the admin message appear if nothing has fetched for 4 days. On plain Windows use WSL, or tell me the machine and I will write the steps for it.'));
+      const rs=el('details','arcdet');rs.append(el('summary',null,'If the Dell is lost: getting the data back'));
+      rs.append(el('p',null,'Everything in the copy is an ordinary SQLite file. positions-YYYY-MM.sqlite is raw positions, records-YYYY-MM.sqlite is stop times, runs and trips, proof.sqlite is the method log, hashes and gaps, and timetables/ holds the compressed timetable files. Open them with the sqlite3 command or any SQLite viewer. To rebuild the live recorder, stop the API container and copy the newest history-*.sqlite from ~/bus-backups to history/history.sqlite in the api-data volume as that name, then start it again.'));
+      body.append(rs);
+    };
+    const save=()=>{try{localStorage.setItem('bt-arccopy',JSON.stringify({login:in1.value.trim(),path:in2.value.trim()}))}catch(e){}render()};
+    in1.oninput=save;in2.oninput=save;render();
     cp.append(dt);
     d.append(cp);
 
