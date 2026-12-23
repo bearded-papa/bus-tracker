@@ -35,6 +35,23 @@ public class NextBusWidget extends AppWidgetProvider {
         for (int id : m.getAppWidgetIds(new ComponentName(c, NextBusWidget.class))) m.updateAppWidget(id, views(c, r));
     }
 
+    // {light, dark} text colours for the few set by code (the rest come from res/values and res/values-night). Same palette as colors_widget.xml.
+    private static final int[] BUS = { 0xFF303134, 0xFFE8EAED }, BUS_DIM = { 0x66303134, 0x66E8EAED };
+    private static final int[] MIN = { 0xFF000000, 0xFFFFFFFF }, MIN_DIM = { 0x66000000, 0x66FFFFFF };
+    private static final int[] TAG = { 0xFF5F6368, 0xFF9AA0A6 }, TAG_DIM = { 0x665F6368, 0x669AA0A6 };
+    private static final int[] LATE = { 0xFFB25E00, 0xFFFFB74D }, LIVE = { 0xFF1E7B34, 0xFF81C784 };
+
+    /** Sets a text colour that follows the phone's theme: Android 12+ lets the widget keep both and pick by itself (so it flips the moment the theme does);
+     *  older versions get the colour for the theme at the time of the update (a tap on ↻ or the next refresh). */
+    private static void tint(Context c, RemoteViews v, int id, int[] col) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) v.setColorInt(id, "setTextColor", col[0], col[1]);
+        else v.setTextColor(id, dark(c) ? col[1] : col[0]);
+    }
+
+    private static boolean dark(Context c) {
+        return (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
     private static RemoteViews views(Context c, NextBusData.Near r) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_next_bus);
         v.setTextViewText(R.id.nb_label, r.label.isEmpty() ? "NEAREST TO YOU" : "\uD83D\uDCCD " + r.label.toUpperCase());
@@ -51,15 +68,15 @@ public class NextBusWidget extends AppWidgetProvider {
         int[] rows = { R.id.nb_r1, R.id.nb_r2, R.id.nb_r3 };
         for (int k = 0; k < left.length; k++) {
             String a = "", m = "", g = "";
-            int ink = 0xFFE8EAED, minInk = 0xFFFFFFFF, tagInk = 0xFF9AA0A6;
+            int[] ink = BUS, minInk = MIN, tagInk = TAG;
             if (r.error == null && k < r.buses.size()) {
                 NextBusData.Bus x = r.buses.get(k);
                 a = x.line + "  " + x.to;
                 m = NextBusData.in(r, x);
                 g = NextBusData.tag(x);
-                if (x.soon) { g = "too soon"; ink = 0x66E8EAED; minInk = 0x66FFFFFF; tagInk = 0x669AA0A6; }
-                else if (x.late >= 2) tagInk = 0xFFFFB74D;
-                else if (x.live) tagInk = 0xFF81C784;
+                if (x.soon) { g = "too soon"; ink = BUS_DIM; minInk = MIN_DIM; tagInk = TAG_DIM; }
+                else if (x.late >= 2) tagInk = LATE;
+                else if (x.live) tagInk = LIVE;
             }
             if (r.error == null && k < r.buses.size()) {
                 NextBusData.Bus y = r.buses.get(k);       // tap a bus: its live position on the map, or (not live) its route
@@ -69,9 +86,9 @@ public class NextBusWidget extends AppWidgetProvider {
             v.setTextViewText(left[k], a);
             v.setTextViewText(mins[k], m);
             v.setTextViewText(tags[k], g);
-            v.setTextColor(left[k], ink);
-            v.setTextColor(mins[k], minInk);
-            v.setTextColor(tags[k], tagInk);
+            tint(c, v, left[k], ink);
+            tint(c, v, mins[k], minInk);
+            tint(c, v, tags[k], tagInk);
         }
         StringBuilder w = new StringBuilder();
         if (r.error == null) for (String t : r.warns) w.append(w.length() > 0 ? "\n" : "").append(t);
