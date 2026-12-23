@@ -75,6 +75,8 @@ class NextNear(unittest.TestCase):
         b = r["buses"][0]
         self.assertTrue(b["live"]); self.assertEqual((b["mins"], b["late"], b["away"]), (14, 4, 0)); self.assertEqual(b["time"], "07:04")
         self.assertNotIn("live", r["buses"][1])
+        self.assertEqual(b["veh"], "V")                  # the widget opens this vehicle on the map
+        self.assertNotIn("veh", r["buses"][1])           # a scheduled-only bus has none: the tap opens its route instead
 
     def test_last_bus_warning_only_in_the_evening(self):
         late = 19 * 3600

@@ -1349,6 +1349,7 @@ def live_enrich(d, buses, idx, now):
         e = estimate(d, trip, bus, j)
         if e is None or e == "passed": continue
         eta = trip[6][j] + max(e, -alert_cfg()["early"]) - now
+        if bus.get("id"): b["veh"] = bus["id"]      # the vehicle, so a tap in the widget can open this bus live on the map
         b["live"] = True; b["mins"] = max(0, round(eta / 60)); b["time"] = nextbus.hhmm(now + max(0, eta))
         b["late"] = round(e / 60) if e >= 120 else 0
         loc = locate(d, trip, bus, now)

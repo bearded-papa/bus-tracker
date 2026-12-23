@@ -1861,6 +1861,12 @@
    "date": "2026-12-23",
    "title": "Android widget: flip to the other side of the road",
    "text": "When there is a stop across the road, the widget shows ◀ and ▶ beside the stop name. Tap either one to see the buses at the stop going the other way, and tap again to come back. It is the same pairing the map's pinned stop card uses. Needs the newest app (android-latest) and the API redeployed."
+  },
+  {
+   "id": "2026-11-15.603",
+   "date": "2026-12-23",
+   "title": "Android widget: tap a bus to see it on the map",
+   "text": "Tap a bus line in the widget and the app opens on the map following that bus. A bus that is only scheduled (no live position yet) opens the map showing just that route, so you can watch for it. Tapping elsewhere on the widget still opens Near me. Needs the newest app (android-latest) and the API redeployed."
   }
  ]
 }

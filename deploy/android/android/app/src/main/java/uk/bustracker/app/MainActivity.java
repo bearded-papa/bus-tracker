@@ -151,6 +151,11 @@ public class MainActivity extends BridgeActivity {
         if (ACTION_OPEN.equals(act)) {
             String k = intent.getStringExtra("open");
             if ("plan".equals(k) || "near".equals(k) || "saved".equals(k) || "alerts".equals(k)) return "#open=" + k;
+            if ("bus".equals(k)) {      // a bus tapped in the widget: that vehicle followed on the map when it is live, else just its route
+                String route = intent.getStringExtra("route"), veh = intent.getStringExtra("follow");
+                if (route == null || route.isEmpty()) return null;
+                return "#route=" + Uri.encode(route) + (veh == null || veh.isEmpty() ? "" : "&follow=" + Uri.encode(veh));
+            }
         } else if (Intent.ACTION_SEND.equals(act)) {
             String t = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (t != null && !t.trim().isEmpty()) {
