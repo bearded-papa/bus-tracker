@@ -85,3 +85,8 @@ function pauseKind(until,nowMs){
   const t=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/London'}).format(new Date(until*1000));
   return t==='00:00'&&until*1000-nowMs<=90000000?{kind:'today'}:{kind:'at',time:t};
 }
+// Get me home (23 Dec): turn one planner option into the numbers the card shows. delay is the first bus's live lateness in seconds, or null when no live position is known (then the timetable time is used and the card says so).
+function gmhTimes(ts,there,walkS,delay,nowS){
+  const live=typeof delay==='number',d=live?delay:0,leave=ts+d-walkS;
+  return{live,late:Math.round(d/60),leave,leaveIn:Math.max(0,Math.round((leave-nowS)/60)),bus:ts+d,home:there+d};
+}

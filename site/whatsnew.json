@@ -1873,6 +1873,12 @@
    "date": "2026-12-23",
    "title": "Android widget: light and dark to match your phone",
    "text": "The widget now follows the phone's theme: a light card with dark text in light mode, the dark card as before in dark mode. On Android 12 and newer it flips the moment the theme does; on older versions at the next refresh (tap ↻). Needs the newest app (android-latest)."
+  },
+  {
+   "id": "2026-11-15.605",
+   "date": "2026-12-23",
+   "title": "Get me home button",
+   "text": "A green Get me home button at the bottom of the map. One tap uses your location and your saved Home and shows the best way now (leave in X min, walk to which stop, which bus, home about when) plus two alternatives. A bus with a live position shows how late it is; one without says Timetable time. It checks again every minute while open, and shows the last way home tonight with a button to set the warning. Buses and walking only for now, no taxi price."
   }
  ]
 }
