@@ -1963,6 +1963,12 @@
    "date": "2026-12-23",
    "title": "Android app: works offline",
    "text": "In the Android app, the widget now keeps its last answer when the phone has no signal and says when it was fetched (\"offline, from 13:20\"). Buses that have already gone are dropped, and after 3 hours it gives up. Opening the app with no connection shows a \"Can't reach your Bus Tracker\" screen with Try again (it also retries by itself when the signal returns) instead of the setup screen. Needs the new app build."
+  },
+  {
+   "id": "2026-11-15.620",
+   "date": "2026-12-23",
+   "title": "Train file receiver: limits now really apply",
+   "text": "The receiver's extra login limits were being ignored, because its image does not read the folder they were put in. They are now added by a small start-up script in the compose file. After redeploying, check with: sshd -T | grep -iE \"allowusers|maxauthtries|logingracetime|maxstartups\" inside the container."
   }
  ]
 }
