@@ -1909,6 +1909,12 @@
    "date": "2026-12-23",
    "title": "Edit a saved repeat",
    "text": "Repeats on the Saved page have a new ⚙ Edit button. It opens a sheet to change the name, leave at or arrive by, the time and, if the repeat has a daily alert, its days. The alert is changed in place, so it keeps its other settings. Change places… opens the planner so you can pick new places and tap Save repeat to replace the old ones. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.611",
+   "date": "2026-12-23",
+   "title": "Larger text size",
+   "text": "Settings > Preferences > Text size has a new Larger step (130%) beside Small, Normal and Large. Text size now also scales the pinned stop card, the journey sheet and the Near me panel, not just pages and the bus sheet, and the page tabs wrap onto two rows so they never overlap. The map stays the same."
   }
  ]
 }
