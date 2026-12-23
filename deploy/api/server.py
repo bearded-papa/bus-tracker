@@ -1355,7 +1355,7 @@ def live_enrich(d, buses, idx, now):
         if loc and loc[0] <= 300: b["away"] = max(0, j - int(loc[1] + 0.02))
 
 
-def next_near(la, lo, n, now):
+def next_near(la, lo, n, now, side=0):
     """The nearest-only widget: the stop nearest the phone (within 900 m, else the Home or Work stop for the time of day) with its next buses, the walk there,
     live or scheduled on each bus, whether it can still be caught, and the few warnings worth a line (leave-in, rain, last bus, a disruption)."""
     d = timetable()
@@ -1370,9 +1370,17 @@ def next_near(la, lo, n, now):
         r = nextbus.next_buses(d, pl[role], n, now) if pl.get(role) else nextbus.pin_buses(d, [p for p in pins if p.get("role") == role], n, now)
         if r is None: return {"stop": None, "buses": [], "label": label, "note": "No bus stop near you, and no Home or Work stop or pin is saved."}
         label = ("Home stop" if role == "home" else "Work stop") + (" (nothing near you)" if here else " (no location)")
-    r["label"] = label
     code = (r.get("stop") or {}).get("code")
     idx = next((i for i, x in enumerate(d["stops"]) if str(x[0]) == str(code)), None) if code else None
+    other = None
+    if idx is not None:
+        try: other = nextbus.partner_stop(d, idx)
+        except Exception as e: log("widget partner stop skipped:", e)
+    if side and other is not None:      # the stop across the road, as on the map's pinned card
+        r = nextbus.next_buses(d, d["stops"][other][0], n, now); idx = other; code = str(d["stops"][other][0])
+        label = "Other side of the road"
+    r["label"] = label
+    r["other"] = other is not None
     next_extras(r, now)
     if idx is not None and r.get("buses"):
         live_enrich(d, r["buses"], idx, now)
@@ -2107,7 +2115,7 @@ class H(BaseHTTPRequestHandler):
             except ValueError: n = 3
             try: la, lo = float((qs.get("lat") or [""])[0]), float((qs.get("lon") or [""])[0])
             except ValueError: la = lo = None
-            return self.send(200, next_near(la, lo, n, uk_secs(datetime.datetime.now(datetime.timezone.utc))))
+            return self.send(200, next_near(la, lo, n, uk_secs(datetime.datetime.now(datetime.timezone.utc)), 1 if (qs.get("side") or [""])[0] == "1" else 0))
         if self.path.split("?")[0] == "/api/next/all":   # the widget: Nearest to you (?lat=&lon=), Home and Work, each with its next buses; &n= buses per section
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: n = max(1, min(5, int((qs.get("n") or ["3"])[0])))

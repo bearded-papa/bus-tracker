@@ -12,6 +12,33 @@ D = {"date": "2026-12-22",
                ["10", "Work", "X", "O", 28800, [0, 1, 2], [28800, 29400, 30000], 0]]}   # 08:00
 
 
+D2 = {"date": "2026-12-22",
+      "stops": [["A", 53.0, -1.0, "Chestnut Centre", "a"], ["B", 53.0, -1.0008, "Chestnut Centre", "b"], ["N", 53.01, -1.0, "North", "n"], ["S", 52.99, -1.0, "South", "s"], ["Far", 53.0, -1.02, "Chestnut Centre", "f"]],
+      "trips": [["10", "North", "X", "O", 25200, [3, 0, 2], [24900, 25200, 25500], 0],     # northbound past A
+                ["11", "South", "X", "O", 25260, [2, 1, 3], [24960, 25260, 25560], 0]]}     # southbound past B (80 m west)
+
+
+class OtherSide(unittest.TestCase):
+    def test_partner_is_the_opposite_direction_stop_nearby(self):
+        self.assertEqual(nextbus.partner_stop(D2, 0), 1)
+        self.assertEqual(nextbus.partner_stop(D2, 1), 0)
+        self.assertIsNone(nextbus.partner_stop(D2, 4))      # the same name 1.4 km away is too far, and it has no trips
+        self.assertIsNone(nextbus.partner_stop(D, 0))        # a single line of stops: nobody across the road
+
+    def test_side_flips_the_answer(self):
+        old = (server.timetable, server.fetch_buses, server.weather.forecast, server.match_bus, server.estimate, server.locate, server.STATE.get("settings"))
+        try:
+            server.timetable = lambda: D2; server.fetch_buses = lambda a, b: []; server.weather.forecast = lambda a, b: (None, "x")
+            server.match_bus = lambda feed, route, origin, start: None; server.STATE["settings"] = {}
+            a = server.next_near(53.0, -0.9995, 3, 25000)
+            self.assertEqual((a["stop"]["code"], a["other"], a["label"]), ("A", True, "Nearest to you"))
+            b = server.next_near(53.0, -0.9995, 3, 25000, 1)
+            self.assertEqual((b["stop"]["code"], b["other"], b["label"]), ("B", True, "Other side of the road"))
+            self.assertEqual(b["walk"], 2)
+        finally:
+            server.timetable, server.fetch_buses, server.weather.forecast, server.match_bus, server.estimate, server.locate, server.STATE["settings"] = old
+
+
 class NextNear(unittest.TestCase):
     def setUp(self):
         self.old = (server.timetable, server.fetch_buses, server.weather.forecast, server.match_bus, server.estimate, server.locate, server.STATE.get("settings"))
