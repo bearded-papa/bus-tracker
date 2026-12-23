@@ -1380,7 +1380,7 @@ def live_enrich(d, buses, idx, now):
 
 def next_near(la, lo, n, now, side=0):
     """The nearest-only widget: the stop nearest the phone (within 900 m, else the Home or Work stop for the time of day) with its next buses, the walk there,
-    live or scheduled on each bus, whether it can still be caught, and the few warnings worth a line (leave-in, rain, last bus, a disruption)."""
+    live or scheduled on each bus, whether it can still be caught, and the few warnings worth a line (leave-in, rain, last bus). Disruptions are no longer shown here (Paul, 23 Dec)."""
     d = timetable()
     with LOCK:
         pl = dict(STATE.get("places") or {}); pins = list(((STATE.get("journeys") or {}).get("myplaces")) or [])
@@ -1412,11 +1412,6 @@ def next_near(la, lo, n, now, side=0):
             for b in r["buses"]: b["soon"] = b["mins"] < m
         warns = []
         reach = next((b for b in r["buses"] if not b.get("soon")), None)
-        try:
-            for it in (disruptions.view().get("items") or []):
-                if str(code) in it.get("stops", []) or (reach and reach["line"] in it.get("lines", [])):
-                    warns.append(("⚠ " + it["summary"])[:90]); break
-        except Exception as e: log("next disruptions skipped:", e)
         if reach and now >= 17 * 3600 and nextbus.is_last(d, code, reach["line"], reach["secs"]):
             warns.insert(0, f"That is the last {reach['line']} tonight ({reach['time']})")
         if warns: r["warns"] = warns

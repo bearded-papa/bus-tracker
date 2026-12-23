@@ -1927,6 +1927,12 @@
    "date": "2026-12-23",
    "title": "Android app: follow a trip with the screen off",
    "text": "New in the Android app: Settings > Preferences > Follow in your pocket (off until you switch it on). While you follow a bus the app shows a \"Following your trip\" notification, with a Stop button, and keeps using your location with the screen off so the guide and its alerts keep working. It runs only while a bus is followed. Needs the newest app (android-latest). Not yet tried on a real phone."
+  },
+  {
+   "id": "2026-11-15.614",
+   "date": "2026-12-23",
+   "title": "Android widget: no disruption line",
+   "text": "The Nearest to you widget no longer shows the disruption warning line. Leave-in, rain and last-bus lines stay. This is done on the server, so it needs the API redeployed; the app itself is unchanged."
   }
  ]
 }
