@@ -2291,6 +2291,7 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/status":
             return self.send(200, dict(status_info("update=1" in self.path), seen_as={"ip": self.client_ip(), "proxy": bool(self.headers.get("X-Forwarded-For"))}))
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
+        if self.path == "/api/history/flush": return self.send(200, history.histflush.status_async())      # the flush card's data, kept for 5 minutes (slow to work out on a big file)
         if self.path.split("?")[0] == "/api/history": return self.send(200, history.status())
         if self.path.startswith("/api/history/archive/") and self.path.endswith(".csv"):   # one archive month as a CSV, streamed (admin only: checked in guarded())
             month = self.path[len("/api/history/archive/"):-4]

@@ -2023,6 +2023,12 @@
    "date": "2026-12-23",
    "title": "Data archive: restore test, warnings and route coverage",
    "text": "Three additions to the Data archive page. 'Test a restore now' opens the newest snapshot read-only, checks it, compares it with the live file and records a pass as your restore test (no sqlite3 by hand). Admins now get a message if your other machine has stopped copying the archive (or never has, after 3 days), or if the archive would fill the disk within 30 days, at most once a day each. A Route coverage card shows how many routes are well, partly and poorly covered on the last closed day, and the least covered routes. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.630",
+   "date": "2026-12-23",
+   "title": "Data archive: fix 'server did not answer' (504)",
+   "text": "The Data archive page asked the server for too much at once and timed out on a big history file. The flush figures (suggestions, suspect times chart, log) now load separately: the server works them out in the background, keeps the answer for 5 minutes and the page shows 'Loading the flush figures' until they arrive. The rest of the page no longer waits on them. Needs the API redeployed."
   }
  ]
 }
