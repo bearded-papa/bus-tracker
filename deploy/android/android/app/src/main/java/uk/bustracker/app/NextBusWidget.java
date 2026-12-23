@@ -92,8 +92,11 @@ public class NextBusWidget extends AppWidgetProvider {
         }
         StringBuilder w = new StringBuilder();
         if (r.error == null) for (String t : r.warns) w.append(w.length() > 0 ? "\n" : "").append(t);
+        String x = r.error == null ? NextBusData.extra(r) : "";
         v.setTextViewText(R.id.nb_w, w.toString());
-        v.setTextViewText(R.id.nb_x, r.error == null ? NextBusData.extra(r) : "");
+        v.setTextViewText(R.id.nb_x, x);
+        v.setViewVisibility(R.id.nb_w, w.length() > 0 ? android.view.View.VISIBLE : android.view.View.GONE);     // an empty line still takes a line of height
+        v.setViewVisibility(R.id.nb_x, x.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         Intent open = new Intent(c, MainActivity.class).setAction(MainActivity.ACTION_OPEN).putExtra("open", "near");
         PendingIntent po = PendingIntent.getActivity(c, 11, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         v.setOnClickPendingIntent(R.id.nb_root, po);

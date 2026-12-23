@@ -100,6 +100,7 @@ export function initStatus(dep){
       if(s.routes)row('Alert routes set up',['telegram','pushover','email'].map(n=>n+': '+(s.routes[n]?'yes':'no')).join(' · '));
       if(s.paused&&s.paused.on)row('Alerts are paused',s.paused.until>0?'until '+new Date(s.paused.until*1000).toLocaleString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'until you resume (Settings, Alerts). No alert messages are sent.','stbad');
       if(s.commute_err&&s.commute_err.t)row('Daily alert error',when(s.commute_err.t)+' '+s.commute_err.m,'stbad');
+      if(s.alert_err&&s.alert_err.t)row('Alert watcher problem',when(s.alert_err.t)+' '+s.alert_err.m,'stbad');
       const k=s.keys||{};row('Set up',['Bus data '+(k.bods?'yes':'NO'),'Place search '+(k.os?'yes':'no'),'Gotify '+(k.gotify?'yes':'no'),'ntfy '+(k.ntfy?'yes':'no'),...(s.routes?['telegram','pushover','email'].map(n=>n[0].toUpperCase()+n.slice(1)+' '+(s.routes[n]?'yes':'no')):[]),'Public URL '+(k.public_url?'yes':'NO'),'Backup walking router '+(k.ors?'yes':'no')].join(' · '));
       if((s.commute_log||[]).length){
         // Repeats of the same line for the same alert (same result as that alert's previous line) are shown once with a count. The report still carries every line.
