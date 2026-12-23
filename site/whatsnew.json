@@ -2011,6 +2011,12 @@
    "date": "2026-12-23",
    "title": "Data archive: wide layout and more figures",
    "text": "On a laptop the Data archive page now opens wide, with the cards in columns. New cards show every table inside the history file with the dates they cover, stop times per day and bus positions per day as charts, and the archive month by month with a download for each. The snapshot list now shows all the kept copies. Needs the API redeployed for the new figures."
+  },
+  {
+   "id": "2026-11-15.628",
+   "date": "2026-12-23",
+   "title": "Data archive: real charts and a better flush",
+   "text": "The Data archive page's charts now show values, the top of the scale and real labels (UK clock hours), and say 'building up' until there is enough data. New charts: match rate, suspect times per day, snapshot size. Cards flow into tidy columns on a laptop and the warnings sit in the banner. The Tuning flush card now has a labelled From and To date range with presets (yesterday, last 7 days, first day, everything), an optional route and 'only the suspect times' box, a day-by-day preview before you confirm, and more suggestions: each day and each route with a lot of bad matches, with a ready-written reason. Needs the API redeployed."
   }
  ]
 }

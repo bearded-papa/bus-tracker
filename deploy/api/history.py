@@ -453,7 +453,7 @@ def status():
             mine = ST["live"].get(op) or {}
             r["op"] = op; r["live_name"] = r["route"].lower() in lines
             r["op_lines"] = [k for k, _ in sorted(mine.items(), key=lambda kv: -kv[1])[:6]]
-        since = int(time.time()) - 24 * 3600
+        since = int(time.time()) - 24 * 3600; out["hours_since"] = since
         out["hours"] = [{"h": r[0], "rows": r[1]} for r in q("SELECT (actual-?)/3600, COUNT(*) FROM stop_times WHERE actual>=? GROUP BY 1 ORDER BY 1", (since, since))]
         out["gaps"] = [{"from": r[0], "to": r[1], "why": r[2]} for r in q("SELECT started, ended, why FROM gaps ORDER BY started DESC LIMIT 10")]
         out["positions"] = q("SELECT COUNT(*) FROM positions")[0][0]
