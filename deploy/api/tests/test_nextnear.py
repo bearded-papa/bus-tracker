@@ -18,6 +18,44 @@ D2 = {"date": "2026-12-22",
                 ["11", "South", "X", "O", 25260, [2, 1, 3], [24960, 25260, 25560], 0]]}     # southbound past B (80 m west)
 
 
+# A road running north to south with a stop on each kerb, one a little further along: buses keep left, so the northbound stop (A) is on the west kerb and the southbound one (B) on the east.
+D3 = {"date": "2026-12-22",
+      "stops": [["A", 53.0000, -1.0003, "Chestnut Centre", "a"], ["B", 53.0007, -0.9997, "Chestnut Centre", "b"], ["N", 53.01, -1.0, "North", "n"], ["S", 52.99, -1.0, "South", "s"]],
+      "trips": [["10", "North", "X", "O", 25200, [3, 0, 2], [24900, 25200, 25500], 0],     # northbound past A
+                ["11", "South", "X", "O", 25260, [2, 1, 3], [24960, 25260, 25560], 0]]}     # southbound past B
+
+
+class YourSide(unittest.TestCase):
+    """The widget leads with the stop on the person's own side of the road, as the map card does, even when the one across is a few metres nearer."""
+    def run_near(self, la, lo, side=0):
+        old = (server.timetable, server.fetch_buses, server.weather.forecast, server.match_bus, server.STATE.get("settings"))
+        try:
+            server.timetable = lambda: D3; server.fetch_buses = lambda a, b: []; server.weather.forecast = lambda a, b: (None, "x")
+            server.match_bus = lambda feed, route, origin, start: None; server.STATE["settings"] = {}
+            return server.next_near(la, lo, 3, 25000, side)
+        finally:
+            server.timetable, server.fetch_buses, server.weather.forecast, server.match_bus, server.STATE["settings"] = old
+
+    def test_west_side_walker_gets_the_west_stop_though_the_east_one_is_nearer(self):
+        la, lo = 53.0006, -1.0004
+        self.assertLess(nextbus._dist(la, lo, 53.0007, -0.9997), nextbus._dist(la, lo, 53.0, -1.0003))   # B is the nearer by distance
+        self.assertEqual(nextbus.your_side(D3, 0, 1, la, lo), "a")
+        a = self.run_near(la, lo)
+        self.assertEqual((a["stop"]["code"], a["label"], a["other"]), ("A", "This side", True))
+        b = self.run_near(la, lo, 1)
+        self.assertEqual((b["stop"]["code"], b["label"]), ("B", "Other side"))
+
+    def test_east_side_walker_gets_the_east_stop(self):
+        la, lo = 53.0001, -0.9996
+        self.assertLess(nextbus._dist(la, lo, 53.0, -1.0003), nextbus._dist(la, lo, 53.0007, -0.9997))   # A is the nearer by distance
+        a = self.run_near(la, lo)
+        self.assertEqual((a["stop"]["code"], a["label"]), ("B", "This side"))
+        self.assertEqual(self.run_near(la, lo, 1)["stop"]["code"], "A")
+
+    def test_walk_minutes_round_to_the_nearest_minute_like_the_card(self):
+        self.assertEqual([nextbus.walk_mins(m) for m in (10, 105, 232)], [1, 2, 4])   # straight-line metres, detour 1.25, 75 m a minute
+
+
 class OtherSide(unittest.TestCase):
     def test_partner_is_the_opposite_direction_stop_nearby(self):
         self.assertEqual(nextbus.partner_stop(D2, 0), 1)
@@ -31,10 +69,11 @@ class OtherSide(unittest.TestCase):
             server.timetable = lambda: D2; server.fetch_buses = lambda a, b: []; server.weather.forecast = lambda a, b: (None, "x")
             server.match_bus = lambda feed, route, origin, start: None; server.STATE["settings"] = {}
             a = server.next_near(53.0, -0.9995, 3, 25000)
-            self.assertEqual((a["stop"]["code"], a["other"], a["label"]), ("A", True, "Nearest to you"))
+            # A is northbound, so its own kerb is to the west of the road; this walker is east of the middle of the pair, so B (southbound) is on their side
+            self.assertEqual((a["stop"]["code"], a["other"], a["label"]), ("B", True, "This side"))
             b = server.next_near(53.0, -0.9995, 3, 25000, 1)
-            self.assertEqual((b["stop"]["code"], b["other"], b["label"]), ("B", True, "Other side of the road"))
-            self.assertEqual(b["walk"], 2)
+            self.assertEqual((b["stop"]["code"], b["other"], b["label"]), ("A", True, "Other side"))
+            self.assertEqual(b["walk"], 1)
         finally:
             server.timetable, server.fetch_buses, server.weather.forecast, server.match_bus, server.estimate, server.locate, server.STATE["settings"] = old
 
