@@ -1,5 +1,5 @@
 """The bus record archive (histarchive.py): the nightly copy of raw positions, the clean-up that waits for it, checked snapshots and the status the Admin page shows. Made-up data only."""
-import datetime, os, sqlite3, sys, tempfile, unittest
+import datetime, os, sqlite3, sys, tempfile, time, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 TMP = tempfile.mkdtemp()
 for k, v in (("BODS_API_KEY", "x"), ("DATA_DIR", os.path.join(TMP, "data")), ("TIMETABLE", os.path.join(TMP, "t.json"))): os.environ.setdefault(k, v)
@@ -72,6 +72,33 @@ class Archive(unittest.TestCase):
         try: history.archive_watch(NOW)
         finally: import importlib; importlib.reload(histarchive)
         self.assertEqual(self.told.count("Bus archive will fill the disk"), 1)
+
+    def test_finished_days_are_exported_once_by_month_and_a_flush_removes_them(self):
+        self.stop(5)                                                                  # service_date 2026-12-22
+        self.assertEqual(histarchive.export_records(NOW, "2026-12-23"), 1)
+        self.assertEqual(histarchive.export_records(NOW, "2026-12-23"), 0)             # nothing twice
+        c = sqlite3.connect(histarchive.rpath("2026-12")); self.assertEqual(c.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 5); c.close()
+        self.assertEqual(histarchive.export_records(NOW, "2026-12-22"), 0)             # today is not finished: not exported
+        self.db.execute("INSERT INTO flush_log(at, kind, who, reason, scope, rows, total, snapshot, prev, hash) VALUES(?,?,?,?,?,?,?,?,?,?)", (int(time.time()) + 5, "flush", "p", "r" * 12, "{}", "{}", 5, "s", "genesis", "h"))
+        self.db.execute("DELETE FROM stop_times"); self.db.commit()
+        histarchive.export_records(NOW, "2026-12-23")
+        c = sqlite3.connect(histarchive.rpath("2026-12")); self.assertEqual(c.execute("SELECT COUNT(*) FROM days").fetchone()[0], 0); c.close()
+
+    def test_the_proof_tables_and_the_timetable_are_kept_and_shown(self):
+        tt = os.path.join(TMP, "t.json"); open(tt, "w").write('{"date":"2026-12-23","stops":[],"trips":[]}')
+        server.TT_PATH = tt
+        self.assertEqual(histarchive.keep_timetable(NOW), 1); self.assertEqual(histarchive.keep_timetable(NOW + 60), 0)    # same content: no second copy
+        open(tt, "w").write('{"date":"2026-12-24","stops":[],"trips":[]}')
+        self.assertEqual(histarchive.keep_timetable(NOW + 120), 1)
+        histarchive.export_proof(NOW)
+        c = sqlite3.connect(histarchive.ppath()); self.assertEqual(c.execute("SELECT COUNT(*) FROM method_log").fetchone()[0] >= 0, True); c.close()
+        k = histarchive.status(NOW)["kept"]; self.assertEqual(k["timetables"]["count"], 2); self.assertTrue(k["proof"]["bytes"] > 0)
+        self.stop(3); histarchive.export_records(NOW, "2026-12-23")
+        self.assertEqual(histarchive.status(NOW)["kept"]["records"][0]["stop_times"], 3)
+
+    def test_the_nightly_run_makes_all_the_permanent_copies(self):
+        self.stop(4); r = histarchive.run(NOW + DAY * 2)
+        self.assertEqual(r.get("records_error"), None, r); self.assertEqual(r.get("proof_error"), None, r)
 
     def test_a_second_run_copies_nothing_twice(self):
         self.add(NOW - 4 * DAY, n=3)

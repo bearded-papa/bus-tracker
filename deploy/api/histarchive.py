@@ -161,6 +161,124 @@ def _archive_files():
     return [{"month": n[10:17], "bytes": os.path.getsize(os.path.join(adir(), n))} for n in names]
 
 
+# ---------- permanent records: stop times, runs and trips by month, the proof tables, and the timetable files ----------
+
+import gzip, hashlib, shutil
+RECORD_TABLES = ("stop_times", "runs", "trips")
+
+
+def rpath(month): return os.path.join(adir(), "records-" + month + ".sqlite")
+def tdir(): return os.path.join(adir(), "timetables")
+def ppath(): return os.path.join(adir(), "proof.sqlite")
+
+
+def _uk_today():
+    return datetime.datetime.now(H.DEP["lib"].LON).strftime("%Y-%m-%d")
+
+
+def _src_schema(c, name):
+    r = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone()
+    return r[0] if r else None
+
+
+def export_records(now=None, today=None):
+    """Finished days (before today, UK) of stop times, runs and trips, copied by month into records-YYYY-MM.sqlite. A day is added once; a month is rebuilt
+    from scratch if a flush happened after the file was last written, so a flushed day never survives here. Returns the number of days added."""
+    today = today or _uk_today(); added = 0
+    os.makedirs(adir(), exist_ok=True)
+    db = H.conn()
+    days = [r[0] for r in db.execute("SELECT DISTINCT service_date FROM runs WHERE service_date<? UNION SELECT DISTINCT service_date FROM stop_times WHERE service_date<? ORDER BY 1", (today, today))]
+    months = set(d[:7] for d in days if d and len(d) == 10)
+    try: months |= {n[8:15] for n in os.listdir(adir()) if n.startswith("records-") and n.endswith(".sqlite")}    # a month whose days were all flushed still needs its file checked
+    except OSError: pass
+    months = sorted(months)
+    for m in months:
+        f = rpath(m)
+        if os.path.exists(f) and _flushed_since(os.path.getmtime(f)):
+            try: os.remove(f)
+            except OSError: pass
+        have = set()
+        out = sqlite3.connect(f, timeout=30)
+        try:
+            for t in RECORD_TABLES:
+                sql = _src_schema(db, t)
+                if sql: out.execute(sql.replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS", 1))
+            out.execute("CREATE TABLE IF NOT EXISTS days(service_date TEXT PRIMARY KEY, stop_times INTEGER, runs INTEGER, trips INTEGER, copied INTEGER)")
+            have = {r[0] for r in out.execute("SELECT service_date FROM days")}
+            for d in [x for x in days if x.startswith(m) and x not in have]:
+                n = {}
+                for t in RECORD_TABLES:
+                    cols = ", ".join(r[1] for r in db.execute("PRAGMA table_info(%s)" % t))
+                    rows = db.execute("SELECT %s FROM %s WHERE service_date=?" % (cols, t), (d,))
+                    q = "INSERT OR IGNORE INTO %s(%s) VALUES(%s)" % (t, cols, ",".join("?" * (cols.count(",") + 1)))
+                    n[t] = 0
+                    while True:
+                        chunk = rows.fetchmany(BATCH)
+                        if not chunk: break
+                        out.executemany(q, chunk); n[t] += len(chunk)
+                out.execute("INSERT OR REPLACE INTO days VALUES(?,?,?,?,?)", (d, n["stop_times"], n["runs"], n["trips"], int(now or time.time())))
+                out.commit(); added += 1
+        finally: out.close()
+    return added
+
+
+def export_proof(now=None):
+    """The small proof tables (method log, daily hashes, gaps, flush log, timetable log), written fresh each night. Tiny, and what lets someone else check the figures."""
+    f = ppath(); tmp = f + ".tmp"
+    if os.path.exists(tmp): os.remove(tmp)
+    db = H.conn(); out = sqlite3.connect(tmp)
+    try:
+        for t in ("method_log", "day_hashes", "gaps", "flush_log", "timetable_log", "daily_stats"):
+            sql = _src_schema(db, t)
+            if not sql: continue
+            out.execute(sql)
+            cols = [r[1] for r in db.execute("PRAGMA table_info(%s)" % t)]
+            out.executemany("INSERT INTO %s(%s) VALUES(%s)" % (t, ",".join(cols), ",".join("?" * len(cols))), db.execute("SELECT %s FROM %s" % (",".join(cols), t)).fetchall())
+        out.commit()
+    finally: out.close()
+    os.replace(tmp, f)
+
+
+def keep_timetable(now=None):
+    """Keeps a compressed copy of the timetable file in use, whenever its content is new. 1 when a copy was made. The index records the date, time and SHA-256 of each."""
+    L = H.DEP["lib"]; src = getattr(L, "TT_PATH", None)
+    if not src or not os.path.exists(src): return 0
+    os.makedirs(tdir(), exist_ok=True); ix = os.path.join(tdir(), "index.json")
+    try:
+        with open(ix) as fh: idx = json.load(fh)
+    except (OSError, ValueError): idx = []
+    h = hashlib.sha256()
+    with open(src, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""): h.update(b)
+    if idx and idx[-1]["sha256"] == h.hexdigest(): return 0
+    now = int(now or time.time()); name = "timetable-%s.json.gz" % datetime.datetime.fromtimestamp(now, UTC).strftime("%Y-%m-%d-%H%M")
+    with open(src, "rb") as a, gzip.open(os.path.join(tdir(), name), "wb", compresslevel=6) as b: shutil.copyfileobj(a, b)
+    idx.append({"file": name, "at": now, "sha256": h.hexdigest(), "bytes": os.path.getsize(os.path.join(tdir(), name)), "date": (getattr(getattr(L, "TT", None), "data", None) or {}).get("date") or ""})
+    with open(ix, "w") as fh: json.dump(idx, fh)
+    return 1
+
+
+def kept():
+    """What the archive folder holds beyond raw positions, for the page."""
+    out = {"records": [], "proof": None, "timetables": []}
+    try: names = sorted(n for n in os.listdir(adir()) if n.startswith("records-") and n.endswith(".sqlite"))
+    except OSError: names = []
+    for n in names:
+        e = {"month": n[8:15], "bytes": os.path.getsize(os.path.join(adir(), n)), "days": 0, "stop_times": 0}
+        try:
+            c = sqlite3.connect("file:%s?mode=ro" % os.path.join(adir(), n), uri=True, timeout=5)
+            try: e["days"], e["stop_times"] = c.execute("SELECT COUNT(*), COALESCE(SUM(stop_times),0) FROM days").fetchone()
+            finally: c.close()
+        except sqlite3.Error: pass
+        out["records"].append(e)
+    if os.path.exists(ppath()): out["proof"] = {"bytes": os.path.getsize(ppath()), "at": int(os.path.getmtime(ppath()))}
+    try:
+        with open(os.path.join(tdir(), "index.json")) as fh: idx = json.load(fh)
+    except (OSError, ValueError): idx = []
+    out["timetables"] = {"count": len(idx), "bytes": sum(i.get("bytes", 0) for i in idx), "last": idx[-1] if idx else None}
+    return out
+
+
 def run(now=None):
     """One nightly run: copy, then snapshot. Records the result in archive/last_run.json and tells the admins once a day if anything failed."""
     now = int(now or time.time()); t0 = time.time(); res = {"at": now, "ok": False, "copied": 0, "error": "", "snapshots": []}
@@ -169,10 +287,15 @@ def run(now=None):
         os.makedirs(adir(), exist_ok=True)
         res["copied"] = copy_positions(now)
         res["snapshots"] = snapshot(now)
+        for k, fn in (("records", export_records), ("proof", export_proof), ("timetable", keep_timetable)):    # permanent copies; a failure here is reported but does not stop the rest
+            try: res[k] = fn(now)
+            except Exception as e: res[k + "_error"] = repr(e)[:150]
         bad = [s for s in res["snapshots"] if not s["ok"]]
-        if bad: res["error"] = "; ".join("%s: %s" % (s["name"], s["check"]) for s in bad)
+        extra = [res[k] for k in ("records_error", "proof_error", "timetable_error") if k in res]
+        if extra: res["error"] = "; ".join(extra)
+        elif bad: res["error"] = "; ".join("%s: %s" % (s["name"], s["check"]) for s in bad)
         else: res["ok"] = True
-        sz = _sizes(); sz[datetime.datetime.fromtimestamp(now, UTC).strftime("%Y-%m-%d")] = sum(f["bytes"] for f in _archive_files())
+        sz = _sizes(); sz[datetime.datetime.fromtimestamp(now, UTC).strftime("%Y-%m-%d")] = sum(f["bytes"] for f in _archive_files()) + sum(e["bytes"] for e in kept()["records"]) + kept()["timetables"]["bytes"]
         sz = dict(sorted(sz.items())[-60:])
         with open(os.path.join(adir(), "sizes.json"), "w") as f: json.dump(sz, f)
     except Exception as e:
@@ -232,7 +355,7 @@ def status(now=None):
     return {"last": last, "running": RUN["running"], "archived_to": archived_to(), "files": files, "total_bytes": sum(f["bytes"] for f in files), "growth": growth,
             "snapshots": snaps, "sizes": [[d, sz[d]] for d in days[-60:]], "days_held": len(days), "fetched": fetched, "fetch_age": (now - fetched) if fetched else None,
             "fetch_state": "never" if not fetched else "red" if now - fetched > FETCH_RED else "amber" if now - fetched > FETCH_AMBER else "ok",
-            "restore_tested": tested, "restore_check": rc, "restore_running": RESTORE["running"], "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched")}
+            "restore_tested": tested, "restore_check": rc, "restore_running": RESTORE["running"], "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched"), "kept": kept()}
 
 
 def restore_check(now=None):
