@@ -16,6 +16,7 @@ on:
       - "deploy/compose*.yaml"
       - "deploy/api/**"
       - "deploy/js-tests/**"
+      - "deploy/screen-tests/**"
       - "deploy/default.conf.template"
       - "deploy/entrypoint.sh"
       - "site/**"
@@ -26,6 +27,7 @@ on:
       - "deploy/Dockerfile*"
       - "deploy/api/**"
       - "deploy/js-tests/**"
+      - "deploy/screen-tests/**"
       - "deploy/default.conf.template"
       - "deploy/entrypoint.sh"
       - "site/**"
@@ -62,6 +64,12 @@ jobs:
         run: python3 -B -m unittest discover -s deploy/api/tests
       - name: Page tests (Node)
         run: node --test deploy/js-tests/*.test.js
+      - name: Screen checks (phone-sized browser, fake API)
+        # Opens the map, planner, saved repeats and settings at 393 px in dark and light and fails on a script error or sideways scrolling.
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node deploy/screen-tests/screens.js
 
   images:
     needs: tests

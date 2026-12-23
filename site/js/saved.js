@@ -61,7 +61,7 @@ function saveJ(){
   if(!API||!jReady)return;
   const mk=()=>({items:savedJ,myplaces:myPlaces,recents,kept:keptPlans});
   while(JSON.stringify(mk()).length>15000&&savedJ.some(x=>x.kind==='trip'))savedJ.splice(savedJ.findIndex(x=>x.kind==='trip'),1);
-  api('PUT','/journeys',mk()).catch(()=>{});
+  api('PUT','/journeys',mk()).catch(e=>logErr('trips save',(e&&e.message)||e));
 }
 function adoptJ(sj,first){
   if(!sj)return;
