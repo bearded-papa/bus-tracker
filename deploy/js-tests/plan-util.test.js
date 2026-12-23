@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'js', 'plan-util.js'), 'utf8');
 const store = {};
-const make = () => new Function('ukDay', 'localStorage', src + '\nreturn {dayDiff,ukToday,ukTomorrow,dayWord,dayKind,savedStart,POSTCODE_RE,MILE,nextBusFor};')(
+const make = () => new Function('ukDay', 'localStorage', src + '\nreturn {dayDiff,ukToday,ukTomorrow,dayWord,dayKind,savedStart,POSTCODE_RE,MILE,nextBusFor,gmhTimes};')(
   d => d.toISOString().slice(0, 10), { getItem: k => (k in store ? store[k] : null) });
 
 test('dayDiff counts whole days', () => {
@@ -143,4 +143,13 @@ test('pinPick: the shortest street walk wins, and the other direction can be up 
   // the same name wins a near tie
   r = u.pinPick([at(0, 53.6450, 'Main St', 40, 100), at(1, 53.6452, 'Side Rd', 220, 150), at(2, 53.6453, 'Main St', 220, 170)], d);
   assert.equal(r.p.si, 2);
+});
+
+test('gmhTimes uses live lateness when known and the timetable otherwise', () => {
+  const u = make();
+  const a = u.gmhTimes(63720, 66000, 180, 120, 63300);   // 17:42 bus, 2 min late, 3 min walk, now 17:35
+  assert.deepEqual([a.live, a.late, a.bus, a.leave, a.leaveIn, a.home], [true, 2, 63840, 63660, 6, 66120]);
+  const b = u.gmhTimes(63720, 66000, 180, null, 63300);
+  assert.deepEqual([b.live, b.late, b.bus, b.home], [false, 0, 63720, 66000]);
+  assert.equal(u.gmhTimes(63720, 66000, 180, 0, 63700).leaveIn, 0);   // already past leaving time: never negative
 });

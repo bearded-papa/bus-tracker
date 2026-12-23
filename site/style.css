@@ -1001,3 +1001,17 @@ html.dark #startwhere button{background:#2e3a55;border-color:#8ab4f8;color:#d5e3
 #bkrem button.bkgo{background:#1a73e8;color:#fff}
 #appupd~#bkrem{bottom:84px}
 html.dark #bkrem{background:#1f2a44;color:#d5e3ff}html.dark #bkrem button{border-color:#8ab4f8;color:#8ab4f8}html.dark #bkrem button.bkgo{background:#8ab4f8;color:#10203a}
+/* Get me home (23 Dec): big pill at the bottom of the map (thumb reach), result card above the nav */
+#gmhbtn{position:fixed;left:12px;right:12px;bottom:calc(var(--nav,0px) + env(safe-area-inset-bottom,0px) + 12px + var(--cs,0px));z-index:1150;height:60px;border:0;border-radius:30px;background:#2e9e6e;color:#04210f;font:700 20px system-ui,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.4);cursor:pointer}
+body.gmh-open #gmhbtn,body.gmh-open #pinned{display:none!important}
+#gmh{position:fixed;left:8px;right:8px;bottom:calc(var(--nav,0px) + env(safe-area-inset-bottom,0px) + 8px);z-index:1160;max-height:78vh;overflow:auto;background:#fff;color:#1a1a1a;border-radius:16px;box-shadow:0 -2px 14px rgba(0,0,0,.35);padding:4px 14px 12px}
+#gmh[hidden]{display:none}
+#gmh .gmhd{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:16px}
+#gmh .pnx{min-width:44px;min-height:44px;border:0;background:none;color:inherit;opacity:.6;font-size:18px;cursor:pointer}
+#gmh .gmc{padding:10px 0;border-top:1px solid rgba(128,128,128,.25)}#gmh .gmc.top{border:2px solid #2e9e6e;border-radius:14px;padding:12px;margin-bottom:6px}
+#gmh .gmlead{font-size:28px;font-weight:700;line-height:1.1}#gmh .gmalt{font-size:17px;font-weight:600}
+#gmh .gmsub{font-size:16px;margin-top:4px;opacity:.85}#gmh .gmhome{font-size:18px;font-weight:700;margin-top:6px}
+#gmh .gmtag{display:inline-block;margin-top:8px;font-size:13px;padding:2px 8px;border-radius:8px;background:#f1e3b8;color:#5a4300}#gmh .gmtag.live{background:#cfeedd;color:#0b5a37}
+#gmh .gmlast{background:rgba(224,160,48,.15);border-radius:12px;padding:10px 12px;margin-top:8px;border:0}#gmh .gmfoot{font-size:12px;opacity:.65;margin-top:8px}
+#gmh .lbgo{width:100%;min-height:52px;border:0;border-radius:14px;background:#1a73e8;color:#fff;font:600 17px system-ui,sans-serif;margin-top:8px;cursor:pointer}#gmh .lbgo:disabled{background:#6a7a8a}
+html.dark #gmh{background:#1a2028;color:#e8ecf1}html.dark #gmh .gmtag{background:#4d4020;color:#f0d080}html.dark #gmh .gmtag.live{background:#1f4d3a;color:#7ee0b0}html.dark #gmh .gmlast{background:#2a2218}

@@ -196,3 +196,71 @@ function lbTick(){
   if(lbMode==='result')drawPinned();
 }
 setInterval(lbTick,20000);setTimeout(lbTick,4000);
+
+// ---- Get me home (23 Dec): one tap, your location to Home, best way now plus two others. Nothing is saved: the plan lives in memory only. ----
+// Uses the same planner search as everything else (planOptions) and the same live bus match as the stop boards (fetchBuses + rowsFor). A bus with no live position is shown at its timetable time, never as cancelled.
+var gmhEl=null,gmhBtn=null,gmhOpen=false,gmhSeq=0,gmhTimer=null;
+function gmhOptions(me,home){
+  const fo=stopsNear(me.lat,me.lon),to=stopsNear(home.lat,home.lon);
+  if(!fo.length||!to.length)return{err:'No bus stops near here or near Home in your downloaded map area.'};
+  const sv={f:jny.from,t:jny.to,fo:jny.fromOpts,to:jny.toOpts,mw:jny.maxWalk,d:jny.direct,u:jny.useStop};
+  try{
+    jny.fromOpts={lat:me.lat,lon:me.lon,label:'My location',list:fo};jny.toOpts={lat:home.lat,lon:home.lon,label:'Home',list:to};
+    jny.from=fo[0].i;jny.to=to[0].i;jny.maxWalk=0;jny.direct=false;jny.useStop=null;
+    const nowS=ukSvc(new Date()),items=planOptions(nowS,false,false,nowS,null).filter(x=>x.ts-Math.round(x.f.d/WALKSPD)>=nowS-60);
+    items.sort((a,b)=>a.there-b.there);
+    const seen=new Set(),out=[];for(const x of items){const k=x.tis[0];if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length===3)break}
+    return{items:out,nowS}
+  }catch(e){logErr('get me home',e&&e.message||e);return{err:'Could not work that out. Try again.'}}
+  finally{jny.from=sv.f;jny.to=sv.t;jny.fromOpts=sv.fo;jny.toOpts=sv.to;jny.maxWalk=sv.mw;jny.direct=sv.d;jny.useStop=sv.u}
+}
+function gmhLocate(){return new Promise(res=>{
+  if(lastMe&&Date.now()-(liveT||0)<120000)return res({lat:lastMe.lat,lng:lastMe.lng});
+  if(!navigator.geolocation)return res(lastMe?{lat:lastMe.lat,lng:lastMe.lng}:null);
+  navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude}),()=>res(lastMe?{lat:lastMe.lat,lng:lastMe.lng}:null),{enableHighAccuracy:true,maximumAge:20000,timeout:12000})})}
+async function gmhRun(){
+  const my=++gmhSeq;gmhOpen=true;gmhPaint({busy:true});
+  const home=homeWorkPt('home');
+  if(!home){gmhPaint({msg:'Home is not set yet. Pin a place as Home from the map, then try again.'});return}
+  const me=await gmhLocate();if(my!==gmhSeq)return;
+  if(!me){gmhPaint({msg:'I could not get your location. Allow location for this site, then tap Update.'});return}
+  if(!TT){gmhPaint({msg:'The timetable is still loading. Try again in a moment.'});return}
+  const r=gmhOptions({lat:me.lat,lon:me.lng},home);
+  if(r.err){gmhPaint({msg:r.err});return}
+  let buses=[];try{buses=await fetchBuses(L.latLngBounds([me.lat-.04,me.lng-.07],[me.lat+.04,me.lng+.07]))}catch(e){}
+  if(my!==gmhSeq)return;
+  const rows=r.items.map(x=>{const walkS=Math.round(x.f.d/WALKSPD);let delay=null;try{for(const q of rowsFor(x.f.i,buses))if(q.ok&&q.ti===x.tis[0])delay=q.delay}catch(e){}
+    return{x,walkS,line:String(x.legs[0].tr[0]),stop:stopName(x.f.i),changes:x.legs.length-1,t:gmhTimes(x.ts,x.there,walkS,delay,r.nowS)}});
+  gmhPaint({rows,at:new Date()});
+  const last=lbFind(lbPlace('My location',me.lat,me.lng),lbPlace('Home',home.lat,home.lon));
+  if(my===gmhSeq)gmhPaint({rows,at:new Date(),last});
+}
+function gmhPaint(s){
+  if(!gmhEl){gmhEl=document.createElement('div');gmhEl.id='gmh';gmhEl.hidden=true;document.body.append(gmhEl)}
+  gmhEl.replaceChildren();gmhEl.hidden=!gmhOpen;document.body.classList.toggle('gmh-open',gmhOpen);gmhPaint.s=s;if(!gmhOpen)return;
+  const hd=lbMk('div','gmhd'),x=lbMk('button','pnx','✕');x.type='button';x.setAttribute('aria-label','Close Get me home');x.onclick=()=>{gmhOpen=false;gmhSeq++;clearTimeout(gmhTimer);gmhPaint(s)};
+  hd.append(lbMk('b','','🏠 Get me home'),x);gmhEl.append(hd);
+  if(s.busy)gmhEl.append(lbMk('div','gmsub','Finding your way home…'));
+  else if(s.msg)gmhEl.append(lbMk('div','gmsub',s.msg));
+  else if(s.rows){
+    if(!s.rows.length)gmhEl.append(lbMk('div','gmlead','No bus gets you home right now'),lbMk('div','gmsub','Nothing in the timetable from here to Home. A taxi is the fallback (I can\u2019t show a price).'));
+    s.rows.forEach((o,i)=>{const t=o.t,c=lbMk('div','gmc'+(i?' alt':' top'));
+      const w=Math.max(1,Math.round(o.walkS/60));
+      c.append(lbMk('div',i?'gmalt':'gmlead',i?`${hhmm(t.bus)} · bus ${o.line} · home ${hhmm(t.home)}`:(t.leaveIn<=1?'Leave now':`Leave in ${t.leaveIn} min`)));
+      if(!i)c.append(lbMk('div','gmsub',`Walk ${w} min to ${o.stop}`),lbMk('div','gmsub',`${hhmm(t.bus)} bus ${o.line}${t.live&&t.late>=2?`, ${t.late} min late`:''}`+(o.changes?`, ${o.changes} change${o.changes>1?'s':''}`:'')),lbMk('div','gmhome','Home about '+hhmm(t.home)));
+      else c.append(lbMk('div','gmsub',`Walk ${w} min to ${o.stop}`));
+      c.append(lbMk('span','gmtag'+(t.live?' live':''),t.live?(t.late>=2?`● Live · ${t.late} min late`:'● Live · on time'):'Timetable time (no live position yet)'));gmhEl.append(c)});
+    const l=s.last;
+    if(l&&l.x){const c=lbMk('div','gmc gmlast');c.append(lbMk('b','','Last way home tonight'),lbMk('div','gmsub',`Leave by ${hhmm(l.leave)}, bus ${l.x.legs[0].tr[0]} · timetable time`));
+      const ab=lbMk('button','lbgo','🔔 Warn me before it goes');ab.type='button';ab.onclick=()=>{lbRes={dest:'Home',from:'My location',leaveMs:Date.now()+(l.leave-l.nowS)*1000,leave:l.leave,walk:l.walk,walkTo:stopName(l.x.f.i),legs:l.x.legs.map(lg=>({line:String(lg.tr[0]),dep:lg.tr[6][lg.a],from:stopName(lg.tr[5][lg.a]),arr:lg.tr[6][lg.b],to:stopName(lg.tr[5][lg.b])})),warned:false};lbSave();lbMode='result';lbRemind();ab.textContent='🔔 Warning set (45 min before)';ab.disabled=true;drawPinned()};c.append(ab);gmhEl.append(c)}
+    else if(l&&l.err&&s.rows.length===0)gmhEl.append(lbMk('div','gmsub','No bus or train home tonight. A taxi is the fallback (no price shown: I have no real price source).'));
+    gmhEl.append(lbMk('div','gmfoot','Updated '+hhmm(ukSvc(s.at))+' · checks again every minute while open'));
+  }
+  const rf=lbMk('button','lbgo','↻ Update now');rf.type='button';rf.onclick=gmhRun;gmhEl.append(rf);
+  clearTimeout(gmhTimer);if(s.rows)gmhTimer=setTimeout(()=>{if(gmhOpen&&!document.hidden)gmhRun();else if(gmhOpen)gmhTimer=setTimeout(gmhRun,30000)},60000);
+  csGap();
+}
+function gmhButton(){
+  if(gmhBtn)return;gmhBtn=document.createElement('button');gmhBtn.id='gmhbtn';gmhBtn.type='button';gmhBtn.textContent='🏠 Get me home';gmhBtn.onclick=gmhRun;document.body.append(gmhBtn);
+}
+setTimeout(gmhButton,1500);
