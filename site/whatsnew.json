@@ -2053,6 +2053,12 @@
    "date": "2026-12-23",
    "title": "Bus history and Data archive: no more repeated figures, and What is kept folds away",
    "text": "Each fact now lives in one place. Bus history keeps the live recorder health (recording, last check, matching, failed checks); stop-time and run totals, file size, raw positions and free disk are only on the Data archive page. The Download buttons (including last 1 and 7 days) are all in one Download card on the Data archive page, and Proof and checks no longer repeats them or the match-rate-by-day list. Route coverage shows the green, amber and red counts and points to Bus history, Planned trips for the route list. The What is kept, and why card at the top of the Data archive page is collapsed until you tap it. Needs no API redeploy."
+  },
+  {
+   "id": "2026-11-15.635",
+   "date": "2026-12-23",
+   "title": "Data archive: clearer copy-to-another-machine guide with Copy buttons",
+   "text": "The collapsible guide for copying the archive to another machine now has your login and the Dell folder as two boxes, so every command fills in with your own details (kept only on this device). Each command has a Copy button, there is a Copy all the commands button, and the steps now include setting up an SSH key, a check that the copy holds positions, records, proof and timetable files, and a short section on getting the data back if the Dell is lost. Site only."
   }
  ]
 }
