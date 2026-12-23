@@ -64,5 +64,37 @@ class ActiveServices(unittest.TestCase):
         self.assertEqual(self.days(2027, 1, 4), set())
 
 
+
+class SpecialDayTests(unittest.TestCase):
+    def test_bank_holiday_names(self):
+        import datetime
+        f = lambda s: gtfs.bank_holiday(datetime.date.fromisoformat(s))
+        self.assertEqual(f("2026-12-25"), "Christmas Day")
+        self.assertEqual(f("2026-12-26"), "Boxing Day")
+        self.assertEqual(f("2026-12-28"), "Boxing Day (bank holiday)")
+        self.assertEqual(f("2027-03-26"), "Good Friday")
+        self.assertEqual(f("2027-03-29"), "Easter Monday")
+        self.assertEqual(f("2026-12-29"), "")
+        self.assertEqual(f("2027-12-27"), "Christmas Day (bank holiday)")
+
+    def test_easter(self):
+        import datetime
+        self.assertEqual(gtfs._easter(2027), datetime.date(2027, 3, 28))
+        self.assertEqual(gtfs._easter(2026), datetime.date(2026, 4, 5))
+
+    def test_changed_day_is_special_without_a_bank_holiday(self):
+        cal = "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n" + "".join(f"s{n},1,1,1,1,1,0,0,20261101,20261231\n" for n in range(8))
+        dates = "service_id,date,exception_type\n" + "".join(f"s{n},20261222,2\n" for n in range(3))
+        z = zf({"calendar.txt": cal, "calendar_dates.txt": dates})
+        self.assertEqual(gtfs.special_day(z, datetime.date(2026, 12, 22))["name"], "Changed timetable")
+        self.assertIsNone(gtfs.special_day(z, datetime.date(2026, 12, 21)))
+
+    def test_bank_holiday_is_special(self):
+        z = zf({"calendar.txt": CAL})
+        self.assertEqual(gtfs.special_day(z, datetime.date(2026, 12, 26))["name"], "Boxing Day")
+        self.assertIsNone(gtfs.special_day(z, datetime.date(2026, 12, 29)))
+
+
 if __name__ == "__main__":
     unittest.main()
+

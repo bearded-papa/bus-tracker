@@ -15,6 +15,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import areas  # noqa: E402
+import gtfs  # noqa: E402
 
 
 class PromoteTomorrow(unittest.TestCase):
@@ -101,3 +102,19 @@ class ExtraDays(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SpecialInDays(unittest.TestCase):
+    def test_special_day_is_listed_and_merge_keeps_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tt = os.path.join(tmp, "site", "timetable.json"); os.makedirs(os.path.dirname(tt))
+            areas.init(tmp, tt, "", lambda *a: None)
+            today = areas.today()
+            d = {"v": 1, "made": "2026-12-22T03:30:00", "date": str(today), "centre": [0, 0], "radius_km": 12, "stops": [["A", 0, 0, "A", ""]],
+                 "trips": [["1", "H", "OP", "A", 100, [0], [100]]], "special": {"name": "Boxing Day", "note": "x"}}
+            with open(tt, "w") as f: json.dump(d, f)
+            self.assertEqual(areas.days_available()[0]["special"]["name"], "Boxing Day")
+            self.assertEqual(gtfs.merge([d, d])["special"]["name"], "Boxing Day")
+            del d["special"]
+            with open(tt, "w") as f: json.dump(d, f)
+            self.assertNotIn("special", areas.days_available()[0])

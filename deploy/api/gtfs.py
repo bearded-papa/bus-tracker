@@ -56,7 +56,59 @@ def frequencies_note(zf):
     return f"frequencies.txt: {n} rows in this feed (not used by the builder)" if n else "frequencies.txt: in this feed but empty"
 
 
-def active_services(zf, day):
+def _easter(y):
+    a, b, c = y % 19, y // 100, y % 100
+    d, e = b // 4, b % 4
+    g = (b - (b + 8) // 25 + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 19 * l) // 433
+    n = h + l - 7 * m + 114
+    return datetime.date(y, n // 31, n % 31 + 1)
+
+
+def bank_holiday(day):
+    """The England bank holiday name for a date, or "". Substitute days are named too, because buses run the holiday timetable on them."""
+    y = day.year
+    mon = lambda d: d + datetime.timedelta(days=-d.weekday() % 7)      # the Monday on or after d
+    last_mon = lambda m: (lambda d: d - datetime.timedelta(days=d.weekday()))(datetime.date(y, m + 1, 1) - datetime.timedelta(days=1)) if m < 12 else None
+    hol = {}
+    ny = datetime.date(y, 1, 1)
+    hol[ny if ny.weekday() < 5 else mon(ny)] = "New Year's Day"
+    e = _easter(y)
+    hol[e - datetime.timedelta(days=2)] = "Good Friday"
+    hol[e + datetime.timedelta(days=1)] = "Easter Monday"
+    hol[mon(datetime.date(y, 5, 1))] = "Early May bank holiday"
+    hol[last_mon(5)] = "Spring bank holiday"
+    hol[last_mon(8)] = "Summer bank holiday"
+    xmas, box = datetime.date(y, 12, 25), datetime.date(y, 12, 26)
+    hol[xmas] = "Christmas Day"; hol[box] = "Boxing Day"
+    sub = box + datetime.timedelta(days=1)
+    for d, n in ((xmas, "Christmas Day"), (box, "Boxing Day")):
+        if d.weekday() >= 5:
+            while sub in hol or sub.weekday() >= 5: sub += datetime.timedelta(days=1)
+            hol[sub] = n + " (bank holiday)"
+    if day.month == 1 and day.day in (2, 3) and day.weekday() == 0 and not hol.get(day):
+        hol[day] = "New Year's Day (bank holiday)"
+    return hol.get(day, "")
+
+
+def special_day(zf, day):
+    """None for an ordinary day. Otherwise {"name", "note"}: a bank holiday, or a day when the feed's calendar exceptions change many services."""
+    name = bank_holiday(day)
+    if not name:
+        base = active_services(zf, day, False)
+        if len(base) >= 8:
+            ymd = day.strftime("%Y%m%d")
+            if "calendar_dates.txt" in zf.namelist():
+                cut = sum(1 for r in rows(zf, "calendar_dates.txt") if r["date"] == ymd and r["exception_type"] == "2" and r["service_id"] in base)
+                if cut * 4 >= len(base): name = "Changed timetable"
+    if not name: return None
+    return {"name": name, "note": "special timetable, fewer buses" if name != "Changed timetable" else "many services are changed today"}
+
+
+def active_services(zf, day, exceptions=True):
     ymd = day.strftime("%Y%m%d")
     wd = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"][day.weekday()]
     on = set()
@@ -65,7 +117,7 @@ def active_services(zf, day):
         for r in rows(zf, "calendar.txt"):
             if r.get(wd) == "1" and r["start_date"] <= ymd <= r["end_date"]:
                 on.add(r["service_id"])
-    if "calendar_dates.txt" in names:
+    if exceptions and "calendar_dates.txt" in names:
         for r in rows(zf, "calendar_dates.txt"):
             if r["date"] == ymd:
                 (on.add if r["exception_type"] == "1" else on.discard)(r["service_id"])
@@ -146,6 +198,7 @@ def build_days(path, areas, days, log=lambda m: None, report=None, shapes_out=No
     # so they are added too, shifted back a day (their early stops get negative times, which the page copes with).
     on = [active_services(zf, d) for d in days]
     on_y = [active_services(zf, d - datetime.timedelta(days=1)) for d in days]
+    special = [special_day(zf, d) for d in days]       # {"name","note"} for a bank holiday or a changed day, else None
     tripsD = [{} for _ in days]              # per day: trip_id -> (route_id, headsign, shifts): only what is needed, to keep memory low
     alltrips = set()                         # trips running on any of the days
     tshape = {}                              # trip_id -> shape_id (only counted in the shape report, and used to draw)
@@ -215,6 +268,7 @@ def build_days(path, areas, days, log=lambda m: None, report=None, shapes_out=No
             t = sorted(out[a["id"]], key=lambda x: (x[4], x[0]))
             res[a["id"]] = {"v": 1, "made": made, "date": str(days[k]), "centre": [a["lat"], a["lon"]], "radius_km": a["radius_km"],
                             "stops": stops[a["id"]], "trips": t}
+            if special[k]: res[a["id"]]["special"] = special[k]
         return res
 
     result = {}
@@ -346,7 +400,8 @@ def merge(datas):
     trips.sort(key=lambda x: (x[4], x[0]))
     first = datas[0]
     return {"v": 1, "made": max(d["made"] for d in datas), "date": first["date"], "centre": first["centre"],
-            "radius_km": max(d["radius_km"] for d in datas), "stops": stops, "trips": trips}
+            "radius_km": max(d["radius_km"] for d in datas), "stops": stops, "trips": trips,
+            **({"special": first["special"]} if first.get("special") else {})}
 
 
 def write_json(path, data):
