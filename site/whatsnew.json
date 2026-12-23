@@ -1939,6 +1939,12 @@
    "date": "2026-12-23",
    "title": "Widget: your side of the road first",
    "text": "The Nearest to you widget now leads with the stop on your own side of the road, the same rule as the map's pinned card, even when the stop across the road is a few metres nearer. It says This side and Other side (the arrows still flip between them), and the walk time is rounded to the nearest minute like the card. Server change only: redeploy the API and tap the widget refresh. The card can use street walking routes and the widget cannot, so a minute's difference can remain."
+  },
+  {
+   "id": "2026-11-15.616",
+   "date": "2026-12-23",
+   "title": "Get me home: a Home pill on the stop card",
+   "text": "The big green Get me home button is gone from the map. Get me home now starts from a small green Home pill on the nearest-stop card, beside Last bus. It shows only where the stop card shows (near a stop)."
   }
  ]
 }
