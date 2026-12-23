@@ -1,0 +1,79 @@
+"""Credibility of the bus record (histproof.py): method log and its fingerprint, chained daily hashes, daily match counts, timetable log, too-little-data list, downloads. Made-up data only."""
+import os, sys, tempfile, time, unittest
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
+TMP = tempfile.mkdtemp()
+for k, v in (("BODS_API_KEY", "x"), ("DATA_DIR", os.path.join(TMP, "data")), ("TIMETABLE", os.path.join(TMP, "t.json"))): os.environ.setdefault(k, v)
+import server, history, histproof  # noqa: E402
+
+
+class Proof(unittest.TestCase):
+    def setUp(self):
+        history._db["c"] = None; histproof._daily.clear()
+        history.DEP.update(data=os.path.join(TMP, "p" + str(id(self))), key="x", log=lambda *a: None, boxes=lambda: [], tt=lambda: None, lib=server)
+        self.db = history.conn()
+
+    def st(self, date, n, route="12", late=30):
+        base = int(date.replace("-", "")) * 10      # a different run for each date, so the rows do not collide
+        for i in range(n):
+            self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (date, route, "NOCX", "O1", base, "V1", i, "B", 1000 + i, 1000 + i + late, 30, "passed"))
+        self.db.commit()
+
+    def test_the_rules_in_the_code_match_the_newest_method_log_entry(self):
+        # If this fails, the matching rules changed: add an entry to histproof.METHOD_LOG (version, date, what, why) and set its fp to the new fingerprint.
+        self.assertEqual(histproof.fingerprint(), histproof.METHOD_LOG[-1]["fp"])
+
+    def test_method_log_is_stored_and_stamps_rows_by_time(self):
+        rows = self.db.execute("SELECT version FROM method_log ORDER BY at, rowid").fetchall()
+        self.assertEqual([r[0] for r in rows], [m["version"] for m in histproof.METHOD_LOG])
+        self.db.execute("UPDATE method_log SET at=100 WHERE version='1'"); self.db.execute("UPDATE method_log SET at=200 WHERE version='2'"); self.db.commit()
+        self.assertEqual((histproof.method_at(self.db, 150), histproof.method_at(self.db, 250), histproof.method_at(self.db, 50)), ("1", "2", ""))
+
+    def test_a_rule_change_without_a_log_entry_is_recorded_as_unlogged(self):
+        real = histproof.fingerprint
+        histproof.fingerprint = lambda: "deadbeef0000"
+        try: histproof.record_method(self.db); st = histproof.status(self.db)
+        finally: histproof.fingerprint = real
+        self.assertFalse(st["method_ok"]); self.assertEqual(st["method_log"][-1]["version"], "unlogged")
+
+    def test_daily_hashes_chain_and_any_edit_breaks_them(self):
+        self.st("2026-12-20", 3); self.st("2026-12-21", 2); self.st("2026-12-22", 4)
+        self.assertEqual(histproof.nightly("2026-12-22", self.db), ["2026-12-20", "2026-12-21", "2026-12-22"])
+        self.assertEqual(histproof.nightly("2026-12-22", self.db), [])                      # once each
+        self.assertEqual(histproof.verify(self.db), (True, "", 3))
+        h = self.db.execute("SELECT prev FROM day_hashes ORDER BY date").fetchall(); self.assertEqual(h[0][0], "genesis")
+        self.db.execute("UPDATE stop_times SET actual=actual+600 WHERE service_date='2026-12-21' AND stop_idx=0"); self.db.commit()   # someone edits a past row
+        ok, bad, n = histproof.verify(self.db); self.assertEqual((ok, bad), (False, "2026-12-21"))
+
+    def test_deleting_a_row_is_also_caught(self):
+        self.st("2026-12-20", 3); histproof.nightly("2026-12-20", self.db)
+        self.db.execute("DELETE FROM stop_times WHERE stop_idx=2"); self.db.commit()
+        self.assertFalse(histproof.verify(self.db)[0])
+
+    def test_daily_match_counts_add_up_across_polls(self):
+        histproof.bump("2026-12-22", "matched"); histproof.bump("2026-12-22", "unmatched"); histproof.flush_daily(self.db)
+        histproof.bump("2026-12-22", "matched"); histproof.bump("2026-12-23", "outside"); histproof.flush_daily(self.db); self.db.commit()
+        t = histproof.status(self.db)["trend"]
+        self.assertEqual([(x["date"], x["matched"], x["unmatched"], x["outside"]) for x in t], [("2026-12-22", 2, 1, 0), ("2026-12-23", 0, 0, 1)])
+
+    def test_a_new_timetable_file_is_logged_once(self):
+        d = {"date": "2026-12-22", "trips": [1, 2], "stops": [1]}
+        histproof.timetable_seen(d, 111, self.db); histproof.timetable_seen(d, 111, self.db); histproof.timetable_seen(d, 222, self.db); self.db.commit()
+        self.assertEqual(len(histproof.status(self.db)["timetables"]), 2)
+
+    def test_routes_with_too_little_data_are_listed(self):
+        self.db.execute("INSERT INTO trips VALUES('2026-12-22','12','NOCX','O1',1,5,'seen')"); self.db.execute("INSERT INTO trips VALUES('2026-12-22','99','NOCX','O1',1,5,'none')")
+        self.db.execute("INSERT INTO meta VALUES('closed:2026-12-22','2')"); self.db.commit()
+        self.st("2026-12-22", 40, route="12", late=10); self.db.execute("UPDATE stop_times SET actual=?", (int(time.time()),)); self.db.commit()
+        s = histproof.status(self.db); self.assertEqual([x["route"] for x in s["cannot_judge"]], ["99"]); self.assertEqual(s["cannot_judge_total"], 1)
+
+    def test_downloads_carry_the_method_and_every_row(self):
+        self.st("2026-12-22", 3, late=10)
+        now = int(time.time()); self.db.execute("UPDATE stop_times SET actual=?", (now,)); self.db.commit()
+        text = "".join(histproof.stop_times_all()).splitlines()
+        self.assertEqual((len(text), text[0].split(",")[-1], text[1].split(",")[-1]), (4, "method", histproof.METHOD_LOG[-1]["version"]))
+        self.assertTrue(history.export_csv(1).splitlines()[0].endswith("method"))
+        self.db.execute("INSERT INTO gaps VALUES(1,2,'feed down')"); self.db.commit()
+        self.assertIn("feed down", histproof.gaps_csv())
+
+
+if __name__ == "__main__": unittest.main()

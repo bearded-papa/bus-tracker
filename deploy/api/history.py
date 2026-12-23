@@ -11,7 +11,7 @@ server.py hands in what it already knows (timetable, locate, parse_time...) thro
 """
 import csv, datetime, io, json, math, os, shutil, sqlite3, threading, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
-import histarchive      # imports this module back, so it only uses it inside functions
+import histarchive, histproof      # these import this module back, so they only use it inside functions
 
 POLL = int(os.environ.get("HISTORY_SECONDS", "30"))
 KEEP_POSITIONS = 48 * 3600          # raw positions kept this long, to check a doubtful time against what the feed said
@@ -102,7 +102,9 @@ def conn():
         CREATE TABLE IF NOT EXISTS positions(ts INTEGER, vehicle TEXT, route TEXT, lat REAL, lon REAL, rec INTEGER);
         CREATE INDEX IF NOT EXISTS pos_ts ON positions(ts);
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);""")
-        _db["c"] = c
+        histproof.schema(c); _db["c"] = c
+        try: histproof.record_method(c)
+        except sqlite3.Error as e: DEP["log"]("method log:", repr(e)[:100])
     return _db["c"]
 
 
@@ -208,13 +210,13 @@ def process(buses, now, d, mt, db=None):
         ti = prev["ti"] if prev else match(d, by, b, L.uk_secs(a))
         if ti is None:
             if not prev:   # once per run, like the matched count, so the share is fair (a bus that never matches is seen on every check)
-                ST["unmatched"] += 1; u = ST["unm"].setdefault(b["line"], {"n": 0, "op": b["op"], "origin": b["origin"], "why": {}}); u["n"] += 1; u["op"], u["origin"] = b["op"], b["origin"]
+                ST["unmatched"] += 1; histproof.bump(a.astimezone(LON).strftime("%Y-%m-%d"), "unmatched"); u = ST["unm"].setdefault(b["line"], {"n": 0, "op": b["op"], "origin": b["origin"], "why": {}}); u["n"] += 1; u["op"], u["origin"] = b["op"], b["origin"]
                 w = why_unmatched(d, by, b, L.uk_secs(a)); u.setdefault("why", {})[w] = u["why"].get(w, 0) + 1
-                if w == "area": ST["outside"] = ST.get("outside", 0) + 1
+                if w == "area": ST["outside"] = ST.get("outside", 0) + 1; histproof.bump(a.astimezone(LON).strftime("%Y-%m-%d"), "outside")
                 if len(ST["unm"]) > 300: ST["unm"].pop(next(iter(ST["unm"])))
             STATE[key] = {"rec": rec_ep, "ti": None, "k": None, "t": rec_ep}; continue
         trip = d["trips"][ti]
-        if not prev: ST["matched"] += 1
+        if not prev: ST["matched"] += 1; histproof.bump(a.astimezone(LON).strftime("%Y-%m-%d"), "matched")
         if not prev and not (trip[2] and b["op"]): ST["no_operator"] += 1   # one side gave no operator, so it could not be checked
         ref = L.uk_secs(rec)
         loc = L.locate(d, trip, b, ref)
@@ -304,7 +306,10 @@ def poll_once(now=None):
                 if attempt == 2: failed += 1; ST["box_errors"] = ST.get("box_errors", 0) + 1
     if failed == len(boxes) and boxes: raise last      # every box failed: the feed is really down
     db = conn(); register_day(d, db)
-    process(list(seen.values()), now, d, mt, db); db.commit()
+    process(list(seen.values()), now, d, mt, db)
+    try: histproof.flush_daily(db); histproof.timetable_seen(d, mt, db)
+    except sqlite3.Error as e: DEP["log"]("history proof:", repr(e)[:100])
+    db.commit()
     ST["last_poll"] = now; ST["polls"] += 1
     if not ST["since"] and ST["last_bus"]:   # the countdown starts when the first bus was seen (from the file, if the recorder ran before this version)
         first = db.execute("SELECT MIN(first_seen) FROM runs").fetchone()[0]
@@ -331,6 +336,8 @@ def loop():
                         y = (lt - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
                         if last_close != y:
                             close_day(y); last_close = y; daily_summary(y)
+                            try: histproof.nightly(y)
+                            except Exception as e: DEP["log"]("history day hash:", repr(e)[:120])
                             try: backup()
                             except Exception as e: DEP["log"]("history backup:", repr(e)[:120])
                 except Exception as e:
@@ -396,11 +403,11 @@ def export_csv(days):
     """The saved stop times of the last `days` days (1 to 7) as CSV text. late_seconds is actual minus planned."""
     days = max(1, min(7, int(days or 1))); since = int(time.time()) - days * 86400
     out = io.StringIO(); w = csv.writer(out)
-    w.writerow(["service_date", "route", "operator", "origin", "vehicle", "stop_id", "planned_utc", "actual_utc", "late_seconds", "kind", "gap_seconds"])
+    w.writerow(["service_date", "route", "operator", "origin", "vehicle", "stop_id", "planned_utc", "actual_utc", "late_seconds", "kind", "gap_seconds", "method"])
     if os.path.exists(dbpath()):
         db = sqlite3.connect(dbpath(), timeout=10)
-        for r in db.execute("SELECT service_date, route, operator, origin, vehicle, stop, planned, actual, actual-planned, kind, gap FROM stop_times WHERE actual>=? ORDER BY actual", (since,)):
-            w.writerow(r)
+        for r in db.execute("SELECT service_date, route, operator, origin, vehicle, stop, planned, actual, actual-planned, kind, gap FROM stop_times WHERE actual>=? ORDER BY actual", (since,)).fetchall():
+            w.writerow((*r, histproof.method_at(db, r[7])))
         db.close()
     return out.getvalue()
 
@@ -450,6 +457,8 @@ def status():
         out["hours"] = [{"h": r[0], "rows": r[1]} for r in q("SELECT (actual-?)/3600, COUNT(*) FROM stop_times WHERE actual>=? GROUP BY 1 ORDER BY 1", (since, since))]
         out["gaps"] = [{"from": r[0], "to": r[1], "why": r[2]} for r in q("SELECT started, ended, why FROM gaps ORDER BY started DESC LIMIT 10")]
         out["positions"] = q("SELECT COUNT(*) FROM positions")[0][0]
+        try: out["proof"] = histproof.status()
+        except Exception as e: out["proof"] = {"error": repr(e)[:120]}
         try: out["archive"] = histarchive.status()
         except Exception as e: out["archive"] = {"error": repr(e)[:120]}
         # Routes whose buses could not be matched to a timetable trip since the server started: the first thing to look at if the match share is low.

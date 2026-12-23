@@ -1987,6 +1987,12 @@
    "date": "2026-12-23",
    "title": "Bus record: nightly archive and checked snapshots",
    "text": "Every night after 03:30 the recorder copies the raw bus positions into one file a month (and no longer deletes them from the history file until the copy has been counted). It then makes checked snapshots of the history file and the current month, keeping the newest 7 of each. Admin > Bus history has a new Data archive card: last run, size and growth, disk space, snapshots and their checks, when your other machine last copied the archive, a restore-test reminder, Run now, and a CSV of each month. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.624",
+   "date": "2026-12-23",
+   "title": "Bus record: proof and checks",
+   "text": "Admin > Bus history has a new Proof and checks card. Every version of the recorder's matching rules is logged (date, what, why) and a rule that changes without a log entry shows red. Each night the day's stop times get a SHA-256 hash chained to the day before, so editing any past row breaks the chain. It also shows the match rate by day, the timetable files loaded, routes with too little data to judge, and downloads of every stop time (with the method version), the gaps and the hashes. Needs the API redeployed."
   }
  ]
 }

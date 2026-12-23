@@ -1,0 +1,173 @@
+"""Credibility of the bus record (stage 2): what makes the saved figures checkable by someone who does not trust them.
+
+ * Method log: a visible list of every version of the recorder's matching rules (date, what, why). A fingerprint of the rules in the code is compared with the newest entry, so a rule
+   that changes without a log entry shows red on the page (and fails a test). Every stop time is stamped with the method version in force when it was recorded (looked up by its time).
+ * Chained daily hashes: each night a SHA-256 of that service day's stop times and runs, including the previous day's hash, so editing any earlier row breaks every hash after it.
+ * Daily match counts (the match-rate trend), a timetable change log, a list of routes with too little data to judge, and downloads of the raw rows and the gaps.
+Nothing here changes what the recorder saves or what the map and alerts do.
+"""
+import csv, datetime, hashlib, inspect, io, json, os, sqlite3, time
+import history as H
+
+# Every change to the recorder's rules gets a line here BEFORE it ships: version, date, what changed, why. `fp` is the fingerprint of the rules (see fingerprint()) for the newest entry.
+METHOD_LOG = [
+    {"version": "1", "date": "2026-12-22", "what": "Recorder started. A bus is matched to a timetable trip by route, first stop and planned start within 2 minutes (and the company when both sides give one). Two sightings more than 10 minutes apart are not joined into a passing time, and a bus more than 300 m from its trip's line is not on it.", "why": "First version.", "fp": ""},
+    {"version": "2", "date": "2026-12-23", "what": "Stop times more than an hour late or 15 minutes early are kept but marked suspect: left out of the averages and listed on their own. Matching itself did not change.", "why": "The Day 1 check showed stops averaging 87 to 97 minutes late, which is a bad match, not lateness.", "fp": "fbd35b991121"},
+]
+DAYS_SHOWN = 14
+MIN_ROWS = 30                      # a route with fewer saved stop times than this in 7 days is "too little data to judge"
+_daily = {}                        # (date) -> {"matched": n, "unmatched": n, "outside": n} waiting to be added to the daily_stats table
+
+
+def fingerprint():
+    """A short hash of the rules that decide what is saved: the numbers and the matching function's own text. Changes when a rule changes."""
+    parts = [repr((H.MAX_GAP, H.MAX_OFF, H.SUSPECT, H.ON_TIME, H.KEEP_POSITIONS)), inspect.getsource(H.match)]
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:12]
+
+
+def schema(c):
+    c.executescript("""CREATE TABLE IF NOT EXISTS method_log(version TEXT, at INTEGER, fp TEXT, what TEXT, why TEXT);
+        CREATE TABLE IF NOT EXISTS day_hashes(date TEXT PRIMARY KEY, hash TEXT, prev TEXT, rows INTEGER, at INTEGER);
+        CREATE TABLE IF NOT EXISTS daily_stats(date TEXT PRIMARY KEY, matched INTEGER, unmatched INTEGER, outside INTEGER);
+        CREATE TABLE IF NOT EXISTS timetable_log(at INTEGER, date TEXT, trips INTEGER, stops INTEGER);""")
+
+
+def _midnight(date):
+    return int(datetime.datetime.strptime(date, "%Y-%m-%d").replace(tzinfo=H.DEP["lib"].LON).timestamp())
+
+
+def record_method(db=None, now=None):
+    """Makes sure the history file holds the method log: every logged version once, and an 'unlogged' entry when the rules in the code differ from the newest logged one."""
+    db = db or H.conn(); now = int(now or time.time())
+    have = {r[0] for r in db.execute("SELECT version FROM method_log")}
+    for m in METHOD_LOG:
+        if m["version"] not in have:
+            db.execute("INSERT INTO method_log VALUES(?,?,?,?,?)", (m["version"], _midnight(m["date"]) if m["version"] == "1" or not have else now, m["fp"], m["what"], m["why"]))
+    fp = fingerprint(); last = db.execute("SELECT fp FROM method_log ORDER BY at DESC, rowid DESC LIMIT 1").fetchone()
+    if METHOD_LOG[-1]["fp"] != fp and not db.execute("SELECT 1 FROM method_log WHERE fp=?", (fp,)).fetchone():
+        db.execute("INSERT INTO method_log VALUES(?,?,?,?,?)", ("unlogged", now, fp, "The matching rules in the code changed without an entry in the method log.", "Not explained: this should not happen."))
+    db.commit()
+
+
+def method_at(db, ts):
+    """The method version in force at time ts (the newest log entry that had started)."""
+    r = db.execute("SELECT version FROM method_log WHERE at<=? ORDER BY at DESC, rowid DESC LIMIT 1", (ts,)).fetchone()
+    return r[0] if r else ""
+
+
+def bump(date, field):
+    d = _daily.setdefault(date, {"matched": 0, "unmatched": 0, "outside": 0}); d[field] += 1
+
+
+def flush_daily(db):
+    for date, d in list(_daily.items()):
+        db.execute("INSERT OR IGNORE INTO daily_stats VALUES(?,0,0,0)", (date,))
+        db.execute("UPDATE daily_stats SET matched=matched+?, unmatched=unmatched+?, outside=outside+? WHERE date=?", (d["matched"], d["unmatched"], d["outside"], date))
+        _daily.pop(date, None)
+
+
+def timetable_seen(d, mt, db):
+    """Logs the moment a different timetable file is loaded."""
+    last = db.execute("SELECT v FROM meta WHERE k='tt_mt'").fetchone()
+    if last and last[0] == str(mt): return
+    db.execute("INSERT INTO timetable_log VALUES(?,?,?,?)", (int(time.time()), d.get("date") or "", len(d.get("trips") or []), len(d.get("stops") or [])))
+    db.execute("INSERT OR REPLACE INTO meta VALUES('tt_mt',?)", (str(mt),))
+
+
+def _day_digest(db, date):
+    h = hashlib.sha256(); n = 0
+    for table, cols in (("stop_times", "aimed, route, origin, vehicle, stop_idx, stop, planned, actual, gap, kind, operator"), ("runs", "aimed, route, origin, vehicle, first_seen, last_seen, samples, operator")):
+        for r in db.execute("SELECT %s FROM %s WHERE service_date=? ORDER BY aimed, route, origin, vehicle%s" % (cols, table, ", stop_idx" if table == "stop_times" else ""), (date,)):
+            h.update(("|".join(map(str, r)) + "\n").encode()); n += 1
+    return h.hexdigest(), n
+
+
+def hash_day(db, date, now=None):
+    """Adds the chained hash for one service day (once). The hash covers the day's rows and the previous day's hash."""
+    if db.execute("SELECT 1 FROM day_hashes WHERE date=?", (date,)).fetchone(): return False
+    prev = db.execute("SELECT hash FROM day_hashes ORDER BY date DESC LIMIT 1").fetchone(); prev = prev[0] if prev else "genesis"
+    dg, n = _day_digest(db, date)
+    db.execute("INSERT INTO day_hashes VALUES(?,?,?,?,?)", (date, hashlib.sha256((prev + "|" + date + "|" + dg).encode()).hexdigest(), prev, n, int(now or time.time()))); db.commit()
+    return True
+
+
+def nightly(day, db=None):
+    """Called once the day `day` (YYYY-MM-DD) is over: hashes it, and any earlier day that has rows and is missing from the chain (in date order)."""
+    db = db or H.conn()
+    last = db.execute("SELECT MAX(date) FROM day_hashes").fetchone()[0] or ""
+    dates = [r[0] for r in db.execute("SELECT DISTINCT service_date FROM stop_times WHERE service_date>? AND service_date<=? ORDER BY 1", (last, day))]
+    for d in dates: hash_day(db, d)
+    return dates
+
+
+def verify(db=None):
+    """Recomputes the chain from the data. Returns (ok, first_bad_date or '', days_checked)."""
+    db = db or H.conn(); prev = "genesis"; n = 0
+    for date, hsh, pv, rows in db.execute("SELECT date, hash, prev, rows FROM day_hashes ORDER BY date").fetchall():
+        dg, cnt = _day_digest(db, date); n += 1
+        if pv != prev or hashlib.sha256((prev + "|" + date + "|" + dg).encode()).hexdigest() != hsh or cnt != rows: return False, date, n
+        prev = hsh
+    return True, "", n
+
+
+def status(db=None):
+    db = db or H.conn(); out = {}
+    out["method_fp"] = fingerprint(); out["method_ok"] = METHOD_LOG[-1]["fp"] == out["method_fp"]
+    out["method_log"] = [{"version": r[0], "at": r[1], "what": r[2], "why": r[3]} for r in db.execute("SELECT version, at, what, why FROM method_log ORDER BY at, rowid")]
+    ok, bad, n = verify(db)
+    out["chain"] = {"ok": ok, "bad": bad, "days": n}
+    out["hashes"] = [{"date": r[0], "hash": r[1], "rows": r[2]} for r in db.execute("SELECT date, hash, rows FROM day_hashes ORDER BY date DESC LIMIT ?", (DAYS_SHOWN,))]
+    out["trend"] = [{"date": r[0], "matched": r[1], "unmatched": r[2], "outside": r[3]} for r in db.execute("SELECT date, matched, unmatched, outside FROM daily_stats ORDER BY date DESC LIMIT ?", (DAYS_SHOWN,))][::-1]
+    out["timetables"] = [{"at": r[0], "date": r[1], "trips": r[2], "stops": r[3]} for r in db.execute("SELECT at, date, trips, stops FROM timetable_log ORDER BY at DESC LIMIT 8")]
+    out["gap_count"] = db.execute("SELECT COUNT(*) FROM gaps").fetchone()[0]
+    wk = int(time.time()) - 7 * 86400
+    cl = db.execute("SELECT MAX(substr(k,8)) FROM meta WHERE k LIKE 'closed:%'").fetchone()[0]
+    few = []
+    if cl:
+        have = {r[0]: r[1] for r in db.execute("SELECT route, COUNT(*) FROM stop_times WHERE actual>=? GROUP BY route", (wk,))}
+        for route, trips in db.execute("SELECT route, COUNT(*) FROM trips WHERE service_date=? GROUP BY route ORDER BY COUNT(*) DESC", (cl,)):
+            if have.get(route, 0) < MIN_ROWS: few.append({"route": route, "trips": trips, "rows": have.get(route, 0)})
+    out["cannot_judge"] = few[:12]; out["cannot_judge_total"] = len(few)
+    return out
+
+
+def _stream(db, sql, args, header, extra=None):
+    buf = io.StringIO(); w = csv.writer(buf); w.writerow(header); yield buf.getvalue()
+    cur = db.execute(sql, args)
+    while True:
+        rows = cur.fetchmany(20000)
+        if not rows: break
+        buf = io.StringIO(); w = csv.writer(buf)
+        for r in rows: w.writerow(extra(r) if extra else r)
+        yield buf.getvalue()
+
+
+def stop_times_all():
+    """Every saved stop time, as streamed CSV text, with the method version in force when each was recorded."""
+    db = sqlite3.connect(H.dbpath(), timeout=30)
+    ver = [(r[0], r[1]) for r in db.execute("SELECT at, version FROM method_log ORDER BY at, rowid")]
+    def m(ts):
+        v = ""
+        for at, x in ver:
+            if at <= ts: v = x
+        return v
+    def gen():
+        try:
+            yield from _stream(db, "SELECT service_date, route, operator, origin, vehicle, stop, planned, actual, actual-planned, kind, gap FROM stop_times ORDER BY actual", (),
+                               ["service_date", "route", "operator", "origin", "vehicle", "stop_id", "planned_utc", "actual_utc", "late_seconds", "kind", "gap_seconds", "method"], lambda r: (*r, m(r[7])))
+        finally: db.close()
+    return gen()
+
+
+def gaps_csv():
+    db = sqlite3.connect(H.dbpath(), timeout=30)
+    try:
+        return "".join(_stream(db, "SELECT started, ended, why FROM gaps ORDER BY started", (), ["started_utc_epoch", "ended_utc_epoch", "why"]))
+    finally: db.close()
+
+
+def hashes_csv():
+    db = sqlite3.connect(H.dbpath(), timeout=30)
+    try:
+        return "".join(_stream(db, "SELECT date, hash, prev, rows FROM day_hashes ORDER BY date", (), ["date", "hash", "previous_hash", "rows"]))
+    finally: db.close()

@@ -2302,6 +2302,15 @@ class H(BaseHTTPRequestHandler):
                 for chunk in gen: self.wfile.write(chunk.encode())
             except (BrokenPipeError, ConnectionResetError): pass
             self.close_connection = True; return
+        if self.path in ("/api/history/stop_times.csv", "/api/history/gaps.csv", "/api/history/hashes.csv"):   # the open data: every stop time, the gaps and the daily hashes (admin only: checked in guarded())
+            name = self.path.rsplit("/", 1)[1]
+            body = history.histproof.stop_times_all() if name == "stop_times.csv" else [history.histproof.gaps_csv() if name == "gaps.csv" else history.histproof.hashes_csv()]
+            self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Disposition", 'attachment; filename="bus-record-%s"' % name); self.send_header("Connection", "close"); self.end_headers()
+            try:
+                for chunk in body: self.wfile.write(chunk.encode())
+            except (BrokenPipeError, ConnectionResetError): pass
+            self.close_connection = True; return
         if self.path.split("?")[0] == "/api/history/export.csv":   # admin only (checked in guarded()); a download, never cached
             try: days = int((urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("days") or ["1"])[0])
             except ValueError: days = 1
