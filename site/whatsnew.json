@@ -1795,6 +1795,12 @@
    "date": "2026-12-23",
    "title": "Next-bus widget uses your Home and Work pins",
    "text": "The Android next-bus widget and notification now work from your Home and Work map pins (the nearest stop to each). A saved Home or Work stop still wins if you have one. The server needs redeploying for this."
+  },
+  {
+   "id": "2026-11-15.592",
+   "date": "2026-12-23",
+   "title": "Daily shift check on the server",
+   "text": "The server now checks your shifts itself after each timetable update (usually soon after 03:30) and sends you a message only if a shift in the next two weeks has no bus in on time or none home. It uses the same search as the Shifts calendar and tells you about each problem once. This also fixes the calendar's set-off time for ways in that need a change of bus. Needs the API redeployed."
   }
  ]
 }

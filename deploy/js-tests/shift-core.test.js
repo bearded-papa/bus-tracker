@@ -72,4 +72,5 @@ test('a way in that needs a change works when the context has the stop grid, and
   assert.throws(() => shCheck(base, [{ i: 0, d: 0 }], [{ i: 2, d: 0 }], 7 * 3600, 15 * 3600));   // what the Shifts page did before: it crashed
   const c = shCheck(Object.assign({ stopGrid, WALKMAX: 400, maxWait: 60 }, base), [{ i: 0, d: 0 }], [{ i: 2, d: 0 }], 7 * 3600, 15 * 3600);
   assert.equal(c.in.n, 1); assert.equal(c.in.changes, 1); assert.equal(shVerdict(c).noIn, false);
+  assert.equal(c.in.leave, 6 * 3600); assert.equal(c.in.arrive, 6 * 3600 + 2400);   // the set-off time of a way in with a change is a number (it was NaN: the first bus's time was read from the wrong field)
 });
