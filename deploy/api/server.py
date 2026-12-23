@@ -1399,9 +1399,21 @@ def next_near(la, lo, n, now, side=0):
     if idx is not None:
         try: other = nextbus.partner_stop(d, idx)
         except Exception as e: log("widget partner stop skipped:", e)
+    known = False
+    if other is not None and here and label == "Nearest to you":
+        # As on the map's pinned card: for a pair across a road (within 120 m) the stop on YOUR side of the road goes first, even when the one across is a few metres nearer.
+        try:
+            if nextbus._dist(d["stops"][idx][1], d["stops"][idx][2], d["stops"][other][1], d["stops"][other][2]) <= 120:
+                sd = nextbus.your_side(d, idx, other, la, lo)
+                if sd == "b":
+                    idx, other = other, idx
+                    r = nextbus.next_buses(d, d["stops"][idx][0], n, now); code = str(d["stops"][idx][0])
+                known = sd is not None
+        except Exception as e: log("widget side rule skipped:", e)
+        if known: label = "This side"
     if side and other is not None:      # the stop across the road, as on the map's pinned card
         r = nextbus.next_buses(d, d["stops"][other][0], n, now); idx = other; code = str(d["stops"][other][0])
-        label = "Other side of the road"
+        label = "Other side" if known else "Other side of the road"
     r["label"] = label
     r["other"] = other is not None
     next_extras(r, now)

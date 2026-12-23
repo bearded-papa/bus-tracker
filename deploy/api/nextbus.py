@@ -74,14 +74,9 @@ def _bearing(a, b, c, e):
     return (math.degrees(math.atan2(y, x)) + 360) % 360
 
 
-def partner_stop(d, idx, maxapart=250):
-    """The stop on the other side of the road, as the map's pinned card pairs them (pinPick): within maxapart metres, buses going the opposite way
-    (90 degrees round, 60 when the name is the same; the same name also wins a near tie by 40 m). Direction at a stop = the commonest of its first 12 trips' legs,
-    as the page works it out. Returns the stop index or None."""
+def _stop_bearings(d, cand):
+    """Direction of travel at each stop of `cand` (indexes): the commonest of its first 12 trips' legs, as the page works it out. {index: bearing or None}."""
     st = d["stops"]
-    s = st[idx]
-    cand = {i for i, x in enumerate(st) if abs(x[1] - s[1]) < 0.004 and abs(x[2] - s[2]) < 0.007 and _dist(s[1], s[2], x[1], x[2]) <= maxapart}
-    cand.add(idx)
     seen = {i: [] for i in cand}
     open_ = set(cand)
     for t in d.get("trips", []):
@@ -95,21 +90,34 @@ def partner_stop(d, idx, maxapart=250):
                 seen[i].append(_bearing(a[1], a[2], c[1], c[2]))
                 if len(seen[i]) >= 12: open_.discard(i)
         if not open_: break
-    def brg(i):
+    out = {}
+    for i in cand:
         v = seen.get(i) or []
-        if not v: return None
+        if not v: out[i] = None; continue
         cnt = {}
         first = {}
         for g in v:
             q = round(g / 45) % 8; cnt[q] = cnt.get(q, 0) + 1; first.setdefault(q, g)
-        return first[max(cnt, key=lambda q: cnt[q])]
-    b0 = brg(idx)
+        out[i] = first[max(cnt, key=lambda q: cnt[q])]
+    return out
+
+
+def partner_stop(d, idx, maxapart=250):
+    """The stop on the other side of the road, as the map's pinned card pairs them (pinPick): within maxapart metres, buses going the opposite way
+    (90 degrees round, 60 when the name is the same; the same name also wins a near tie by 40 m). Direction at a stop = the commonest of its first 12 trips' legs,
+    as the page works it out. Returns the stop index or None."""
+    st = d["stops"]
+    s = st[idx]
+    cand = {i for i, x in enumerate(st) if abs(x[1] - s[1]) < 0.004 and abs(x[2] - s[2]) < 0.007 and _dist(s[1], s[2], x[1], x[2]) <= maxapart}
+    cand.add(idx)
+    brgs = _stop_bearings(d, cand)
+    b0 = brgs[idx]
     if b0 is None: return None
     nm = lambda x: " ".join(str(x[3] or "").strip().lower().split())
     best, bs = None, 1e9
     for i in cand:
         if i == idx: continue
-        b1 = brg(i)
+        b1 = brgs[i]
         if b1 is None: continue
         same = nm(st[i]) == nm(s)
         df = abs(((b0 - b1) % 360 + 540) % 360 - 180)
@@ -117,6 +125,23 @@ def partner_stop(d, idx, maxapart=250):
         sc = _dist(s[1], s[2], st[i][1], st[i][2]) - (40 if same else 0)
         if sc < bs: best, bs = i, sc
     return best
+
+
+def your_side(d, a, b, la, lo):
+    """Which of two stops across a road is on the person's own side, as the map card's pinSide works it out: stop `a`'s direction of travel runs along the road,
+    buses keep left, so a stop is at the left kerb; standing to the left of `a`'s direction, measured from the middle of the pair, you are on a's side.
+    'a', 'b', or None when you are about on the middle line or a's direction is unknown."""
+    import math
+    st = d["stops"]
+    bearing = _stop_bearings(d, {a})[a]
+    if bearing is None: return None
+    s, t = st[a], st[b]
+    mlat, mlon = (s[1] + t[1]) / 2, (s[2] + t[2]) / 2
+    cl = math.cos(math.radians(mlat))
+    ux, uy = (lo - mlon) * cl * 111320, (la - mlat) * 110540
+    r = math.radians(bearing); dx, dy = math.sin(r), math.cos(r)
+    left = -dy * ux + dx * uy
+    return None if abs(left) < 3 else ("a" if left > 0 else "b")
 
 
 LATE_MIN = 2          # minutes: a bus counts as late on the widget only from here
@@ -163,10 +188,10 @@ def is_last(d, code, line, secs):
     return True
 
 
-WALK_PER_MIN = 80      # metres a minute on foot
+WALK_PER_MIN = 75      # metres a minute on foot (the page's default pace of 1.25 m/s)
 WALK_DETOUR = 1.25     # streets are longer than the straight line
 
 
 def walk_mins(metres):
     """Whole minutes to walk `metres` in a straight line on real streets (at least 1)."""
-    return max(1, int(-(-metres * WALK_DETOUR // WALK_PER_MIN)))
+    return max(1, int(metres * WALK_DETOUR / WALK_PER_MIN + 0.5))   # rounded to the nearest minute, as the map card does
