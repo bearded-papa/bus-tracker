@@ -457,7 +457,7 @@ def status():
         out["hours"] = [{"h": r[0], "rows": r[1]} for r in q("SELECT (actual-?)/3600, COUNT(*) FROM stop_times WHERE actual>=? GROUP BY 1 ORDER BY 1", (since, since))]
         out["gaps"] = [{"from": r[0], "to": r[1], "why": r[2]} for r in q("SELECT started, ended, why FROM gaps ORDER BY started DESC LIMIT 10")]
         out["positions"] = q("SELECT COUNT(*) FROM positions")[0][0]
-        try: out["proof"] = histproof.status(db2 := conn())
+        try: out["proof"] = histproof.status()
         except Exception as e: out["proof"] = {"error": repr(e)[:120]}
         try: out["archive"] = histarchive.status()
         except Exception as e: out["archive"] = {"error": repr(e)[:120]}

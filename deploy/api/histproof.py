@@ -12,7 +12,7 @@ import history as H
 # Every change to the recorder's rules gets a line here BEFORE it ships: version, date, what changed, why. `fp` is the fingerprint of the rules (see fingerprint()) for the newest entry.
 METHOD_LOG = [
     {"version": "1", "date": "2026-12-22", "what": "Recorder started. A bus is matched to a timetable trip by route, first stop and planned start within 2 minutes (and the company when both sides give one). Two sightings more than 10 minutes apart are not joined into a passing time, and a bus more than 300 m from its trip's line is not on it.", "why": "First version.", "fp": ""},
-    {"version": "2", "date": "2026-12-23", "what": "Stop times more than an hour late or 15 minutes early are kept but marked suspect: left out of the averages and listed on their own. Matching itself did not change.", "why": "The Day 1 check showed stops averaging 87 to 97 minutes late, which is a bad match, not lateness.", "fp": "6f2d0ccf1b8e"},
+    {"version": "2", "date": "2026-12-23", "what": "Stop times more than an hour late or 15 minutes early are kept but marked suspect: left out of the averages and listed on their own. Matching itself did not change.", "why": "The Day 1 check showed stops averaging 87 to 97 minutes late, which is a bad match, not lateness.", "fp": "fbd35b991121"},
 ]
 DAYS_SHOWN = 14
 MIN_ROWS = 30                      # a route with fewer saved stop times than this in 7 days is "too little data to judge"
