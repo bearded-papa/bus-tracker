@@ -2017,6 +2017,12 @@
    "date": "2026-12-23",
    "title": "Data archive: real charts and a better flush",
    "text": "The Data archive page's charts now show values, the top of the scale and real labels (UK clock hours), and say 'building up' until there is enough data. New charts: match rate, suspect times per day, snapshot size. Cards flow into tidy columns on a laptop and the warnings sit in the banner. The Tuning flush card now has a labelled From and To date range with presets (yesterday, last 7 days, first day, everything), an optional route and 'only the suspect times' box, a day-by-day preview before you confirm, and more suggestions: each day and each route with a lot of bad matches, with a ready-written reason. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.629",
+   "date": "2026-12-23",
+   "title": "Data archive: restore test, warnings and route coverage",
+   "text": "Three additions to the Data archive page. 'Test a restore now' opens the newest snapshot read-only, checks it, compares it with the live file and records a pass as your restore test (no sqlite3 by hand). Admins now get a message if your other machine has stopped copying the archive (or never has, after 3 days), or if the archive would fill the disk within 30 days, at most once a day each. A Route coverage card shows how many routes are well, partly and poorly covered on the last closed day, and the least covered routes. Needs the API redeployed."
   }
  ]
 }

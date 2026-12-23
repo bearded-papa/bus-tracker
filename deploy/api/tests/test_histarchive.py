@@ -34,6 +34,33 @@ class Archive(unittest.TestCase):
         history.prune(NOW, self.db); self.assertEqual(self.count(), 4)              # only the fresh ones are left
         c = sqlite3.connect(histarchive.apath("2026-12")); self.assertEqual(c.execute("SELECT COUNT(*) FROM positions").fetchone()[0], 5); c.close()
 
+    def stop(self, n):
+        for i in range(n): self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "12", "N", "O", i, "V", 0, "B", 1, 2, 30, "passed"))
+        self.db.commit()
+
+    def test_the_restore_check_opens_the_newest_snapshot_and_records_a_pass(self):
+        self.assertFalse(histarchive.restore_check(NOW)["ok"])                       # no snapshot yet
+        self.stop(50); histarchive.snapshot(NOW - 600)
+        r = histarchive.restore_check(NOW); self.assertTrue(r["ok"], r["why"]); self.assertEqual(r["counts"]["stop_times"], 50)
+        st = histarchive.status(NOW); self.assertEqual(st["restore_tested"], NOW); self.assertTrue(st["restore_check"]["ok"]); self.assertFalse(st["restore_due"])
+
+    def test_the_restore_check_fails_on_a_damaged_snapshot_and_records_no_pass(self):
+        self.stop(50); histarchive.snapshot(NOW - 600)
+        f = os.path.join(histarchive.bdir(), sorted(x for x in os.listdir(histarchive.bdir()) if x.startswith("history-"))[-1])
+        with open(f, "r+b") as fh: fh.truncate(2048)
+        r = histarchive.restore_check(NOW); self.assertFalse(r["ok"]); self.assertEqual(histarchive.status(NOW)["restore_tested"], 0)
+
+    def test_admin_messages_for_a_silent_fetch_and_a_filling_disk_are_sent_once_a_day(self):
+        day = datetime.date.fromtimestamp(NOW).isoformat(); history.ST.update(fetch_told="", forecast_told="")
+        self.add(NOW - 4 * DAY, n=3); histarchive.copy_positions(NOW)
+        open(os.path.join(histarchive.adir(), ".fetched"), "w").close(); os.utime(os.path.join(histarchive.adir(), ".fetched"), (NOW - 6 * DAY, NOW - 6 * DAY))
+        history.archive_watch(NOW); history.archive_watch(NOW)
+        self.assertEqual(self.told.count("Bus archive not copied off the Dell"), 1)
+        histarchive.status = (lambda real: lambda now=None: {**real(now), "growth": 10 ** 12})(histarchive.status)
+        try: history.archive_watch(NOW)
+        finally: import importlib; importlib.reload(histarchive)
+        self.assertEqual(self.told.count("Bus archive will fill the disk"), 1)
+
     def test_a_second_run_copies_nothing_twice(self):
         self.add(NOW - 4 * DAY, n=3)
         self.assertEqual(histarchive.copy_positions(NOW), 3)

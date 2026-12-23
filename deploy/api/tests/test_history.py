@@ -81,6 +81,7 @@ class Recorder(unittest.TestCase):
         self.feed([bus("15:01:00", 53.6410, -1.8000)]); self.db.commit()
         s = history.status(); self.assertEqual(s["runs"], 1); self.assertGreater(s["file_bytes"], 0)
         self.assertEqual(set(s["tables"]), {"trips", "gaps", "day_hashes", "flush_log"}); self.assertEqual(sum(x["rows"] for x in s["pos_days"]), s["positions"]); self.assertEqual(len(s["pos_span"]), 2)   # the Data archive page's extra figures
+        self.assertEqual(set(s["coverage"]), {"day", "green", "amber", "red", "routes", "list"})
         later = self.now + 7200 + 3 * 86400
         history.prune(later, self.db)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM positions").fetchone()[0], 1)    # not archived yet, so it is kept

@@ -226,10 +226,47 @@ def status(now=None):
         with open(os.path.join(adir(), "restore_test.json")) as f: tested = int(json.load(f).get("at") or 0)
     except (OSError, ValueError): tested = 0
     snaps = [s for s in _read_checks()][-2 * KEEP_SNAPSHOTS:]
+    try:
+        with open(os.path.join(adir(), "restore_check.json")) as f: rc = json.load(f)
+    except (OSError, ValueError): rc = None
     return {"last": last, "running": RUN["running"], "archived_to": archived_to(), "files": files, "total_bytes": sum(f["bytes"] for f in files), "growth": growth,
             "snapshots": snaps, "sizes": [[d, sz[d]] for d in days[-60:]], "days_held": len(days), "fetched": fetched, "fetch_age": (now - fetched) if fetched else None,
             "fetch_state": "never" if not fetched else "red" if now - fetched > FETCH_RED else "amber" if now - fetched > FETCH_AMBER else "ok",
-            "restore_tested": tested, "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched")}
+            "restore_tested": tested, "restore_check": rc, "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched")}
+
+
+def restore_check(now=None):
+    """A restore test the server can do itself: opens the newest history snapshot read-only, checks it, and compares it with the live file. Records a pass as a restore test.
+    Returns {ok, file, at, bytes, integrity, counts, live, newest, why}; never changes the snapshot or the live data."""
+    now = int(now or time.time())
+    snaps = sorted(f for f in (os.listdir(bdir()) if os.path.isdir(bdir()) else []) if f.startswith("history-") and f.endswith(".sqlite"))
+    if not snaps: return {"ok": False, "why": "there is no snapshot to test yet", "at": now}
+    path = os.path.join(bdir(), snaps[-1]); res = {"ok": False, "file": snaps[-1], "at": now, "bytes": os.path.getsize(path), "why": ""}
+    try:
+        c = sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=30)
+        try:
+            res["integrity"] = c.execute("PRAGMA integrity_check").fetchone()[0]
+            res["counts"] = {t: c.execute("SELECT COUNT(*) FROM " + t).fetchone()[0] for t in ("stop_times", "runs", "trips", "positions")}
+            res["newest"] = c.execute("SELECT MAX(actual) FROM stop_times").fetchone()[0] or 0
+        finally: c.close()
+        live = sqlite3.connect(H.dbpath(), timeout=30)
+        try: res["live"] = {t: live.execute("SELECT COUNT(*) FROM " + t).fetchone()[0] for t in ("stop_times", "runs", "trips")}
+        finally: live.close()
+    except sqlite3.Error as e:
+        res["why"] = "could not open the snapshot: %s" % repr(e)[:100]; return _save_restore(res)
+    if res["integrity"] != "ok": res["why"] = "the snapshot failed its integrity check (%s)" % res["integrity"][:60]
+    elif not res["counts"]["stop_times"]: res["why"] = "the snapshot has no stop times"
+    elif res["counts"]["stop_times"] > res["live"]["stop_times"] * 1.01 + 10 and not _flushed_since(0): res["why"] = "the snapshot has more stop times than the live file"
+    else:
+        res["ok"] = True; res["why"] = "the snapshot opens, passes its integrity check and holds %s of the %s stop times now in the live file" % (format(res["counts"]["stop_times"], ","), format(res["live"]["stop_times"], ","))
+    return _save_restore(res)
+
+
+def _save_restore(res):
+    os.makedirs(adir(), exist_ok=True)
+    with open(os.path.join(adir(), "restore_check.json"), "w") as f: json.dump(res, f)
+    if res["ok"]: mark_restore_tested(res["at"])
+    return res
 
 
 def mark_restore_tested(now=None):

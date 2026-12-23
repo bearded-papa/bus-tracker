@@ -102,6 +102,18 @@ export function initArchive(dep){
     chartCard(d,'Suspect times','Share of each day\'s stop times that are more than an hour late or 15 minutes early, probably bad matches (%).','line',sb.map(x=>x.rows?Math.round(x.suspect/x.rows*1000)/10:0),sb.map(x=>x.date),v=>v+'%',null,3);
     const hs=(a.snapshots||[]).filter(x=>x.name==='history');
     chartCard(d,'History snapshot size','Size of each nightly copy of the history file.','line',hs.map(x=>x.bytes),hs.map(x=>new Date(x.at*1000).toISOString().slice(0,10)),size,null,3);
+    // Route coverage: how much of each route's planned trips were seen on the last closed day
+    const cv=h.coverage;
+    if(cv&&cv.routes){
+      const cc=el('div','wncard');cc.append(el('b',null,'Route coverage'));
+      cc.append(el('small',null,'Share of each route\'s planned trips that a bus was seen on, for '+cv.day+'. Green is over 85%, amber 50 to 85%, red under 50%.'));
+      const grid2=el('div','arcgrid');
+      [['green',cv.green,'#1e8e3e'],['amber',cv.amber,'#e37400'],['red',cv.red,'#d93025']].forEach(([n,v,col])=>{const x=el('div','arcbig');const b=el('b',null,String(v));b.style.color=col;x.append(b);x.append(el('span',null,n==='green'?'routes well covered':n==='amber'?'partly covered':'poorly covered'));grid2.append(x)});
+      cc.append(grid2);
+      if((cv.list||[]).length){cc.append(el('small',null,'Least covered routes (3 or more planned trips)'));
+        cv.list.forEach(r=>{const w=el('div','arcrow');w.append(el('span',null,'Route '+r.route));const bar=el('div','arcbar');const fi=el('i',r.share>.85?null:r.share>=.5?'stwarnf':'stbadf');fi.style.width=Math.round(r.share*100)+'%';bar.append(fi);w.append(bar);w.append(el('b',null,Math.round(r.share*100)+'% of '+r.trips));cc.append(w)})}
+      d.append(cc);
+    }
     // Archive by month
     if((a.files||[]).length){
       const mo=el('div','wncard');mo.append(el('b',null,'Archive by month'));
@@ -126,8 +138,17 @@ export function initArchive(dep){
     if(!sn.length)sc.append(el('small',null,'None yet.'));
     sn.forEach(s=>{const r=el('div','strow');r.append(el('span',null,s.name+' · '+when(s.at)+' · '+size(s.bytes)));r.append(el('b',s.ok?'stok':'stbad',s.ok?'check OK':s.check));sc.append(r)});
     rw(sc,'Restore test',a.restore_tested?(a.restore_due?'due · last '+when(a.restore_tested):'done '+when(a.restore_tested)):'due: never done',a.restore_due?'stbad':'stok');
-    const rb=el('div','ntbar'),rt=el('button','jtool','I tested a restore');rt.onclick=async()=>{rt.disabled=true;try{await api('POST','/history/archive',{restore_tested:true});toastMsg('Noted');drawArchivePage()}catch(e){toastMsg('Could not save');rt.disabled=false}};rb.append(rt);sc.append(rb);
-    sc.append(el('small',null,'To test a restore: copy a snapshot out of the backups folder, open it with sqlite3, look at a few rows, then press the button. It is due every 30 days.'));
+    const rc=a.restore_check;
+    if(rc){
+      rw(sc,'Last restore check',(rc.ok?'passed · ':'FAILED · ')+when(rc.at),rc.ok?'stok':'stbad');
+      sc.append(el('small',rc.ok?null:'stbad',(rc.file?rc.file+': ':'')+rc.why));
+      if(rc.counts)rw(sc,'Snapshot holds',num(rc.counts.stop_times)+' stop times · '+num(rc.counts.runs)+' runs · '+num(rc.counts.trips)+' planned trips');
+      if(rc.live)rw(sc,'Live file now',num(rc.live.stop_times)+' stop times · '+num(rc.live.runs)+' runs · '+num(rc.live.trips)+' planned trips');
+    }
+    const rb=el('div','ntbar'),rnow=el('button','jtool','Test a restore now');
+    rnow.onclick=async()=>{rnow.disabled=true;rnow.textContent='Testing…';try{await api('POST','/history/archive',{restore_check:true});drawArchivePage()}catch(e){toastMsg((e&&e.detail)||'Could not run the test');rnow.disabled=false;rnow.textContent='Test a restore now'}};rb.append(rnow);
+    const rt=el('button','jtool','I tested one by hand');rt.onclick=async()=>{rt.disabled=true;try{await api('POST','/history/archive',{restore_tested:true});toastMsg('Noted');drawArchivePage()}catch(e){toastMsg('Could not save');rt.disabled=false}};rb.append(rt);sc.append(rb);
+    sc.append(el('small',null,'The test opens the newest snapshot read-only, checks it and compares it with the live file; nothing is changed. A pass counts as the restore test, which is due every 30 days.'));
     d.append(sc);
 
     // Copy off the Dell
