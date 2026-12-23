@@ -289,7 +289,7 @@ def status_info(force_update=False):
                         "cached": len(WALK_CACHE), "providers": {k: dict(v) for k, v in WALK_STATS.items()}},
                "timetable_date": ttd, "today": datetime.datetime.now(LON).strftime("%Y-%m-%d"),
                "commutes": [{"name": str(r.get("name", ""))[:30], "last": r.get("last", ""), "note": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[1], "note_t": (COMMUTE_NOTE.get(r["id"]) or (0, ""))[0]} for r in STATE.get("commutes") or []],
-               "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:], "notify_log": NOTIFY_LOG[-20:], "alert_log": ALERT_LOG[-30:], "tt_log": TT_LOG[-8:],
+               "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:], "notify_log": NOTIFY_LOG[-20:], "alert_log": ALERT_LOG[-30:], "alert_err": {"t": ALERT_ERR[0], "m": ALERT_ERR[1]}, "tt_log": TT_LOG[-8:],
                "weather": dict(weather.STATS), "widget": dict(nextbus.STATS), "places": places.stats(), "map_builds": areas.build_history()[-5:], "counts": counts, "shape_files": nshp,
                "trains": {"file": trainfile.status().get("have", False), "age_days": trainfile.age_days(), "index": trainindex.status(), "inbox": trainfile.inbox_status()},
                "routes": {n: providers.available(n) for n in ("telegram", "pushover", "email")}, "history": history.brief(),
@@ -1125,6 +1125,9 @@ def notify_test():
 ALERT_LOG = jlog_load("alerts", 100)   # [time, alert, what the watcher did and why]
 _al_seen = set()                       # alert ids already logged as watched
 _al_held = set()                       # alert ids already logged as held by a pause
+_al_late = set()                       # alert ids already logged as overdue
+_al_errs = set()                       # alert ids whose check failure is already in the alert log
+ALERT_ERR = [0, ""]                   # time and text of the last exception while checking an alert (the Status page shows it)
 
 
 def _alog(al, text):
@@ -1132,6 +1135,81 @@ def _alog(al, text):
 
 
 EARLY_CAP = 180   # seconds: how early a live bus can count as running (a bus 23 min early is waiting at a layover, not about to arrive)
+
+
+def _check_one(al, d, today, now, cache, drop, ctx):
+    si = TT.stops.get(al["stop"]); ti = TT.trips.get((al["route"].lower(), al["origin"], al["start"]))
+    if al.get("date", "") > today: return  # set for a later day: kept until that day, then handled like any other alert
+    if al.get("date") == today and d.get("date") != today: return  # still yesterday's timetable (before the 03:30 refresh): keep it until today's is loaded
+    if al.get("date") != today or si is None or ti is None:
+        _alog(al, "dropped: " + ("it is for another day" if al.get("date") != today else "its stop is not in today's timetable" if si is None else "its trip is not in today's timetable")); drop.add(al["id"]); return
+    trip = d["trips"][ti]; j = trip[5].index(si) if si in trip[5] else -1
+    if j < 0: _alog(al, "dropped: the trip does not call at the stop"); drop.add(al["id"]); return
+    ts = trip[6][j]
+    if now > ts + 3600: _alog(al, f"dropped: the {_hm(ts)} bus left more than an hour ago and no message was sent"); drop.add(al["id"]); return
+    if si not in cache:
+        st = d["stops"][si]
+        try: cache[si] = fetch_buses(st[1], st[2])
+        except Exception as e: log("BODS fetch failed:", e); cache[si] = []
+    bus = match_bus(cache[si], trip[0], trip[3], trip[4])
+    eta, ok = ts - now, False
+    if bus:
+        e = estimate(d, trip, bus, j)
+        if e == "passed":
+            lc = locate(d, trip, bus, uk_secs(datetime.datetime.now(datetime.timezone.utc)))
+            _alog(al, "dropped: the bus has already passed the stop" + (" (alerts were paused, so no message was sent)" if paused() else "") + (f" (bus {int(lc[0])} m from the route, at stop {lc[1]:.1f} of the trip, this stop is number {j}, scheduled {_hm(int(lc[2]))} there)" if lc else "")); drop.add(al["id"]); return
+        if e is not None: eta, ok = ts + max(e, -alert_cfg()["early"]) - now, True   # a bus parked early at the station will wait for its time, so it never counts as more than EARLY_CAP early
+    al["eta"], al["ok"] = int(eta), ok
+    away = None
+    if bus:
+        loc = locate(d, trip, bus, now)
+        if loc and loc[0] <= 300: away = max(0, j - int(loc[1] + 0.02))
+    lead = int(al.get("lead") or alert_cfg()["lead"])
+    leave = al.get("leave")   # a set-off alert from a repeat: goes by the leave time at the latest
+    if al["id"] not in _al_seen:
+        _al_seen.add(al["id"]); fire = ts - lead if leave is None else min(ts - lead, int(leave))
+        _alog(al, f"watching the {_hm(ts)} {trip[0]}: {'live' if ok else 'scheduled'}, about {max(0, round(eta / 60))} min away; will send by {_hm(fire)}" + (" (the leave time at the latest)" if leave is not None else ""))
+    if (eta <= lead or (leave is not None and now >= leave)) and eta > -600 and paused() and al["id"] not in _al_held:
+        _al_held.add(al["id"]); _alog(al, "held: alerts are paused (Settings, Alerts), so no message is sent")   # said once, so a pause is never silent
+    if (eta <= lead or (leave is not None and now >= leave)) and eta > -600 and not paused():
+        ctx["due"] = True      # from here an exception counts as a failed send
+        mins = max(1, round(eta / 60))
+        msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
+        if al.get("off"):
+            msg = f"Your stop is {d['stops'][si][3]}: the {al['route']} is {'due now' if eta < 45 else 'about ' + str(mins) + ' min away'}{'' if ok else ' (scheduled)'}"
+        elif al.get("walk") is not None:
+            due = now + eta; latest = due - int(al.get("walk") or 0) - 60; sn = d["stops"][si][3]
+            msg = f"Leave {'now' if latest <= now else 'by ' + _hm(latest) + ' at the latest'} to reach {sn} for the {al['route']} due {_hm(due)}. {round(int(al.get('walk') or 0) / 60)} min walk.{'' if ok else ' (scheduled)'}{(' ' + al['then'][0].upper() + al['then'][1:] + ' (planned, not live).') if al.get('then') else ''}"
+        elif al.get("lead"): msg = f"Time to leave: {al['label']}. Bus {'due now' if eta < 45 else 'in about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
+        if away is not None and away > 0 and eta >= 45: msg += f" · {away} stop{'s' if away != 1 else ''} away"
+        if al.get("walk") is not None:   # a set-off alert: add a weather line for the walk (rain, frost or wind), never at the cost of the alert
+            try:
+                st = d["stops"][si]; wdata, _ = weather.forecast(st[1], st[2])
+                wtxt = weather.walk_text(wdata, datetime.datetime.now(LON).replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None) + datetime.timedelta(seconds=max(now, latest)), datetime.datetime.now(LON).replace(tzinfo=None)) if wdata else ""
+                if wtxt: msg += "\n\n" + wtxt
+            except Exception as e: log("weather line skipped:", e)
+        if al.get("jid") and PUBLIC:
+            link = f"{PUBLIC}/#repeat={urllib.parse.quote(str(al['jid']))}&route={urllib.parse.quote(trip[0])}"
+        elif bus and PUBLIC:
+            link = f"{PUBLIC}/#map=17/{bus['lat']:.5f}/{bus['lon']:.5f}&route={urllib.parse.quote(trip[0])}" + (f"&follow={urllib.parse.quote(bus['id'])}" if bus.get("id") else "")
+        elif PUBLIC:
+            st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}&plan=1"   # plan=1: the app reopens today's kept plan for this route (a "Get ready to leave" alert has no bus to follow yet)
+        else:
+            link = None
+        if notify("Get ready to leave" if al.get("walk") is not None else "Get off soon" if al.get("off") else "Time to leave" if al.get("lead") else "Bus coming", msg, link, *prio_of("leave" if al.get("walk") is not None else "off" if al.get("off") else "coming")):   # ntfy priority 4 (plays once). 5 would ring until dismissed, and the ntfy app keeps ringing after a tap on the notification
+            log("alert sent:", msg); _alog(al, f"sent ({'live' if ok else 'scheduled'}, bus due {_hm(now + eta)}): {msg}"); drop.add(al["id"])
+            if al.get("then"):
+                try: conn_add(d, al, trip, j, link)
+                except Exception as e: log("connection watch not started:", repr(e))
+        else:
+            al["fails"] = al.get("fails", 0) + 1
+            _alog(al, f"Gotify did not accept it (try {al['fails']} of 5)")
+            if al["fails"] >= 5: _alog(al, "given up after 5 tries"); drop.add(al["id"])
+    fire = ts - lead if leave is None else min(ts - lead, int(leave))
+    if al["id"] not in drop and now > fire + 120 and eta > -600 and not paused() and al["id"] not in _al_late:
+        _al_late.add(al["id"])      # the "will send by" time has gone and nothing was sent: say so once, and on Status
+        _alog(al, f"not sent: it should have gone by {_hm(fire)} but has not (the watcher keeps trying)")
+        ALERT_ERR[:] = [int(time.time()), (str(al.get("label", ""))[:40] + ": not sent by " + _hm(fire))[:200]]
 
 
 def check_alerts():
@@ -1143,73 +1221,17 @@ def check_alerts():
     now = uk_secs(datetime.datetime.now(datetime.timezone.utc))
     cache, changed, drop = {}, False, set()
     for al in alerts:
-        si = TT.stops.get(al["stop"]); ti = TT.trips.get((al["route"].lower(), al["origin"], al["start"]))
-        if al.get("date", "") > today: continue  # set for a later day: kept until that day, then handled like any other alert
-        if al.get("date") == today and d.get("date") != today: continue  # still yesterday's timetable (before the 03:30 refresh): keep it until today's is loaded
-        if al.get("date") != today or si is None or ti is None:
-            _alog(al, "dropped: " + ("it is for another day" if al.get("date") != today else "its stop is not in today's timetable" if si is None else "its trip is not in today's timetable")); drop.add(al["id"]); continue
-        trip = d["trips"][ti]; j = trip[5].index(si) if si in trip[5] else -1
-        if j < 0: _alog(al, "dropped: the trip does not call at the stop"); drop.add(al["id"]); continue
-        ts = trip[6][j]
-        if now > ts + 3600: _alog(al, f"dropped: the {_hm(ts)} bus left more than an hour ago and no message was sent"); drop.add(al["id"]); continue
-        if si not in cache:
-            st = d["stops"][si]
-            try: cache[si] = fetch_buses(st[1], st[2])
-            except Exception as e: log("BODS fetch failed:", e); cache[si] = []
-        bus = match_bus(cache[si], trip[0], trip[3], trip[4])
-        eta, ok = ts - now, False
-        if bus:
-            e = estimate(d, trip, bus, j)
-            if e == "passed":
-                lc = locate(d, trip, bus, uk_secs(datetime.datetime.now(datetime.timezone.utc)))
-                _alog(al, "dropped: the bus has already passed the stop" + (" (alerts were paused, so no message was sent)" if paused() else "") + (f" (bus {int(lc[0])} m from the route, at stop {lc[1]:.1f} of the trip, this stop is number {j}, scheduled {_hm(int(lc[2]))} there)" if lc else "")); drop.add(al["id"]); continue
-            if e is not None: eta, ok = ts + max(e, -alert_cfg()["early"]) - now, True   # a bus parked early at the station will wait for its time, so it never counts as more than EARLY_CAP early
-        al["eta"], al["ok"] = int(eta), ok
-        away = None
-        if bus:
-            loc = locate(d, trip, bus, now)
-            if loc and loc[0] <= 300: away = max(0, j - int(loc[1] + 0.02))
-        lead = int(al.get("lead") or alert_cfg()["lead"])
-        leave = al.get("leave")   # a set-off alert from a repeat: goes by the leave time at the latest
-        if al["id"] not in _al_seen:
-            _al_seen.add(al["id"]); fire = ts - lead if leave is None else min(ts - lead, int(leave))
-            _alog(al, f"watching the {_hm(ts)} {trip[0]}: {'live' if ok else 'scheduled'}, about {max(0, round(eta / 60))} min away; will send by {_hm(fire)}" + (" (the leave time at the latest)" if leave is not None else ""))
-        if (eta <= lead or (leave is not None and now >= leave)) and eta > -600 and paused() and al["id"] not in _al_held:
-            _al_held.add(al["id"]); _alog(al, "held: alerts are paused (Settings, Alerts), so no message is sent")   # said once, so a pause is never silent
-        if (eta <= lead or (leave is not None and now >= leave)) and eta > -600 and not paused():
-            mins = max(1, round(eta / 60))
-            msg = f"{al['label']}: {'due now' if eta < 45 else 'about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
-            if al.get("off"):
-                msg = f"Your stop is {d['stops'][si][3]}: the {al['route']} is {'due now' if eta < 45 else 'about ' + str(mins) + ' min away'}{'' if ok else ' (scheduled)'}"
-            elif al.get("walk") is not None:
-                due = now + eta; latest = due - int(al.get("walk") or 0) - 60; sn = d["stops"][si][3]
-                msg = f"Leave {'now' if latest <= now else 'by ' + _hm(latest) + ' at the latest'} to reach {sn} for the {al['route']} due {_hm(due)}. {round(int(al.get('walk') or 0) / 60)} min walk.{'' if ok else ' (scheduled)'}{(' ' + al['then'][0].upper() + al['then'][1:] + ' (planned, not live).') if al.get('then') else ''}"
-            elif al.get("lead"): msg = f"Time to leave: {al['label']}. Bus {'due now' if eta < 45 else 'in about ' + str(mins) + ' min'}{'' if ok else ' (scheduled)'}"
-            if away is not None and away > 0 and eta >= 45: msg += f" · {away} stop{'s' if away != 1 else ''} away"
-            if al.get("walk") is not None:   # a set-off alert: add a weather line for the walk (rain, frost or wind), never at the cost of the alert
-                try:
-                    st = d["stops"][si]; wdata, _ = weather.forecast(st[1], st[2])
-                    wtxt = weather.walk_text(wdata, datetime.datetime.now(LON).replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None) + datetime.timedelta(seconds=max(now, latest)), datetime.datetime.now(LON).replace(tzinfo=None)) if wdata else ""
-                    if wtxt: msg += "\n\n" + wtxt
-                except Exception as e: log("weather line skipped:", e)
-            if al.get("jid") and PUBLIC:
-                link = f"{PUBLIC}/#repeat={urllib.parse.quote(str(al['jid']))}&route={urllib.parse.quote(trip[0])}"
-            elif bus and PUBLIC:
-                link = f"{PUBLIC}/#map=17/{bus['lat']:.5f}/{bus['lon']:.5f}&route={urllib.parse.quote(trip[0])}" + (f"&follow={urllib.parse.quote(bus['id'])}" if bus.get("id") else "")
-            elif PUBLIC:
-                st = d["stops"][si]; link = f"{PUBLIC}/#map=17/{st[1]:.5f}/{st[2]:.5f}&route={urllib.parse.quote(trip[0])}&plan=1"   # plan=1: the app reopens today's kept plan for this route (a "Get ready to leave" alert has no bus to follow yet)
-            else:
-                link = None
-            if notify("Get ready to leave" if al.get("walk") is not None else "Get off soon" if al.get("off") else "Time to leave" if al.get("lead") else "Bus coming", msg, link, *prio_of("leave" if al.get("walk") is not None else "off" if al.get("off") else "coming")):   # ntfy priority 4 (plays once). 5 would ring until dismissed, and the ntfy app keeps ringing after a tap on the notification
-                log("alert sent:", msg); _alog(al, f"sent ({'live' if ok else 'scheduled'}, bus due {_hm(now + eta)}): {msg}"); drop.add(al["id"])
-                if al.get("then"):
-                    try: conn_add(d, al, trip, j, link)
-                    except Exception as e: log("connection watch not started:", repr(e))
-            else:
+        ctx = {}
+        try: _check_one(al, d, today, now, cache, drop, ctx)
+        except Exception as e:
+            ALERT_ERR[:] = [int(time.time()), (str(al.get("label", ""))[:40] + ": " + repr(e))[:200]]
+            log("alert check error:", al.get("label"), repr(e)[:200])
+            if ctx.get("due"):     # it was due, so the message was not sent: count it like a refused send, never silently
                 al["fails"] = al.get("fails", 0) + 1
-                _alog(al, f"Gotify did not accept it (try {al['fails']} of 5)")
+                _alog(al, f"send failed: {repr(e)[:150]} (try {al['fails']} of 5)")
                 if al["fails"] >= 5: _alog(al, "given up after 5 tries"); drop.add(al["id"])
-        changed = True
+            elif al["id"] not in _al_errs:
+                _al_errs.add(al["id"]); _alog(al, f"check failed: {repr(e)[:150]} (it is tried again every cycle)")
     with LOCK:
         live = {a["id"]: a for a in alerts}
         STATE["alerts"] = [live[a["id"]] if a["id"] in live else a for a in STATE["alerts"] if a["id"] not in drop]
@@ -1306,7 +1328,7 @@ def skip_note(r, day):
             a = datetime.date.fromisoformat(r["anchor"]); i = (((day - datetime.timedelta(days=day.weekday())) - a).days // 7) % len(wk)
             runs = ", ".join(_DAYN[d] for d in sorted(set(wk[i]))) or "no days"
             return f"not today: this is week {i + 1} of its {len(wk)}-week pattern, and that week runs {runs} ({_DAYN[day.weekday()]} is not one of them)"
-        except Exception: pass
+        except Exception as e: log("repeat week pattern not read, treated as plain days:", repr(e)[:100])
     return "not a day this one runs (it runs " + (", ".join(_DAYN[i] for i in sorted(set(r.get("days") or []))) or "no days") + ")"
 
 
@@ -1331,7 +1353,7 @@ def rule_runs(r, day):
         try:
             a = datetime.date.fromisoformat(r["anchor"])
             return day.weekday() in wk[(((day - datetime.timedelta(days=day.weekday())) - a).days // 7) % len(wk)]
-        except Exception: pass
+        except Exception as e: log("repeat week pattern not read, treated as plain days:", repr(e)[:100])
     return day.weekday() in r["days"]
 
 
@@ -1764,7 +1786,8 @@ def _day_json(date):
         try:
             with open(p) as f: d = json.load(f)
             if d.get("date") == date: return d
-        except Exception: pass
+        except FileNotFoundError: pass       # that day simply has no file
+        except Exception as e: log("timetable file not read:", p, repr(e)[:100])
     return None
 
 
@@ -2575,7 +2598,7 @@ class H(BaseHTTPRequestHandler):
 
 
 # ----- the demo account: read-only apart from its own saved places, trips and stops; wiped every 24 hours -----
-PREF_KEYS = ("bt-theme", "bt-style", "bt-pace", "bt-clock", "bt-start", "bt-text", "bt-pinshw", "bt-awake", "bt-read", "bt-autoupd", "jstart", "bt-shmode")
+PREF_KEYS = ("bt-theme", "bt-style", "bt-pace", "bt-clock", "bt-start", "bt-text", "bt-pinshw", "bt-awake", "bt-read", "bt-autoupd", "jstart", "bt-shmode", "bt-backup-last", "bt-backup-snooze")
 DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/pois", "/api/walk", "/api/shifts", "/api/timetable/days")
 DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs", "/api/shifts")
 
@@ -2618,7 +2641,7 @@ def demo_loop():
         time.sleep(600)
         try:
             if accounts.demo_due(): reset_demo(); accounts.demo_reset_stamp()
-        except Exception: pass
+        except Exception as e: log("demo reset failed:", repr(e)[:100])
 
 
 def warm_shapes():

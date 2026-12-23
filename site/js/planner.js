@@ -251,7 +251,7 @@ function legRow(tr,txt){const d=document.createElement('div');d.className='jleg'
 var jLayer=null;const jbar=document.createElement('div');jbar.id='jbar';jbar.hidden=true;jbar.innerHTML='<span>Showing your journey</span><button>Plan</button><button>Clear</button>';document.body.append(jbar);jbar.children[1].onclick=()=>openPage('journey');
 var miniTimer=0,jMini=null;
 // A one-off alert made from a plan keeps that plan on this phone (today only, newest ten), so the notification can open it again with the bus followed (FT-004).
-function keepPlan(info){try{const key=JSON.stringify(info.legs);if(keptPlans[0]&&JSON.stringify(keptPlans[0].legs)===key)return;keptPlans=keptPlans.filter(x=>x&&x.date>=ukToday()&&JSON.stringify(x.legs)!==key);keptPlans.unshift({kind:'trip',id:Date.now().toString(36),title:info.title,date:info.date,leave:info.leave,arrive:info.arrive,lines:info.lines,legs:info.legs,walk:info.walk,ends:info.ends,expires:Date.now()+3*864e5});keptPlans=keptPlans.slice(0,10);saveJ()}catch(e){}}
+function keepPlan(info){try{const key=JSON.stringify(info.legs);if(keptPlans[0]&&JSON.stringify(keptPlans[0].legs)===key)return;keptPlans=keptPlans.filter(x=>x&&x.date>=ukToday()&&JSON.stringify(x.legs)!==key);keptPlans.unshift({kind:'trip',id:Date.now().toString(36),title:info.title,date:info.date,leave:info.leave,arrive:info.arrive,lines:info.lines,legs:info.legs,walk:info.walk,ends:info.ends,expires:Date.now()+3*864e5});keptPlans=keptPlans.slice(0,10);saveJ()}catch(e){logErr('keep plan',e&&e.message||e)}}
 async function reopenKeptPlan(route){try{const sv=keptPlans.find(x=>x&&x.date===ukToday()&&x.legs.some(l=>String(l.r)===String(route)));if(!sv)return false;const before=jLegs;await showSavedTrip(sv);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true);return true}catch(e){return false}}
 function clearJRoute(){stopLegWatch();clearInterval(miniTimer);if(typeof jsheet!=='undefined')jsheet.classList.remove('min');jLegs=null;paintGetOff();if(jLayer){map.removeLayer(jLayer);jLayer=null}jbar.hidden=true;if(typeof jsheet!=='undefined')jsheet.hidden=true;try{syncJMarks()}catch(e){}}
 jbar.lastChild.onclick=clearJRoute;
@@ -492,7 +492,7 @@ function showJourney(legs,walk,ends,nav,quiet,ext){
       if(followLegs(legs,true)){const f=legs[0];toastMsg('Guide started');miniSet(true)}}).classList.add('key');
     tile('✕','Close',()=>clearJRoute());
     {const f0w=legs[0],s0w=TT.stops[f0w.tr[5][f0w.a]],wxl=window.WX?window.WX.line({date:adate,leave,lat:s0w[1],lon:s0w[2]}):null;jsheet.append(mini,top,alertPanel,wk,...(wxl?[wxl]:[]),sb)}lastjSave();
-    g.addTo(map);jLayer=g;jLegs=legs;try{setJMarks()}catch(e){}closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;followLegs(legs);
+    g.addTo(map);jLayer=g;jLegs=legs;try{setJMarks()}catch(e){logErr('plan markers',e&&e.message||e)}closePage();jbar.hidden=true;jsheet.hidden=false;sb.scrollTop=0;jsheet.scrollTop=0;followLegs(legs);
     map.fitBounds(L.latLngBounds(all),{paddingTopLeft:[40,70],paddingBottomRight:[40,Math.round(innerHeight*.45)+10],maxZoom:16});
   }catch(e){logErr('sheet',e&&e.message)}
 }
@@ -617,7 +617,7 @@ async function jBody(my,res,tb){
     cand.sort((a,b)=>a.ts-b.ts);
   }else{
     const st=TT.stops[jny.from];let buses=[];
-    try{buses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}
+    try{buses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){logErr('planner: live buses',e&&e.message||e)}
     if(my!==jseq||pageOpen!=='journey')return;
     cand=rowsFor(jny.from,buses);
   }
