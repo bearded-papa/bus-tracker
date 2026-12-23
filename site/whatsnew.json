@@ -2059,6 +2059,12 @@
    "date": "2026-12-23",
    "title": "Data archive: clearer copy-to-another-machine guide with Copy buttons",
    "text": "The collapsible guide for copying the archive to another machine now has your login and the Dell folder as two boxes, so every command fills in with your own details (kept only on this device). Each command has a Copy button, there is a Copy all the commands button, and the steps now include setting up an SSH key, a check that the copy holds positions, records, proof and timetable files, and a short section on getting the data back if the Dell is lost. Site only."
+  },
+  {
+   "id": "2026-11-15.636",
+   "date": "2026-12-23",
+   "title": "Data archive: the copy guide's check step no longer says ok for a missing file",
+   "text": "Step 5 of the guide to copying the archive to another machine checked a file by name, and sqlite3 reports ok (and creates an empty file) when the file is not there yet. It now lists the folder and checks only files that exist, and explains that the archive is nearly empty for the first days because positions move in after 48 hours. Site only."
   }
  ]
 }
