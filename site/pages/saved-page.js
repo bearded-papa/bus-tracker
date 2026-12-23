@@ -3,6 +3,52 @@
 // the page; everything this file needs is passed in once (see initSaved in index.html) and values that change are read when the page is drawn.
 export function initSaved(dep){
   const {dayWord,distM,hhmm,mkInfo,openPage,openSavedRoute,pbtn,pempty,pruneSaved,routeStatus,saveJ,tabsBar,ukToday,ukTomorrow}=dep;
+  // Edit sheet for a repeat: name, leave at / arrive by, time, and (when the repeat has a daily alert on its own days) the days. The alert is changed in place.
+  function editRepeat(sv,again){
+    const srv=dep.srv(),DAYN=dep.DAYN(),hhmm=dep.hhmm;
+    const ex=(srv.commutes||[]).find(q=>!!sv.id&&q.jid===sv.id);
+    const old=document.getElementById('redit');if(old)old.remove();
+    const bg=document.createElement('div');bg.id='redit';bg.onclick=e=>{if(e.target===bg)bg.remove()};
+    const sh=document.createElement('div');sh.className='resheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Edit repeat');bg.append(sh);
+    const h=document.createElement('b');h.textContent='Edit repeat';sh.append(h);
+    const lab=(t,el)=>{const l=document.createElement('label');const s=document.createElement('small');s.textContent=t;l.append(s,el);sh.append(l);return el};
+    const nm=document.createElement('input');nm.className='jin';nm.maxLength=60;nm.value=sv.name;lab('Name',nm);
+    let arrive=!!sv.arrive;const seg=document.createElement('div');seg.className='reseg';
+    const mkSeg=(t,v)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{arrive=v;draw()};return b};
+    const bl=mkSeg('Leave at',false),ba=mkSeg('Arrive by',true);seg.append(bl,ba);
+    const draw=()=>{bl.className=arrive?'':'on';ba.className=arrive?'on':''};draw();
+    const when=document.createElement('input');when.type='time';when.className='jin';
+    const hm=t=>{const v=Math.max(0,Math.min(86399,t|0));return String(Math.floor(v/3600)).padStart(2,'0')+':'+String(Math.floor(v%3600/60)).padStart(2,'0')};
+    when.value=sv.when!=null?hm(sv.when):'';
+    sh.append(seg);lab('Time (leave empty for "now" each time)',when);
+    let days=null;
+    if(ex&&!ex.shifts&&!ex.weeks){
+      days=new Set(ex.days);const row=document.createElement('div');row.className='redays';
+      DAYN.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.className=days.has(i)?'on':'';b.onclick=()=>{if(days.has(i))days.delete(i);else days.add(i);b.className=days.has(i)?'on':''};row.append(b)});
+      const l=document.createElement('small');l.textContent='Daily alert days';sh.append(l,row);
+    }else if(ex){const n=document.createElement('small');n.textContent=ex.shifts?'Its daily alert follows my shifts, so the days are set there.':'Its daily alert uses a rota of weeks, so the days are set when you make it.';sh.append(n)}
+    const pl=document.createElement('button');pl.type='button';pl.className='jtool';pl.textContent='📍 Change places…';
+    pl.onclick=()=>{bg.remove();window.btEditRepeat=sv.id;toastMsg('Change the places in the planner, then tap Save repeat to replace this one');dep.openSavedRoute(sv)};
+    sh.append(pl);
+    const bx=document.createElement('div');bx.className='rebtns';
+    const cn=document.createElement('button');cn.type='button';cn.textContent='Cancel';cn.onclick=()=>bg.remove();
+    const sv2=document.createElement('button');sv2.type='button';sv2.className='go';sv2.textContent='Save';
+    sv2.onclick=async()=>{
+      const oldWhen=sv.when;let nw=when.value?(+when.value.slice(0,2))*3600+(+when.value.slice(3,5))*60:null;
+      if(days&&!days.size){toastMsg('Pick at least one day');return}
+      sv2.disabled=true;
+      try{
+        if(ex){   // the alert moves by the same amount as the repeat, so its set-off lead stays as it was
+          const body={name:nm.value.trim()||sv.name,days:days?[...days]:undefined};
+          if(nw!=null&&oldWhen!=null)body.time=hm(((ex.time+(nw-oldWhen))%86400+86400)%86400);
+          if(ex.to||!arrive)body.mode=arrive?'arrive':'depart';
+          const res=await api('POST','/commutes/'+ex.id+'/edit',body);srv.commutes=res.commutes;
+        }
+        sv.name=nm.value.trim()||sv.name;sv.when=nw;sv.arrive=nw!=null&&arrive;dep.saveJ();bg.remove();toastMsg('Repeat updated'+(ex?' (and its daily alert)':''));again();
+      }catch(e){sv2.disabled=false;toastMsg('Could not save: '+(e&&e.message||'error'))}
+    };
+    bx.append(cn,sv2);sh.append(bx);document.body.append(bg);nm.focus();
+  }
   function drawSavedPage(){
     const API=dep.API(),DAYN=dep.DAYN(),LEAVE_BUFFER=dep.LEAVE_BUFFER(),SAVED_TABS=dep.SAVED_TABS(),TT=dep.TT(),pageOpen=dep.pageOpen(),savedJ=dep.savedJ(),srv=dep.srv();   // read now: these change while the page is open
   const kind=pageOpen==='trips'?'trip':'route',d=document.getElementById(kind==='trip'?'ptrips':'psaved');d.innerHTML='';
@@ -35,7 +81,9 @@ export function initSaved(dep){
         const st=routeStatus(sv);if(st){const t=document.createElement('div');t.className='jstat'+(st.bad?' bad':'');t.textContent=st.text;c.append(t)}
         const acts=document.createElement('div');acts.className='jacts';acts.onclick=e=>e.stopPropagation();
         const fl=document.createElement('button');fl.className='jlbl fol';fl.textContent='▶ Start';fl.setAttribute('aria-label','Open this repeat on the map and start the guide');fl.onclick=e=>{e.stopPropagation();followSaved(sv)};
-        acts.append(fl,ed,x);c.append(acts);c.onclick=()=>openSavedRoute(sv);
+        const eb=document.createElement('button');eb.className='jlbl';eb.textContent='⚙ Edit';eb.setAttribute('aria-label','Edit this repeat: name, time, days and places');
+        eb.onclick=e=>{e.stopPropagation();editRepeat(sv,again)};
+        acts.append(fl,eb,ed,x);c.append(acts);c.onclick=()=>openSavedRoute(sv);
         if(API){
           const ar=document.createElement('div');ar.className='jalr';ar.onclick=e=>e.stopPropagation();
           // Rules made from this repeat are linked by id. Older rules (made before repeats could set alerts) are matched by place:

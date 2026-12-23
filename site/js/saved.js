@@ -61,7 +61,7 @@ function saveJ(){
   if(!API||!jReady)return;
   const mk=()=>({items:savedJ,myplaces:myPlaces,recents,kept:keptPlans});
   while(JSON.stringify(mk()).length>15000&&savedJ.some(x=>x.kind==='trip'))savedJ.splice(savedJ.findIndex(x=>x.kind==='trip'),1);
-  api('PUT','/journeys',mk()).catch(()=>{});
+  api('PUT','/journeys',mk()).catch(e=>logErr('trips save',(e&&e.message)||e));
 }
 function adoptJ(sj,first){
   if(!sj)return;
@@ -499,7 +499,7 @@ function renderOptions(res,tb,T,later,arr,nowS,todayUK,tomUK,pre){
        bt.onclick=e=>{e.stopPropagation();shown=shown===k?null:k;for(const q in grp)grp[q].hidden=shown!==q;pn.hidden=!shown};sv.append(bt)};
      {const g=group('save');
       choice(g,oneOn,()=>{const t=getInf();if(t)toggleTrip(t)},'★ One-off saved','☆ One-off (this exact trip)');
-      if(cur)choice(g,repOn,()=>{const e=exR();if(e)savedJ=savedJ.filter(y=>y!==e);else savedJ.push({...cur,id:Date.now().toString(36)});saveJ()},'★ Repeat saved','☆ Repeat (plan again each time)');
+      if(cur)choice(g,repOn,()=>{const e=exR();if(e)savedJ=savedJ.filter(y=>y!==e);else if(window.btEditRepeat&&savedJ.some(y=>y.id===window.btEditRepeat)){const k=savedJ.findIndex(y=>y.id===window.btEditRepeat);savedJ[k]={...cur,id:savedJ[k].id,name:savedJ[k].name};window.btEditRepeat=null;toastMsg('Repeat updated with the new places'+((srv.commutes||[]).some(q=>q.jid===savedJ[k].id)?'. Its daily alert still uses the old stops: turn it off and set it again':''))}else savedJ.push({...cur,id:Date.now().toString(36)});saveJ()},'★ Repeat saved','☆ Repeat (plan again each time)');
       top('save',()=>{const on=oneOn()||repOn();return [on?'★ Saved':'☆ Save',on]})}
      if(API){const g=group('alert');
       const cap=document.createElement('small');cap.style.cssText='flex:1 1 100%';try{const i=info();cap.textContent=`Alert for the bus: ${i.route} · ${hhmm(i.at)} ${i.sname}. Options that start with this bus share it.`}catch(e){}g.append(cap);

@@ -217,6 +217,22 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/state", cookie=tok2)[0], 401)                      # switching it off signs the demo out
         self.assertEqual(self.call("POST", "/api/auth/demo", {})[0], 403)
 
+    def test_editing_a_daily_alert_updates_it_in_place(self):
+        p, s, sam = self.make_two()
+        mk = {"name": "Home to Work", "stop": "H1", "to": "W1", "mode": "depart", "route": "10", "days": [0, 1, 2], "time": "07:30", "jid": "abc123", "lead": 600}
+        d = self.call("POST", "/api/commutes", mk, p)[1]
+        self.assertEqual(len(d["commutes"]), 1)
+        cid = d["commutes"][0]["id"]
+        self.assertEqual(self.call("POST", f"/api/commutes/{cid}/early", {"on": True, "win": 10, "gap": 15}, p)[0], 200)
+        d = self.call("POST", f"/api/commutes/{cid}/edit", {"name": "Morning run", "time": "08:05", "days": [0, 1, 2, 3, 4]}, p)[1]
+        self.assertEqual(len(d["commutes"]), 1)                                       # updated, not duplicated
+        c = d["commutes"][0]
+        self.assertEqual((c["id"], c["jid"], c["name"], c["time"], c["days"]), (cid, "abc123", "Morning run", 8 * 3600 + 300, [0, 1, 2, 3, 4]))
+        self.assertTrue(c["early"])                                                   # its other settings are kept
+        self.assertEqual(self.call("POST", f"/api/commutes/{cid}/edit", {"time": "25:99"}, p)[0], 400)
+        self.assertEqual(self.call("POST", f"/api/commutes/{cid}/edit", {"days": []}, p)[0], 400)
+        self.assertEqual(self.call("POST", f"/api/commutes/{cid}/edit", {"mode": "arrive"}, p)[1]["commutes"][0]["mode"], "arrive")
+
     def test_shifts_are_kept_on_the_account(self):
         p, s, sam = self.make_two()
         self.assertEqual(self.call("GET", "/api/shifts", cookie=p)[1], {"shifts": None})
