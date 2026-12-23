@@ -1951,6 +1951,12 @@
    "date": "2026-12-23",
    "title": "Get me home: a Home pill on the stop card",
    "text": "The big green Get me home button is gone from the map. Get me home now starts from a small green Home pill on the nearest-stop card, beside Last bus. It shows only where the stop card shows (near a stop)."
+  },
+  {
+   "id": "2026-11-15.618",
+   "date": "2026-12-23",
+   "title": "Train file receiver: limits are inside the compose file",
+   "text": "The SFTP receiver's extra login limits (only the rdm user, 3 tries, 20 seconds) now sit inside its compose file, so there is no separate file to place next to it. Redeploy the receiver from the updated compose.sftp.yaml to switch them on (needs Docker Compose 2.23.1 or newer). The README's Keeping it safe section says what to check afterwards."
   }
  ]
 }
