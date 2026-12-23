@@ -1895,6 +1895,12 @@
   {
    "id": "2026-11-15.608",
    "date": "2026-12-23",
+   "title": "Monthly backup reminder",
+   "text": "Once a month (30 days after your last backup, or after you first used the app) a small notice offers Back up now or Later. Back up now downloads the same file as Settings, Data and backup; Later waits until the 1st of next month. Backing up on one device quiets the others, and the notice never returns the same day. The file holds no notification details, tokens or topics. Needs the API redeployed so the last-backup day can sync."
+  },
+  {
+   "id": "2026-11-15.609",
+   "date": "2026-12-23",
    "title": "Get me home button",
    "text": "A green Get me home button at the bottom of the map. One tap uses your location and your saved Home and shows the best way now (leave in X min, walk to which stop, which bus, home about when) plus two alternatives. A bus with a live position shows how late it is; one without says Timetable time. It checks again every minute while open, and shows the last way home tonight with a button to set the warning. Buses and walking only for now, no taxi price."
   }
