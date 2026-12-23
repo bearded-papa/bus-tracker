@@ -28,28 +28,26 @@ public class NextBusWidget extends AppWidgetProvider {
 
     /** Fetches and redraws every widget. Call from a background thread. */
     static void refresh(Context c) {
-        NextBusData.Result r = NextBusData.fetch(c);
+        NextBusData.All r = NextBusData.fetchAll(c);
+        NextBusData.lastAll = r;
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, NextBusWidget.class))) m.updateAppWidget(id, views(c, r));
+        int[] ids = m.getAppWidgetIds(new ComponentName(c, NextBusWidget.class));
+        for (int id : ids) m.updateAppWidget(id, views(c, r));
+        m.notifyAppWidgetViewDataChanged(ids, R.id.nb_list);
     }
 
-    private static RemoteViews views(Context c, NextBusData.Result r) {
+    private static RemoteViews views(Context c, NextBusData.All r) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_next_bus);
-        v.setTextViewText(R.id.nb_title, r.stop.isEmpty() ? "Next bus" : r.stop);
-        int[] ids = { R.id.nb_l1, R.id.nb_l2, R.id.nb_l3 };
-        for (int k = 0; k < ids.length; k++) {
-            String t = "";
-            if (k < r.buses.size()) {
-                NextBusData.Bus b = r.buses.get(k);
-                t = b.line + (b.to.isEmpty() ? "" : " to " + b.to) + "   " + b.time + "  (" + NextBusData.in(r, b) + (b.late >= 2 ? ", +" + b.late : "") + ")";
-            } else if (k == 0 && r.error != null) {
-                t = r.error;
-            }
-            v.setTextViewText(ids[k], t);
-        }
+        v.setTextViewText(R.id.nb_title, "Next buses");
+        v.setRemoteAdapter(R.id.nb_list, new Intent(c, NextBusListService.class));
+        v.setEmptyView(R.id.nb_list, R.id.nb_empty);
+        v.setTextViewText(R.id.nb_empty, r.error != null ? r.error : "Save a Home or Work stop or pin in Bus Tracker first.");
         v.setTextViewText(R.id.nb_x, NextBusData.extra(r));
         Intent open = new Intent(c, MainActivity.class).setAction(MainActivity.ACTION_OPEN).putExtra("open", "near");
-        v.setOnClickPendingIntent(R.id.nb_root, PendingIntent.getActivity(c, 11, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        PendingIntent po = PendingIntent.getActivity(c, 11, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        v.setOnClickPendingIntent(R.id.nb_root, po);
+        v.setOnClickPendingIntent(R.id.nb_empty, po);
+        v.setPendingIntentTemplate(R.id.nb_list, PendingIntent.getActivity(c, 14, open, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         Intent re = new Intent(c, NextBusWidget.class).setAction(ACTION_REFRESH);
         v.setOnClickPendingIntent(R.id.nb_refresh, PendingIntent.getBroadcast(c, 12, re, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         return v;

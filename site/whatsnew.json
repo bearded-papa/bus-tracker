@@ -1813,6 +1813,12 @@
    "date": "2026-12-23",
    "title": "Android widget: leave-in, late buses and rain",
    "text": "The home-screen widget gets one quiet extra line under the buses, only when it matters: Leave in N min for your next daily leave-at journey, and a rain, ice or wind warning for the next hour at your stop. A bus that the Bus history recorder saw running 2 minutes or more late shows +N next to its minutes. On a dry, on-time day it looks as before. Needs the newest app (from the android-latest release) and an API redeploy. The always-on notification shows the same extras, and Status has a Widget and notification row."
+  },
+  {
+   "id": "2026-11-15.595",
+   "date": "2026-12-23",
+   "title": "Android widget: scrollable, with labels",
+   "text": "The home-screen widget is now a scrollable list with a label for each part: \"Nearest to you\" (the stop closest to where the phone last was, when location is allowed), \"Home\" and \"Work\", each showing its stop name and the next buses. A stop that is both nearest and your Home shows both labels once. Needs the newest app (android-latest release) and an API redeploy."
   }
  ]
 }
