@@ -41,12 +41,13 @@ public class NextBusWidget extends AppWidgetProvider {
             String t = "";
             if (k < r.buses.size()) {
                 NextBusData.Bus b = r.buses.get(k);
-                t = b.line + (b.to.isEmpty() ? "" : " to " + b.to) + "   " + b.time + "  (" + NextBusData.in(r, b) + ")";
+                t = b.line + (b.to.isEmpty() ? "" : " to " + b.to) + "   " + b.time + "  (" + NextBusData.in(r, b) + (b.late >= 2 ? ", +" + b.late : "") + ")";
             } else if (k == 0 && r.error != null) {
                 t = r.error;
             }
             v.setTextViewText(ids[k], t);
         }
+        v.setTextViewText(R.id.nb_x, NextBusData.extra(r));
         Intent open = new Intent(c, MainActivity.class).setAction(MainActivity.ACTION_OPEN).putExtra("open", "near");
         v.setOnClickPendingIntent(R.id.nb_root, PendingIntent.getActivity(c, 11, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         Intent re = new Intent(c, NextBusWidget.class).setAction(ACTION_REFRESH);

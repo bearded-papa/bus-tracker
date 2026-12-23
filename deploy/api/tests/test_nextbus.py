@@ -56,3 +56,22 @@ class PinBuses(unittest.TestCase):
     def test_falls_back_to_the_other_pin(self):
         r = nextbus.pin_buses(self.D, [{"role": "work", "lat": 53.2, "lon": -1.0}], 4, 6 * 3600)
         self.assertEqual(r["stop"]["code"], "W1")
+
+
+class WidgetExtras(unittest.TestCase):
+    def test_lateness_keeps_the_latest_bus_of_each_line_and_only_when_late(self):
+        now = 100000
+        rows = [("6", now - 3000, now - 2900), ("6", now - 1000, now - 760),    # first too old (>45 min); second: 4 min late (240 s)
+                ("7", now - 900, now - 880), ("8", now - 600, now - 540)]       # 7: 20 s late, 8: 1 min late: both below the 2 min bar
+        self.assertEqual(nextbus.lateness(rows, now), {"6": 4})
+        self.assertEqual(nextbus.lateness([("6", now - 5000, now - 4000)], now), {})
+
+    def test_leave_next_picks_the_soonest_depart_rule_for_today(self):
+        now = 7 * 3600
+        rules = [{"name": "Work", "time": now + 600, "mode": "depart"}, {"name": "Later", "time": now + 3600, "mode": "depart"},
+                 {"name": "Arrive", "time": now + 300, "mode": "arrive"}, {"name": "Off", "time": now + 200, "on": False},
+                 {"name": "Not today", "time": now + 100}, {"name": "Past", "time": now - 3600}]
+        r = nextbus.leave_next(rules, lambda x: x["name"] != "Not today", now)
+        self.assertEqual((r["name"], r["mins"]), ("Work", 10))
+        self.assertIsNone(nextbus.leave_next([], lambda x: True, now))
+        self.assertIsNone(nextbus.leave_next(rules[3:], lambda x: False, now))

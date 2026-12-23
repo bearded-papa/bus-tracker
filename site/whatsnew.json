@@ -1807,6 +1807,12 @@
    "date": "2026-12-23",
    "title": "App update download no longer replaces the page",
    "text": "Both the update bar and Settings > This phone > Check for app update now start the download in the background, so the page you are on stays as it is and the phone offers to install when the download finishes."
+  },
+  {
+   "id": "2026-11-15.594",
+   "date": "2026-12-23",
+   "title": "Android widget: leave-in, late buses and rain",
+   "text": "The home-screen widget gets one quiet extra line under the buses, only when it matters: Leave in N min for your next daily leave-at journey, and a rain, ice or wind warning for the next hour at your stop. A bus that the Bus history recorder saw running 2 minutes or more late shows +N next to its minutes. On a dry, on-time day it looks as before. Needs the newest app (from the android-latest release) and an API redeploy. The always-on notification shows the same extras, and Status has a Widget and notification row."
   }
  ]
 }

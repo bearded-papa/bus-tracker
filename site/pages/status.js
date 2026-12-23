@@ -86,6 +86,7 @@ export function initStatus(dep){
         if(k==='openrouteservice'&&!(s.keys&&s.keys.ors))continue;
         row(k==='osrm'?'Walking router (main)':'Walking router (backup)',v.ok+' worked, '+v.fail+' failed'+(v.fail&&v.last_err?' (last: '+v.last_err+', '+when(v.last_err_t)+')':''),v.fail&&v.last_err_t>v.last_ok?'stbad':'');
       }
+      {const w=s.widget;if(w)row('Widget and notification',w.calls?'last asked '+when(w.t)+': '+w.late+' late bus'+(w.late===1?'':'es')+', leave-in '+(w.leave?'yes':'no')+', rain line '+(w.rain?'yes':'no')+' ('+w.calls+' asks since start)'+(w.err?' · last problem: '+w.err+' '+when(w.err_t):''):'not asked since the server started',w.err&&w.err_t>=w.t?'stbad':'')}
       {const wx=s.weather;if(wx)row('Weather forecast',(wx.ok||wx.fail?wx.ok+' worked, '+wx.fail+' failed'+(wx.fail&&wx.last_error?' (last: '+wx.last_error+', '+when(wx.last_error_t)+')':''):'not used yet'),wx.fail&&wx.last_error_t>wx.last_ok?'stbad':'')}
       const c=s.counts||{};row('Saved on the server',(c.alerts||0)+' alerts, '+(c.commutes||0)+' daily alerts, '+(c.notes||0)+' notes');
       for(const q of (s.commutes||[]))row('Daily alert: '+q.name,(q.last?'last made '+q.last:'never made yet')+(q.note?' · '+(q.note_t?when(q.note_t)+' ':'')+q.note:' · not checked yet'));
