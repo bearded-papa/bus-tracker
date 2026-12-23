@@ -1873,6 +1873,12 @@
    "date": "2026-12-23",
    "title": "Android widget: light and dark to match your phone",
    "text": "The widget now follows the phone's theme: a light card with dark text in light mode, the dark card as before in dark mode. On Android 12 and newer it flips the moment the theme does; on older versions at the next refresh (tap ↻). Needs the newest app (android-latest)."
+  },
+  {
+   "id": "2026-11-15.606",
+   "date": "2026-12-23",
+   "title": "Fewer silent failures (stage 1)",
+   "text": "Some background steps used to fail without a trace: the browser-notification check, alert and planner live-bus lookups, saving settings, saved stops, places and trips, and sign-in checks. They now leave a line in the recent problems list (shown on the Status page and in beta notes). On the server, a repeat with a broken week pattern, an unreadable timetable file, a failed demo reset and saved items that fail the checks are now written to the server log. Nothing changes on screen: no new pop-ups."
   }
  ]
 }

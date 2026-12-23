@@ -15,7 +15,7 @@ async function bnPoll(){
     if(last==null||+last>j.last){localStorage.setItem('bt-bn-last',String(j.last));return}
     for(const it of j.items)await bnShow(it);
     if(j.items.length)localStorage.setItem('bt-bn-last',String(j.last));
-  }catch(e){}
+  }catch(e){logErr('browser notification check',e&&e.message||e)}
 }
 setInterval(bnPoll,15000);
 async function bnEnable(){
@@ -25,7 +25,7 @@ async function bnEnable(){
     if(p!=='granted'){say('Notifications are blocked. Allow them for this site in the browser settings.');drawAlerts();return}
     try{const j=await api('GET','/outbox?since=-1');localStorage.setItem('bt-bn-last',String(j.last))}catch(e){}
     localStorage.setItem('bt-bn','1');
-  }catch(e){}
+  }catch(e){logErr('turn on browser notifications',e&&e.message||e)}
   drawAlerts();
 }
 // ---- Regular commutes: the server sets an alert for the first bus after a chosen time on chosen days ----
@@ -37,7 +37,7 @@ async function watchTick(){
   try{
     for(const si of new Set([...watches.values()].map(w=>w.si))){
       const st=TT.stops[si];let buses=[];
-      try{buses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}
+      try{buses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){logErr('alert watch: live buses',e&&e.message||e)}
       const rows=rowsFor(si,buses);
       for(const [k,w] of [...watches]){
         if(w.si!==si)continue;
@@ -54,7 +54,7 @@ let openStop=null;
 async function boardTick(){
   if(!openStop||!TT)return;
   const m=openStop.m,si=openStop.si,st=TT.stops[si];
-  let buses=[];try{buses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){}
+  let buses=[];try{buses=await fetchBuses(L.latLngBounds([st[1]-.04,st[2]-.07],[st[1]+.04,st[2]+.07]))}catch(e){logErr('alert: live buses',e&&e.message||e)}
   if(openStop&&openStop.m===m&&m.isPopupOpen())m.getPopup().setContent(renderBoard(si,buses));
 }
 // Stop dots grow as you zoom in so they are easy to tap on a phone.

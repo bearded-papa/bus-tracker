@@ -19,7 +19,7 @@ async function nearTick(){
     cand.sort((a,b)=>a.d-b.d);
     const top=cand.slice(0,5);
     if(!top.length){near.innerHTML='<div class="bnone">No stops within 600 m of you.</div>';return}
-    let buses=[];try{buses=await fetchBuses(L.latLngBounds([me.lat-.025,me.lng-.045],[me.lat+.025,me.lng+.045]))}catch(e){}
+    let buses=[];try{buses=await fetchBuses(L.latLngBounds([me.lat-.025,me.lng-.045],[me.lat+.025,me.lng+.045]))}catch(e){logErr('near me: live buses',e&&e.message||e)}
     near.innerHTML='';
     {const nh=document.createElement('div');nh.className='nintro';nh.textContent='Closest stops to you';const [ib,ibox]=mkInfo('Shows up to five stops within 600 m of your location, nearest first, with their next buses. "live" means the bus is being tracked; "scheduled" is the timetable time. Tap a card to open that stop on the map.','map');nh.append(ib);near.append(nh,ibox)}
     for(const {si,d} of top){
@@ -51,7 +51,7 @@ function verRefresh(box,after){const b=document.createElement('button');b.type='
 let loginUp=false;
 async function showLogin(){
   if(loginUp)return;loginUp=true;document.documentElement.classList.remove('starting');
-  let st={};try{st=await (await fetch('api/auth/status',{cache:'no-store'})).json()}catch(e){}
+  let st={};try{st=await (await fetch('api/auth/status',{cache:'no-store'})).json()}catch(e){logErr('sign-in status',e&&e.message||e)}
   const first=!!st.setup,canSign=!!st.signups&&!first;let tab='in';
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const o=mk('div');o.id='login';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
@@ -164,7 +164,7 @@ function claimLocalData(s){
 const PREFKEYS=['bt-theme','bt-style','bt-pace','bt-clock','bt-start','bt-text','bt-pinshw','bt-awake','bt-read','bt-autoupd','jstart','bt-shmode'];   // jstart: the Start from stop you chose, so every device plans from it
 let prefApplying=false,prefTimer=null;
 const prefsLocal=()=>{const o={};for(const k of PREFKEYS){try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}}return o};
-function prefsPush(){clearTimeout(prefTimer);prefTimer=setTimeout(()=>{if(!API||!srv.me||window.DEMO)return;api('PUT','/prefs',prefsLocal(),true).catch(()=>{})},1500)}
+function prefsPush(){clearTimeout(prefTimer);prefTimer=setTimeout(()=>{if(!API||!srv.me||window.DEMO)return;api('PUT','/prefs',prefsLocal(),true).catch(e=>logErr('settings save',(e&&e.message)||e))},1500)}
 {const st=Storage.prototype,set=st.setItem,rem=st.removeItem;
  st.setItem=function(k,v){const r=set.call(this,k,v);if(this===window.localStorage&&!prefApplying&&PREFKEYS.includes(k))prefsPush();return r};
  st.removeItem=function(k){const r=rem.call(this,k);if(this===window.localStorage&&!prefApplying&&PREFKEYS.includes(k))prefsPush();return r}}
@@ -188,8 +188,8 @@ function applyPrefs(s){   // true when the page is reloading to show the server'
 // Log out: send the latest settings, end the session, then wipe this browser's copy (saved stops, places, trips, settings) so the next person on it sees none of it.
 const CLEARKEYS=[...LOCALKEYS,...PREFKEYS,'bt-owner','bt-view','bt-jwhen'];
 async function signOut(){
-  try{if(!window.DEMO&&srv.me){clearTimeout(prefTimer);await api('PUT','/prefs',prefsLocal(),true)}}catch(e){}
-  try{await api('POST','/auth/logout',{})}catch(e){}
+  try{if(!window.DEMO&&srv.me){clearTimeout(prefTimer);await api('PUT','/prefs',prefsLocal(),true)}}catch(e){logErr('settings save at sign-out',e&&e.message||e)}
+  try{await api('POST','/auth/logout',{})}catch(e){logErr('sign-out',e&&e.message||e)}
   prefApplying=true;const rm=(window.__lsRaw&&window.__lsRaw.remove)||Storage.prototype.removeItem;
   for(const k of CLEARKEYS){try{rm.call(localStorage,k)}catch(e){}}
   location.reload();
@@ -211,9 +211,9 @@ function applySrv(s,first){
   adoptJ(s.journeys,first);
   if(first){
     if((s.favs||[]).length){favs=s.favs;try{localStorage.setItem('bt-fav',JSON.stringify(favs))}catch(e){}}
-    else if(favs.length)api('PUT','/favs',favs).catch(()=>{});
+    else if(favs.length)api('PUT','/favs',favs).catch(e=>logErr('saved stops save',(e&&e.message)||e));
     if(s.places&&Object.keys(s.places).length){places=s.places;try{localStorage.setItem('bt-places',JSON.stringify(places))}catch(e){}}
-    else if(Object.keys(places).length)api('PUT','/places',places).catch(()=>{});
+    else if(Object.keys(places).length)api('PUT','/places',places).catch(e=>logErr('places save',(e&&e.message)||e));
   }
   drawChips();drawAlerts();
 }
