@@ -1378,6 +1378,44 @@ def live_enrich(d, buses, idx, now):
         if loc and loc[0] <= 300: b["away"] = max(0, j - int(loc[1] + 0.02))
 
 
+def leave_list(n, now, nowdt):
+    """The leave-by widget: the next `n` things to leave for today, soonest first: each daily repeat that runs today and each one-off Last bus reminder.
+    {"name", "leave" (second of the day), "mins", "line", "bus" (second of the day the bus is at the stop) and "stop"} plus "kind": "usual" (a repeat more than an hour away: the bus is
+    the one it would normally catch, the exact one is only worked out about an hour ahead), "set" (inside that hour) or "planned" (a Last bus reminder). The bus is left out when none is found."""
+    d = timetable()
+    with LOCK:
+        rules = [dict(r) for r in STATE.get("commutes") or []]; rems = [dict(r) for r in STATE.get("reminders") or []]
+    today = nowdt.date(); out = []
+    for r in rules:
+        try:
+            if not r.get("on", True) or not rule_runs(r, today): continue
+            t = int(r["time"]); mode = r.get("mode", "depart")
+            it = {"name": str(r.get("name") or "")[:30], "leave": t, "line": "", "bus": None, "stop": "", "kind": "usual" if now < t - 3600 else "set"}
+            best = None
+            if d and d.get("date") == today.strftime("%Y-%m-%d"):
+                try: best = _commute_find(r, d, now)[0]
+                except Exception as e: log("leave list: bus not found for", it["name"], repr(e)[:80])
+            if best is not None:
+                ts, tr, arr, ai, bi = best
+                it.update(line=str(tr[0])[:12], bus=int(ts), stop=d["stops"][bi][3])
+                if mode != "depart": it["leave"] = int(ts - rule_walk(r) - 60); it["kind"] = "usual" if now < it["leave"] - 3600 else "set"
+            elif mode != "depart": continue      # an arrive-by repeat has no leave time without its bus
+            if it["leave"] < now - 120: continue
+            out.append(it)
+        except (KeyError, TypeError, ValueError) as e: log("leave list: repeat skipped:", repr(e)[:80])
+    epoch = time.time()
+    for r in rems:
+        try:
+            if r.get("kind") != "lastbus" or not epoch - 120 <= float(r["leave"]) <= epoch + 18 * 3600: continue
+            lv = uk_secs(datetime.datetime.fromtimestamp(float(r["leave"]), datetime.timezone.utc)); bus = r.get("bus")
+            out.append({"name": ("Last bus to " + str(r.get("dest") or "")).strip()[:30], "leave": lv, "line": str(r.get("line") or "")[:12],
+                        "bus": uk_secs(datetime.datetime.fromtimestamp(float(bus), datetime.timezone.utc)) if bus else None, "stop": str(r.get("stop") or "")[:50], "kind": "planned"})
+        except (KeyError, TypeError, ValueError) as e: log("leave list: reminder skipped:", repr(e)[:80])
+    out.sort(key=lambda x: x["leave"])
+    for x in out: x["mins"] = max(0, (x["leave"] - now + 59) // 60)
+    return {"items": out[:n], "now": now}
+
+
 def next_near(la, lo, n, now, side=0):
     """The nearest-only widget: the stop nearest the phone (within 900 m, else the Home or Work stop for the time of day) with its next buses, the walk there,
     live or scheduled on each bus, whether it can still be caught, and the few warnings worth a line (leave-in, rain, last bus). Disruptions are no longer shown here (Paul, 23 Dec)."""
@@ -2147,6 +2185,12 @@ class H(BaseHTTPRequestHandler):
             try: la, lo = float((qs.get("lat") or [""])[0]), float((qs.get("lon") or [""])[0])
             except ValueError: la = lo = None
             return self.send(200, next_near(la, lo, n, uk_secs(datetime.datetime.now(datetime.timezone.utc)), 1 if (qs.get("side") or [""])[0] == "1" else 0))
+        if self.path.split("?")[0] == "/api/next/leave":   # the leave-by widget: when to set off for the next repeats and planned trips (&n= items, default 2)
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try: n = max(1, min(4, int((qs.get("n") or ["2"])[0])))
+            except ValueError: n = 2
+            nowdt = datetime.datetime.now(LON)
+            return self.send(200, leave_list(n, nowdt.hour * 3600 + nowdt.minute * 60 + nowdt.second, nowdt))
         if self.path.split("?")[0] == "/api/next/all":   # the widget: Nearest to you (?lat=&lon=), Home and Work, each with its next buses; &n= buses per section
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: n = max(1, min(5, int((qs.get("n") or ["3"])[0])))

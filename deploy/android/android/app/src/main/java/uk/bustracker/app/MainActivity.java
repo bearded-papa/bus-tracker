@@ -70,7 +70,8 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         checkLock();
-        sendBroadcast(new Intent(this, NextBusWidget.class).setAction(NextBusWidget.ACTION_REFRESH));   // keeps the widget fresh whenever the app is opened
+        sendBroadcast(new Intent(this, NextBusWidget.class).setAction(NextBusWidget.ACTION_REFRESH));
+        sendBroadcast(new Intent(this, NextLeaveWidget.class).setAction(NextLeaveWidget.ACTION_REFRESH));   // keeps the widget fresh whenever the app is opened
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('btresume'))", null);
         }

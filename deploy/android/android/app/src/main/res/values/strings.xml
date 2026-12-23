@@ -11,5 +11,7 @@
     <string name="shortcut_saved">Saved</string>
     <string name="tile_label">Near me</string>
     <string name="widget_label">Next bus</string>
+    <string name="leave_widget_label">Leave by</string>
+    <string name="leave_widget_description">When to leave for your next two repeats or planned trips, and the bus to catch</string>
     <string name="widget_description">The next buses at the stop nearest you, with the walk, live times and warnings</string>
 </resources>
