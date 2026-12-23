@@ -83,7 +83,8 @@ function drawPinned(){
     const x=lbMk('button','pnx','✕');x.type='button';x.setAttribute('aria-label','Hide the nearest stop card (the pin button brings it back)');
     x.onclick=()=>{try{sessionStorage.setItem('bt-pin-x','1')}catch(e){}drawPinned()};   // hidden until the pin button is tapped or the app is reopened
     const lbb=lbMk('button','pnsw pnlb','🌙 Last bus');lbb.type='button';lbb.onclick=()=>{lbMode='choose';lbDest=null;lbFrom=lastMe?'me':'stop';lbStopPt=null;lbErr='';lbSug=[];lbChoose(ch)};
-    h.append(t,lbb,x);pinEl.append(h);
+    const hm=lbMk('button','pnsw pnlb pnhm','🏠 Home');hm.type='button';hm.setAttribute('aria-label','Get me home');hm.onclick=gmhRun;
+    h.append(t,hm,lbb,x);pinEl.append(h);
     pinEl.append(pinSection(ch.si,ch.d,rowsFor(ch.si,pinBuses),true,false,pinLabel(ch.si,0),ch.known,ch.mins,ch.street));
     if(ch.partner)pinEl.append(pinSection(ch.partner.si,ch.partner.d,rowsFor(ch.partner.si,pinBuses),false,true,pinLabel(ch.partner.si,1),ch.known,ch.partner.mins,ch.partner.street,ch.partner.apart));
     else pinEl.append(lbMk('div','pnnone','No stop for the other direction nearby.'));
@@ -199,7 +200,7 @@ setInterval(lbTick,20000);setTimeout(lbTick,4000);
 
 // ---- Get me home (23 Dec): one tap, your location to Home, best way now plus two others. Nothing is saved: the plan lives in memory only. ----
 // Uses the same planner search as everything else (planOptions) and the same live bus match as the stop boards (fetchBuses + rowsFor). A bus with no live position is shown at its timetable time, never as cancelled.
-var gmhEl=null,gmhBtn=null,gmhOpen=false,gmhSeq=0,gmhTimer=null;
+var gmhEl=null,gmhOpen=false,gmhSeq=0,gmhTimer=null;
 function gmhOptions(me,home){
   const fo=stopsNear(me.lat,me.lon),to=stopsNear(home.lat,home.lon);
   if(!fo.length||!to.length)return{err:'No bus stops near here or near Home in your downloaded map area.'};
@@ -260,7 +261,4 @@ function gmhPaint(s){
   clearTimeout(gmhTimer);if(s.rows)gmhTimer=setTimeout(()=>{if(gmhOpen&&!document.hidden)gmhRun();else if(gmhOpen)gmhTimer=setTimeout(gmhRun,30000)},60000);
   csGap();
 }
-function gmhButton(){
-  if(gmhBtn)return;gmhBtn=document.createElement('button');gmhBtn.id='gmhbtn';gmhBtn.type='button';gmhBtn.textContent='🏠 Get me home';gmhBtn.onclick=gmhRun;document.body.append(gmhBtn);
-}
-setTimeout(gmhButton,1500);
+// The Get me home entry point is the Home pill on the pinned stop card, next to Last bus (Paul's pick, 23 Dec: the big map button was too intrusive).
