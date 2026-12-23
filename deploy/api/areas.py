@@ -306,7 +306,7 @@ def days_available():
         for path in paths:      # between midnight and the 03:30 build, tomorrow's file is the one that was an extra day yesterday
             try:
                 with open(path) as f: j = json.load(f)
-                if j.get("date") == date: out.append({"date": date, "trips": len(j.get("trips") or []), "made": str(j.get("made") or "")}); break
+                if j.get("date") == date: out.append({"date": date, "trips": len(j.get("trips") or []), "made": str(j.get("made") or ""), **({"special": j["special"]} if j.get("special") else {})}); break
             except Exception: pass
     return out
 

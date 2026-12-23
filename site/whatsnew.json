@@ -1849,6 +1849,12 @@
    "date": "2026-12-23",
    "title": "Android widget: smaller, one line per bus",
    "text": "The widget is about half the height: the stop and the walk share one row, and each bus takes one line with its minutes and a small tag (live with stops away, +N late, or sched). It starts at a smaller size when you add it. Needs the newest app (android-latest)."
+  },
+  {
+   "id": "2026-11-15.601",
+   "date": "2026-12-23",
+   "title": "Notice on bank holidays and changed days",
+   "text": "When today's timetable is a special one (Christmas Day, Boxing Day and the other bank holidays, or a day when the bus companies change many services) a slim strip under the title bar says so, so a missing bus does not look like a fault. Tap ✕ to hide it for the day. It appears after the next timetable build on the server."
   }
  ]
 }
