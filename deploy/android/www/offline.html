@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark"><title>Bus Tracker offline</title>
+<link rel="stylesheet" href="app.css"></head><body><main>
+<h1>Can't reach your Bus Tracker</h1>
+<p>Your phone has no signal, or your server is not answering. The widget on your home screen keeps its last answer and shows when it was fetched.</p>
+<div class="card">
+<button class="b" id="retry" type="button">Try again</button>
+<div id="msg" role="status"></div>
+<a class="b g" href="index.html" style="display:block;text-align:center;line-height:48px;text-decoration:none;margin-top:10px;border:1px solid var(--bd);border-radius:10px;font-weight:700;color:var(--acc)">Change server address</a>
+</div>
+<p class="mut" id="why"></p>
+</main>
+<script src="native.js"></script>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search),msg=document.getElementById('msg'),go=document.getElementById('retry');
+  if(q.get('why'))document.getElementById('why').textContent=q.get('why');
+  function retry(){
+    go.disabled=true;msg.textContent='Trying…';
+    BT.openServer().catch(function(e){msg.textContent=(e&&e.message)||'Could not try again.'}).then(function(){setTimeout(function(){go.disabled=false;msg.textContent=''},6000)});
+  }
+  go.onclick=retry;
+  window.addEventListener('online',retry);      // the phone got a connection back
+  window.addEventListener('btresume',function(){if(navigator.onLine)retry()});
+})();
+</script></body></html>

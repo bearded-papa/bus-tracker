@@ -1957,6 +1957,12 @@
    "date": "2026-12-23",
    "title": "Train file receiver: limits are inside the compose file",
    "text": "The SFTP receiver's extra login limits (only the rdm user, 3 tries, 20 seconds) now sit inside its compose file, so there is no separate file to place next to it. Redeploy the receiver from the updated compose.sftp.yaml to switch them on (needs Docker Compose 2.23.1 or newer). The README's Keeping it safe section says what to check afterwards."
+  },
+  {
+   "id": "2026-11-15.619",
+   "date": "2026-12-23",
+   "title": "Android app: works offline",
+   "text": "In the Android app, the widget now keeps its last answer when the phone has no signal and says when it was fetched (\"offline, from 13:20\"). Buses that have already gone are dropped, and after 3 hours it gives up. Opening the app with no connection shows a \"Can't reach your Bus Tracker\" screen with Try again (it also retries by itself when the signal returns) instead of the setup screen. Needs the new app build."
   }
  ]
 }
