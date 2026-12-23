@@ -457,6 +457,14 @@ def status():
         out["hours"] = [{"h": r[0], "rows": r[1]} for r in q("SELECT (actual-?)/3600, COUNT(*) FROM stop_times WHERE actual>=? GROUP BY 1 ORDER BY 1", (since, since))]
         out["gaps"] = [{"from": r[0], "to": r[1], "why": r[2]} for r in q("SELECT started, ended, why FROM gaps ORDER BY started DESC LIMIT 10")]
         out["positions"] = q("SELECT COUNT(*) FROM positions")[0][0]
+        out["tables"] = {t: q("SELECT COUNT(*) FROM " + t)[0][0] for t in ("trips", "gaps", "day_hashes", "flush_log")}     # small tables, for the Data archive page
+        lo, hi = q("SELECT MIN(ts), MAX(ts) FROM positions")[0]; out["pos_span"] = [lo, hi] if lo else []
+        pd = []
+        if lo:      # positions per UTC day, by index range (the table only keeps a couple of days, the rest is in the archive)
+            d0 = lo - lo % 86400
+            for t0 in range(d0, hi + 1, 86400)[-8:]: pd.append({"date": datetime.datetime.fromtimestamp(t0, datetime.timezone.utc).strftime("%Y-%m-%d"), "rows": q("SELECT COUNT(*) FROM positions WHERE ts>=? AND ts<?", (t0, t0 + 86400))[0][0]})
+        out["pos_days"] = pd
+        fl = q("SELECT MIN(service_date), MAX(service_date) FROM stop_times")[0]; out["st_span"] = [fl[0] or "", fl[1] or ""]
         try: out["proof"] = histproof.status()
         except Exception as e: out["proof"] = {"error": repr(e)[:120]}
         try: out["archive"] = histarchive.status()

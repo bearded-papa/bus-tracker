@@ -171,7 +171,7 @@ function paintBack(){const pb=document.getElementById('pback');if(!pb)return;con
 window.paintPageBack=paintBack;
 function renderPage(){
   try{syncJMarks()}catch(e){}   // From and To labels on the map only while the Plan page is open or a journey is showing
-  document.body.classList.toggle('page-open',!!pageOpen);
+  document.body.classList.toggle('page-open',!!pageOpen);document.body.classList.toggle('page-wide',pageOpen==='archive');
   navMark();
   paintBack();
   document.getElementById('page').hidden=!pageOpen;

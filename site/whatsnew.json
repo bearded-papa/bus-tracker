@@ -2005,6 +2005,12 @@
    "date": "2026-12-23",
    "title": "Bus record: tuning flush",
    "text": "On the Data archive page, a Tuning flush card suggests data worth removing (bad matches, days that matched poorly) with a ready-written reason you can edit. A flush needs a reason, a typed confirmation naming the exact row count, and a checked snapshot of the history file first; raw positions are never touched and today is never flushed. Every flush is written to an append-only, hash-chained log shown on the page and downloadable. Setting the date the tuning period ends locks flushing for good. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.627",
+   "date": "2026-12-23",
+   "title": "Data archive: wide layout and more figures",
+   "text": "On a laptop the Data archive page now opens wide, with the cards in columns. New cards show every table inside the history file with the dates they cover, stop times per day and bus positions per day as charts, and the archive month by month with a download for each. The snapshot list now shows all the kept copies. Needs the API redeployed for the new figures."
   }
  ]
 }

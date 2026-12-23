@@ -16,14 +16,22 @@ export function initArchive(dep){
     const path=document.createElementNS(NS,'path');path.setAttribute('d','M'+xy.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L'));path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');path.setAttribute('stroke-linejoin','round');s.append(path);
     return s;
   }
+  // Bars, one per day, with the date under the first, middle and last bar.
+  function bars(vals,labels,title){
+    const w=300,h=70,n=vals.length||1,bw=w/n,mx=Math.max(1,...vals);
+    const sv=document.createElementNS(NS,'svg');sv.setAttribute('viewBox','0 0 '+w+' '+(h+16));sv.setAttribute('role','img');sv.setAttribute('aria-label',title);sv.style.cssText='width:100%;height:auto;display:block';
+    vals.forEach((v,i)=>{const r=document.createElementNS(NS,'rect'),bh=Math.max(v?1.5:0,v/mx*h);r.setAttribute('x',i*bw+1);r.setAttribute('width',Math.max(1,bw-2));r.setAttribute('y',h-bh);r.setAttribute('height',bh);r.setAttribute('rx','1.5');r.setAttribute('fill','currentColor');r.setAttribute('opacity','.55');const t=document.createElementNS(NS,'title');t.textContent=labels[i]+': '+num(v);r.append(t);sv.append(r)});
+    [0,Math.floor((n-1)/2),n-1].forEach((i,k)=>{if(!labels[i])return;const t=document.createElementNS(NS,'text');t.setAttribute('x',k===0?0:k===2?w:w/2);t.setAttribute('y',h+13);t.setAttribute('font-size','10');t.setAttribute('fill','currentColor');t.setAttribute('opacity','.7');t.setAttribute('text-anchor',k===0?'start':k===2?'end':'middle');t.textContent=labels[i].length===10?labels[i].slice(5):labels[i];sv.append(t)});
+    return sv;
+  }
   async function drawArchivePage(){
-    const d=document.getElementById('parchive');d.innerHTML='';
+    const d=document.getElementById('parchive');d.innerHTML='';d.classList.add('arcpage');
     hero(d,'🗄','Data archive','Where the bus record is kept, how safe it is, and how to get a copy. Nothing here changes what the map or alerts do.','t-teal');
     let h=null,err='';
     try{h=await api('GET','/history')}catch(e){err=String(e&&e.message||e)}
     const a=h&&h.archive;
     if(!a||a.error){const c=el('div','wncard');c.append(el('small',null,!h?(err.includes('404')?'The server needs updating for this page.':'The server did not answer ('+err+').'):'The archive is not available yet: '+((a&&a.error)||'the server needs updating')));d.append(c);return}
-    const lr=a.last,disk=h.disk,sn=(a.snapshots||[]).slice(-7).reverse();
+    const lr=a.last,disk=h.disk,sn=(a.snapshots||[]).slice().reverse();
     const bad=[],warn=[];
     if(lr&&!lr.ok)bad.push('Last night\'s run failed');
     if(sn.some(s=>!s.ok))bad.push('A snapshot failed its check');
@@ -62,6 +70,33 @@ export function initArchive(dep){
     else hold.append(el('small',null,'The size chart appears after two nightly runs.'));
     d.append(hold);
 
+    // In the history file: every table, with dates
+    const tb=h.tables||{},hf=el('div','wncard');hf.append(el('b',null,'Inside the history file'));
+    hf.append(el('small',null,'The working file the recorder writes to ('+size(h.file_bytes||0)+'). Raw positions leave it for the archive once they are over 48 hours old.'));
+    [['Stop times',h.rows],['Runs (one per bus trip seen)',h.runs],['Planned trips',tb.trips],['Bus positions',h.positions],['Periods with no data',tb.gaps],['Daily hashes',tb.day_hashes],['Flush log entries',tb.flush_log]].forEach(([k,v])=>{if(v!=null)rw(hf,k,num(v))});
+    if((h.st_span||[])[0])rw(hf,'Stop times cover',h.st_span[0]+' to '+h.st_span[1]);
+    if((h.pos_span||[]).length)rw(hf,'Positions cover',when(h.pos_span[0])+' to '+when(h.pos_span[1]));
+    d.append(hf);
+    // Per day charts
+    if(true){
+      const ch=el('div','wncard');ch.append(el('b',null,'Per day'));
+      if((h.days||[]).length>1){ch.append(el('small',null,'Stop times saved per service day'));ch.append(bars(h.days.map(x=>x.rows),h.days.map(x=>x.date),'Stop times per day'))}
+      if((h.pos_days||[]).length>1){ch.append(el('small',null,'Bus positions in the history file per day (UTC)'));ch.append(bars(h.pos_days.map(x=>x.rows),h.pos_days.map(x=>x.date),'Positions per day'))}
+      const tr=((h.proof&&h.proof.trend)||[]).filter(t=>t.matched+t.unmatched>0);
+      if(tr.length>1){ch.append(el('small',null,'Share of buses matched to a timetable trip, per day (%)'));ch.append(bars(tr.map(t=>Math.round(t.matched/(t.matched+t.unmatched)*100)),tr.map(t=>t.date),'Match rate per day'))}
+      if((h.hours||[]).length>1){ch.append(el('small',null,'Stop times saved per hour, last 24 hours'));ch.append(bars(h.hours.map(x=>x.rows),h.hours.map(x=>'+'+x.h+'h'),'Stop times per hour'))}
+      const hs=(a.snapshots||[]).filter(x=>x.name==='history');
+      if(hs.length>1){ch.append(el('small',null,'History snapshot size over time (MB)'));ch.append(bars(hs.map(x=>Math.round(x.bytes/1048576)),hs.map(x=>new Date(x.at*1000).toISOString().slice(0,10)),'Snapshot size'))}
+      if(ch.children.length>1)d.append(ch);
+    }
+    // Archive by month
+    if((a.files||[]).length){
+      const mo=el('div','wncard');mo.append(el('b',null,'Archive by month'));
+      mo.append(el('small',null,'One file a month (UTC) of raw bus positions. Together '+size(a.total_bytes||0)+'.'));
+      a.files.slice().reverse().forEach(f=>{const r=el('div','strow');r.append(el('span',null,f.month));const b=el('b',null,size(f.bytes)+' · ');const l=el('a',null,'CSV');l.href='api/history/archive/'+f.month+'.csv';l.setAttribute('download','');b.append(l);r.append(b);mo.append(r)});
+      d.append(mo);
+    }
+
     // Disk space
     if(disk){
       const dk=el('div','wncard');dk.append(el('b',null,'Disk space'));
@@ -74,7 +109,7 @@ export function initArchive(dep){
 
     // Snapshots
     const sc=el('div','wncard');sc.append(el('b',null,'Checked snapshots'));
-    sc.append(el('small',null,'A copy of the whole history file is taken each night and checked. The last 7 are kept.'));
+    sc.append(el('small',null,'A copy of the whole history file is taken each night and checked. The newest 7 of each are kept.'));
     if(!sn.length)sc.append(el('small',null,'None yet.'));
     sn.forEach(s=>{const r=el('div','strow');r.append(el('span',null,s.name+' · '+when(s.at)+' · '+size(s.bytes)));r.append(el('b',s.ok?'stok':'stbad',s.ok?'check OK':s.check));sc.append(r)});
     rw(sc,'Restore test',a.restore_tested?(a.restore_due?'due · last '+when(a.restore_tested):'done '+when(a.restore_tested)):'due: never done',a.restore_due?'stbad':'stok');
