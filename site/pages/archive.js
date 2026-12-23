@@ -62,6 +62,21 @@ export function initArchive(dep){
     const all=bad.concat(warn);sum.append(el('span',null,all.length?all.join(' · '):'Copied, checked and fetched'));
     d.append(sum);
 
+    // What is kept, and why: every kind of data, where it lives, how long, and what it is for
+    {
+      const k=a.kept||{records:[],proof:null,timetables:{count:0,bytes:0,last:null}},kc=el('div','wncard');kc.append(el('b',null,'What is kept, and why'));
+      kc.append(el('small',null,'Four things are kept for good, so any figure can be checked years later. The snapshots are only a safety net. Nothing is thrown away to save space.'));
+      const row=(title,tag,tagcls,what,why,now)=>{const r=el('div','keeprow'),t=el('div','keephead');t.append(el('b',null,title));t.append(el('span','keeptag '+tagcls,tag));r.append(t);r.append(el('small',null,what));const w=el('small',null);w.append(el('i',null,'Why: '));w.append(document.createTextNode(why));r.append(w);if(now){const n=el('small','keepnow',now);r.append(n)}kc.append(r)};
+      const pf=a.files||[],pm=pf.length,rec=k.records||[],rd=rec.reduce((x,e)=>x+e.days,0),rst=rec.reduce((x,e)=>x+e.stop_times,0),tt=k.timetables||{};
+      row('1. Raw bus positions','Kept for good','stok','Every position the feed gave, copied nightly into one file per month once it is over 48 hours old (positions-YYYY-MM).','They are the evidence. Anyone can re-run the matching on them if the rules change or someone doubts a figure.',pm?pm+' month'+(pm>1?'s':'')+' held, '+size(a.total_bytes):'Nothing copied yet: the first copy is made on a night after the data is 48 hours old.');
+      row('2. Stop times, runs and trips','Kept for good','stok','Every stop time we saved, with each bus run and each planned trip, copied nightly for finished days (records-YYYY-MM).','Every percentage on every page is counted from these rows. Until now they only lived in the history file and its 7 snapshots.',rec.length?num(rst)+' stop times over '+rd+' finished day'+(rd===1?'':'s')+' in '+rec.length+' file'+(rec.length>1?'s':'')+', '+size(rec.reduce((x,e)=>x+e.bytes,0)):'Nothing exported yet: the first export is made tonight.');
+      row('3. Proof records','Kept for good','stok','The method log, daily hashes, gaps, flush log and timetable log, rewritten nightly (proof.sqlite). A few KB.','They show the rules never changed quietly, no day was edited, and every period with no data is on record.',k.proof?'Written '+ago(k.proof.at)+', '+size(k.proof.bytes):'Not written yet: tonight.');
+      row('4. Timetable files','Kept for good','stok','A compressed copy of the timetable file whenever its content changes (timetables/).','A bus is only late or early against the plan of that day. Timetables change, so without the file in use then, an old figure cannot be re-checked.',tt.count?tt.count+' cop'+(tt.count>1?'ies':'y')+' kept, '+size(tt.bytes)+(tt.last?', latest dated '+tt.last.date:''):'Not copied yet: tonight.');
+      row('Safety snapshots','Safety net only','stwarn','7 rolling, integrity-checked copies of the whole history file. The oldest is deleted each night.','They protect against a damaged file or a mistake. They are not an archive: copies 1 to 4 are, and need your other machine to hold them too.',(a.snapshots||[]).filter(x=>x.name==='history').length+' held');
+      const nt=el('small',null,'Not kept on purpose: positions younger than 48 hours (they are in the live file until copied) and days you flush from the tuning period. Those flushes are in the flush log, with your reason, and the flushed days are also removed from copy 2 on the next nightly run.');kc.append(nt);
+      d.append(kc);
+    }
+
     // Last night's run
     const run=el('div','wncard');run.append(el('b',null,'Last night\'s run'));
     const rw=(c,k,v,cls)=>{const r=el('div','strow');r.append(el('span',null,k));r.append(el('b',cls||null,v));c.append(r)};

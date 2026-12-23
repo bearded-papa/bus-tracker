@@ -2041,6 +2041,12 @@
    "date": "2026-12-23",
    "title": "Data archive: restore test fix and copy set-up guide",
    "text": "The 'Test a restore now' button showed no result on a big history file because checking it takes longer than a web request may wait. It now runs in the background: the button says Testing…, the page updates itself, and the result (or why it failed) is shown with the snapshot and live counts, and a pass counts as the restore test. The Copy off the Dell card also has a collapsible guide to copying the archive to another machine with rsync over SSH, a ready script and a nightly cron line. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.633",
+   "date": "2026-12-23",
+   "title": "Data archive: keep stop times, proof records and timetables for good, and show what is kept",
+   "text": "Besides raw positions, the nightly run now also copies every finished day of stop times, runs and trips into one file per month (records-YYYY-MM), writes the method log, daily hashes, gaps, flush log and timetable log into proof.sqlite, and keeps a compressed copy of each new timetable file in timetables/. The Data archive page has a new card, What is kept, and why, that lists each kind, how long it is kept, what it is for and what is held now. Days you flush are also removed from the monthly records on the next run. Needs the API redeployed; these files appear in the archive folder your other machine copies."
   }
  ]
 }
