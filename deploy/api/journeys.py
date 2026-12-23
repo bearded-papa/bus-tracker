@@ -1,6 +1,12 @@
 """Checks and tidies the saved journeys, places and trips that the page sends (no state, no network). Moved out of server.py."""
 
 
+def _dropped(what, e):
+    """A saved item that did not pass the checks is left out of the save: say so in the server log instead of losing it silently."""
+    import time
+    print(time.strftime("%H:%M:%S"), "journeys: dropped a", what, "that did not pass the checks:", repr(e)[:100], flush=True)
+
+
 def _txt(v, n): return str(v)[:n] if isinstance(v, (str, int, float)) else ""
 def _num(v):
     if isinstance(v, bool) or not isinstance(v, (int, float)): raise ValueError
@@ -29,22 +35,22 @@ def clean_journeys(b):
                               "when": None if x.get("when") is None else int(_num(x["when"])), "arrive": bool(x.get("arrive"))})
             elif x.get("kind") == "trip":
                 items.append(_trip(x))
-        except Exception:
-            continue
+        except Exception as e:
+            _dropped("saved route or trip", e)
     places = []
     for p in (b.get("myplaces") or [])[:30]:
         try:
             q = _pt(p)
             if p.get("role") in ("home", "work"): q["role"] = p["role"]
             places.append(q)
-        except Exception: pass
+        except Exception as e: _dropped("map place", e)
     recents = []
     for p in (b.get("recents") or [])[:6]:
         try: recents.append(_pt(p))
-        except Exception: pass
+        except Exception as e: _dropped("recent place", e)
     # plans kept for one-off alert notifications (so any device can open them): same shape as a trip, newest ten
     kept = []
     for x in (b.get("kept") or [])[:10]:
         try: kept.append(_trip(x))
-        except Exception: pass
+        except Exception as e: _dropped("kept plan", e)
     return {"items": items, "myplaces": places, "recents": recents, "kept": kept}

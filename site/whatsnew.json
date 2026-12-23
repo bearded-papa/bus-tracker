@@ -1725,12 +1725,6 @@
    "text": "The Android test app now has a set-up guide that explains each setting in plain words: your server address, location all the time, notifications and battery Unrestricted. Each step can be skipped. Inside the app, Settings has a \"This app\" row with the server address, the permission states, run the guide again and sign out. The website looks the same everywhere else."
   },
   {
-   "id": "2026-11-15.582",
-   "date": "2026-12-22",
-   "title": "Shifts now finds your Home and Work pins",
-   "text": "The Shifts tab said \"no Home pin\" even when you had pinned Home and Work on the map. It now uses those map pins (and falls back to your Home and Work bus stops)."
-  },
-  {
    "id": "2026-11-15.580",
    "date": "2026-12-22",
    "title": "Android set-up guide moves on by itself",
@@ -1741,6 +1735,12 @@
    "date": "2026-12-22",
    "title": "Android app: icon shortcuts and share a place into the app",
    "text": "In the Android app, long-press the icon for Plan a journey, Near me and Saved. Sharing a place name from another app to Bus Tracker opens the planner with that place typed into Going to and searched, so you only tap the right result."
+  },
+  {
+   "id": "2026-11-15.582",
+   "date": "2026-12-22",
+   "title": "Shifts now finds your Home and Work pins",
+   "text": "The Shifts tab said \"no Home pin\" even when you had pinned Home and Work on the map. It now uses those map pins (and falls back to your Home and Work bus stops)."
   },
   {
    "id": "2026-11-15.583",
@@ -1815,16 +1815,16 @@
    "text": "The home-screen widget gets one quiet extra line under the buses, only when it matters: Leave in N min for your next daily leave-at journey, and a rain, ice or wind warning for the next hour at your stop. A bus that the Bus history recorder saw running 2 minutes or more late shows +N next to its minutes. On a dry, on-time day it looks as before. Needs the newest app (from the android-latest release) and an API redeploy. The always-on notification shows the same extras, and Status has a Widget and notification row."
   },
   {
-   "id": "2026-11-15.596",
-   "date": "2026-12-23",
-   "title": "Android app: location keeps updating by itself",
-   "text": "In the Android app the blue dot, Here and the Are you on this bus? card now start watching your location on their own. Before, they waited for the browser to say location was allowed, which the app's browser often does not say, so your position only changed when you asked for it."
-  },
-  {
    "id": "2026-11-15.595",
    "date": "2026-12-23",
    "title": "Android widget: scrollable, with labels",
    "text": "The home-screen widget is now a scrollable list with a label for each part: \"Nearest to you\" (the stop closest to where the phone last was, when location is allowed), \"Home\" and \"Work\", each showing its stop name and the next buses. A stop that is both nearest and your Home shows both labels once. Needs the newest app (android-latest release) and an API redeploy."
+  },
+  {
+   "id": "2026-11-15.596",
+   "date": "2026-12-23",
+   "title": "Android app: location keeps updating by itself",
+   "text": "In the Android app the blue dot, Here and the Are you on this bus? card now start watching your location on their own. Before, they waited for the browser to say location was allowed, which the app's browser often does not say, so your position only changed when you asked for it."
   },
   {
    "id": "2026-11-15.597",
@@ -1873,6 +1873,18 @@
    "date": "2026-12-23",
    "title": "Android widget: light and dark to match your phone",
    "text": "The widget now follows the phone's theme: a light card with dark text in light mode, the dark card as before in dark mode. On Android 12 and newer it flips the moment the theme does; on older versions at the next refresh (tap ↻). Needs the newest app (android-latest)."
+  },
+  {
+   "id": "2026-11-15.605",
+   "date": "2026-12-23",
+   "title": "Android widget: no empty gap under the buses",
+   "text": "The widget kept a blank line for warnings and for the leave-in and weather line even when there was nothing to say, which gave back some of the height saved earlier. Those lines now disappear when empty, so the widget fits its content. If it is still taller than you want, drag its bottom edge up. Needs the newest app (android-latest)."
+  },
+  {
+   "id": "2026-11-15.606",
+   "date": "2026-12-23",
+   "title": "Fewer silent failures (stage 1)",
+   "text": "Some background steps used to fail without a trace: the browser-notification check, alert and planner live-bus lookups, saving settings, saved stops, places and trips, and sign-in checks. They now leave a line in the recent problems list (shown on the Status page and in beta notes). On the server, a repeat with a broken week pattern, an unreadable timetable file, a failed demo reset and saved items that fail the checks are now written to the server log. Nothing changes on screen: no new pop-ups."
   },
   {
    "id": "2026-11-15.607",

@@ -1328,7 +1328,7 @@ def skip_note(r, day):
             a = datetime.date.fromisoformat(r["anchor"]); i = (((day - datetime.timedelta(days=day.weekday())) - a).days // 7) % len(wk)
             runs = ", ".join(_DAYN[d] for d in sorted(set(wk[i]))) or "no days"
             return f"not today: this is week {i + 1} of its {len(wk)}-week pattern, and that week runs {runs} ({_DAYN[day.weekday()]} is not one of them)"
-        except Exception: pass
+        except Exception as e: log("repeat week pattern not read, treated as plain days:", repr(e)[:100])
     return "not a day this one runs (it runs " + (", ".join(_DAYN[i] for i in sorted(set(r.get("days") or []))) or "no days") + ")"
 
 
@@ -1353,7 +1353,7 @@ def rule_runs(r, day):
         try:
             a = datetime.date.fromisoformat(r["anchor"])
             return day.weekday() in wk[(((day - datetime.timedelta(days=day.weekday())) - a).days // 7) % len(wk)]
-        except Exception: pass
+        except Exception as e: log("repeat week pattern not read, treated as plain days:", repr(e)[:100])
     return day.weekday() in r["days"]
 
 
@@ -1786,7 +1786,8 @@ def _day_json(date):
         try:
             with open(p) as f: d = json.load(f)
             if d.get("date") == date: return d
-        except Exception: pass
+        except FileNotFoundError: pass       # that day simply has no file
+        except Exception as e: log("timetable file not read:", p, repr(e)[:100])
     return None
 
 
@@ -2640,7 +2641,7 @@ def demo_loop():
         time.sleep(600)
         try:
             if accounts.demo_due(): reset_demo(); accounts.demo_reset_stamp()
-        except Exception: pass
+        except Exception as e: log("demo reset failed:", repr(e)[:100])
 
 
 def warm_shapes():
