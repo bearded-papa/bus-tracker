@@ -1969,6 +1969,12 @@
    "date": "2026-12-23",
    "title": "Train file receiver: limits now really apply",
    "text": "The receiver's extra login limits were being ignored, because its image does not read the folder they were put in. They are now added by a small start-up script in the compose file. After redeploying, check with: sshd -T | grep -iE \"allowusers|maxauthtries|logingracetime|maxstartups\" inside the container."
+  },
+  {
+   "id": "2026-11-15.621",
+   "date": "2026-12-23",
+   "title": "Android app: Leave by widget",
+   "text": "A second home-screen widget, \"Leave by\", shows when to set off for your next two repeats or planned trips (a Last bus reminder counts), with the bus to catch. A repeat more than an hour away shows the bus you would usually catch, marked \"usual\"; inside the hour it shows the real one. It keeps its last answer when offline. Tap it to open Saved. Needs the new app build and the API redeployed."
   }
  ]
 }

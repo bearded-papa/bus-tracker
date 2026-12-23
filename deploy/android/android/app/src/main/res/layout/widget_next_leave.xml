@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ll_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
+    android:background="@drawable/widget_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextView android:id="@+id/ll_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="LEAVE BY" android:textColor="@color/nb_blue" android:textStyle="bold" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/ll_refresh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="↻" android:textColor="@color/nb_blue" android:textSize="16sp" android:paddingStart="8dp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/ll_r1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="3dp" android:paddingBottom="3dp" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/ll_n1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/nb_stop" android:textStyle="bold" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/ll_b1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/nb_bus" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end">
+            <TextView android:id="@+id/ll_t1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:textColor="@color/nb_min" android:textStyle="bold" android:textSize="20sp" android:maxLines="1" />
+            <TextView android:id="@+id/ll_g1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:textColor="@color/nb_tag" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/ll_r2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="3dp" android:paddingBottom="3dp" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/ll_n2" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/nb_stop" android:textStyle="bold" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/ll_b2" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/nb_bus" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end">
+            <TextView android:id="@+id/ll_t2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:textColor="@color/nb_min" android:textStyle="bold" android:textSize="20sp" android:maxLines="1" />
+            <TextView android:id="@+id/ll_g2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:textColor="@color/nb_tag" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/ll_msg" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="@color/nb_stop" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" />
+</LinearLayout>

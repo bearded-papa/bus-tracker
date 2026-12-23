@@ -137,3 +137,42 @@ class NextNear(unittest.TestCase):
 
 
 if __name__ == "__main__": unittest.main()
+
+
+class LeaveList(unittest.TestCase):
+    """The leave-by widget: next repeats and planned trips, soonest first, the bus marked usual until the hour before."""
+    def run_leave(self, rules, rems, now=6 * 3600, found=None):
+        import datetime
+        old = (server.timetable, server._commute_find, server.STATE.get("commutes"), server.STATE.get("reminders"))
+        try:
+            d = {"date": "2026-12-23", "stops": [["H1", 53.0, -1.0, "Chestnut Centre", "h"]], "trips": []}
+            server.timetable = lambda: d; server.STATE["commutes"] = rules; server.STATE["reminders"] = rems
+            server._commute_find = lambda r, dd, nw: (found, "", 0, None)
+            return server.leave_list(2, now, datetime.datetime(2026, 12, 23, now // 3600, 0, tzinfo=server.LON))   # a Wednesday
+        finally:
+            server.timetable, server._commute_find, server.STATE["commutes"], server.STATE["reminders"] = old
+
+    def rule(self, name, t, **k):
+        r = {"id": name, "name": name, "time": t, "mode": "depart", "on": True, "days": [0, 1, 2, 3, 4, 5, 6]}; r.update(k); return r
+
+    def test_next_two_soonest_first_with_the_bus(self):
+        tr = ["328", "Work", "X", "O", 25140, [0], [25140], 0]
+        out = self.run_leave([self.rule("Work to Home", 16 * 3600 + 2040), self.rule("Home to Work", 6 * 3600 + 3360), self.rule("Late", 20 * 3600)], [], found=(25140, tr, None, None, 0))
+        self.assertEqual([i["name"] for i in out["items"]], ["Home to Work", "Work to Home"])
+        a = out["items"][0]
+        self.assertEqual((a["leave"], a["line"], a["bus"], a["stop"], a["mins"]), (6 * 3600 + 3360, "328", 25140, "Chestnut Centre", 56))
+
+    def test_more_than_an_hour_ahead_is_usual_then_set(self):
+        far = self.run_leave([self.rule("A", 9 * 3600)], [])["items"][0]
+        near = self.run_leave([self.rule("A", 6 * 3600 + 1800)], [])["items"][0]
+        self.assertEqual((far["kind"], near["kind"]), ("usual", "set"))
+        self.assertIsNone(far["bus"])      # no bus found: the time is still shown
+
+    def test_paused_and_other_day_repeats_and_past_ones_are_left_out(self):
+        out = self.run_leave([self.rule("P", 8 * 3600, on=False), self.rule("D", 8 * 3600, days=[0]), self.rule("Gone", 5 * 3600)], [])
+        self.assertEqual(out["items"], [])
+
+    def test_last_bus_reminder_counts_as_planned(self):
+        import time as _t
+        out = self.run_leave([], [{"kind": "lastbus", "leave": _t.time() + 600, "dest": "Home", "stop": "Market St", "line": "360", "bus": _t.time() + 1500}])
+        self.assertEqual((out["items"][0]["kind"], out["items"][0]["name"], out["items"][0]["line"]), ("planned", "Last bus to Home", "360"))
