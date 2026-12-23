@@ -2311,6 +2311,11 @@ class H(BaseHTTPRequestHandler):
                 for chunk in body: self.wfile.write(chunk.encode())
             except (BrokenPipeError, ConnectionResetError): pass
             self.close_connection = True; return
+        if self.path == "/api/history/flush_log.csv":   # the open flush log (admin only: checked in guarded())
+            body = history.histflush.log_csv().encode()
+            self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Disposition", 'attachment; filename="bus-record-flush-log.csv"'); self.send_header("Content-Length", str(len(body))); self.end_headers()
+            self.wfile.write(body); return
         if self.path.split("?")[0] == "/api/history/export.csv":   # admin only (checked in guarded()); a download, never cached
             try: days = int((urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("days") or ["1"])[0])
             except ValueError: days = 1
@@ -2363,6 +2368,14 @@ class H(BaseHTTPRequestHandler):
                 if b.get("run"): history.histarchive.start()
                 if b.get("restore_tested"): history.histarchive.mark_restore_tested()
                 return self.send(200, history.status())
+            if self.path == "/api/history/flush":   # preview / run / lock the tuning flush (admin only: checked in guarded())
+                b = self.body(); act = b.get("action"); who = getattr(_CTX, "name", "") or "admin"
+                try:
+                    if act == "preview": return self.send(200, history.histflush.preview(b.get("scope")))
+                    if act == "run": return self.send(200, history.histflush.flush(b.get("scope"), b.get("reason"), b.get("confirm"), who))
+                    if act == "lock": return self.send(200, history.histflush.set_tuning_end(b.get("date"), b.get("confirm"), who))
+                except ValueError as e: return self.send(400, {"error": str(e)})
+                return self.send(400, {"error": "unknown action"})
             if self.path == "/api/history":   # the lateness recorder's on/off switch (admin only: checked in guarded())
                 b = self.body(); history.set_on(None if b.get("on") is None else bool(b["on"]), b.get("stale"), b.get("daily")); return self.send(200, history.status())
             if self.path.startswith("/api/areas"):

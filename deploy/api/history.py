@@ -11,7 +11,7 @@ server.py hands in what it already knows (timetable, locate, parse_time...) thro
 """
 import csv, datetime, io, json, math, os, shutil, sqlite3, threading, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
-import histarchive, histproof      # these import this module back, so they only use it inside functions
+import histarchive, histproof, histflush      # these import this module back, so they only use it inside functions
 
 POLL = int(os.environ.get("HISTORY_SECONDS", "30"))
 KEEP_POSITIONS = 48 * 3600          # raw positions kept this long, to check a doubtful time against what the feed said
@@ -102,7 +102,7 @@ def conn():
         CREATE TABLE IF NOT EXISTS positions(ts INTEGER, vehicle TEXT, route TEXT, lat REAL, lon REAL, rec INTEGER);
         CREATE INDEX IF NOT EXISTS pos_ts ON positions(ts);
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);""")
-        histproof.schema(c); _db["c"] = c
+        histproof.schema(c); histflush.schema(c); _db["c"] = c
         try: histproof.record_method(c)
         except sqlite3.Error as e: DEP["log"]("method log:", repr(e)[:100])
     return _db["c"]
@@ -461,6 +461,8 @@ def status():
         except Exception as e: out["proof"] = {"error": repr(e)[:120]}
         try: out["archive"] = histarchive.status()
         except Exception as e: out["archive"] = {"error": repr(e)[:120]}
+        try: out["flush"] = histflush.status()
+        except Exception as e: out["flush"] = {"error": repr(e)[:120]}
         # Routes whose buses could not be matched to a timetable trip since the server started: the first thing to look at if the match share is low.
         out["unmatched_routes"] = [{"route": k, "buses": v["n"], "operator": v["op"], "origin": v["origin"], "why": max(v.get("why") or {"": 0}, key=lambda w: (v.get("why") or {"": 0})[w])} for k, v in sorted(ST["unm"].items(), key=lambda kv: -kv[1]["n"])[:10]]
         wk = (time.time() - 7 * 86400)
