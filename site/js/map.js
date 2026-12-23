@@ -477,7 +477,7 @@ function startFollowWatch(){
   if(followWatch!==null||!navigator.geolocation)return;
   if(manualLoc){showMe(L.latLng(manualLoc.lat,manualLoc.lon),0);return}
   const go=()=>{if(followWatch!==null||!followed)return;followWatch=navigator.geolocation.watchPosition(p=>{liveT=Date.now();showMe(L.latLng(p.coords.latitude,p.coords.longitude),p.coords.accuracy)},()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})};
-  if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')go()}).catch(()=>{});else go();
+  if(/BTCode\/\d+/.test(navigator.userAgent)||!navigator.permissions)go();else navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')go()}).catch(()=>{});
 }
 function stopFollowWatch(){if(followWatch!==null){try{navigator.geolocation.clearWatch(followWatch)}catch(e){}followWatch=null}}
 const routeLayer=L.layerGroup().addTo(map);let routeM=null,routeDotOpen=false;
