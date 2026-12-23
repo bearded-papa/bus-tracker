@@ -1993,6 +1993,12 @@
    "date": "2026-12-23",
    "title": "Bus record: proof and checks",
    "text": "Admin > Bus history has a new Proof and checks card. Every version of the recorder's matching rules is logged (date, what, why) and a rule that changes without a log entry shows red. Each night the day's stop times get a SHA-256 hash chained to the day before, so editing any past row breaks the chain. It also shows the match rate by day, the timetable files loaded, routes with too little data to judge, and downloads of every stop time (with the method version), the gaps and the hashes. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.625",
+   "date": "2026-12-23",
+   "title": "Data archive page",
+   "text": "The Data archive now has its own page (Admin > The server > Data archive, or the button on Bus history). It shows a status banner (All good / Needs a look / Needs attention), last night's run, what is held (stop times, positions, archive size, days archived) with a size-over-time line, disk space with how long it lasts at the current growth, the checked snapshots and restore test, when your other machine last fetched the files, and downloads by month. Needs the API redeployed for the size chart; the page itself is just the site."
   }
  ]
 }
