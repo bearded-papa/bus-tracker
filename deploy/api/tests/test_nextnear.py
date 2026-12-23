@@ -87,5 +87,14 @@ class NextNear(unittest.TestCase):
             self.assertNotIn("warns", server.next_near(53.0, -1.0, 3, 6 * 3600))
         finally: D["trips"].pop()
 
+    def test_a_disruption_is_not_a_widget_line(self):
+        old = server.disruptions.view
+        server.disruptions.view = lambda: {"items": [{"summary": "Roadworks on the A62", "stops": [str(D["stops"][0][0])], "lines": ["10"]}]}
+        try:
+            r = server.next_near(53.0, -1.0, 3, 6 * 3600)
+            self.assertNotIn("Roadworks", " ".join(r.get("warns") or []))
+            self.assertNotIn("warns", r)
+        finally: server.disruptions.view = old
+
 
 if __name__ == "__main__": unittest.main()
