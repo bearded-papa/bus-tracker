@@ -2486,6 +2486,29 @@ class H(BaseHTTPRequestHandler):
                             else: x.pop("shifts", None)
                     save_state(STATE)
                 return self.send(200, self.view())
+            if self.path.startswith("/api/commutes/") and self.path.endswith("/edit"):   # change a daily alert in place (same id, linked repeat, early-notice settings and shifts choice stay): any of name, time ("HH:MM"), mode, days
+                cid = self.path.split("/")[3]; b = self.body()
+                with LOCK:
+                    for x in STATE["commutes"]:
+                        if x["id"] != cid: continue
+                        new = {}
+                        if "name" in b: new["name"] = str(b["name"]).strip()[:30] or x.get("name", "Commute")
+                        if "time" in b:
+                            hh, mm = str(b["time"]).split(":"); secs = int(hh) * 3600 + int(mm) * 60
+                            if not 0 <= secs < 86400: raise ValueError
+                            new["time"] = secs
+                        if "mode" in b:
+                            if b["mode"] not in ("arrive", "depart") or (b["mode"] == "arrive" and not x.get("to")): raise ValueError
+                            new["mode"] = b["mode"]
+                            if b["mode"] == "arrive": new["follow"] = False
+                        if "days" in b and not x.get("weeks"):   # a rota (weeks pattern) keeps its own days
+                            days = sorted({int(d) for d in b["days"] if 0 <= int(d) <= 6})
+                            if not days: raise ValueError
+                            new["days"] = days
+                        x.update(new); x.pop("early_now", None)
+                        if x.get("mode") == "arrive": x["early"] = False
+                    save_state(STATE)
+                return self.send(200, self.view())
             if self.path.startswith("/api/commutes/") and self.path.endswith("/toggle"):
                 cid = self.path.split("/")[3]
                 with LOCK:
