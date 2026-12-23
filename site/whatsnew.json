@@ -1877,6 +1877,12 @@
   {
    "id": "2026-11-15.605",
    "date": "2026-12-23",
+   "title": "Android widget: no empty gap under the buses",
+   "text": "The widget kept a blank line for warnings and for the leave-in and weather line even when there was nothing to say, which gave back some of the height saved earlier. Those lines now disappear when empty, so the widget fits its content. If it is still taller than you want, drag its bottom edge up. Needs the newest app (android-latest)."
+  },
+  {
+   "id": "2026-11-15.606",
+   "date": "2026-12-23",
    "title": "Get me home button",
    "text": "A green Get me home button at the bottom of the map. One tap uses your location and your saved Home and shows the best way now (leave in X min, walk to which stop, which bus, home about when) plus two alternatives. A bus with a live position shows how late it is; one without says Timetable time. It checks again every minute while open, and shows the last way home tonight with a button to set the warning. Buses and walking only for now, no taxi price."
   }
