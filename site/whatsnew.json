@@ -1843,6 +1843,12 @@
    "date": "2026-12-23",
    "title": "Android widget: nearest stop only, with walk time and live buses",
    "text": "The home-screen widget now shows one place, the stop nearest to you (or your Home or Work stop for the time of day if none is within 900 m), with a clear label. It shows the walk to the stop and greys out buses you cannot reach in time, marks each bus as live (with how many stops away, or +N late) or scheduled, and adds one line when it matters: leave-in, rain, the last bus of the night, or a disruption at the stop. Needs the newest app (android-latest) and an API redeploy."
+  },
+  {
+   "id": "2026-11-15.600",
+   "date": "2026-12-23",
+   "title": "Android widget: smaller, one line per bus",
+   "text": "The widget is about half the height: the stop and the walk share one row, and each bus takes one line with its minutes and a small tag (live with stops away, +N late, or sched). It starts at a smaller size when you add it. Needs the newest app (android-latest)."
   }
  ]
 }
