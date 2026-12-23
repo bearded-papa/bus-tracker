@@ -16,3 +16,4 @@ services:
     command: "rdm:${SFTP_PASSWORD:?set SFTP_PASSWORD}:1000:1000"
     volumes:
       - ./inbox:/home/rdm/upload                              # shared folder, see above; RDM's folder path is /upload
+      - ./sshd-hardening.conf:/etc/ssh/sshd_config.d/hardening.conf:ro   # only the rdm user may log in, 3 tries, 20 seconds (README, Keeping it safe). Put sshd-hardening.conf next to this file

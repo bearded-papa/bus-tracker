@@ -24,7 +24,15 @@ RDM connects from the internet, so the receiver's port must be reachable from ou
 
 Check from another machine: `ssh -p <public port> <user>@<address>` should answer `Permission denied`, and an empty password must be refused.
 
-A password login on an open port gets probed by bots, so keep the password long and random. RDM says that behind a firewall you should contact them for the list of IP addresses they send from; if you get it, allow only those addresses to the port.
+A password login on an open port gets probed by bots, so keep the password long and random (see Keeping it safe below). RDM says that behind a firewall you should contact them for the list of IP addresses they send from; if you get it, allow only those addresses to the port.
+
+### Keeping it safe
+A port open to the internet is found by scanners within hours. Lines like `Failed password for root` in the receiver's log are those scanners being refused, not a break-in: the image already forbids root login, shells and port forwarding, and the only account is `rdm`, locked into its own folder. What you can do:
+1. **Use the extra limits (included).** Put `sshd-hardening.conf` (this folder) next to the compose file; the compose file mounts it. Only the `rdm` user may log in (every other name is refused before a password is asked), 3 tries per connection, 20 seconds to log in, and a cap on half-open connections. Passwords stay on because RDM's form has no key option, so the long random password is what protects the login. Not tried against the real image by me: after changing it, redeploy and check that Validate in RDM still logs in (`docker logs bus-tracker-sftp` shows a config error on start if one line is wrong).
+2. **Ask RDM for their source IP addresses and only allow those.** This is the strongest step. RDM's own text says to contact them for the list. Then limit the rule for this port (the Pangolin resource on the VPS, or the router or firewall rule) to those addresses. That rule is yours to change; nothing in this repository can.
+3. **Know what the logs can and cannot tell you.** Behind a Pangolin TCP tunnel every attempt shows the proxy's address (for example `172.18.x.x`), not the scanner's, so CrowdSec or fail2ban inside the Dell cannot ban the real sources. Limits on the VPS side (step 2) are where banning can work.
+4. **Switch it off between deliveries.** `docker compose stop` closes the door; `docker compose start` opens it. RDM only needs it when it delivers, so if you know the delivery time you can stop it the rest of the day. The tracker's every-minute inbox check keeps working with the receiver stopped, and the file is only picked up once it arrives. If RDM tries while it is stopped, that delivery fails, so only do this once you know the schedule.
+5. **Rotate the password** (change `SFTP_PASSWORD`, redeploy, and update the destination in RDM) if the log ever shows a successful login you did not expect (`Accepted password for rdm` from an address that is not RDM's).
 
 ## 3. Add the destination in RDM
 1. Sign in to RDM, then Manage, My file transfers, SFTP transfers, Add file destination.
