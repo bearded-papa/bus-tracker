@@ -232,7 +232,7 @@ def status(now=None):
     return {"last": last, "running": RUN["running"], "archived_to": archived_to(), "files": files, "total_bytes": sum(f["bytes"] for f in files), "growth": growth,
             "snapshots": snaps, "sizes": [[d, sz[d]] for d in days[-60:]], "days_held": len(days), "fetched": fetched, "fetch_age": (now - fetched) if fetched else None,
             "fetch_state": "never" if not fetched else "red" if now - fetched > FETCH_RED else "amber" if now - fetched > FETCH_AMBER else "ok",
-            "restore_tested": tested, "restore_check": rc, "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched")}
+            "restore_tested": tested, "restore_check": rc, "restore_running": RESTORE["running"], "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched")}
 
 
 def restore_check(now=None):
@@ -260,6 +260,21 @@ def restore_check(now=None):
     else:
         res["ok"] = True; res["why"] = "the snapshot opens, passes its integrity check and holds %s of the %s stop times now in the live file" % (format(res["counts"]["stop_times"], ","), format(res["live"]["stop_times"], ","))
     return _save_restore(res)
+
+
+RESTORE = {"running": False}
+
+
+def restore_start(now=None):
+    """Runs the restore check in a thread of its own: checking a snapshot of several hundred MB takes longer than a web request may wait. False when one is already running."""
+    if RESTORE["running"]: return False
+    RESTORE["running"] = True
+    def work():
+        try: restore_check(now)
+        except Exception as e: _save_restore({"ok": False, "at": int(time.time()), "why": "the test crashed: %s" % repr(e)[:100]})
+        finally: RESTORE["running"] = False
+    threading.Thread(target=work, daemon=True).start()
+    return True
 
 
 def _save_restore(res):

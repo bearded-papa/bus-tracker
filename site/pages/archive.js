@@ -144,9 +144,10 @@ export function initArchive(dep){
       if(rc.counts)rw(sc,'Snapshot holds',num(rc.counts.stop_times)+' stop times · '+num(rc.counts.runs)+' runs · '+num(rc.counts.trips)+' planned trips');
       if(rc.live)rw(sc,'Live file now',num(rc.live.stop_times)+' stop times · '+num(rc.live.runs)+' runs · '+num(rc.live.trips)+' planned trips');
     }
-    const rb=el('div','ntbar'),rnow=el('button','jtool','Test a restore now');
+    const rb=el('div','ntbar'),rnow=el('button','jtool',a.restore_running?'Testing…':'Test a restore now');rnow.disabled=!!a.restore_running;
     rnow.onclick=async()=>{rnow.disabled=true;rnow.textContent='Testing…';try{await api('POST','/history/archive',{restore_check:true});drawArchivePage()}catch(e){toastMsg((e&&e.detail)||'Could not run the test');rnow.disabled=false;rnow.textContent='Test a restore now'}};rb.append(rnow);
     const rt=el('button','jtool','I tested one by hand');rt.onclick=async()=>{rt.disabled=true;try{await api('POST','/history/archive',{restore_tested:true});toastMsg('Noted');drawArchivePage()}catch(e){toastMsg('Could not save');rt.disabled=false}};rb.append(rt);sc.append(rb);
+    if(a.restore_running){sc.append(el('small',null,'Testing the newest snapshot now. A big file takes a minute or two; this page updates itself.'));setTimeout(()=>{const pg=document.getElementById('parchive');if(pg&&!pg.hidden)drawArchivePage()},5000)}
     sc.append(el('small',null,'The test opens the newest snapshot read-only, checks it and compares it with the live file; nothing is changed. A pass counts as the restore test, which is due every 30 days.'));
     d.append(sc);
 
@@ -156,6 +157,21 @@ export function initArchive(dep){
     rw(cp,'Last fetched',a.fetch_state==='never'?'never':ago(a.fetched),a.fetch_state==='red'?'stbad':a.fetch_state==='amber'?'stwarn':a.fetch_state==='never'?null:'stok');
     if(a.fetch_state==='never')cp.append(el('small',null,'It should touch '+a.marker+' when it has copied the files.'));
     if(a.fetch_state==='amber'||a.fetch_state==='red')cp.append(el('small',a.fetch_state==='red'?'stbad':'stwarn','The copy is '+(a.fetch_state==='red'?'well':'a little')+' behind. Check the other machine is on and its fetch job is running.'));
+    const dt=el('details','arcdet');dt.append(el('summary',null,'How to set up the copy on another machine'));
+    const gp=(t)=>dt.append(el('p',null,t)),gc=(t)=>{const pre=el('pre',null,t);dt.append(pre)};
+    gp('This copies the archive files off the Dell with rsync over SSH, then touches the marker file so this page shows the copy is fresh. Use a machine that can reach the Dell over SSH with a key (no passwords in scripts). Replace USER@DELL with the login you use for the Dell.');
+    gp('1. On the Dell, the files are in the api-data folder of the bus tracker stack. The archive (one raw-positions file a month) is in history/archive and the checked snapshots are in history/backups. The usual path is:');
+    gc('/mnt/docker/appdata/dell/bus-tracker/api-data/history');
+    gp('2. Try one copy by hand from the other machine (it only downloads what is new):');
+    gc('mkdir -p ~/bus-archive\nrsync -avh --partial --progress USER@DELL:/mnt/docker/appdata/dell/bus-tracker/api-data/history/archive/ ~/bus-archive/');
+    gp('3. Save this as ~/bus-archive-fetch.sh and make it executable (chmod +x). It stops at the first error, so the marker is only touched after a good copy:');
+    gc('#!/bin/sh\nset -e\nDELL=USER@DELL\nSRC=/mnt/docker/appdata/dell/bus-tracker/api-data/history\nmkdir -p ~/bus-archive ~/bus-backups\nrsync -a --partial --exclude .fetched $DELL:$SRC/archive/ ~/bus-archive/\nrsync -a --partial $DELL:$SRC/backups/ ~/bus-backups/\nssh $DELL touch $SRC/archive/.fetched');
+    gp('The touch has to be allowed to write in that folder, which is owned by user id 1000 on the Dell. If it says permission denied, use a login that owns the folder, or run the touch with sudo.');
+    gp('4. Run it every night after the archive has finished (it starts after 03:30 UK time), for example at 04:30 with cron on Linux or a Mac (crontab -e):');
+    gc('30 4 * * * /home/YOU/bus-archive-fetch.sh');
+    gp('5. Check it worked: after a run, Last fetched above should say a few minutes ago. To check a copied file, run: sqlite3 ~/bus-archive/positions-2026-12.sqlite "PRAGMA integrity_check". On Windows use WSL, or tell me what machine it is and I will write the steps for it.');
+    gp('The red warning and the admin message appear if it has not fetched for 4 days.');
+    cp.append(dt);
     d.append(cp);
 
     // Tuning flush: suggestions with a written reason, a date range with presets, a per-day preview, a typed confirmation, a one-way lock, and the open log
