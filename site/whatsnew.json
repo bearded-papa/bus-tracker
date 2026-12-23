@@ -2029,6 +2029,12 @@
    "date": "2026-12-23",
    "title": "Data archive: fix 'server did not answer' (504)",
    "text": "The Data archive page asked the server for too much at once and timed out on a big history file. The flush figures (suggestions, suspect times chart, log) now load separately: the server works them out in the background, keeps the answer for 5 minutes and the page shows 'Loading the flush figures' until they arrive. The rest of the page no longer waits on them. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.632",
+   "date": "2026-12-23",
+   "title": "Data archive: restore test fix and copy set-up guide",
+   "text": "The 'Test a restore now' button showed no result on a big history file because checking it takes longer than a web request may wait. It now runs in the background: the button says Testing…, the page updates itself, and the result (or why it failed) is shown with the snapshot and live counts, and a pass counts as the restore test. The Copy off the Dell card also has a collapsible guide to copying the archive to another machine with rsync over SSH, a ready script and a nightly cron line. Needs the API redeployed."
   }
  ]
 }

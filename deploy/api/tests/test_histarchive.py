@@ -44,6 +44,18 @@ class Archive(unittest.TestCase):
         r = histarchive.restore_check(NOW); self.assertTrue(r["ok"], r["why"]); self.assertEqual(r["counts"]["stop_times"], 50)
         st = histarchive.status(NOW); self.assertEqual(st["restore_tested"], NOW); self.assertTrue(st["restore_check"]["ok"]); self.assertFalse(st["restore_due"])
 
+    def test_the_restore_check_can_run_in_a_thread_and_says_so_while_it_runs(self):
+        import time as _t
+        self.stop(50); histarchive.snapshot(NOW - 600)
+        self.assertTrue(histarchive.restore_start(NOW)); 
+        for _ in range(100):
+            if not histarchive.RESTORE["running"]: break
+            _t.sleep(0.05)
+        st = histarchive.status(NOW); self.assertFalse(st["restore_running"]); self.assertTrue(st["restore_check"]["ok"]); self.assertEqual(st["restore_tested"], NOW)
+        histarchive.RESTORE["running"] = True
+        try: self.assertFalse(histarchive.restore_start(NOW)); self.assertTrue(histarchive.status(NOW)["restore_running"])
+        finally: histarchive.RESTORE["running"] = False
+
     def test_the_restore_check_fails_on_a_damaged_snapshot_and_records_no_pass(self):
         self.stop(50); histarchive.snapshot(NOW - 600)
         f = os.path.join(histarchive.bdir(), sorted(x for x in os.listdir(histarchive.bdir()) if x.startswith("history-"))[-1])
