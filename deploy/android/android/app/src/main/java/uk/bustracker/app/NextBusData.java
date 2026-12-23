@@ -13,11 +13,14 @@ import org.json.JSONObject;
 
 /** Asks the person's server for the next buses at their Home or Work stop (/api/next), using the sign-in the app already holds. Used by the widget and the ongoing notification. */
 final class NextBusData {
-    static final class Bus { String line = "", to = "", time = ""; int mins; }
+    static final class Bus { String line = "", to = "", time = ""; int mins; int late; }
 
     static final class Result {
         String stop = "";
         String error = null;
+        String leave = "";      // "Leave in 7 min" for the next daily leave-at journey, empty when none
+        int leaveMins = -1;
+        String rain = "";       // a rain / ice / wind line for the next hour, empty when nothing is worth saying
         long fetchedAt = System.currentTimeMillis();
         final List<Bus> buses = new ArrayList<>();
     }
@@ -51,6 +54,9 @@ final class NextBusData {
             JSONObject st = o.optJSONObject("stop");
             if (st != null) r.stop = st.optString("name", "");
             if (o.optString("note").length() > 0) r.error = "Save a Home or Work pin or stop in Bus Tracker first.";
+            JSONObject lv = o.optJSONObject("leave");
+            if (lv != null) { r.leaveMins = lv.optInt("mins", -1); r.leave = lv.optString("name"); }
+            r.rain = o.optString("rain", "");
             JSONArray a = o.optJSONArray("buses");
             if (a != null) for (int i = 0; i < a.length(); i++) {
                 JSONObject b = a.getJSONObject(i);
@@ -59,6 +65,7 @@ final class NextBusData {
                 x.to = b.optString("to");
                 x.time = b.optString("time");
                 x.mins = b.optInt("mins");
+                x.late = b.optInt("late", 0);
                 r.buses.add(x);
             }
             if (r.error == null && r.buses.isEmpty()) r.error = "No more buses today at " + (r.stop.isEmpty() ? "your stop" : r.stop) + ".";
@@ -74,5 +81,16 @@ final class NextBusData {
     static String in(Result r, Bus b) {
         int left = b.mins - (int) ((System.currentTimeMillis() - r.fetchedAt) / 60000L);
         return left <= 0 ? "now" : left + " min";
+    }
+
+    /** The one quiet extra line under the buses: "Leave in 7 min for Work · rain around 07:00. Take a coat." Empty when there is nothing to say. */
+    static String extra(Result r) {
+        StringBuilder t = new StringBuilder();
+        if (r.leaveMins >= 0) {
+            int left = r.leaveMins - (int) ((System.currentTimeMillis() - r.fetchedAt) / 60000L);
+            t.append(left <= 0 ? "Leave now" : "Leave in " + left + " min").append(r.leave.isEmpty() ? "" : " for " + r.leave);
+        }
+        if (!r.rain.isEmpty()) t.append(t.length() > 0 ? " · " : "").append(r.rain);
+        return t.toString();
     }
 }

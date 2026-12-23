@@ -57,3 +57,31 @@ def pin_buses(d, pins, n, now, maxm=900):
             if r.get("buses"): return r
         if best is not None: return best
     return None
+
+
+LATE_MIN = 2          # minutes: a bus counts as late on the widget only from here
+LATE_WITHIN = 2700    # seconds: only a bus seen at this stop in the last 45 minutes tells us anything
+
+
+def lateness(rows, now_epoch):
+    """{line: minutes late} from recorder rows (route, planned, actual) at one stop: the most recent bus of each line seen in the last 45 minutes,
+    kept only when it is LATE_MIN or more late. Times are the recorder's, not a forecast for the next bus."""
+    best = {}
+    for route, planned, actual in rows:
+        if actual is None or planned is None or now_epoch - actual > LATE_WITHIN: continue
+        if route not in best or actual > best[route][0]: best[route] = (actual, round((actual - planned) / 60))
+    return {k: v[1] for k, v in best.items() if v[1] >= LATE_MIN}
+
+
+def leave_next(rules, runs_today, now, ahead=3 * 3600):
+    """The next daily "leave at" rule of the person's for today: {"name", "secs", "mins"} for the soonest one from 2 minutes ago to `ahead` seconds away, else None.
+    Only rules that are on and run today count; "arrive by" rules have no fixed leave time here so they are left out."""
+    best = None
+    for r in rules or []:
+        try:
+            if r.get("mode", "depart") != "depart" or not r.get("on", True) or not runs_today(r): continue
+            t = int(r["time"])
+        except (KeyError, TypeError, ValueError): continue
+        if not now - 120 <= t <= now + ahead: continue
+        if best is None or t < best["secs"]: best = {"name": str(r.get("name") or "")[:30], "secs": t, "mins": max(0, (t - now + 59) // 60)}
+    return best

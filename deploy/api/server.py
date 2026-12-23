@@ -1335,6 +1335,35 @@ def rule_runs(r, day):
     return day.weekday() in r["days"]
 
 
+def next_extras(r, now):
+    """Adds the widget's extras to a /api/next answer, each only when it matters and never at the cost of the answer: `late` on a bus (minutes, from the recorder),
+    `leave` (the next daily leave-at journey today) and `rain` (a line when rain, ice or wind is forecast for the next hour at the stop)."""
+    try:
+        today = datetime.datetime.now(LON).date()
+        with LOCK: rules = [dict(x) for x in STATE.get("commutes") or []]
+        lv = nextbus.leave_next(rules, lambda x: rule_runs(x, today), now)
+        if lv: r["leave"] = lv
+    except Exception as e: log("next leave skipped:", e)
+    st = r.get("stop"); d = timetable()
+    if st and d and r.get("buses"):
+        try:
+            code = str(st["code"]); idx = next((i for i, x in enumerate(d["stops"]) if str(x[0]) == code), None)
+            ep = int(time.time())
+            rows = history.conn().execute("SELECT route, planned, actual FROM stop_times WHERE stop=? AND actual>?", (code, ep - nextbus.LATE_WITHIN)).fetchall()
+            late = nextbus.lateness(rows, ep)
+            for b in r["buses"]:
+                if b["line"] in late: b["late"] = late[b["line"]]
+        except Exception as e: log("next lateness skipped:", e)
+        try:
+            if idx is not None:
+                wdata, _ = weather.forecast(d["stops"][idx][1], d["stops"][idx][2])
+                local = datetime.datetime.now(LON).replace(tzinfo=None)
+                wtxt = weather.walk_text(wdata, local, local) if wdata else ""
+                if wtxt: r["rain"] = wtxt
+        except Exception as e: log("next weather skipped:", e)
+    return r
+
+
 def _commute_window(r):
     """(mode, first second to look, last second to look, walk seconds) for a daily alert."""
     mode = r.get("mode", "depart")
@@ -1992,9 +2021,9 @@ class H(BaseHTTPRequestHandler):
             if not code:   # no Home / Work stop saved: use the Home / Work pins on the map (the nearest stop to the pin)
                 with LOCK: pins = list(((STATE.get("journeys") or {}).get("myplaces")) or [])
                 r = nextbus.pin_buses(timetable(), pins, n, now)
-                if r is not None: return self.send(200, r)
+                if r is not None: return self.send(200, next_extras(r, now))
                 return self.send(200, {"stop": None, "buses": [], "note": "no Home or Work stop or pin is saved"})
-            return self.send(200, nextbus.next_buses(timetable(), code, n, now))
+            return self.send(200, next_extras(nextbus.next_buses(timetable(), code, n, now), now))
         if self.path.split("?")[0] == "/api/timetable/days":   # which days' bus timetables can be loaded (today, tomorrow, the extra days): the Shifts check says "not checked" for the rest
             return self.send(200, {"days": areas.days_available()})
         if self.path.split("?")[0] == "/api/trains/scheduled":   # trains from the uploaded timetable file (tomorrow, or beyond the live board's 3 hours); no live delays
