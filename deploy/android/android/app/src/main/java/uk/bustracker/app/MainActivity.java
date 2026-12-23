@@ -167,7 +167,7 @@ public class MainActivity extends BridgeActivity {
         return null;
     }
 
-    /** A page of the server that cannot load (no connection, wrong address) shows the setup screen with the reason, so the address can be fixed. */
+    /** A page of the server that cannot load (no connection, wrong address) shows the offline screen with the reason; it retries by itself when the phone is back online, and links to the setup screen. */
     private static class AppClient extends BridgeWebViewClient {
         private final Bridge bridge;
         AppClient(Bridge bridge) { super(bridge); this.bridge = bridge; }
@@ -175,8 +175,8 @@ public class MainActivity extends BridgeActivity {
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame() && !request.getUrl().toString().startsWith(bridge.getLocalUrl())) {
-                String why = "Could not open your server (" + error.getDescription() + "). Check the address and your connection.";
-                view.loadUrl(bridge.getLocalUrl() + "/?err=" + Uri.encode(why));
+                String why = "Could not open your server (" + error.getDescription() + ").";
+                view.loadUrl(bridge.getLocalUrl() + "/offline.html?why=" + Uri.encode(why));      // "Can't reach your server" with Try again and a link to change the address
                 return;
             }
             super.onReceivedError(view, request, error);

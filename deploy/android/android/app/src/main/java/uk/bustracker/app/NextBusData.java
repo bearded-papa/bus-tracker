@@ -32,6 +32,7 @@ final class NextBusData {
         boolean other = false;         // there is a stop across the road, so the arrows show
         int leaveMins = -1;
         long fetchedAt = System.currentTimeMillis();
+        boolean offline = false;       // true when this is the last saved answer, shown because the phone could not reach the server
         final List<String> warns = new ArrayList<>();
         final List<Bus> buses = new ArrayList<>();
     }
@@ -87,40 +88,69 @@ final class NextBusData {
             byte[] buf = new byte[4096];
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            JSONObject o = new JSONObject(out.toString("UTF-8"));
-            r.label = o.optString("label");
-            JSONObject st = o.optJSONObject("stop");
-            if (st != null) r.stop = st.optString("name", "");
-            r.note = o.optString("note", "");
-            r.walk = o.optInt("walk", -1);
-            JSONObject lv = o.optJSONObject("leave");
-            if (lv != null) { r.leaveMins = lv.optInt("mins", -1); r.leave = lv.optString("name"); }
-            r.rain = o.optString("rain", "");
-            r.other = o.optBoolean("other", false);
-            JSONArray ws = o.optJSONArray("warns");
-            if (ws != null) for (int i = 0; i < ws.length(); i++) r.warns.add(ws.optString(i));
-            JSONArray a = o.optJSONArray("buses");
-            if (a != null) for (int i = 0; i < a.length(); i++) {
-                JSONObject b = a.getJSONObject(i);
-                Bus x = new Bus();
-                x.line = b.optString("line");
-                x.to = b.optString("to");
-                x.veh = b.optString("veh", "");
-                x.time = b.optString("time");
-                x.mins = b.optInt("mins");
-                x.late = b.optInt("late", 0);
-                x.away = b.optInt("away", -1);
-                x.live = b.optBoolean("live", false);
-                x.soon = b.optBoolean("soon", false);
-                r.buses.add(x);
-            }
-            if (r.buses.isEmpty() && r.note.isEmpty()) r.note = "No more buses today at " + (r.stop.isEmpty() ? "this stop" : r.stop) + ".";
+            String text = out.toString("UTF-8");
+            parse(r, text);
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("last" + (side(c) ? 1 : 0), text).putLong("lastAt" + (side(c) ? 1 : 0), r.fetchedAt).apply();     // kept for when the phone has no signal
         } catch (Exception e) {
+            Near old = lastAnswer(c);
+            if (old != null) return old;
             r.error = "No connection.";
         } finally {
             if (h != null) h.disconnect();
         }
         return r;
+    }
+
+    /** Reads the server's /api/next/near answer into r. */
+    private static void parse(Near r, String text) throws org.json.JSONException {
+        JSONObject o = new JSONObject(text);
+        r.label = o.optString("label");
+        JSONObject st = o.optJSONObject("stop");
+        if (st != null) r.stop = st.optString("name", "");
+        r.note = o.optString("note", "");
+        r.walk = o.optInt("walk", -1);
+        JSONObject lv = o.optJSONObject("leave");
+        if (lv != null) { r.leaveMins = lv.optInt("mins", -1); r.leave = lv.optString("name"); }
+        r.rain = o.optString("rain", "");
+        r.other = o.optBoolean("other", false);
+        JSONArray ws = o.optJSONArray("warns");
+        if (ws != null) for (int i = 0; i < ws.length(); i++) r.warns.add(ws.optString(i));
+        JSONArray a = o.optJSONArray("buses");
+        if (a != null) for (int i = 0; i < a.length(); i++) {
+            JSONObject b = a.getJSONObject(i);
+            Bus x = new Bus();
+            x.line = b.optString("line");
+            x.to = b.optString("to");
+            x.veh = b.optString("veh", "");
+            x.time = b.optString("time");
+            x.mins = b.optInt("mins");
+            x.late = b.optInt("late", 0);
+            x.away = b.optInt("away", -1);
+            x.live = b.optBoolean("live", false);
+            x.soon = b.optBoolean("soon", false);
+            r.buses.add(x);
+        }
+        if (r.buses.isEmpty() && r.note.isEmpty()) r.note = "No more buses today at " + (r.stop.isEmpty() ? "this stop" : r.stop) + ".";
+    }
+
+    /** The last good answer for the side now showing, marked offline, if it is under 3 hours old and still has a bus to come; else null. */
+    private static Near lastAnswer(Context c) {
+        try {
+            String k = side(c) ? "1" : "0";
+            android.content.SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            String text = p.getString("last" + k, null);
+            long at = p.getLong("lastAt" + k, 0);
+            if (text == null || System.currentTimeMillis() - at > 3L * 3600000L) return null;
+            Near r = new Near();
+            parse(r, text);
+            r.fetchedAt = at;
+            r.offline = true;
+            r.warns.clear();
+            for (int i = r.buses.size() - 1; i >= 0; i--) if (left(r, r.buses.get(i)) < 0) r.buses.remove(i);      // gone by now
+            return r.buses.isEmpty() ? null : r;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** Minutes still to go for a bus, counted down from when the answer arrived. */

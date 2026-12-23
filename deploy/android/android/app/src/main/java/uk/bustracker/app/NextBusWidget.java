@@ -61,7 +61,7 @@ public class NextBusWidget extends AppWidgetProvider {
         Intent fl = new Intent(c, NextBusWidget.class).setAction(ACTION_FLIP);
         v.setOnClickPendingIntent(R.id.nb_prev, PendingIntent.getBroadcast(c, 13, fl, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         v.setOnClickPendingIntent(R.id.nb_next, PendingIntent.getBroadcast(c, 14, fl, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-        v.setTextViewText(R.id.nb_stop, r.error != null ? r.error : r.stop.isEmpty() ? r.note : r.stop + (r.walk >= 0 ? "   \uD83D\uDEB6 " + r.walk + " min" : ""));
+        v.setTextViewText(R.id.nb_stop, r.error != null ? r.error : r.stop.isEmpty() ? r.note : r.stop + (r.walk >= 0 ? "   \uD83D\uDEB6 " + r.walk + " min" : "") + (r.offline ? "   \u00B7 offline, from " + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).format(new java.util.Date(r.fetchedAt)) : ""));
         int[] left = { R.id.nb_b1, R.id.nb_b2, R.id.nb_b3 };
         int[] mins = { R.id.nb_t1, R.id.nb_t2, R.id.nb_t3 };
         int[] tags = { R.id.nb_g1, R.id.nb_g2, R.id.nb_g3 };
