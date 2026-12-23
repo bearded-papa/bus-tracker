@@ -1873,6 +1873,12 @@
    "date": "2026-12-23",
    "title": "Android widget: light and dark to match your phone",
    "text": "The widget now follows the phone's theme: a light card with dark text in light mode, the dark card as before in dark mode. On Android 12 and newer it flips the moment the theme does; on older versions at the next refresh (tap ↻). Needs the newest app (android-latest)."
+  },
+  {
+   "id": "2026-11-15.605",
+   "date": "2026-12-23",
+   "title": "Android widget: no empty gap under the buses",
+   "text": "The widget kept a blank line for warnings and for the leave-in and weather line even when there was nothing to say, which gave back some of the height saved earlier. Those lines now disappear when empty, so the widget fits its content. If it is still taller than you want, drag its bottom edge up. Needs the newest app (android-latest)."
   }
  ]
 }
