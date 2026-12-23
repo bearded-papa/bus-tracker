@@ -2029,6 +2029,12 @@
    "date": "2026-12-23",
    "title": "Data archive: fix 'server did not answer' (504)",
    "text": "The Data archive page asked the server for too much at once and timed out on a big history file. The flush figures (suggestions, suspect times chart, log) now load separately: the server works them out in the background, keeps the answer for 5 minutes and the page shows 'Loading the flush figures' until they arrive. The rest of the page no longer waits on them. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.631",
+   "date": "2026-12-23",
+   "title": "Bus history: tidied now the archive has its own page",
+   "text": "The two stop-times charts on Bus history (last 24 hours and per day) are gone because the Data archive page shows them better. The Proof and checks card moved to the Data archive page too, since it is about the record rather than how the buses run. Bus history keeps recorder health, the match rate, bus companies, late stops, suspect times, unmatched buses and gaps, with a note pointing to the archive page."
   }
  ]
 }

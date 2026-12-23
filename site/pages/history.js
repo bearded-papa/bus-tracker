@@ -6,15 +6,6 @@ export function initHistory(dep){
   const ago=t=>{if(!t)return 'never';const s=Math.max(0,Math.round(Date.now()/1000-t));return s<90?s+' s ago':s<5400?Math.round(s/60)+' min ago':Math.round(s/3600)+' h ago'};
   const size=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB';
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
-  const NS='http://www.w3.org/2000/svg';
-  // One bar chart: values in a row, a label under the first, middle and last bar. Colours follow the page (currentColor), so dark mode needs nothing extra.
-  function bars(vals,labels,title){
-    const w=300,h=70,n=vals.length||1,bw=w/n,mx=Math.max(1,...vals);
-    const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 '+w+' '+(h+16));s.setAttribute('role','img');s.setAttribute('aria-label',title);s.style.cssText='width:100%;height:auto;display:block;color:#1a73e8';
-    vals.forEach((v,i)=>{const r=document.createElementNS(NS,'rect'),bh=Math.max(v?1.5:0,v/mx*h);r.setAttribute('x',i*bw+1);r.setAttribute('width',Math.max(1,bw-2));r.setAttribute('y',h-bh);r.setAttribute('height',bh);r.setAttribute('fill','currentColor');r.setAttribute('rx',2);const t=document.createElementNS(NS,'title');t.textContent=labels[i]+': '+v;r.append(t);s.append(r)});
-    [0,Math.floor((n-1)/2),n-1].forEach((i,k)=>{if(!labels[i])return;const t=document.createElementNS(NS,'text');t.setAttribute('x',k===0?0:k===2?w:w/2);t.setAttribute('y',h+13);t.setAttribute('font-size','10');t.setAttribute('fill','currentColor');t.setAttribute('opacity','.7');t.setAttribute('text-anchor',k===0?'start':k===2?'end':'middle');t.textContent=labels[i];s.append(t)});
-    return s;
-  }
   async function drawHistoryPage(){
     const d=document.getElementById('phistory');d.innerHTML='';
     hero(d,'🕰','Bus history','A quiet recorder that saves how late each bus runs. Nothing here changes what the map or alerts do.','t-teal');
@@ -51,16 +42,6 @@ export function initHistory(dep){
     const bar=el('div','ntbar');d.append(bar);
     const sw=el('button','jtool',h.on?'Switch recording off':'Switch recording on');sw.onclick=async()=>{sw.disabled=true;try{await api('POST','/history',{on:!h.on});toastMsg(h.on?'Recording switched off':'Recording switched on')}catch(e){toastMsg('Could not change it')}drawHistoryPage()};bar.append(sw);
     const rf=el('button','jtool','Refresh');rf.onclick=()=>drawHistoryPage();bar.append(rf);
-    if((h.hours||[]).length){   // rows saved in each of the last 24 hours: a dip or a hole is a gap in recording
-      const c=el('div','wncard');c.append(el('b',null,'Stop times saved, last 24 hours'));
-      const by={};h.hours.forEach(x=>by[x.h]=x.rows);const ks=Object.keys(by).map(Number),lo=Math.min(...ks),hi=Math.max(...ks),vals=[],lab=[];
-      for(let i=lo;i<=hi;i++){vals.push(by[i]||0);lab.push(new Date((Math.floor(Date.now()/1000)-24*3600+i*3600)*1000).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'}))}
-      c.append(bars(vals,lab,'Stop times saved per hour'));d.append(c);
-    }
-    if((h.days||[]).length>1){
-      const c=el('div','wncard');c.append(el('b',null,'Stop times saved per day'));
-      c.append(bars(h.days.map(x=>x.rows),h.days.map(x=>x.date.slice(5)),'Stop times saved per day'));d.append(c);
-    }
     const c2=el('div','wncard');
     if(h.closed_day){
       const ds=h.day_status||{},tot=(ds.seen||0)+(ds.partly||0)+(ds.none||0)||1;
@@ -90,23 +71,8 @@ export function initHistory(dep){
       c.append(el('small',null,(h.suspect_total||0).toLocaleString('en-GB')+' stop times in the last 7 days were more than an hour late or 15 minutes early, which is probably a bus matched to the wrong trip. Most affected routes first; tell Build what you see here.'));
       h.suspects.forEach(o=>{const r=el('div','strow');r.append(el('span',null,'Route '+o.route+' ('+o.operator+') · e.g. '+o.stop));r.append(el('b',null,o.avg_late+' min on average · '+o.rows+' times, '+o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
     }
-    if(h.proof&&!h.proof.error){   // what makes the figures checkable: method log, chained daily hashes, match trend, timetable changes, too little data
-      const p=h.proof,c=el('div','wncard');c.append(el('b',null,'Proof and checks'));
-      c.append(el('small',null,'Nothing here changes the figures. It lets anyone check them: the rules are logged, each day is fingerprinted, and the raw rows can be downloaded.'));
-      const rw=(k,v,cls)=>{const r=el('div','strow');r.append(el('span',null,k));r.append(el('b',cls||null,v));c.append(r)};
-      rw('Matching rules',p.method_ok?'match the method log':'CHANGED without a log entry',p.method_ok?'stok':'stbad');
-      rw('Daily hashes',p.chain.days?(p.chain.ok?'chain intact over '+p.chain.days+' days':'BROKEN at '+p.chain.bad):'none yet (first one after 04:00)',p.chain.days?(p.chain.ok?'stok':'stbad'):null);
-      rw('Periods with no data',String(p.gap_count||0));
-      if((p.method_log||[]).length){c.append(el('b',null,'Method log'));p.method_log.forEach(m=>{const r=el('div','strow');r.append(el('span',null,'v'+m.version+' · '+when(m.at)));r.append(el('b',m.version==='unlogged'?'stbad':null,m.what));c.append(r);c.append(el('small',null,'Why: '+m.why))})}
-      if((p.trend||[]).length){c.append(el('b',null,'Match rate by day'));p.trend.forEach(t=>{const tot=t.matched+t.unmatched,r=el('div','strow');r.append(el('span',null,t.date));r.append(el('b',null,(tot?Math.round(t.matched/tot*100):0)+'% of '+tot.toLocaleString('en-GB')+' buses ('+t.outside+' start outside your area)'));c.append(r)})}
-      if((p.timetables||[]).length){c.append(el('b',null,'Timetable files loaded'));p.timetables.forEach(t=>{const r=el('div','strow');r.append(el('span',null,when(t.at)));r.append(el('b',null,'dated '+t.date+' · '+t.trips.toLocaleString('en-GB')+' trips'));c.append(r)})}
-      if((p.cannot_judge||[]).length){c.append(el('b',null,'Too little data to judge ('+p.cannot_judge_total+' routes)'));p.cannot_judge.forEach(t=>{const r=el('div','strow');r.append(el('span',null,'Route '+t.route));r.append(el('b',null,t.rows+' stop times in 7 days · '+t.trips+' planned trips'));c.append(r)})}
-      if((p.hashes||[]).length){c.append(el('b',null,'Daily hashes (chained)'));p.hashes.slice(0,7).forEach(x=>{const r=el('div','strow');r.append(el('span',null,x.date+' · '+x.rows.toLocaleString('en-GB')+' rows'));const b=el('b',null,x.hash.slice(0,16)+'…');b.title=x.hash;r.append(b);c.append(r)})}
-      const bar=el('div','ntbar');[['stop_times.csv','Every stop time (CSV)'],['gaps.csv','Gaps (CSV)'],['hashes.csv','Daily hashes (CSV)']].forEach(([f,t])=>{const l=el('a','jtool',t);l.href='api/history/'+f;l.setAttribute('download','');bar.append(l)});c.append(bar);
-      d.append(c);
-    }
     if(h.archive&&!h.archive.error){   // the full archive view has its own page
-      const a=h.archive,c=el('div','wncard');c.append(el('b',null,'Data archive'));
+      const a=h.archive,c=el('div','wncard');c.append(el('b',null,'Data archive'));c.append(el('small',null,'The charts of what is saved, the proof and checks, backups, route coverage and the tuning flush are all on the Data archive page.'));
       const lr=a.last,r=el('div','strow');r.append(el('span',null,'Last nightly run'));r.append(el('b',lr?(lr.ok?'stok':'stbad'):null,lr?(lr.ok?'OK · ':'FAILED · ')+when(lr.at):'not run yet'));c.append(r);
       const bar=el('div','ntbar'),go=el('button','jtool','Open the Data archive page');go.onclick=()=>dep.open('archive');bar.append(go);c.append(bar);d.append(c);
     }
