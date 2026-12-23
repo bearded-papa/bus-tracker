@@ -19,17 +19,12 @@ export function initHistory(dep){
     sum.append(el('span',null,h.error?h.error:'last check '+ago(h.last_poll)+', newest bus '+ago(h.last_bus)));
     d.insertBefore(sum,box);
     row('Recording',h.on?'on':'off',h.on?'stok':'stbad');
-    row('Stop times saved',String((h.rows||0).toLocaleString('en-GB')));
-    row('Bus runs seen',String((h.runs||0).toLocaleString('en-GB')));
-    row('File size',size(h.file_bytes||0));
     row('Last check',when(h.last_poll));
     row('Newest bus record',when(h.last_bus));
     row('Request boxes',String(h.tiles||0)+' every '+h.poll_seconds+' s');
     if(h.matched_share_inside!=null&&h.outside)row('Matched, buses starting inside your map area',Math.round(h.matched_share_inside*100)+'% ('+h.outside+' buses start outside it and cannot be matched)',h.matched_share_inside<.7?'stbad':'stok');
     if(h.matched_share!=null)row('Matched to a timetable trip',Math.round(h.matched_share*100)+'% ('+h.matched+' of '+(h.matched+h.unmatched)+' since the server started)',h.matched_share<.7?'stbad':'stok');
-    row('Raw positions kept (2 days)',String((h.positions||0).toLocaleString('en-GB')));
     if(h.errors)row('Failed checks since start',String(h.errors));
-    if(h.disk)row('Disk space free',(h.disk.free/1073741824).toFixed(1)+' GB of '+(h.disk.total/1073741824).toFixed(0)+' GB'+(h.disk.low?' (low)':''),h.disk.low?'stbad':'stok');
     if(h.plan){   // the data-gathering plan: a countdown and what to do at each check-in (admins also get a message when each one is due)
       const pl=h.plan,c=el('div','wncard');c.append(el('b',null,'Data-gathering plan'));
       const day=86400,nowS=Math.floor(Date.now()/1000);
@@ -72,16 +67,15 @@ export function initHistory(dep){
       h.suspects.forEach(o=>{const r=el('div','strow');r.append(el('span',null,'Route '+o.route+' ('+o.operator+') · e.g. '+o.stop));r.append(el('b',null,o.avg_late+' min on average · '+o.rows+' times, '+o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
     }
     if(h.archive&&!h.archive.error){   // the full archive view has its own page
-      const a=h.archive,c=el('div','wncard');c.append(el('b',null,'Data archive'));c.append(el('small',null,'The charts of what is saved, the proof and checks, backups, route coverage and the tuning flush are all on the Data archive page.'));
+      const a=h.archive,c=el('div','wncard');c.append(el('b',null,'Data archive'));c.append(el('small',null,'What is saved and how big it is, the disk, proof and checks, backups, downloads and the tuning flush are all on the Data archive page.'));
       const lr=a.last,r=el('div','strow');r.append(el('span',null,'Last nightly run'));r.append(el('b',lr?(lr.ok?'stok':'stbad'):null,lr?(lr.ok?'OK · ':'FAILED · ')+when(lr.at):'not run yet'));c.append(r);
       const bar=el('div','ntbar'),go=el('button','jtool','Open the Data archive page');go.onclick=()=>dep.open('archive');bar.append(go);c.append(bar);d.append(c);
     }
-    const c4=el('div','wncard');c4.append(el('b',null,'Messages and download'));
+    const c4=el('div','wncard');c4.append(el('b',null,'Messages'));
     const nt=h.notes||{};
     const nsw=(txt,key)=>{const b=el('button','jtool',txt+': '+(nt[key]?'on':'off'));b.onclick=async()=>{b.disabled=true;try{await api('POST','/history',{[key]:!nt[key]});drawHistoryPage()}catch(e){toastMsg('Could not save');b.disabled=false}};return b};
     c4.append(el('small',null,'Admins get a message if no bus is saved for 30 minutes, or the disk is nearly full, and a daily summary each morning.'));
     const nb=el('div','ntbar');nb.append(nsw('Quiet or full-disk message','stale'),nsw('Daily summary','daily'));c4.append(nb);
-    const dl=el('div','ntbar');[[1,'Download 1 day (CSV)'],[7,'Download 7 days (CSV)']].forEach(([n,t])=>{const a=el('a','jtool',t);a.href='api/history/export.csv?days='+n;a.setAttribute('download','');dl.append(a)});c4.append(dl);
     d.append(c4);
     if((h.unmatched_routes||[]).length){
       const c=el('div','wncard');c.append(el('b',null,'Buses not matched to a timetable trip'));

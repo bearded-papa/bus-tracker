@@ -2047,6 +2047,12 @@
    "date": "2026-12-23",
    "title": "Data archive: keep stop times, proof records and timetables for good, and show what is kept",
    "text": "Besides raw positions, the nightly run now also copies every finished day of stop times, runs and trips into one file per month (records-YYYY-MM), writes the method log, daily hashes, gaps, flush log and timetable log into proof.sqlite, and keeps a compressed copy of each new timetable file in timetables/. The Data archive page has a new card, What is kept, and why, that lists each kind, how long it is kept, what it is for and what is held now. Days you flush are also removed from the monthly records on the next run. Needs the API redeployed; these files appear in the archive folder your other machine copies."
+  },
+  {
+   "id": "2026-11-15.634",
+   "date": "2026-12-23",
+   "title": "Bus history and Data archive: no more repeated figures, and What is kept folds away",
+   "text": "Each fact now lives in one place. Bus history keeps the live recorder health (recording, last check, matching, failed checks); stop-time and run totals, file size, raw positions and free disk are only on the Data archive page. The Download buttons (including last 1 and 7 days) are all in one Download card on the Data archive page, and Proof and checks no longer repeats them or the match-rate-by-day list. Route coverage shows the green, amber and red counts and points to Bus history, Planned trips for the route list. The What is kept, and why card at the top of the Data archive page is collapsed until you tap it. Needs no API redeploy."
   }
  ]
 }
