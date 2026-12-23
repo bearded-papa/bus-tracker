@@ -292,7 +292,8 @@ function startAutoWatch(){
 }
 setInterval(()=>{if(meLL&&meMode()!==meCls)showMe(meLL,meA)},15000);
 function stopAutoWatch(){if(autoWatch!==null){try{navigator.geolocation.clearWatch(autoWatch)}catch(e){}autoWatch=null}}
-function maybeAutoWatch(){if(manualLoc||!navigator.geolocation)return;if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')startAutoWatch()}).catch(()=>{});}
+function maybeAutoWatch(){if(manualLoc||!navigator.geolocation)return;if(/BTCode\/\d+/.test(navigator.userAgent)){startAutoWatch();return}   // the Android app's browser often reports location as "prompt" even when the app has it: the setup guide already asked, so just watch
+  if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')startAutoWatch()}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAutoWatch();else maybeAutoWatch()});
 maybeAutoWatch();
 if(typeof trainBoot==='function')trainBoot();   // rail stations (trains.js)

@@ -59,6 +59,7 @@ function obFix(p){
 function obStart(){
   if(obWatch!==null||!navigator.geolocation||document.hidden||manualLoc||!obEnabled())return;
   const go=()=>{if(obWatch!==null||document.hidden||!obEnabled())return;obWatch=navigator.geolocation.watchPosition(obFix,()=>{},{enableHighAccuracy:true,maximumAge:3000,timeout:30000})};
+  if(/BTCode\/\d+/.test(navigator.userAgent)){go();return}   // the Android app's browser often reports location as "prompt" even when the app has it
   if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')go()}).catch(()=>{});   // never asks for the permission by itself
 }
 function obStop(){if(obWatch!==null){try{navigator.geolocation.clearWatch(obWatch)}catch(e){}obWatch=null}obFixes=[];obStr=new Map()}
