@@ -1913,6 +1913,12 @@
   {
    "id": "2026-11-15.611",
    "date": "2026-12-23",
+   "title": "Larger text size",
+   "text": "Settings > Preferences > Text size has a new Larger step (130%) beside Small, Normal and Large. Text size now also scales the pinned stop card, the journey sheet and the Near me panel, not just pages and the bus sheet, and the page tabs wrap onto two rows so they never overlap. The map stays the same."
+  },
+  {
+   "id": "2026-11-15.612",
+   "date": "2026-12-23",
    "title": "Get me home button",
    "text": "A green Get me home button at the bottom of the map. One tap uses your location and your saved Home and shows the best way now (leave in X min, walk to which stop, which bus, home about when) plus two alternatives. A bus with a live position shows how late it is; one without says Timetable time. It checks again every minute while open, and shows the last way home tonight with a button to set the warning. Buses and walking only for now, no taxi price."
   }

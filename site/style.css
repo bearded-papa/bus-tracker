@@ -467,8 +467,9 @@ html.dark #status.off::before{background:#f28b82}
 .ntimgw .ntrm{min-height:44px;width:100%;font-size:14px}
 
 /* Text size (Settings > This device): scales the pages and the bus sheet, not the map */
-html.ts-s #page,html.ts-s #sheet{zoom:.9}
-html.ts-l #page,html.ts-l #sheet{zoom:1.15}
+html.ts-s #page,html.ts-s #sheet,html.ts-s #pinned,html.ts-s #jsheet,html.ts-s #near{zoom:.9}
+html.ts-l #page,html.ts-l #sheet,html.ts-l #pinned,html.ts-l #jsheet,html.ts-l #near{zoom:1.15}
+html.ts-x #page,html.ts-x #sheet,html.ts-x #pinned,html.ts-x #jsheet,html.ts-x #near{zoom:1.3}
 
 /* Risky change: late first bus has squeezed the connection */
 .jrisk{font-size:13px;padding:7px 10px;border-radius:8px;background:#fef3c7;color:#92400e;margin:4px 0}
@@ -968,6 +969,8 @@ html.dark .shcell.s-ok em{color:#6fcf8c}html.dark .shcell.s-lift em{color:#ff8a8
 #spday{position:fixed;top:52px;left:0;right:0;z-index:1090;background:#fff3d6;color:#6b4a00;font-size:13px;line-height:1.3;padding:7px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 1px 4px #0004}
 #spday button{background:none;border:0;color:inherit;font:inherit;font-size:16px;opacity:.7;cursor:pointer;padding:2px 6px}
 html.dark #spday{background:#3b2f12;color:#ffcc80}html.dark #spday b{color:#ffe0b2}
+/* Bigger text: the page tabs wrap onto a second row instead of running into each other */
+html.ts-l #pbody .ptabs,html.ts-x #pbody .ptabs{flex-wrap:wrap}html.ts-l #pbody .ptabs .ptab,html.ts-x #pbody .ptabs .ptab{flex:1 1 30%}
 /* Edit sheet for a saved repeat */
 #redit{position:fixed;inset:0;background:#0007;z-index:5200;display:flex;align-items:flex-end;justify-content:center}
 #redit .resheet{width:100%;max-width:520px;max-height:90vh;overflow:auto;background:#fff;color:#202124;border-radius:18px 18px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;box-shadow:0 -6px 24px #0005}

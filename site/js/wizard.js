@@ -208,7 +208,7 @@ async function wizShare(b,o){
 function wizLook(b){
   b.append(wizEl('h2','',wizDevice?'This device':'How it looks'),wizEl('p','',(wizDevice?'This device has not been set up yet. ':'')+'Pick light or dark, how big the writing is, and 24 or 12-hour times. Auto follows your phone. These are saved to your account.'));
   wizSeg(b,'Theme',[['auto','Auto'],['dark','Dark'],['light','Light']],typeof themePref==='string'?themePref:'auto',v=>setTheme(v));
-  wizSeg(b,'Text size',[['s','Small'],['n','Normal'],['l','Large']],wizLS('bt-text','n'),v=>{wizLSet('bt-text',v);document.documentElement.classList.remove('ts-s','ts-l');if(v!=='n')document.documentElement.classList.add('ts-'+v)});
+  wizSeg(b,'Text size',[['s','Small'],['n','Normal'],['l','Large'],['x','Larger']],wizLS('bt-text','n'),v=>{wizLSet('bt-text',v);document.documentElement.classList.remove('ts-s','ts-l','ts-x');if(v!=='n')document.documentElement.classList.add('ts-'+v)});
   wizSeg(b,'Clock',[['24','24-hour'],['12','12-hour']],wizLS('bt-clock','24'),v=>wizLSet('bt-clock',v));
 }
 function wizYou(b){
