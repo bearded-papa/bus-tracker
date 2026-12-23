@@ -554,6 +554,42 @@ class Watcher(Base):
         self.assertIn("Your stop is Fartown Bar: the 363 is about 2 min away (scheduled)", msg)
         self.assertNotIn("Get off at", msg); self.assertFalse(m.STATE["alerts"])       # sent once, then removed
 
+    def test_a_send_that_raises_is_logged_counted_and_given_up_never_silent(self):
+        def boom(*a, **k): raise RuntimeError("gotify exploded")
+        m.notify = boom; m.ALERT_ERR[:] = [0, ""]
+        m.STATE["alerts"] = [self.alert()]; CLOCK.t = hms(19, 56, 30)
+        for n in range(1, 5):
+            m.check_alerts()
+            self.assertEqual(len(m.STATE["alerts"]), 1)                         # kept for another try
+            self.assertIn(f"send failed: RuntimeError('gotify exploded') (try {n} of 5)", m.ALERT_LOG[-1][2])
+        m.check_alerts()
+        self.assertFalse(m.STATE["alerts"]); self.assertIn("given up after 5 tries", m.ALERT_LOG[-1][2])
+        self.assertIn("gotify exploded", m.ALERT_ERR[1]); self.assertTrue(m.ALERT_ERR[0])
+
+    def test_one_alert_that_raises_does_not_stop_the_others(self):
+        orig = m.match_bus
+        m.STATE["alerts"] = [self.alert(id="bad", label="bad one"), self.alert(id="good", label="good one")]
+        calls = []
+        def flaky(*a):
+            calls.append(1)
+            if len(calls) == 1: raise ValueError("odd bus data")      # only the first alert's check hits the bad data
+            return None
+        m.match_bus = flaky
+        try:
+            CLOCK.t = hms(19, 56, 30); m.check_alerts()
+        finally:
+            m.match_bus = orig
+        self.assertTrue(any("check failed" in x[2] and "odd bus data" in x[2] for x in m.ALERT_LOG))   # the first alert's error is written down
+        self.assertEqual([x[0] for x in self.sent], ["Get ready to leave"])                       # the second one still went out
+
+    def test_overdue_alert_says_so_once_and_shows_on_status(self):
+        m.notify = lambda *a, **k: False              # the send is refused every time
+        m.ALERT_ERR[:] = [0, ""]; m.STATE["alerts"] = [self.alert()]; CLOCK.t = hms(19, 59)
+        m.check_alerts()
+        self.assertTrue(any(x[2].startswith("not sent: it should have gone by 19:56") for x in m.ALERT_LOG)); self.assertIn("not sent by 19:56", m.ALERT_ERR[1])
+        n = sum(1 for x in m.ALERT_LOG if x[2].startswith("not sent"))
+        m.check_alerts(); self.assertEqual(sum(1 for x in m.ALERT_LOG if x[2].startswith("not sent")), n)   # not repeated
+
     def test_drops_an_alert_whose_trip_is_gone_and_says_why(self):
         self.watch(hms(19, 50), start=9); self.assertFalse(m.STATE["alerts"]); self.assertIn("dropped", m.ALERT_LOG[-1][2])
 

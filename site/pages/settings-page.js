@@ -459,7 +459,7 @@ export function initSettings(dep){
     segRow(card,'Open the site on','Where the app starts. A link from an alert still opens its own view.',[['map','Map'],['plan','Planner'],['saved','Saved']],lsGetS('bt-start','map'),'map',(v,t)=>{lsSetS('bt-start',v);toastMsg('Opens on '+t);redraw()});
     segRow(card,'Walking pace','Slower 60 metres a minute (2.2 mph), Normal 75 (2.8 mph), Faster 90 (3.4 mph). Used for every walk time in plans.',[[1,'Slower'],[1.25,'Normal'],[1.5,'Faster']],V.pace(),V.paceBase,(v,t)=>{V.setPace(v);toastMsg('Walking pace: '+t.toLowerCase());redraw()});
     segRow(card,'Theme','Auto follows the phone.',[['auto','Auto'],['dark','Dark'],['light','Light']],V.theme(),'auto',(v,t)=>{V.setTheme(v);toastMsg('Theme: '+t);redraw()});
-    segRow(card,'Text size','Makes the writing in pages and the bus sheet smaller or larger. The map stays the same.',[['s','Small'],['n','Normal'],['l','Large']],lsGetS('bt-text','n'),'n',(v,t)=>{lsSetS('bt-text',v);document.documentElement.classList.remove('ts-s','ts-l');if(v!=='n')document.documentElement.classList.add('ts-'+v);toastMsg('Text size: '+t);redraw()});
+    segRow(card,'Text size','Makes the writing in pages, sheets and the stop card smaller or larger. The map stays the same.',[['s','Small'],['n','Normal'],['l','Large'],['x','Larger']],lsGetS('bt-text','n'),'n',(v,t)=>{lsSetS('bt-text',v);document.documentElement.classList.remove('ts-s','ts-l','ts-x');if(v!=='n')document.documentElement.classList.add('ts-'+v);toastMsg('Text size: '+t);redraw()});
     segRow(card,'Clock','Shows times as 24-hour (18:30) or 12-hour (6:30pm). The time boxes follow the phone.',[['24','24-hour'],['12','12-hour']],lsGetS('bt-clock','24'),'24',(v,t)=>{lsSetS('bt-clock',v);toastMsg('Clock: '+t);redraw()});
     const styleChosen=!!lsGetS('bt-style','');
     segRow(card,'Map style','Follows the theme (street map in light, dark grey in dark) until you pick one.',V.styleList(),V.style(),styleChosen?'street':V.style(),(v,t)=>{V.setStyle(v);toastMsg('Map style: '+t);redraw()});
@@ -492,7 +492,7 @@ export function initSettings(dep){
     const ch=document.createElement('button');ch.type='button';ch.textContent=m?'Choose another place':'Choose a place';ch.onclick=()=>dep.openPage('where');bar.append(ch);lb.append(bar);card.append(lb);
     const dirty=lsGetS('bt-start','map')!=='map'||V.pace()!==V.paceBase||V.theme()!=='auto'||styleChosen||!keep||lsGetS('bt-text','n')!=='n'||lsGetS('bt-clock','24')!=='24';
     const wrap=document.createElement('div');wrap.style.textAlign='center';
-    const rs=linkBtn(d,'Reset this page',()=>{lsSetS('bt-start','map');V.setPace(V.paceBase);V.setTheme('auto');V.resetStyle();lsSetS('bt-awake','1');lsSetS('bt-autoupd','0');lsSetS('bt-text','n');lsSetS('bt-clock','24');document.documentElement.classList.remove('ts-s','ts-l');toastMsg('This page reset to the defaults');redraw()});rs.disabled=!dirty;wrap.append(rs);d.append(wrap);
+    const rs=linkBtn(d,'Reset this page',()=>{lsSetS('bt-start','map');V.setPace(V.paceBase);V.setTheme('auto');V.resetStyle();lsSetS('bt-awake','1');lsSetS('bt-autoupd','0');lsSetS('bt-text','n');lsSetS('bt-clock','24');document.documentElement.classList.remove('ts-s','ts-l','ts-x');toastMsg('This page reset to the defaults');redraw()});rs.disabled=!dirty;wrap.append(rs);d.append(wrap);
   }
 
   // Settings > Data and backup: a file with the saved things, never any keys or passwords.
@@ -510,11 +510,7 @@ export function initSettings(dep){
     dl.onclick=async()=>{
       dl.disabled=true;
       try{
-        const [st,se]=await Promise.all([api('GET','/state'),api('GET','/settings')]);
-        const out={app:BK,v:1,at:new Date().toISOString(),favs:st.favs||[],places:st.places||{},journeys:st.journeys||{},commutes:st.commutes||[],
-          settings:{send:se.send,mode:se.mode,alerts:se.alerts,quiet:se.quiet,logs:Object.fromEntries((se.logs||[]).map(l=>[l.name,l.keep]))}};
-        const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));
-        const a=document.createElement('a');a.href=url;a.download='bus-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+        const out=await window.btBackupDownload();
         show('Backup made: '+out.commutes.length+' daily alert'+(out.commutes.length===1?'':'s')+', '+((out.journeys.items||[]).length)+' saved journey'+((out.journeys.items||[]).length===1?'':'s')+', '+out.favs.length+' favourite'+(out.favs.length===1?'':'s')+', '+((out.journeys.myplaces||[]).length)+' place'+((out.journeys.myplaces||[]).length===1?'':'s')+', '+((out.places&&out.places.stops||[]).length)+' saved stop'+((out.places&&out.places.stops||[]).length===1?'':'s')+' and your settings.',true);
       }catch(e){show('Could not make the backup: '+String(e&&(e.detail||e.message)||e),false)}
       dl.disabled=false;
