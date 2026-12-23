@@ -14,12 +14,14 @@ D = {"date": "2026-12-22",
 
 class NextNear(unittest.TestCase):
     def setUp(self):
-        self.old = (server.timetable, server.fetch_buses, server.weather.forecast)
+        self.old = (server.timetable, server.fetch_buses, server.weather.forecast, server.match_bus, server.estimate, server.locate, server.STATE.get("settings"))
         server.timetable = lambda: D; server.fetch_buses = lambda a, b: []; server.weather.forecast = lambda a, b: (None, "x")
+        server.match_bus = lambda feed, route, origin, start: None   # other test files patch these and may leave them behind
+        server.STATE["settings"] = {}
         server.STATE["places"] = {"home": "H1", "work": "W1"}
 
     def tearDown(self):
-        server.timetable, server.fetch_buses, server.weather.forecast = self.old; server.STATE["places"] = {}
+        server.timetable, server.fetch_buses, server.weather.forecast, server.match_bus, server.estimate, server.locate, server.STATE["settings"] = self.old; server.STATE["places"] = {}
 
     def test_nearest_stop_with_walk_and_buses_too_soon_marked(self):
         r = server.next_near(53.0, -1.0035, 3, 25200 - 120)   # about 250 m from the stop: a 4 minute walk; 07:00 is 2 min away, 07:02 is 4
@@ -39,12 +41,10 @@ class NextNear(unittest.TestCase):
 
     def test_a_live_bus_moves_the_time_and_says_how_far_away(self):
         server.fetch_buses = lambda a, b: [{"id": "V", "line": "10", "origin": "O", "aimed": "x", "lat": 53.0, "lon": -1.0, "time": ""}]
-        olds = (server.match_bus, server.estimate, server.locate)
         server.match_bus = lambda feed, route, origin, start: feed[0] if start == 25200 else None
         server.estimate = lambda d, trip, bus, j: 240            # 4 minutes late
         server.locate = lambda d, trip, bus, now: (20, 0.0, 25200)
-        try: r = server.next_near(53.0, -1.0, 3, 25200 - 600)
-        finally: server.match_bus, server.estimate, server.locate = olds
+        r = server.next_near(53.0, -1.0, 3, 25200 - 600)
         b = r["buses"][0]
         self.assertTrue(b["live"]); self.assertEqual((b["mins"], b["late"], b["away"]), (14, 4, 0)); self.assertEqual(b["time"], "07:04")
         self.assertNotIn("live", r["buses"][1])
