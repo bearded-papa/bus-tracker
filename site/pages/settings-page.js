@@ -470,6 +470,7 @@ export function initSettings(dep){
     const sw=document.createElement('button');sw.type='button';sw.className='swt'+(keep?' on':'');sw.setAttribute('role','switch');sw.setAttribute('aria-label','Keep the screen on');sw.setAttribute('aria-checked',String(keep));
     sw.onclick=()=>{lsSetS('bt-awake',keep?'0':'1');toastMsg('Keep screen on: '+(keep?'off':'on'));redraw()};row.append(tx,sw);blk.append(row);
     const df=document.createElement('small');df.className='setnote';df.textContent='Default: on';blk.append(df);card.append(blk);
+    if(/BTCode\/\d+/.test(navigator.userAgent))segRow(card,'Follow in your pocket','While you follow a bus, keep using your location with the screen off, so the guide and its alerts keep working in your pocket. Android shows a "Following your trip" notification with a Stop button while it runs. Uses more battery on trips only.',[['0','Off'],['1','On']],lsGetS('bt-track','0'),'0',(v,t)=>{lsSetS('bt-track',v);toastMsg('Follow in your pocket: '+t);redraw()});
     const au=lsGetS('bt-autoupd','0')==='1';
     const ab=document.createElement('div');ab.className='setblk';const ar=document.createElement('div');ar.className='setrow';ar.style.border='0';ar.style.padding='0';
     const at=document.createElement('div');const ah=document.createElement('b');ah.textContent='Update automatically';if(au){const c=document.createElement('span');c.className='setchg';c.textContent='CHANGED';ah.append(c)}
@@ -492,7 +493,7 @@ export function initSettings(dep){
     const ch=document.createElement('button');ch.type='button';ch.textContent=m?'Choose another place':'Choose a place';ch.onclick=()=>dep.openPage('where');bar.append(ch);lb.append(bar);card.append(lb);
     const dirty=lsGetS('bt-start','map')!=='map'||V.pace()!==V.paceBase||V.theme()!=='auto'||styleChosen||!keep||lsGetS('bt-text','n')!=='n'||lsGetS('bt-clock','24')!=='24';
     const wrap=document.createElement('div');wrap.style.textAlign='center';
-    const rs=linkBtn(d,'Reset this page',()=>{lsSetS('bt-start','map');V.setPace(V.paceBase);V.setTheme('auto');V.resetStyle();lsSetS('bt-awake','1');lsSetS('bt-autoupd','0');lsSetS('bt-text','n');lsSetS('bt-clock','24');document.documentElement.classList.remove('ts-s','ts-l','ts-x');toastMsg('This page reset to the defaults');redraw()});rs.disabled=!dirty;wrap.append(rs);d.append(wrap);
+    const rs=linkBtn(d,'Reset this page',()=>{lsSetS('bt-start','map');V.setPace(V.paceBase);V.setTheme('auto');V.resetStyle();lsSetS('bt-awake','1');lsSetS('bt-track','0');lsSetS('bt-autoupd','0');lsSetS('bt-text','n');lsSetS('bt-clock','24');document.documentElement.classList.remove('ts-s','ts-l','ts-x');toastMsg('This page reset to the defaults');redraw()});rs.disabled=!dirty;wrap.append(rs);d.append(wrap);
   }
 
   // Settings > Data and backup: a file with the saved things, never any keys or passwords.

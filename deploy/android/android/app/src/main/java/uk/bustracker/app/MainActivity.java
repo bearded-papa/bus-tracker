@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ServerAddressPlugin.class);
         registerPlugin(AppSetupPlugin.class);
+        registerPlugin(TripTrackingPlugin.class);
         super.onCreate(savedInstanceState);
         getBridge().setWebViewClient(new AppClient(getBridge()));
         // The website shows its "This app" row only when it sees this word in the browser name.
