@@ -161,7 +161,7 @@ function claimLocalData(s){
 }
 // Device settings (look, clock, pace, map style, start page, text size, read messages) are kept on the account too, so a new device starts with them.
 // Any change to one of these keys in this browser is sent to the server a moment later; at start the server's copy is applied (reload once if it differs).
-const PREFKEYS=['bt-theme','bt-style','bt-pace','bt-clock','bt-start','bt-text','bt-pinshw','bt-awake','bt-read','bt-autoupd','jstart','bt-shmode'];   // jstart: the Start from stop you chose, so every device plans from it
+const PREFKEYS=['bt-theme','bt-style','bt-pace','bt-clock','bt-start','bt-text','bt-pinshw','bt-awake','bt-read','bt-autoupd','jstart','bt-shmode','bt-backup-last','bt-backup-snooze'];   // jstart: the Start from stop you chose, so every device plans from it
 let prefApplying=false,prefTimer=null;
 const prefsLocal=()=>{const o={};for(const k of PREFKEYS){try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}}return o};
 function prefsPush(){clearTimeout(prefTimer);prefTimer=setTimeout(()=>{if(!API||!srv.me||window.DEMO)return;api('PUT','/prefs',prefsLocal(),true).catch(()=>{})},1500)}

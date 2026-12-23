@@ -2575,7 +2575,7 @@ class H(BaseHTTPRequestHandler):
 
 
 # ----- the demo account: read-only apart from its own saved places, trips and stops; wiped every 24 hours -----
-PREF_KEYS = ("bt-theme", "bt-style", "bt-pace", "bt-clock", "bt-start", "bt-text", "bt-pinshw", "bt-awake", "bt-read", "bt-autoupd", "jstart", "bt-shmode")
+PREF_KEYS = ("bt-theme", "bt-style", "bt-pace", "bt-clock", "bt-start", "bt-text", "bt-pinshw", "bt-awake", "bt-read", "bt-autoupd", "jstart", "bt-shmode", "bt-backup-last", "bt-backup-snooze")
 DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/pois", "/api/walk", "/api/shifts", "/api/timetable/days")
 DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs", "/api/shifts")
 
