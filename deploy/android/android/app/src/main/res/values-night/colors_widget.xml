@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget colours, dark theme. -->
+<resources>
+    <color name="nb_bg">#E61B1F29</color>
+    <color name="nb_blue">#8AB4F8</color>
+    <color name="nb_stop">#FFFFFF</color>
+    <color name="nb_bus">#E8EAED</color>
+    <color name="nb_min">#FFFFFF</color>
+    <color name="nb_tag">#9AA0A6</color>
+    <color name="nb_warn">#FFCC80</color>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget colours, light theme. res/values-night/colors_widget.xml holds the dark ones; NextBusWidget.java repeats the few it sets by code. -->
+<resources>
+    <color name="nb_bg">#F2FFFFFF</color>
+    <color name="nb_blue">#1558B0</color>
+    <color name="nb_stop">#202124</color>
+    <color name="nb_bus">#303134</color>
+    <color name="nb_min">#000000</color>
+    <color name="nb_tag">#5F6368</color>
+    <color name="nb_warn">#8A5300</color>
+</resources>

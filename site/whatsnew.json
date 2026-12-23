@@ -1867,6 +1867,12 @@
    "date": "2026-12-23",
    "title": "Android widget: tap a bus to see it on the map",
    "text": "Tap a bus line in the widget and the app opens on the map following that bus. A bus that is only scheduled (no live position yet) opens the map showing just that route, so you can watch for it. Tapping elsewhere on the widget still opens Near me. Needs the newest app (android-latest) and the API redeployed."
+  },
+  {
+   "id": "2026-11-15.604",
+   "date": "2026-12-23",
+   "title": "Android widget: light and dark to match your phone",
+   "text": "The widget now follows the phone's theme: a light card with dark text in light mode, the dark card as before in dark mode. On Android 12 and newer it flips the moment the theme does; on older versions at the next refresh (tap ↻). Needs the newest app (android-latest)."
   }
  ]
 }
