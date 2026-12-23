@@ -85,3 +85,6 @@ def leave_next(rules, runs_today, now, ahead=3 * 3600):
         if not now - 120 <= t <= now + ahead: continue
         if best is None or t < best["secs"]: best = {"name": str(r.get("name") or "")[:30], "secs": t, "mins": max(0, (t - now + 59) // 60)}
     return best
+
+
+STATS = {"calls": 0, "t": 0, "late": 0, "leave": False, "rain": False, "err": "", "err_t": 0}   # what the last widget / notification answer carried, for the Status page

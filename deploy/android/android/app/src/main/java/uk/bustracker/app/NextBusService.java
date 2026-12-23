@@ -86,7 +86,9 @@ public class NextBusService extends Service {
             }
             if (first != null) {
                 title = first.line + (first.to.isEmpty() ? "" : " to " + first.to) + " in " + NextBusData.in(r, first);
-                text = (r.stop.isEmpty() ? "" : r.stop + " · ") + first.time + (second != null ? ", then " + second.line + " " + second.time : "");
+                text = (r.stop.isEmpty() ? "" : r.stop + " · ") + first.time + (first.late >= 2 ? " (+" + first.late + ")" : "") + (second != null ? ", then " + second.line + " " + second.time : "");
+                String more = NextBusData.extra(r);
+                if (!more.isEmpty()) text += "\n" + more;
             } else {
                 text = r.error != null ? r.error : "No more buses today.";
             }
@@ -100,7 +102,7 @@ public class NextBusService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 13, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         return b.setSmallIcon(R.drawable.ic_tile).setContentTitle(title).setContentText(text).setOngoing(true).setOnlyAlertOnce(true)
-            .setShowWhen(false).setContentIntent(pi).build();
+            .setStyle(new Notification.BigTextStyle().bigText(text)).setShowWhen(false).setContentIntent(pi).build();
     }
 
     @Override
