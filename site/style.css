@@ -60,6 +60,9 @@ html.dark #chips .mgrid:not(.one) .mic.t-red{background:#4a2a30}html.dark #chips
   @keyframes pageside{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
   #pbody{padding:14px}#pbody>div{max-width:none;margin:0;background:none;border-radius:0;padding:0;box-shadow:none}
   body.page-open #ctl{right:494px}
+  body.page-wide #page{left:12px;width:auto;max-width:1240px;margin:0 auto}body.page-wide #ctl{right:12px;display:none}
+  body.page-wide #pbody>#parchive{max-width:none;margin:0;width:100%}
+  #parchive{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:0 14px;align-items:start}#parchive[hidden]{display:none!important}#parchive>.pintro,#parchive>.stsum{grid-column:1/-1}#parchive .wncard{margin:6px 0!important}
 }
 #chips .sub{display:flex;flex-direction:column;gap:2px;padding-left:12px}
 .fm{background:#fff;border:1.5px solid #f9ab00;border-radius:12px;padding:0 4px;font:600 10px/16px system-ui;white-space:nowrap;box-shadow:0 1px 3px #0006;width:max-content;max-width:96px;overflow:hidden;text-overflow:ellipsis;transform:translate(-2px,-2px)}.fm span{display:none}.fm-labels .fm span{display:inline}
