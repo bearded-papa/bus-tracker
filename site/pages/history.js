@@ -70,6 +70,7 @@ export function initHistory(dep){
       (h.routes||[]).slice(0,12).forEach(r=>{
         const line=el('div','strow');line.append(el('span',null,'Route '+r.route));
         const w=el('b',null,r.seen+' seen · '+r.partly+' part · '+r.none+' none');line.append(w);c2.append(line);
+        if(r.live_name===false||r.op_lines){const x=el('small',null,r.live_name?'The live feed does use this name, but no trip matched.':'The live feed has no bus called "'+r.route+'" yet'+(r.op?' ('+r.op+' lines it does show: '+((r.op_lines||[]).join(', ')||'none')+')':'')+'.');c2.append(x)}
         const bar=el('div');bar.style.cssText='display:flex;height:6px;border-radius:3px;overflow:hidden;margin:0 0 4px;background:#8884';
         [[r.seen,'#188038'],[r.partly,'#f9ab00'],[r.none,'#d93025']].forEach(([n,col])=>{const s=el('i');s.style.cssText='display:block;width:'+(n/Math.max(1,r.trips)*100)+'%;background:'+col;bar.append(s)});c2.append(bar);
       });
@@ -83,6 +84,11 @@ export function initHistory(dep){
     if((h.stops||[]).length){
       const c=el('div','wncard');c.append(el('b',null,'Stops where buses run latest, last 7 days'));
       h.stops.forEach(o=>{const r=el('div','strow');r.append(el('span',null,o.stop));r.append(el('b',null,o.avg_late+' min on average ('+o.rows+')'));c.append(r)});d.append(c);
+    }
+    if((h.suspects||[]).length){   // far too early or late to be real: probably matched to the wrong trip, and left out of the averages above
+      const c=el('div','wncard');c.append(el('b',null,'Suspect times (not in the averages)'));
+      c.append(el('small',null,(h.suspect_total||0).toLocaleString('en-GB')+' stop times in the last 7 days were more than an hour late or 15 minutes early, which is probably a bus matched to the wrong trip. Most affected routes first; tell Build what you see here.'));
+      h.suspects.forEach(o=>{const r=el('div','strow');r.append(el('span',null,'Route '+o.route+' ('+o.operator+') · e.g. '+o.stop));r.append(el('b',null,o.avg_late+' min on average · '+o.rows+' times, '+o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
     }
     const c4=el('div','wncard');c4.append(el('b',null,'Messages and download'));
     const nt=h.notes||{};

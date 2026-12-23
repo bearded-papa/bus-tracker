@@ -19,11 +19,12 @@ STALE = 1800                        # seconds with no bus saved before admins ar
 ON_TIME = (-60, 300)                # seconds: from a minute early to five minutes late counts as on time (the usual UK measure)
 LOW_DISK = (1 << 30, 0.10)          # admins are told when less than 1 GB or 10% of the disk is free
 MAX_OFF = 300                       # metres: a bus further than this from its trip's line is not on it
+SUSPECT = (-900, 3600)                # seconds: a stop time more than 15 min early or an hour late is almost surely a bad match, so it is kept but left out of the averages and listed on its own
 TILE = (0.6, 0.4)                   # largest request box, degrees (lon, lat); bigger areas are cut into tiles
 DEP = {"lib": None, "key": "", "log": print, "data": "/data", "boxes": lambda: [], "tt": lambda: None}
 LOCK = threading.Lock()
 ST = {"on": True, "running": False, "last_poll": 0, "last_bus": 0, "polls": 0, "errors": 0, "error": "", "buses": 0, "matched": 0, "unmatched": 0,
-      "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "since": 0, "stages_told": [], "unm": {}, "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
+      "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "since": 0, "stages_told": [], "unm": {}, "live": {}, "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
 STATE = {}          # (vehicle, route, origin, aimed epoch) -> last sighting of that run
 IDX = {"mt": None, "by": {}, "ids": frozenset()}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
 _db = {"c": None}
@@ -196,6 +197,8 @@ def process(buses, now, d, mt, db=None):
         if not a or not rec: continue
         aimed_ep, rec_ep = int(a.timestamp()), int(rec.timestamp())
         ST["buses"] += 1; ST["last_bus"] = max(ST["last_bus"], rec_ep)
+        lv = ST["live"].setdefault(b["op"] or "?", {})      # which line names the feed uses, per company, for the zero-seen diagnostics
+        if b["line"] in lv or len(lv) < 80: lv[b["line"]] = lv.get(b["line"], 0) + 1
         if rec_ep < now - 1800: continue                      # a stale record the feed has not refreshed: ignore it
         key = (b["id"], b["line"].lower(), b["origin"], aimed_ep)
         prev = STATE.get(key)
@@ -429,6 +432,13 @@ def status():
             out["routes"] = [{"route": r[0], "trips": r[1], "seen": r[2], "partly": r[3], "none": r[4]} for r in q(
                 "SELECT route, COUNT(*), SUM(status='seen'), SUM(status='partly'), SUM(status='none') FROM trips WHERE service_date=? GROUP BY route ORDER BY SUM(status='none')*1.0/COUNT(*) DESC, COUNT(*) DESC LIMIT 40", (cl,))]
         else: out["routes"] = []
+        lines = {x.lower() for v in ST["live"].values() for x in v}
+        for r in out["routes"]:      # a route with no trip seen: is its name used by the live feed at all, and what does its company call its lines?
+            if r["seen"] or r["partly"]: continue
+            op = (q("SELECT operator FROM trips WHERE service_date=? AND route=? LIMIT 1", (cl, r["route"])) or [[""]])[0][0] or ""
+            mine = ST["live"].get(op) or {}
+            r["op"] = op; r["live_name"] = r["route"].lower() in lines
+            r["op_lines"] = [k for k, _ in sorted(mine.items(), key=lambda kv: -kv[1])[:6]]
         since = int(time.time()) - 24 * 3600
         out["hours"] = [{"h": r[0], "rows": r[1]} for r in q("SELECT (actual-?)/3600, COUNT(*) FROM stop_times WHERE actual>=? GROUP BY 1 ORDER BY 1", (since, since))]
         out["gaps"] = [{"from": r[0], "to": r[1], "why": r[2]} for r in q("SELECT started, ended, why FROM gaps ORDER BY started DESC LIMIT 10")]
@@ -438,10 +448,14 @@ def status():
         wk = (time.time() - 7 * 86400)
         # By operator and by stop, last 7 days. Lateness = actual minus planned; on time = a minute early to five minutes late.
         out["operators"] = [{"op": r[0] or "?", "rows": r[1], "on_time": round((r[2] or 0) / r[1], 3), "avg_late": round(r[3] / 60, 1)} for r in q(
-            "SELECT operator, COUNT(*), SUM(actual-planned BETWEEN ? AND ?), AVG(actual-planned) FROM stop_times WHERE actual>=? GROUP BY operator HAVING COUNT(*)>=20 ORDER BY COUNT(*) DESC LIMIT 12", (ON_TIME[0], ON_TIME[1], wk))]
+            "SELECT operator, COUNT(*), SUM(actual-planned BETWEEN ? AND ?), AVG(actual-planned) FROM stop_times WHERE actual>=? AND actual-planned BETWEEN ? AND ? GROUP BY operator HAVING COUNT(*)>=20 ORDER BY COUNT(*) DESC LIMIT 12", (ON_TIME[0], ON_TIME[1], wk, SUSPECT[0], SUSPECT[1]))]
         names = {x[0]: x[3] for x in (((DEP["tt"]() or {}).get("stops")) or [])}
         out["stops"] = [{"stop": names.get(r[0], r[0]), "rows": r[1], "avg_late": round(r[2] / 60, 1)} for r in q(
-            "SELECT stop, COUNT(*), AVG(actual-planned) FROM stop_times WHERE actual>=? AND kind='passed' GROUP BY stop HAVING COUNT(*)>=30 ORDER BY AVG(actual-planned) DESC LIMIT 8", (wk,))]
+            "SELECT stop, COUNT(*), AVG(actual-planned) FROM stop_times WHERE actual>=? AND kind='passed' AND actual-planned BETWEEN ? AND ? GROUP BY stop HAVING COUNT(*)>=30 ORDER BY AVG(actual-planned) DESC LIMIT 8", (wk, SUSPECT[0], SUSPECT[1]))]
+        # Suspect times (far too early or late to be real): by route and company, so the cause of a bad match can be seen. Not in the averages above.
+        out["suspect_total"] = q("SELECT COUNT(*) FROM stop_times WHERE actual>=? AND NOT actual-planned BETWEEN ? AND ?", (wk, SUSPECT[0], SUSPECT[1]))[0][0]
+        out["suspects"] = [{"route": r[0], "operator": r[1] or "?", "rows": r[2], "avg_late": round(r[3] / 60), "stop": names.get(r[4], r[4]), "buses": r[5]} for r in q(
+            "SELECT route, operator, COUNT(*), AVG(actual-planned), MIN(stop), COUNT(DISTINCT vehicle) FROM stop_times WHERE actual>=? AND NOT actual-planned BETWEEN ? AND ? GROUP BY route, operator ORDER BY COUNT(*) DESC LIMIT 8", (wk, SUSPECT[0], SUSPECT[1]))]
         db.close()
     except sqlite3.Error as e: out["error_db"] = repr(e)[:120]
     return out
