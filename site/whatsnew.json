@@ -1873,6 +1873,12 @@
    "date": "2026-12-23",
    "title": "Android widget: light and dark to match your phone",
    "text": "The widget now follows the phone's theme: a light card with dark text in light mode, the dark card as before in dark mode. On Android 12 and newer it flips the moment the theme does; on older versions at the next refresh (tap ↻). Needs the newest app (android-latest)."
+  },
+  {
+   "id": "2026-11-15.611",
+   "date": "2026-12-23",
+   "title": "Larger text size",
+   "text": "Settings > Preferences > Text size has a new Larger step (130%) beside Small, Normal and Large. Text size now also scales the pinned stop card, the journey sheet and the Near me panel, not just pages and the bus sheet, and the page tabs wrap onto two rows so they never overlap. The map stays the same."
   }
  ]
 }
