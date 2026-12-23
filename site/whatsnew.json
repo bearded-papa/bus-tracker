@@ -1801,6 +1801,12 @@
    "date": "2026-12-23",
    "title": "Daily shift check on the server",
    "text": "The server now checks your shifts itself after each timetable update (usually soon after 03:30) and sends you a message only if a shift in the next two weeks has no bus in on time or none home. It uses the same search as the Shifts calendar and tells you about each problem once. This also fixes the calendar's set-off time for ways in that need a change of bus. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.593",
+   "date": "2026-12-23",
+   "title": "App update download no longer replaces the page",
+   "text": "Both the update bar and Settings > This phone > Check for app update now start the download in the background, so the page you are on stays as it is and the phone offers to install when the download finishes."
   }
  ]
 }
