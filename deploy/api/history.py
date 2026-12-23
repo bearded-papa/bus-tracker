@@ -370,6 +370,7 @@ def watch(now):
     Also sends the check-in messages of the data-gathering plan when they come due."""
     check_stages(now)
     if not ST["notes"]["stale"] or not DEP["key"]: return
+    archive_watch(now)
     if ST["on"] and ST["started"] and now - max(ST["last_bus"], ST["started"]) > STALE:
         if not ST["stale_told"]:
             ST["stale_told"] = now
@@ -379,6 +380,20 @@ def watch(now):
     if dk and dk["low"] and ST["disk_told"] != today:
         ST["disk_told"] = today
         tell("Server disk is nearly full", "Only %.1f GB is free, and the bus history file keeps growing. Make space or switch recording off in Admin, Bus history." % (dk["free"] / 1e9))
+
+
+def archive_watch(now):
+    """Two more admin messages, each at most once a day: the other machine has stopped fetching the archive, or the archive will fill the disk within 30 days."""
+    try: a = histarchive.status(now)
+    except Exception: return
+    today = datetime.date.fromtimestamp(now).isoformat()
+    if a["files"] and ST.get("fetch_told") != today and (a["fetch_state"] == "red" or (a["fetch_state"] == "never" and a["days_held"] >= 3)):
+        ST["fetch_told"] = today
+        tell("Bus archive not copied off the Dell", "Your other machine has %s fetched the bus archive files. Check it is on and its copy job runs, then it should touch the .fetched marker. See Admin, Data archive." % ("not" if a["fetch_state"] == "red" else "never"))
+    dk = disk()
+    if dk and a["growth"] and a["growth"] > 0 and ST.get("forecast_told") != today and dk["free"] / a["growth"] < 30:
+        ST["forecast_told"] = today
+        tell("Bus archive will fill the disk", "At about %.0f MB a day the bus archive will use the remaining %.1f GB of disk in %d days. Make space or move older months off the Dell. See Admin, Data archive." % (a["growth"] / 1e6, dk["free"] / 1e9, dk["free"] // a["growth"]))
 
 
 def daily_summary(date, db=None):
@@ -446,6 +461,13 @@ def status():
             out["routes"] = [{"route": r[0], "trips": r[1], "seen": r[2], "partly": r[3], "none": r[4]} for r in q(
                 "SELECT route, COUNT(*), SUM(status='seen'), SUM(status='partly'), SUM(status='none') FROM trips WHERE service_date=? GROUP BY route ORDER BY SUM(status='none')*1.0/COUNT(*) DESC, COUNT(*) DESC LIMIT 40", (cl,))]
         else: out["routes"] = []
+        cov = {"day": cl or "", "green": 0, "amber": 0, "red": 0, "routes": 0, "list": []}      # how much of each route's planned trips were seen on the last closed day: green over 85%, amber 50-85%, red under 50%
+        if cl:
+            rs = [(r[0], r[1], r[2] or 0) for r in q("SELECT route, COUNT(*), SUM(status='seen') FROM trips WHERE service_date=? GROUP BY route", (cl,))]
+            for route, n, seen in rs:
+                sh = seen / n; cov["routes"] += 1; cov["green" if sh > .85 else "amber" if sh >= .5 else "red"] += 1
+            cov["list"] = [{"route": r, "trips": n, "seen": k, "share": round(k / n, 3)} for r, n, k in sorted((x for x in rs if x[1] >= 3), key=lambda x: (x[2] / x[1], -x[1]))[:15]]
+        out["coverage"] = cov
         lines = {x.lower() for v in ST["live"].values() for x in v}
         for r in out["routes"]:      # a route with no trip seen: is its name used by the live feed at all, and what does its company call its lines?
             if r["seen"] or r["partly"]: continue

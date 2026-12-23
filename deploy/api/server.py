@@ -2367,6 +2367,7 @@ class H(BaseHTTPRequestHandler):
                 b = self.body()
                 if b.get("run"): history.histarchive.start()
                 if b.get("restore_tested"): history.histarchive.mark_restore_tested()
+                if b.get("restore_check"): history.histarchive.restore_check()
                 return self.send(200, history.status())
             if self.path == "/api/history/flush":   # preview / run / lock the tuning flush (admin only: checked in guarded())
                 b = self.body(); act = b.get("action"); who = getattr(_CTX, "name", "") or "admin"
