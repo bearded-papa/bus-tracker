@@ -26,7 +26,7 @@ from zoneinfo import ZoneInfo
 from geo import bng_to_wgs84, _km, rad, dist_m, seg_frac, uk_secs, parse_time   # moved to geo.py; kept here under the same names
 from journeys import _txt, _num, _pt, _trip, clean_journeys   # moved to journeys.py
 from shifts import clean_shifts
-import nextbus
+import nextbus, shiftcheck
 
 DATA = os.environ.get("DATA_DIR", "/data")
 SHAPES = {}          # region tag -> (file mtime, {shape key: flat points}), loaded on first use (reloaded when the server restarts)
@@ -1630,6 +1630,46 @@ def train_age_loop():
         time.sleep(3600)
 
 
+def _day_json(date):
+    """The bus timetable file for one date (today's, tomorrow's or an extra day's), or None."""
+    for p in dict.fromkeys([areas.TT_PATH, areas.tom_path(), areas.day_path(date)]):
+        try:
+            with open(p) as f: d = json.load(f)
+            if d.get("date") == date: return d
+        except Exception: pass
+    return None
+
+
+def _timetable_files():
+    return [areas.TT_PATH, areas.tom_path()] + [areas.day_path(x) for x in areas.extra_dates()]
+
+
+def check_shifts():
+    """The daily Shifts check: when the timetable files have changed (the nightly build) and have been still for 5 minutes, check every shift in the next 14 days that has a timetable, like the Shifts tab does,
+    and message once about each shift that needs a lift (again only if its answer changes). Nothing is sent when every shift has a bus in and a bus home."""
+    with LOCK:
+        sh = STATE.get("shifts"); pins = list(((STATE.get("journeys") or {}).get("myplaces")) or []); done = dict(STATE.get("shiftcheck") or {}); pace = (STATE.get("prefs") or {}).get("bt-pace")
+    if not sh: return
+    mt = []
+    for p in _timetable_files():
+        try: mt.append(os.path.getmtime(p))
+        except OSError: mt.append(0)
+    today = datetime.datetime.now(LON).date()
+    stamp = today.isoformat() + ":" + ",".join(str(int(m)) for m in mt)
+    if done.get("stamp") == stamp or time.time() - max(mt or [0]) < 300: return
+    try: wsp = float(pace) if pace else 1.25
+    except (TypeError, ValueError): wsp = 1.25
+    results = shiftcheck.scan(sh, pins, today, _day_json, wsp if 0.3 < wsp < 3 else 1.25)
+    probs, told = shiftcheck.problems(results, done.get("told") or {})
+    if probs:
+        names = {"7": "7 am", "8": "8 am"}
+        lines = [datetime.date.fromisoformat(d).strftime("%a %d %b") + " (" + names.get(k, "shift") + " start): " + t for d, k, t in probs]
+        notify("Shift check: " + str(len(probs)) + (" shift needs" if len(probs) == 1 else " shifts need") + " a lift", "\n".join(lines) + "\nScheduled times from the timetable, not live ones.")
+    log("shift check:", len(results), "days checked,", len(told), "need a lift,", len(probs), "reported")
+    with LOCK:
+        STATE["shiftcheck"] = {"stamp": stamp, "at": int(time.time()), "checked": len(results), "lifts": len(told), "told": told}; save_state(STATE)
+
+
 def watcher():
     while True:
         def one_account():
@@ -1642,6 +1682,8 @@ def watcher():
                 log("commute check error:", repr(e)); COMMUTE_ERR[:] = [int(time.time()), repr(e)[:200]]
             try: check_reminders()
             except Exception as e: log("reminder check error:", repr(e))
+            try: check_shifts()
+            except Exception as e: log("shift check error:", repr(e))
             if cur_owner():   # the stale timetable warning is for the first account only
                 try: check_timetable_age()
                 except Exception as e: log("timetable age check error:", repr(e))

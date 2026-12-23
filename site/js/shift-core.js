@@ -24,7 +24,7 @@ function shReady(rota){
 // In: buses that get you to work by the start time, latest first. Home: buses from work after the finish time, earliest first (within the hour after).
 // leave = when to set off from the door; safe = the leave time that still works if the latest bus doesn't turn up (the one before it), or null.
 function shCheck(ctx,homeL,workL,startS,finishS){
-  const sp=ctx.WALKSPD,leaveOf=(it,FL)=>it.ts-Math.round(FL[it.fi].d/sp);
+  const sp=ctx.WALKSPD,leaveOf=(it,FL)=>(it.k===0?it.ts:it.rts)-Math.round(FL[it.fi].d/sp);
   const run=(FL,TL,T,arr)=>{
     const r=pcSearch(ctx,{FL,TL,T,later:!arr,arr,nowS:0,safetyMs:3000}),by=new Map();
     for(const it of r.items){
