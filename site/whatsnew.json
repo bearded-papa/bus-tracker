@@ -1939,6 +1939,12 @@
    "date": "2026-12-23",
    "title": "Widget: your side of the road first",
    "text": "The Nearest to you widget now leads with the stop on your own side of the road, the same rule as the map's pinned card, even when the stop across the road is a few metres nearer. It says This side and Other side (the arrows still flip between them), and the walk time is rounded to the nearest minute like the card. Server change only: redeploy the API and tap the widget refresh. The card can use street walking routes and the widget cannot, so a minute's difference can remain."
+  },
+  {
+   "id": "2026-11-15.616",
+   "date": "2026-12-23",
+   "title": "Train file receiver: safer by default",
+   "text": "The SFTP receiver for the daily train file now has an optional extra-limits file (only the rdm user may log in, 3 tries, 20 seconds) and a Keeping it safe section in its README: failed root logins in its log are scanners being refused, how to ask Rail Data Marketplace for its source addresses and allow only those, and stopping the receiver between deliveries. The manual's Trains section points to it. Nothing changes until you update the receiver's compose file."
   }
  ]
 }
