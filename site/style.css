@@ -1021,3 +1021,6 @@ html.dark #gmh{background:#1a2028;color:#e8ecf1}html.dark #gmh .gmtag{background
 .arcbar{height:10px;border-radius:6px;background:rgba(128,128,128,.25);overflow:hidden;margin:2px 0 8px}.arcbar i{display:block;height:100%;background:#1e8e3e;border-radius:6px}.arcbar i.stbadf{background:#d93025}
 .arcsel{flex:1 1 100%;min-width:0;padding:8px;border-radius:8px;border:1px solid #c9ccd1;background:inherit;color:inherit;font-size:14px}
 .stwarnc{background:#fef3e0;color:#8a5200}html.dark .stwarnc{background:#4a3a1c;color:#f4cf8e}
+#parchive .arcin{flex:1 1 40%;min-width:0;width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #c9ccd1;background:inherit;color:inherit;font:inherit;font-size:14px;margin:4px 0}
+.arcsug{border-top:1px solid rgba(128,128,128,.25);padding:8px 0;margin-top:6px}.arcsug>b{display:block}.arcsug .jtool{margin-top:4px}.arclog{border-top:1px solid rgba(128,128,128,.25);padding:6px 0;font-size:13px}.arclog small{margin:2px 0 0!important}
+#parchive .jtool.stbadb{color:#c5221f;border-color:#c5221f}html.dark #parchive .jtool.stbadb{color:#f6aea9;border-color:#f6aea9}

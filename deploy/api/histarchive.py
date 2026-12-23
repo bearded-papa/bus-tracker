@@ -106,6 +106,12 @@ def _read_checks():
     except (OSError, ValueError): return []
 
 
+def _flushed_since(t):
+    """True if the flush log holds a flush made at or after time t (rows disappearing is then expected, not damage)."""
+    try: return bool(H.conn().execute("SELECT 1 FROM flush_log WHERE kind='flush' AND at>=? LIMIT 1", (int(t),)).fetchone())
+    except sqlite3.Error: return False
+
+
 def snapshot(now):
     """SQLite-backup copies of the history file and the current month's archive, each integrity-checked; the newest KEEP_SNAPSHOTS of each are kept.
     Returns one record per copy: {name, file, bytes, ok, check, counts}."""
@@ -123,7 +129,7 @@ def snapshot(now):
         ic, counts = _counts(tmp); ok = ic == "ok"; why = ic[:80]
         big = max(counts.values() or [0])
         old = prev.get(name)
-        if ok and old and old.get("counts") and name == (old.get("name")):
+        if ok and old and old.get("counts") and name == (old.get("name")) and not _flushed_since(old.get("at") or 0):      # a logged flush explains rows going down
             for t, n in counts.items():
                 was = (old["counts"] or {}).get(t, 0)
                 if was > 1000 and n < was * 0.95: ok = False; why = "%s rows fell from %d to %d" % (t, was, n)

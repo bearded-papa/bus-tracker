@@ -90,6 +90,53 @@ export function initArchive(dep){
     if(a.fetch_state==='amber'||a.fetch_state==='red')cp.append(el('small',a.fetch_state==='red'?'stbad':'stwarn','The copy is '+(a.fetch_state==='red'?'well':'a little')+' behind. Check the other machine is on and its fetch job is running.'));
     d.append(cp);
 
+    // Tuning flush: suggestions with a written reason, a preview, a typed confirmation, a one-way lock, and the open log
+    const f=h.flush;
+    if(f&&!f.error){
+      const fc=el('div','wncard');fc.append(el('b',null,'Tuning flush'));
+      fc.append(el('small',null,f.open?'While the recorder is still being tuned, bad data can be removed. Every flush needs a reason, a typed confirmation and a checked snapshot first, and is written to the log below for everyone to see. Raw positions are never touched. Today is never flushed. Locking the tuning period ends flushing for good.':'Locked since '+f.tuning_end+'. Nothing can be flushed any more.'));
+      const flushUI=(host,getScope,reason0,reasonEl)=>{
+        const box=el('div','arcflush');host.append(box);
+        const go=el('button','jtool','Preview');host.append(go);
+        go.onclick=async()=>{
+          go.disabled=true;box.innerHTML='';
+          try{
+            const p=await api('POST','/history/flush',{action:'preview',scope:getScope()});
+            if(!p.total){box.append(el('small',null,'Nothing in that scope.'));go.disabled=false;return}
+            box.append(el('small',null,'This would remove '+num(p.total)+' rows ('+Object.keys(p.rows).map(k=>num(p.rows[k])+' '+k.replace('_',' ')).join(', ')+') from '+p.first+' to '+p.last+'. A checked snapshot is taken first.'));
+            const inp=el('input','arcin');inp.placeholder='Type '+p.phrase;inp.setAttribute('aria-label','Type '+p.phrase+' to confirm');inp.autocapitalize='off';
+            const ok=el('button','jtool stbadb','Flush now');
+            ok.onclick=async()=>{ok.disabled=true;try{const r=await api('POST','/history/flush',{action:'run',scope:getScope(),reason:reasonEl.value,confirm:inp.value});toastMsg('Flushed '+num(r.removed)+' rows');drawArchivePage()}catch(e){toastMsg((e&&e.detail)||'Could not flush');ok.disabled=false}};
+            const row=el('div','ntbar');row.append(inp,ok);box.append(row);
+          }catch(e){toastMsg((e&&e.detail)||'Could not preview');}
+          go.disabled=false;
+        };
+      };
+      if(f.open){
+        (f.suggestions||[]).forEach(sg=>{
+          const sc=el('div','arcsug');sc.append(el('b',null,sg.title+' · '+num(sg.rows)+' rows'));
+          const ta=el('textarea','arcin');ta.value=sg.reason;ta.rows=4;ta.setAttribute('aria-label','Reason for flushing: '+sg.title);sc.append(ta);
+          flushUI(sc,()=>sg.scope,sg.reason,ta);fc.append(sc);
+        });
+        if(!(f.suggestions||[]).length)fc.append(el('small',null,'Nothing looks worth flushing right now.'));
+        const cu=el('div','arcsug');cu.append(el('b',null,'Something else'));
+        const dr=el('div','ntbar'),d1=el('input','arcin'),d2=el('input','arcin'),rt=el('input','arcin');d1.type='date';d2.type='date';d1.setAttribute('aria-label','From date');d2.setAttribute('aria-label','To date');rt.placeholder='Route (optional)';rt.setAttribute('aria-label','Route');dr.append(d1,d2,rt);cu.append(dr);
+        const ta=el('textarea','arcin');ta.rows=3;ta.placeholder='Why is this data being flushed? (shown in the public log)';ta.setAttribute('aria-label','Reason for flushing');cu.append(ta);
+        flushUI(cu,()=>({from:d1.value,to:d2.value,route:rt.value}),'',ta);fc.append(cu);
+        const lk=el('div','arcsug');lk.append(el('b',null,'End the tuning period'));lk.append(el('small',null,'One way. After this date set, flushing is impossible whatever anyone types. Do this when the record starts to count.'));
+        const ld=el('input','arcin');ld.type='date';ld.value=new Date().toISOString().slice(0,10);ld.setAttribute('aria-label','Tuning period ends');
+        const lp=el('input','arcin');lp.placeholder='Type LOCK';lp.setAttribute('aria-label','Type LOCK to confirm');lp.autocapitalize='off';
+        const lb=el('button','jtool stbadb','Lock for good');lb.onclick=async()=>{lb.disabled=true;try{await api('POST','/history/flush',{action:'lock',date:ld.value,confirm:lp.value});toastMsg('Locked');drawArchivePage()}catch(e){toastMsg((e&&e.detail)||'Could not lock');lb.disabled=false}};
+        const lr=el('div','ntbar');lr.append(ld,lp,lb);lk.append(lr);fc.append(lk);
+      }
+      fc.append(el('b',null,'Flush log'));
+      fc.append(el('small',f.log_ok?'stok':'stbad',f.log_ok?'The log is intact (each entry is chained to the one before).':'The log has been tampered with at entry '+f.log_bad+'.'));
+      if(!(f.log||[]).length)fc.append(el('small',null,'Nothing has ever been flushed.'));
+      (f.log||[]).forEach(e=>{const r=el('div','arclog');r.append(el('b',null,(e.kind==='lock'?'Locked':'Flushed '+num(e.total)+' rows')+' · '+when(e.at)+' · by '+e.who));r.append(el('small',null,e.reason));fc.append(r)});
+      const lb2=el('div','ntbar'),dlk=el('a','jtool','Flush log (CSV)');dlk.href='api/history/flush_log.csv';dlk.setAttribute('download','');lb2.append(dlk);fc.append(lb2);
+      d.append(fc);
+    }
+
     // Downloads and run
     const dl=el('div','wncard');dl.append(el('b',null,'Download'));
     if((a.files||[]).length){
