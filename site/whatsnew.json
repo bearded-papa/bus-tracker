@@ -1873,6 +1873,12 @@
    "date": "2026-12-23",
    "title": "Android widget: light and dark to match your phone",
    "text": "The widget now follows the phone's theme: a light card with dark text in light mode, the dark card as before in dark mode. On Android 12 and newer it flips the moment the theme does; on older versions at the next refresh (tap ↻). Needs the newest app (android-latest)."
+  },
+  {
+   "id": "2026-11-15.609",
+   "date": "2026-12-23",
+   "title": "The map asks where to open when it cannot find you",
+   "text": "If your location is not available (not allowed yet, switched off, no signal, or a laptop) a small card asks once where the map should open: My location, Home, Work, another saved place or a spot you tap on the map. The choice is remembered on that device and used at the next start. It does not appear in the Android app, when you open a link, or if you have set the site to open on Planner or Saved. Until you choose, the map stays where it was."
   }
  ]
 }
