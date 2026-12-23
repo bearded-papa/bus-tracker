@@ -16,23 +16,26 @@ import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Asks the person's server for the widget's sections (/api/next/all), using the sign-in the app already holds. */
+/** Asks the person's server for the nearest stop and its next buses (/api/next/near), using the sign-in the app already holds. Used by the widget. */
 final class NextBusData {
-    static final class Bus { String line = "", to = "", time = ""; int mins; int late; }
+    static final class Bus {
+        String line = "", to = "", time = "";
+        int mins, late, away = -1;
+        boolean live, soon;
+    }
 
-    // ---- the scrollable widget: Nearest to you, Home and Work, each with its stop and buses (/api/next/all) ----
-    static final class Section { String label = "", stop = "", note = ""; final List<Bus> buses = new ArrayList<>(); }
-
-    static final class All {
+    static final class Near {
         String error = null;
+        String label = "", stop = "", note = "";
+        int walk = -1;                 // minutes on foot to the stop, -1 when the phone's position is not known
         String leave = "", rain = "";
         int leaveMins = -1;
         long fetchedAt = System.currentTimeMillis();
-        final List<Section> sections = new ArrayList<>();
+        final List<String> warns = new ArrayList<>();
+        final List<Bus> buses = new ArrayList<>();
     }
 
-    /** The newest answer, kept so the widget's list can draw it without asking again. */
-    static volatile All lastAll = null;
+    private NextBusData() {}
 
     /** The phone's last known position if location is allowed and it is under 30 minutes old, else null. Never asks for a new fix: the widget must stay cheap. */
     static Location where(Context c) {
@@ -51,19 +54,19 @@ final class NextBusData {
         }
     }
 
-    static All fetchAll(Context c) {
-        All r = new All();
+    static Near fetch(Context c) {
+        Near r = new Near();
         String url = ServerAddressPlugin.saved(c);
         if (url.isEmpty()) { r.error = "Open Bus Tracker and set the server address."; return r; }
         HttpURLConnection h = null;
         try {
             String base = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
             Location w = where(c);
-            String q = "/api/next/all?n=3" + (w == null ? "" : String.format(Locale.US, "&lat=%.5f&lon=%.5f", w.getLatitude(), w.getLongitude()));
+            String q = "/api/next/near?n=3" + (w == null ? "" : String.format(Locale.US, "&lat=%.5f&lon=%.5f", w.getLatitude(), w.getLongitude()));
             h = (HttpURLConnection) new URL(base + q).openConnection();
             h.setConnectTimeout(8000);
-            h.setReadTimeout(8000);
-            h.setInstanceFollowRedirects(false);
+            h.setReadTimeout(12000);
+            h.setInstanceFollowRedirects(false);          // a redirect means the sign-in page is in the way
             h.setRequestProperty("Accept", "application/json");
             String cookie = null;
             try { cookie = CookieManager.getInstance().getCookie(base); } catch (Exception ignored) { }
@@ -77,31 +80,31 @@ final class NextBusData {
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             JSONObject o = new JSONObject(out.toString("UTF-8"));
+            r.label = o.optString("label");
+            JSONObject st = o.optJSONObject("stop");
+            if (st != null) r.stop = st.optString("name", "");
+            r.note = o.optString("note", "");
+            r.walk = o.optInt("walk", -1);
             JSONObject lv = o.optJSONObject("leave");
             if (lv != null) { r.leaveMins = lv.optInt("mins", -1); r.leave = lv.optString("name"); }
             r.rain = o.optString("rain", "");
-            JSONArray ss = o.optJSONArray("sections");
-            if (ss != null) for (int i = 0; i < ss.length(); i++) {
-                JSONObject so = ss.getJSONObject(i);
-                Section s = new Section();
-                s.label = so.optString("label");
-                JSONObject st = so.optJSONObject("stop");
-                if (st != null) s.stop = st.optString("name", "");
-                s.note = so.optString("note", "");
-                JSONArray a = so.optJSONArray("buses");
-                if (a != null) for (int k = 0; k < a.length(); k++) {
-                    JSONObject b = a.getJSONObject(k);
-                    Bus x = new Bus();
-                    x.line = b.optString("line");
-                    x.to = b.optString("to");
-                    x.time = b.optString("time");
-                    x.mins = b.optInt("mins");
-                    x.late = b.optInt("late", 0);
-                    s.buses.add(x);
-                }
-                if (s.buses.isEmpty() && s.note.isEmpty() && !s.stop.isEmpty()) s.note = "No more buses today.";
-                r.sections.add(s);
+            JSONArray ws = o.optJSONArray("warns");
+            if (ws != null) for (int i = 0; i < ws.length(); i++) r.warns.add(ws.optString(i));
+            JSONArray a = o.optJSONArray("buses");
+            if (a != null) for (int i = 0; i < a.length(); i++) {
+                JSONObject b = a.getJSONObject(i);
+                Bus x = new Bus();
+                x.line = b.optString("line");
+                x.to = b.optString("to");
+                x.time = b.optString("time");
+                x.mins = b.optInt("mins");
+                x.late = b.optInt("late", 0);
+                x.away = b.optInt("away", -1);
+                x.live = b.optBoolean("live", false);
+                x.soon = b.optBoolean("soon", false);
+                r.buses.add(x);
             }
+            if (r.buses.isEmpty() && r.note.isEmpty()) r.note = "No more buses today at " + (r.stop.isEmpty() ? "this stop" : r.stop) + ".";
         } catch (Exception e) {
             r.error = "No connection.";
         } finally {
@@ -110,14 +113,27 @@ final class NextBusData {
         return r;
     }
 
-    /** "5 min" or "now" for a bus of the scrollable widget, counted down from when the answer arrived. */
-    static String in(All r, Bus b) {
-        int left = b.mins - (int) ((System.currentTimeMillis() - r.fetchedAt) / 60000L);
-        return left <= 0 ? "now" : left + " min";
+    /** Minutes still to go for a bus, counted down from when the answer arrived. */
+    static int left(Near r, Bus b) {
+        return b.mins - (int) ((System.currentTimeMillis() - r.fetchedAt) / 60000L);
     }
 
-    /** The quiet extra line for the scrollable widget: "Leave in 7 min for Work · rain around 07:00". Empty when there is nothing to say. */
-    static String extra(All r) {
+    /** "16 min" or "now". */
+    static String in(Near r, Bus b) {
+        int l = left(r, b);
+        return l <= 0 ? "now" : l + " min";
+    }
+
+    /** The small second line under a bus's minutes: "06:39 · scheduled", "06:43 · +4 late" or "live · 3 stops away". */
+    static String detail(Bus b) {
+        if (!b.live) return b.time + " · scheduled";
+        if (b.late >= 2) return b.time + " · +" + b.late + " late";
+        if (b.away >= 0) return "live · " + (b.away == 0 ? "at the stop" : b.away + (b.away == 1 ? " stop away" : " stops away"));
+        return b.time + " · live";
+    }
+
+    /** The leave-in and rain line: "Leave in 7 min for Work · Rain now, 8°C. Take a coat." Empty when there is nothing to say. */
+    static String extra(Near r) {
         StringBuilder t = new StringBuilder();
         if (r.leaveMins >= 0) {
             int left = r.leaveMins - (int) ((System.currentTimeMillis() - r.fetchedAt) / 60000L);

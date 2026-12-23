@@ -51,11 +51,6 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_bus_widget_info" />
         </receiver>
 
-        <service
-            android:name=".NextBusListService"
-            android:exported="false"
-            android:permission="android.permission.BIND_REMOTEVIEWS" />
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

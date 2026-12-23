@@ -1335,6 +1335,64 @@ def rule_runs(r, day):
     return day.weekday() in r["days"]
 
 
+def live_enrich(d, buses, idx, now):
+    """Marks each bus {live, away} and moves its time to the live estimate when the BODS feed has that vehicle (never at the cost of the answer).
+    Uses the same matching as the alerts: `ti` is the trip, `k` the stop's place in it."""
+    st = d["stops"][idx]
+    try: feed = fetch_buses(st[1], st[2])
+    except Exception as e:
+        log("next live skipped:", e); nextbus.STATS.update(err="live: " + repr(e)[:80], err_t=int(time.time())); return
+    for b in buses:
+        trip = d["trips"][b["ti"]]; j = b["k"]
+        bus = match_bus(feed, trip[0], trip[3], trip[4])
+        if not bus: continue
+        e = estimate(d, trip, bus, j)
+        if e is None or e == "passed": continue
+        eta = trip[6][j] + max(e, -alert_cfg()["early"]) - now
+        b["live"] = True; b["mins"] = max(0, round(eta / 60)); b["time"] = nextbus.hhmm(now + max(0, eta))
+        b["late"] = round(e / 60) if e >= 120 else 0
+        loc = locate(d, trip, bus, now)
+        if loc and loc[0] <= 300: b["away"] = max(0, j - int(loc[1] + 0.02))
+
+
+def next_near(la, lo, n, now):
+    """The nearest-only widget: the stop nearest the phone (within 900 m, else the Home or Work stop for the time of day) with its next buses, the walk there,
+    live or scheduled on each bus, whether it can still be caught, and the few warnings worth a line (leave-in, rain, last bus, a disruption)."""
+    d = timetable()
+    with LOCK:
+        pl = dict(STATE.get("places") or {}); pins = list(((STATE.get("journeys") or {}).get("myplaces")) or [])
+    here = la is not None and 49.5 <= la <= 61 and -9 <= lo <= 2.5
+    r = nextbus.near_buses(d, la, lo, n, now) if here else None
+    label = "Nearest to you"
+    if r is None:
+        first, second = ("home", "work") if now < 12 * 3600 else ("work", "home")
+        role = first if (pl.get(first) or any(p.get("role") == first for p in pins)) else second
+        r = nextbus.next_buses(d, pl[role], n, now) if pl.get(role) else nextbus.pin_buses(d, [p for p in pins if p.get("role") == role], n, now)
+        if r is None: return {"stop": None, "buses": [], "label": label, "note": "No bus stop near you, and no Home or Work stop or pin is saved."}
+        label = ("Home stop" if role == "home" else "Work stop") + (" (nothing near you)" if here else " (no location)")
+    r["label"] = label
+    code = (r.get("stop") or {}).get("code")
+    idx = next((i for i, x in enumerate(d["stops"]) if str(x[0]) == str(code)), None) if code else None
+    next_extras(r, now)
+    if idx is not None and r.get("buses"):
+        live_enrich(d, r["buses"], idx, now)
+        if here:
+            m = nextbus.walk_mins(nextbus._dist(la, lo, d["stops"][idx][1], d["stops"][idx][2])); r["walk"] = m
+            for b in r["buses"]: b["soon"] = b["mins"] < m
+        warns = []
+        reach = next((b for b in r["buses"] if not b.get("soon")), None)
+        try:
+            for it in (disruptions.view().get("items") or []):
+                if str(code) in it.get("stops", []) or (reach and reach["line"] in it.get("lines", [])):
+                    warns.append(("⚠ " + it["summary"])[:90]); break
+        except Exception as e: log("next disruptions skipped:", e)
+        if reach and now >= 17 * 3600 and nextbus.is_last(d, code, reach["line"], reach["secs"]):
+            warns.insert(0, f"That is the last {reach['line']} tonight ({reach['time']})")
+        if warns: r["warns"] = warns
+    for b in r.get("buses") or []: b.pop("ti", None); b.pop("k", None); b.pop("secs", None)
+    return r
+
+
 def next_all(la, lo, n, now):
     """The widget's sections: Nearest to you (when the phone sent its position), Home and Work, each {label, stop, buses, ...}. A stop that is already shown under an
     earlier label is not repeated: its label gets the other name added. `leave` and `rain` come once for the whole answer."""
@@ -2043,6 +2101,13 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, trainfile.age_info())
         if self.path.split("?")[0] == "/api/shifts":   # the work-shift rota (Shifts tab): null until it has been saved
             with LOCK: return self.send(200, {"shifts": STATE.get("shifts")})
+        if self.path.split("?")[0] == "/api/next/near":   # the nearest-only widget (?lat=&lon= from the phone): stop, walk, buses with live / scheduled, late, warnings
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try: n = max(1, min(5, int((qs.get("n") or ["3"])[0])))
+            except ValueError: n = 3
+            try: la, lo = float((qs.get("lat") or [""])[0]), float((qs.get("lon") or [""])[0])
+            except ValueError: la = lo = None
+            return self.send(200, next_near(la, lo, n, uk_secs(datetime.datetime.now(datetime.timezone.utc))))
         if self.path.split("?")[0] == "/api/next/all":   # the widget: Nearest to you (?lat=&lon=), Home and Work, each with its next buses; &n= buses per section
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: n = max(1, min(5, int((qs.get("n") or ["3"])[0])))

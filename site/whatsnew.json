@@ -1837,6 +1837,12 @@
    "date": "2026-12-23",
    "title": "Android app: map opens on your location",
    "text": "When you open the Android app the map now moves to where you are, as it does in a browser. The app's browser does not report location as allowed even when it is, so the start-on-me step was being skipped."
+  },
+  {
+   "id": "2026-11-15.599",
+   "date": "2026-12-23",
+   "title": "Android widget: nearest stop only, with walk time and live buses",
+   "text": "The home-screen widget now shows one place, the stop nearest to you (or your Home or Work stop for the time of day if none is within 900 m), with a clear label. It shows the walk to the stop and greys out buses you cannot reach in time, marks each bus as live (with how many stops away, or +N late) or scheduled, and adds one line when it matters: leave-in, rain, the last bus of the night, or a disruption at the stop. Needs the newest app (android-latest) and an API redeploy."
   }
  ]
 }
