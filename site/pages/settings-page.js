@@ -84,6 +84,7 @@ export function initSettings(dep){
     srvr('🧩','t-teal','Map data','Which timetable areas are downloaded',()=>{if(dep.openPage)dep.openPage('data')});
     srvr('🩺','t-blue','Status','Health, timetable age, recent problems',()=>{if(dep.openPage)dep.openPage('status')});
     srvr('🕰','t-teal','Bus history','The recorder that saves how late buses run',()=>{if(dep.openPage)dep.openPage('history')});
+    srvr('🗄','t-teal','Data archive','Saved copies, backups and downloads of the bus record',()=>{if(dep.openPage)dep.openPage('archive')});
     srvr('🗒','t-blue','Logs','Clear the logs and choose how many to keep',()=>goto('logs'));
     const pj=group(d,'For the project');
     pj('📝','t-amber','Beta notes','Notes and reports to send to Claude',()=>{if(dep.openPage)dep.openPage('notes')});

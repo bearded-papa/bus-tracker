@@ -221,7 +221,7 @@ def status(now=None):
     except (OSError, ValueError): tested = 0
     snaps = [s for s in _read_checks()][-2 * KEEP_SNAPSHOTS:]
     return {"last": last, "running": RUN["running"], "archived_to": archived_to(), "files": files, "total_bytes": sum(f["bytes"] for f in files), "growth": growth,
-            "snapshots": snaps, "fetched": fetched, "fetch_age": (now - fetched) if fetched else None,
+            "snapshots": snaps, "sizes": [[d, sz[d]] for d in days[-60:]], "days_held": len(days), "fetched": fetched, "fetch_age": (now - fetched) if fetched else None,
             "fetch_state": "never" if not fetched else "red" if now - fetched > FETCH_RED else "amber" if now - fetched > FETCH_AMBER else "ok",
             "restore_tested": tested, "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched")}
 
