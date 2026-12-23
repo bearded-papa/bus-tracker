@@ -1885,6 +1885,12 @@
    "date": "2026-12-23",
    "title": "Fewer silent failures (stage 1)",
    "text": "Some background steps used to fail without a trace: the browser-notification check, alert and planner live-bus lookups, saving settings, saved stops, places and trips, and sign-in checks. They now leave a line in the recent problems list (shown on the Status page and in beta notes). On the server, a repeat with a broken week pattern, an unreadable timetable file, a failed demo reset and saved items that fail the checks are now written to the server log. Nothing changes on screen: no new pop-ups."
+  },
+  {
+   "id": "2026-11-15.607",
+   "date": "2026-12-23",
+   "title": "Alerts: a failed send is written down, not dropped",
+   "text": "If sending an alert fails with an error, the alert log now says \"send failed\" with the reason, counts it like a refused send (given up after 5 tries) and the Status page shows an Alert watcher problem. One alert that fails no longer stops the others from being checked. An alert whose send-by time has passed with nothing sent is logged once as \"not sent\". Needs the API redeployed."
   }
  ]
 }
