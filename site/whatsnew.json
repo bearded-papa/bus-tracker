@@ -1789,6 +1789,12 @@
    "date": "2026-12-23",
    "title": "Shifts check fixed again",
    "text": "The last Shifts fix left a typo in the check (\"hl is not defined\"), so days still showed \"?\". Fixed, and tried on test data this time: days now show ticks or \"needs a lift\"."
+  },
+  {
+   "id": "2026-11-15.591",
+   "date": "2026-12-23",
+   "title": "Next-bus widget uses your Home and Work pins",
+   "text": "The Android next-bus widget and notification now work from your Home and Work map pins (the nearest stop to each). A saved Home or Work stop still wins if you have one. The server needs redeploying for this."
   }
  ]
 }

@@ -50,7 +50,7 @@ final class NextBusData {
             JSONObject o = new JSONObject(out.toString("UTF-8"));
             JSONObject st = o.optJSONObject("stop");
             if (st != null) r.stop = st.optString("name", "");
-            if (o.optString("note").length() > 0) r.error = "Save a Home or Work stop in Bus Tracker first.";
+            if (o.optString("note").length() > 0) r.error = "Save a Home or Work pin or stop in Bus Tracker first.";
             JSONArray a = o.optJSONArray("buses");
             if (a != null) for (int i = 0; i < a.length(); i++) {
                 JSONObject b = a.getJSONObject(i);
