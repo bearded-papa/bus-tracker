@@ -30,7 +30,6 @@ public class MainActivity extends BridgeActivity {
         WebSettings ws = getBridge().getWebView().getSettings();
         ws.setUserAgentString(ws.getUserAgentString() + " BusTrackerApp/1 BTCode/" + versionCode());   // the code lets the website tell whether a newer app exists
         getBridge().getWebView().setDownloadListener(this::download);
-        if (NextBusService.enabled(this)) { try { NextBusService.set(this, true); } catch (Exception ignored) { } }
         androidx.core.content.ContextCompat.registerReceiver(this, downloaded,
             new android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE), androidx.core.content.ContextCompat.RECEIVER_EXPORTED);
         route(getIntent());

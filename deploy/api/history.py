@@ -41,6 +41,7 @@ def init(data, key, log, boxes, timetable, lib):
     try:
         with open(cfgpath()) as f: c = json.load(f)
         ST["since"] = int(c.get("since") or 0); ST["stages_told"] = [int(x) for x in c.get("stages_told") or []]
+        ST["daily_told"] = str(c.get("daily_told") or "")   # kept across restarts: the daily summary must not be sent again each time the stack is redeployed
         ST["on"] = bool(c.get("on", True)); ST["notes"] = {"stale": bool(c.get("stale", True)), "daily": bool(c.get("daily", True))}
     except (OSError, ValueError): ST["on"] = True
 
@@ -56,7 +57,7 @@ STAGES = [
 def save_cfg():
     os.makedirs(hdir(), exist_ok=True)
     tmp = cfgpath() + ".tmp"
-    with open(tmp, "w") as f: json.dump({"on": ST["on"], **ST["notes"], "since": ST["since"], "stages_told": ST["stages_told"]}, f)
+    with open(tmp, "w") as f: json.dump({"on": ST["on"], **ST["notes"], "since": ST["since"], "stages_told": ST["stages_told"], "daily_told": ST["daily_told"]}, f)
     os.replace(tmp, cfgpath())
 
 
@@ -367,6 +368,8 @@ def daily_summary(date, db=None):
     """One message each morning about the day just closed: trips seen, how many buses were on time, the worst route. Once per day."""
     if not ST["notes"]["daily"] or ST["daily_told"] == date: return False
     ST["daily_told"] = date; db = db or conn()
+    try: save_cfg()
+    except OSError: pass
     st = {r[0]: r[1] for r in db.execute("SELECT status, COUNT(*) FROM trips WHERE service_date=? GROUP BY status", (date,))}
     tot = sum(st.values())
     if not tot: return False

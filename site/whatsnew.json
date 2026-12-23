@@ -1825,6 +1825,12 @@
    "date": "2026-12-23",
    "title": "Android widget: scrollable, with labels",
    "text": "The home-screen widget is now a scrollable list with a label for each part: \"Nearest to you\" (the stop closest to where the phone last was, when location is allowed), \"Home\" and \"Work\", each showing its stop name and the next buses. A stop that is both nearest and your Home shows both labels once. Needs the newest app (android-latest release) and an API redeploy."
+  },
+  {
+   "id": "2026-11-15.597",
+   "date": "2026-12-23",
+   "title": "Bus history summary no longer repeats after a restart; Next bus notification removed",
+   "text": "The Bus history, yesterday message is now remembered across restarts, so redeploying the stack no longer sends it again. In the Android app the Next bus notification switch is gone: the widget now covers it (Nearest to you, Home and Work)."
   }
  ]
 }
