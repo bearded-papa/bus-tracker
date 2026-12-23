@@ -603,9 +603,24 @@ lineBox.addEventListener('keydown',async e=>{
 // ---- Service worker (lets the browser's own 'Install app' / 'Add to Home screen' menu option work) ----
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.addEventListener('offline',()=>{stOff='Offline · saved timetable';paintSt()});window.addEventListener('online',()=>load(true));
+// "Follow in your pocket" (Android app only, off until switched on in Settings): while a bus is followed the app runs a "Following your trip" service,
+// which is what lets Android keep giving the page its position with the screen off. Android only starts it while the app is on screen.
+let trkOn=false,trkStopped=false;
+async function btTrack(follow){
+  if(!/BTCode\/\d+/.test(navigator.userAgent))return;
+  let sw=false;try{sw=localStorage.getItem('bt-track')==='1'}catch(e){}
+  const want=follow&&sw;
+  if(want===trkOn&&!(trkStopped&&!want))return;
+  try{
+    const P=window.Capacitor&&window.Capacitor.registerPlugin&&window.Capacitor.registerPlugin('TripTracking');if(!P)return;
+    if(want){const r=await P.set({on:true});trkOn=!!(r&&r.ok);if(r&&r.why&&/^stopped/.test(r.why))trkStopped=true;else if(!trkOn&&r&&r.why)logErr('follow in pocket',r.why)}
+    else{await P.reset();trkOn=false;trkStopped=false}
+  }catch(e){logErr('follow in pocket',e&&e.message||'failed')}
+}
 // Keep the screen awake while following a bus.
 let wl=null;
 async function updateWake(){
+  btTrack(!!followed);
   let keep=true;try{keep=localStorage.getItem('bt-awake')!=='0'}catch(e){}   // Settings > This device can turn this off
   const need=(!!followed||wc()>0)&&keep;
   try{

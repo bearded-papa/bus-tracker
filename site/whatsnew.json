@@ -1921,6 +1921,12 @@
    "date": "2026-12-23",
    "title": "Plan a journey on one screen",
    "text": "From and To are now on one screen, with a single Today · Leave now line under them that opens to change the day or time (Leave at, Arrive by). The buses appear as soon as both places are set: no Next or Find buses buttons. Once a place is chosen its Nearest to me / Pick on map buttons fold away (tap the box to bring them back) so the results are in view. Home to Work, Swap, Clear and Saved repeats work as before."
+  },
+  {
+   "id": "2026-11-15.613",
+   "date": "2026-12-23",
+   "title": "Android app: follow a trip with the screen off",
+   "text": "New in the Android app: Settings > Preferences > Follow in your pocket (off until you switch it on). While you follow a bus the app shows a \"Following your trip\" notification, with a Stop button, and keeps using your location with the screen off so the guide and its alerts keep working. It runs only while a bus is followed. Needs the newest app (android-latest). Not yet tried on a real phone."
   }
  ]
 }
