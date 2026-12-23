@@ -1831,6 +1831,12 @@
    "date": "2026-12-23",
    "title": "Bus history summary no longer repeats after a restart; Next bus notification removed",
    "text": "The Bus history, yesterday message is now remembered across restarts, so redeploying the stack no longer sends it again. In the Android app the Next bus notification switch is gone: the widget now covers it (Nearest to you, Home and Work)."
+  },
+  {
+   "id": "2026-11-15.598",
+   "date": "2026-12-23",
+   "title": "Android app: map opens on your location",
+   "text": "When you open the Android app the map now moves to where you are, as it does in a browser. The app's browser does not report location as allowed even when it is, so the start-on-me step was being skipped."
   }
  ]
 }

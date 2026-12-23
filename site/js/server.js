@@ -327,7 +327,8 @@ const locate=()=>{if(manualLoc){setMyPlace(manualLoc.lat,manualLoc.lon,manualLoc
 document.getElementById('loc').onclick=()=>{if(manualLoc){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;liveT=0;say('Using your device location again');maybeAutoWatch()}locate()};
 // The Home-and-Work-only choice for saved pins now lives in the Layers panel (pois.js, poiDraw).
 // Once you have allowed location, open on you (unless the page was opened from a shared link).
-if(!fromLink&&C.START_ON_ME!==false&&navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')locate()}).catch(()=>{});
+if(!fromLink&&C.START_ON_ME!==false&&/BTCode\/\d+/.test(navigator.userAgent))locate();   // the Android app's browser reports location as "prompt" even when the app has it, so go straight to finding you
+else if(!fromLink&&C.START_ON_ME!==false&&navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted')locate()}).catch(()=>{});
 map.on('locationfound',e=>{
   showMe(e.latlng,e.accuracy);
   if(e.accuracy>1500){locbar.firstChild.textContent=`Location looks rough (±${(e.accuracy/1000).toFixed(e.accuracy>9500?0:1)} km)`;locbar.hidden=false}else locbar.hidden=true;
