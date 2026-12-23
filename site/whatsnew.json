@@ -1901,6 +1901,12 @@
   {
    "id": "2026-11-15.609",
    "date": "2026-12-23",
+   "title": "The map asks where to open when it cannot find you",
+   "text": "If your location is not available (not allowed yet, switched off, no signal, or a laptop) a small card asks once where the map should open: My location, Home, Work, another saved place or a spot you tap on the map. The choice is remembered on that device and used at the next start. It does not appear in the Android app, when you open a link, or if you have set the site to open on Planner or Saved. Until you choose, the map stays where it was."
+  },
+  {
+   "id": "2026-11-15.610",
+   "date": "2026-12-23",
    "title": "Get me home button",
    "text": "A green Get me home button at the bottom of the map. One tap uses your location and your saved Home and shows the best way now (leave in X min, walk to which stop, which bus, home about when) plus two alternatives. A bus with a live position shows how late it is; one without says Timetable time. It checks again every minute while open, and shows the last way home tonight with a button to set the warning. Buses and walking only for now, no taxi price."
   }
