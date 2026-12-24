@@ -62,6 +62,8 @@ html.dark #chips .mgrid:not(.one) .mic.t-red{background:#4a2a30}html.dark #chips
   body.page-open #ctl{right:494px}
   body.page-wide #page{left:12px;width:auto;max-width:1240px;margin:0 auto}body.page-wide #ctl{right:12px;display:none}
   body.page-wide #pbody>#parchive{max-width:none;margin:0;width:100%}
+  body.page-wide #pbody>#phistory{max-width:none;margin:0;width:100%}
+  #phistory{display:block!important;column-width:340px;column-gap:14px}#phistory[hidden]{display:none!important}#phistory>.pintro,#phistory>.stsum{column-span:all}#phistory .wncard{margin:6px 0!important;break-inside:avoid}
   #parchive{display:block!important;column-width:340px;column-gap:14px}#parchive[hidden]{display:none!important}#parchive>.pintro,#parchive>.stsum,#parchive>.arcflush{column-span:all}#parchive .wncard{margin:6px 0!important;break-inside:avoid}#parchive>.arcflush{break-inside:auto}
   .arcflgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 14px}
 }
@@ -1035,3 +1037,5 @@ html.dark #gmh{background:#1a2028;color:#e8ecf1}html.dark #gmh .gmtag{background
 .arckept>summary{cursor:pointer;font-weight:700;list-style:none}.arckept>summary::-webkit-details-marker{display:none}.arckept>summary::before{content:'▸ ';opacity:.6}.arckept[open]>summary::before{content:'▾ '}.arckept>summary small{font-weight:400;opacity:.7}.arckept[open]>summary small{display:none}.arckept>small{display:block;margin-top:6px}
 .arcfld{display:block;font-size:12.5px;margin:8px 0 2px}.arcin{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:8px 10px;border-radius:8px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font:13px ui-monospace,Menlo,monospace}.arcstep{display:block;margin-top:12px;font-size:14px}.arccmd{position:relative;margin:4px 0}.arccmd pre{margin:0;padding-right:70px}.arccopy{position:absolute;top:4px;right:4px;font-size:12px;padding:4px 8px;min-height:0}
 .arcdrive{margin:8px 0 10px;padding-bottom:6px;border-bottom:1px solid rgba(128,128,128,.25)}.arcdrive small{display:block;margin:4px 0}
+
+.hexbox{max-height:420px;overflow:auto;overscroll-behavior:contain;border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:4px 8px;margin:4px 0 8px}

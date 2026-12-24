@@ -2119,6 +2119,12 @@
    "date": "2026-12-24",
    "title": "Bus history: keep what the feed says about each run",
    "text": "For the planned starts that do not fit (route 135 ran steadily 220 minutes late, and others an hour or a day out), the feed also sends a journey reference, a block reference and where the run is going. The recorder now keeps these, exactly as sent, once for every new run, together with the planned start as the feed wrote it. The example run on Bus history shows them. Nothing uses them to match yet: after a day of data they can be compared with the timetable to see whether they identify the exact trip. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.650",
+   "date": "2026-12-24",
+   "title": "Bus history: wide page on a laptop",
+   "text": "Bus history now opens as a wide page like the Data archive, with the cards in columns, so the recorder figures, suspect routes and archive link sit side by side on a laptop. The example runs open in their own scroll box instead of pushing everything down. Phones are unchanged."
   }
  ]
 }
