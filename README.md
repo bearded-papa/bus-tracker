@@ -128,7 +128,7 @@ volumes:
 3. **Follow the set-up wizard.** It asks for your free BODS key (register at [data.bus-data.dft.gov.uk](https://data.bus-data.dft.gov.uk/), then copy the key from Account Settings), lets you choose your towns, and downloads their timetables (about ten minutes the first time). Nothing else is needed.
 4. **Put it on your phone.** In the phone's browser menu choose **Add to home screen**.
 
-**Want train times too?** That is optional and needs a free Rail Data Marketplace account and a small extra container: see [Trains](deploy/docs/trains.md).
+**Want train times too?** That is optional and needs a free Rail Data Marketplace account and, for automatic timetable delivery, one extra container (a fourth, with its block ready to paste): see [Trains](deploy/docs/trains.md).
 
 To update later, pull the image again and redeploy the stack (in a stack manager: pull and recreate; on the command line `docker compose pull && docker compose up -d`). Restart **both** containers.
 

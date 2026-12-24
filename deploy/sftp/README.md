@@ -6,7 +6,7 @@ This receiver has been used end to end with RDM: the Add file destination form a
 
 ## 1. Folder and compose
 1. On the machine that runs the tracker, make a folder for the receiver, for example `bus-tracker-sftp/`, with a subfolder `inbox/` (`mkdir -p inbox && chown 1000:1000 inbox`).
-2. Put `compose.sftp.yaml` there (rename it `compose.yaml` if you like).
+2. Put `compose.sftp.yaml` there (rename it `compose.yaml` if you like), or, if you would rather not download anything, paste the same receiver block into your tracker's stack: it is written out in [Trains](../docs/trains.md#the-extra-container-the-sftp-receiver).
 3. Choose a long random password with letters and digits only (no `:`), for example `head -c 200 /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 32; echo`. Keep it in an environment variable called `SFTP_PASSWORD` (a stack variable, or an untracked `.env` file next to the compose file). Never commit it.
 4. Give the tracker API the same `inbox` folder. In the API service of your tracker stack add:
    ```yaml
