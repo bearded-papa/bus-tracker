@@ -114,6 +114,16 @@ class Archive(unittest.TestCase):
             self.assertTrue(histarchive.status(NOW)["drive"]["set"])
         finally: del os.environ["ARCHIVE_COPY_DIR"]
 
+    def test_a_good_drive_copy_counts_as_a_copy_and_a_failed_one_does_not(self):
+        os.makedirs(histarchive.adir(), exist_ok=True)
+        import json
+        with open(os.path.join(histarchive.adir(), "last_run.json"), "w") as f: json.dump({"at": NOW - 3600, "ok": True, "drive": {"at": NOW - 3600, "ok": True}}, f)
+        st = histarchive.status(NOW); self.assertEqual(st["fetch_state"], "ok"); self.assertEqual(st["copied_by"], "drive"); self.assertEqual(st["fetched"], 0)
+        with open(os.path.join(histarchive.adir(), "last_run.json"), "w") as f: json.dump({"at": NOW - 3600, "ok": False, "drive": {"at": NOW - 3600, "ok": False, "error": "x"}}, f)
+        self.assertEqual(histarchive.status(NOW)["fetch_state"], "never")
+        mk = os.path.join(histarchive.adir(), ".fetched"); open(mk, "w").close(); os.utime(mk, (NOW - 3 * DAY, NOW - 3 * DAY))
+        self.assertEqual(histarchive.status(NOW)["fetch_state"], "amber"); self.assertEqual(histarchive.status(NOW)["copied_by"], "machine")
+
     def test_a_second_run_copies_nothing_twice(self):
         self.add(NOW - 4 * DAY, n=3)
         self.assertEqual(histarchive.copy_positions(NOW), 3)

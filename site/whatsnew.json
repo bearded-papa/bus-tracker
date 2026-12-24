@@ -2073,10 +2073,16 @@
    "text": "The web server gives up on a request after 20 seconds, and on a big history file working out the figures for Bus history and Data archive could take longer (while the disk was busy, or just after a restart), which showed as 504. The figures are now worked out in the background and the last answer is sent at once (refreshed every 30 seconds behind it). The very first request after a restart waits up to 10 seconds, and if it is still working the page says so and asks again every 3 seconds. The on/off and last-check fields are always live. Needs the API redeployed."
   },
   {
-   "id": "2026-11-15.640",
+   "id": "2026-11-15.641",
+   "date": "2026-12-24",
+   "title": "Data archive: a good copy to the drive counts as the copy",
+   "text": "The Copy off the Dell card and its warnings now go by the newest good copy, whether the nightly copy to a drive on the Dell made it or another machine fetched the files and touched the marker. You no longer get the amber and red 'other machine' warnings or the admin message when you only use the drive. The SSH guide is kept, collapsed and labelled optional. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.642",
    "date": "2026-12-23",
-   "title": "Data archive: the copy guide's check step no longer says ok for a missing file",
-   "text": "Step 5 of the guide to copying the archive to another machine checked a file by name, and sqlite3 reports ok (and creates an empty file) when the file is not there yet. It now lists the folder and checks only files that exist, and explains that the archive is nearly empty for the first days because positions move in after 48 hours. Site only."
+   "title": "Data archive: the copy guide's check step and nightly schedule no longer need editing",
+   "text": "Step 5 of the guide to copying the archive to another machine checked a file by name, and sqlite3 reports ok (and creates an empty file) when the file is not there yet. It now lists the folder and checks only files that exist, and explains that the archive is nearly empty for the first days because positions move in after 48 hours. Site only. Step 4 now adds the nightly line with one command that uses $HOME, instead of a line with a YOU placeholder that had to be edited (left unedited it never ran). Site only."
   }
  ]
 }
