@@ -2167,6 +2167,12 @@
    "date": "2026-12-24",
    "title": "A picked spot on the map now lasts 4 hours",
    "text": "A spot you pick on the map as your location goes back to your device location after 4 hours, and while it is in use a chip at the bottom says so with a Use my location button. The 'Location set to Picked on the map' message now shows only when you pick, not on every start. A place you search for by name stays until you reset it. A picked spot saved by the older version is dropped at the first start. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.659",
+   "date": "2026-12-24",
+   "title": "Faster start: 30 update checks become 1",
+   "text": "The app used to ask the server about 30 of its own files, one by one, at every start, every 5 minutes and every time you came back to it, just to know if a new version was ready. It now asks once, using the version name in sw.js, which changes with every update. Two requests for the same live-bus box within a few seconds are also shared instead of sent twice. The 'new version' bar works as before. Checked only in a headless browser: 93 requests at start-up became 64."
   }
  ]
 }
