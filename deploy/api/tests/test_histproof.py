@@ -44,6 +44,17 @@ class Proof(unittest.TestCase):
         self.db.execute("UPDATE stop_times SET actual=actual+600 WHERE service_date='2026-12-21' AND stop_idx=0"); self.db.commit()   # someone edits a past row
         ok, bad, n = histproof.verify(self.db); self.assertEqual((ok, bad), (False, "2026-12-21"))
 
+    def test_a_day_that_gains_rows_after_it_was_sealed_is_explained_with_numbers(self):
+        self.st("2026-12-20", 3); histproof.nightly("2026-12-20", self.db)
+        at = self.db.execute("SELECT at FROM day_hashes").fetchone()[0]
+        self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-20", "34", "FLDS", "O1", 5, "V9", 0, "B", at - 90000, at + 600, 30, "passed")); self.db.commit()   # a bus saved under the wrong day, after the seal
+        ok, bad, n = histproof.verify(self.db); self.assertEqual((ok, bad), (False, "2026-12-20"))
+        w = histproof.status(self.db)["chain"]["why"]
+        self.assertEqual((w["rows_then"], w["rows_now"], w["late"]), (3, 4, 1))
+        self.db.execute("INSERT INTO gaps VALUES(?,?,?)", (1, 2, "feed or recorder was down: timed out")); self.db.execute("INSERT INTO gaps VALUES(?,?,?)", (3, 4, "feed or recorder was down: timed out"))
+        self.db.execute("INSERT INTO gaps VALUES(?,?,?)", (5, 6, "feed or recorder was down: IndexError('list index out of range')")); self.db.commit()
+        k = histproof.status(self.db)["gap_kinds"]; self.assertEqual((k[0]["n"], k[1]["n"]), (2, 1))
+
     def test_deleting_a_row_is_also_caught(self):
         self.st("2026-12-20", 3); histproof.nightly("2026-12-20", self.db)
         self.db.execute("DELETE FROM stop_times WHERE stop_idx=2"); self.db.commit()

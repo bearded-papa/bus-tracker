@@ -121,12 +121,36 @@ def verify(db=None):
     return True, "", n
 
 
+def diagnose(db, date):
+    """Why a day's hash no longer matches, in numbers: when it was sealed, how many rows it held then and holds now, and how many of the rows now in it were saved after that
+    (a stop time recorded after the seal, or a bus first seen after it). Nothing is changed."""
+    r = db.execute("SELECT hash, prev, rows, at FROM day_hashes WHERE date=?", (date,)).fetchone()
+    if not r: return {}
+    _, cnt = _day_digest(db, date); at = r[3]
+    late = db.execute("SELECT COUNT(*) FROM stop_times WHERE service_date=? AND actual>?", (date, at)).fetchone()[0] + db.execute("SELECT COUNT(*) FROM runs WHERE service_date=? AND first_seen>?", (date, at)).fetchone()[0]
+    return {"date": date, "sealed_at": at, "rows_then": r[2], "rows_now": cnt, "late": late}
+
+
+def gap_kinds(db):
+    """The periods with no data grouped by their stated reason, most common first."""
+    out = {}
+    for (why,) in db.execute("SELECT why FROM gaps"):
+        k = (why or "").split(":")[0].strip()[:60] or "unknown"
+        if "IndexError" in (why or ""): k = "recorder error at the timetable change"
+        out[k] = out.get(k, 0) + 1
+    return [{"why": k, "n": v} for k, v in sorted(out.items(), key=lambda kv: -kv[1])[:6]]
+
+
 def status(db=None):
     db = db or H.conn(); out = {}
     out["method_fp"] = fingerprint(); out["method_ok"] = METHOD_LOG[-1]["fp"] == out["method_fp"]
     out["method_log"] = [{"version": r[0], "at": r[1], "what": r[2], "why": r[3]} for r in db.execute("SELECT version, at, what, why FROM method_log ORDER BY at, rowid")]
     ok, bad, n = verify(db)
     out["chain"] = {"ok": ok, "bad": bad, "days": n}
+    if not ok and bad:
+        try: out["chain"]["why"] = diagnose(db, bad)
+        except Exception as e: out["chain"]["why"] = {"error": repr(e)[:80]}
+    out["gap_kinds"] = gap_kinds(db)
     out["hashes"] = [{"date": r[0], "hash": r[1], "rows": r[2]} for r in db.execute("SELECT date, hash, rows FROM day_hashes ORDER BY date DESC LIMIT ?", (DAYS_SHOWN,))]
     out["trend"] = [{"date": r[0], "matched": r[1], "unmatched": r[2], "outside": r[3]} for r in db.execute("SELECT date, matched, unmatched, outside FROM daily_stats ORDER BY date DESC LIMIT ?", (DAYS_SHOWN,))][::-1]
     out["timetables"] = [{"at": r[0], "date": r[1], "trips": r[2], "stops": r[3]} for r in db.execute("SELECT at, date, trips, stops FROM timetable_log ORDER BY at DESC LIMIT 8")]
