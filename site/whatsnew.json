@@ -2145,6 +2145,12 @@
    "text": "Admins now get one message a day for any company with 50 or more suspect stop times (a fifth or more of its times) in the last 24 hours, which is how a feed quirk like the hour-out planned starts shows up. Bus history shows how many position leaps were ignored and how many planned dates were corrected since the server started. A new card ranks the least and most punctual routes over the last 7 days (at least 100 usable times each), marked as provisional while early data is still mixed in. Needs the API redeployed."
   },
   {
+   "id": "2026-11-15.655",
+   "date": "2026-12-24",
+   "title": "Data archive: say why a daily hash is broken, and a logged re-seal",
+   "text": "When the daily hash check fails, Proof and checks now says when that day was sealed, how many rows it held then and holds now, and how many were saved after the seal, and what that usually means. The periods with no data are grouped by reason. Nothing about the record is changed: a flagged day stays flagged. A broken day can be re-sealed from the same card: you write the reason and type RESEAL and the date, the day is sealed again with the rows it holds, the days after it are chained on, and the old hash, new hash and your reason go in a re-seal log that is kept for good. Only the first broken day can be re-sealed, and only if every later day still matches. No row is changed. Needs the API redeployed. Checked only in a headless browser with made-up data."
+  },
+  {
    "id": "2026-11-15.656",
    "date": "2026-12-24",
    "title": "Status: tap Problems to see the list, and notes no longer count",

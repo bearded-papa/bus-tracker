@@ -230,7 +230,7 @@ def export_proof(now=None):
     if os.path.exists(tmp): os.remove(tmp)
     H.conn(); db = _reader(); out = sqlite3.connect(tmp)
     try:
-        for t in ("method_log", "day_hashes", "gaps", "flush_log", "timetable_log", "daily_stats"):
+        for t in ("method_log", "day_hashes", "gaps", "flush_log", "reseal_log", "timetable_log", "daily_stats"):
             sql = _src_schema(db, t)
             if not sql: continue
             out.execute(sql)

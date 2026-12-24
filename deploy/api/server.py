@@ -2381,6 +2381,10 @@ class H(BaseHTTPRequestHandler):
                     if act == "lock": return self.send(200, history.histflush.set_tuning_end(b.get("date"), b.get("confirm"), who))
                 except ValueError as e: return self.send(400, {"error": str(e)})
                 return self.send(400, {"error": "unknown action"})
+            if self.path == "/api/history/reseal":   # seal the first broken day again, logged (admin only: checked in guarded())
+                b = self.body(); who = getattr(_CTX, "name", "") or "admin"
+                try: r = history.histproof.reseal(b.get("date"), b.get("reason"), b.get("confirm"), who); history.forget_status(); return self.send(200, r)
+                except ValueError as e: return self.send(400, {"error": str(e)})
             if self.path == "/api/history":   # the lateness recorder's on/off switch (admin only: checked in guarded())
                 b = self.body(); history.set_on(None if b.get("on") is None else bool(b["on"]), b.get("stale"), b.get("daily")); history.forget_status(); return self.send(200, {"ok": True})
             if self.path.startswith("/api/areas"):
