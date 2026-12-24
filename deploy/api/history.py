@@ -528,6 +528,23 @@ def status():
     return out
 
 
+def example(route):
+    """One worked example of a suspect route, for the Bus history page: the run on that route with the most suspect stop times in the last 7 days, stop by stop,
+    with the planned and recorded time of each. Its own read-only connection, so it never waits on the recorder."""
+    wk = int(time.time()) - 7 * 86400; day = datetime.datetime.fromtimestamp(wk, datetime.timezone.utc).strftime("%Y-%m-%d")
+    db = sqlite3.connect("file:%s?mode=ro" % dbpath(), uri=True, timeout=10)
+    try:
+        r = db.execute("SELECT aimed, vehicle, origin, operator, COUNT(*) FROM stop_times WHERE service_date>=? AND route=? AND actual>=? AND NOT actual-planned BETWEEN ? AND ? GROUP BY aimed, vehicle, origin ORDER BY COUNT(*) DESC LIMIT 1",
+                       (day, route, wk, SUSPECT[0], SUSPECT[1])).fetchone()
+        if not r: return {"route": route, "rows": []}
+        names = {x[0]: x[3] for x in (((DEP["tt"]() or {}).get("stops")) or [])}
+        rows = [{"idx": q[0], "stop": names.get(q[1], q[1]), "planned": q[2], "actual": q[3], "late": round((q[3] - q[2]) / 60, 1), "kind": q[4], "suspect": not (SUSPECT[0] <= q[3] - q[2] <= SUSPECT[1])}
+                for q in db.execute("SELECT stop_idx, stop, planned, actual, kind FROM stop_times WHERE aimed=? AND route=? AND origin=? AND vehicle=? ORDER BY stop_idx", (r[0], route, r[2], r[1]))]
+        seen = db.execute("SELECT first_seen, last_seen, samples FROM runs WHERE aimed=? AND route=? AND origin=? AND vehicle=?", (r[0], route, r[2], r[1])).fetchone()
+        return {"route": route, "operator": r[3], "vehicle": r[1], "aimed": r[0], "origin": names.get(r[2], r[2]), "suspect_rows": r[4], "seen": list(seen) if seen else [], "rows": rows}
+    finally: db.close()
+
+
 # ---------- the web request: the kept answer at once, never a wait on the big scans ----------
 CACHE = {"v": None, "at": 0, "secs": 0.0, "busy": False}
 TTL = 30          # seconds a computed answer is reused; an older one is shown at once and refreshed in a thread

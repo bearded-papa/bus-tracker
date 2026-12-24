@@ -2293,6 +2293,9 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
         if self.path == "/api/history/flush": return self.send(200, history.histflush.status_async())      # the flush card's data, kept for 5 minutes (slow to work out on a big file)
         if self.path.split("?")[0] == "/api/history": return self.send(200, history.status_cached())
+        if self.path.split("?")[0] == "/api/history/example":   # one worked example of a suspect route (admin only: checked in guarded())
+            route = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("route", [""])[0][:30]
+            return self.send(200, history.example(route) if route else {"error": "no route"})
         if self.path.startswith("/api/history/archive/") and self.path.endswith(".csv"):   # one archive month as a CSV, streamed (admin only: checked in guarded())
             month = self.path[len("/api/history/archive/"):-4]
             gen = history.histarchive.month_csv(month)
