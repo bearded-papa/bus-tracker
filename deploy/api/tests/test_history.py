@@ -197,6 +197,78 @@ class Recorder(unittest.TestCase):
             history.fetch, history.tiles = old
 
 
+    def test_a_suspect_route_gives_one_worked_example(self):
+        import time as _t
+        now = int(_t.time()); day = _t.strftime("%Y-%m-%d", _t.gmtime(now))
+        for i in range(3): self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (day, "34", "FLDS", "O1", now - 3600, "V9", i, "A", now - 3600 + i * 300, now - 3600 + i * 300 + (86000 if i else 60), 30, "passed"))
+        self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (day, "34", "FLDS", "O1", now - 7200, "V8", 0, "A", now - 7200, now - 7200 + 3, 30, "left"))
+        self.db.commit()
+        x = history.example("34"); self.assertEqual(x["vehicle"], "V9"); self.assertEqual(len(x["rows"]), 3); self.assertEqual(x["suspect_rows"], 2)
+        self.assertEqual([r["suspect"] for r in x["rows"]], [False, True, True]); self.assertEqual(history.example("nope")["rows"], [])
+
+    def test_a_leap_along_the_trip_in_one_check_is_not_stamped_as_every_stop_passed(self):
+        history.ST["jumps"] = 0
+        self.feed([bus("15:00:30", 53.6400, -1.8000)])
+        self.feed([bus("15:01:00", 53.6500, -1.7800)])              # 30 s later the position is at the last stop: ten minutes of timetable in half a minute
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 0); self.assertEqual(history.ST["jumps"], 1)
+        self.feed([bus("15:02:00", 53.6500, -1.7800)])              # nothing more to record from there either
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 0)
+
+    def test_a_company_whose_planned_start_runs_an_hour_out_is_corrected_once_enough_buses_show_it(self):
+        history.SHIFT.clear(); history.EVID.clear()
+        EARLY = ["12", "Town", "NOCX", "O1", 50400, [0, 1, 2], [50400, 50700, 51000]]          # the trip an hour before: 14:00
+        D2 = {"date": "2026-12-22", "stops": STOPS, "trips": [EARLY, TRIP]}
+        def one(vid, t, lat, lon, aimed): b = bus(t, lat, lon, vid=vid); b["aimed"] = aimed; return b
+        for i in range(8):                                                                       # the feed says 14:00; the bus really starts the 15:00 trip
+            history.process([one("V%d" % i, "15:00:30", 53.6400, -1.8000, "2026-12-22T14:00:00+00:00")], self.now + 7200, D2, 1, self.db)
+        self.assertEqual(history.SHIFT.get("NOCX"), 3600)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM method_log WHERE version='shift NOCX'").fetchone()[0], 1)       # the change is dated in the method log
+        history.process([one("V9", "15:00:30", 53.6400, -1.8000, "2026-12-22T14:00:00+00:00")], self.now + 7300, D2, 1, self.db)
+        history.process([one("V9", "15:02:00", 53.6410, -1.8000, "2026-12-22T14:00:00+00:00")], self.now + 7400, D2, 1, self.db)
+        r = self.db.execute("SELECT planned, actual FROM stop_times WHERE vehicle='V9'").fetchall()
+        self.assertEqual(len(r), 1); self.assertEqual(r[0][1] - r[0][0], 120)                   # planned 15:00, left 15:02: two minutes late, not an hour
+        history.SHIFT.clear(); history.EVID.clear()
+
+    def test_buses_that_fit_the_timetable_as_given_never_switch_a_correction_on(self):
+        history.SHIFT.clear(); history.EVID.clear()
+        for i in range(12):
+            history.process([bus("15:00:30", 53.6400, -1.8000, vid="W%d" % i)], self.now + 7200, D, 1, self.db)
+        self.assertEqual(history.SHIFT, {}); self.assertEqual(history.EVID["NOCX"]["ok"], 12)
+        history.EVID.clear()
+
+    def test_a_planned_start_with_yesterdays_date_is_moved_to_the_right_day(self):
+        b = bus("15:00:30", 53.6400, -1.8000); b["aimed"] = "2026-12-21T15:00:00+00:00"            # the right time of day, a day early
+        history.process([b], self.now + 7200, D, 1, self.db)
+        b2 = bus("15:02:00", 53.6410, -1.8000); b2["aimed"] = "2026-12-21T15:00:00+00:00"
+        history.process([b2], self.now + 7300, D, 1, self.db)
+        r = self.db.execute("SELECT planned, actual FROM stop_times").fetchall()
+        self.assertEqual(len(r), 1); self.assertEqual(r[0][1] - r[0][0], 120)                      # two minutes late, not 24 hours
+
+    def test_what_the_feed_says_about_a_run_is_kept_once_and_shown_in_the_example(self):
+        b = bus("15:00:30", 53.6400, -1.8000); b["ref"] = {"DatedVehicleJourneyRef": "VJ42", "BlockRef": "B7"}
+        self.feed([b]); self.feed([dict(b, time="2026-12-22T15:01:00+00:00")])
+        r = self.db.execute("SELECT route, raw_aimed, matched, refs FROM feed_refs").fetchall()
+        self.assertEqual(len(r), 1); self.assertEqual(r[0][0], "12"); self.assertEqual(r[0][1], AIMED); self.assertEqual(r[0][2], 1); self.assertIn("VJ42", r[0][3])
+        import time as _t
+        ae = self.db.execute("SELECT aimed FROM feed_refs").fetchone()[0]; day = _t.strftime("%Y-%m-%d", _t.gmtime(_t.time()))
+        self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (day, "12", "NOCX", "O1", ae, "V1", 1, "B", int(_t.time()) - 4000, int(_t.time()) - 100, 30, "passed")); self.db.commit()
+        self.assertEqual(history.example("12")["sent"]["DatedVehicleJourneyRef"], "VJ42")                 # shown on the example run
+        u = bus("15:00:30", 53.6400, -1.8000, line="99", vid="V2"); u["ref"] = {"BlockRef": "B8"}
+        self.feed([u]); self.assertEqual(self.db.execute("SELECT matched FROM feed_refs WHERE route='99'").fetchone()[0], 0)    # an unmatched bus keeps its references too
+
+    def test_a_new_timetable_file_keeps_running_buses_on_their_trips_and_never_raises(self):
+        """At midnight a different timetable file is loaded: the remembered trip positions must follow the trips, not stay as list positions (that was an IndexError for nearly an hour)."""
+        OTHER = ["99", "Elsewhere", "NOCX", "O9", 40000, [0, 1], [40000, 40300]]
+        self.feed([bus("15:00:30", 53.6400, -1.8000)])                                         # run starts on file 1 (trip 0)
+        D2 = {"date": "2026-12-23", "stops": STOPS, "trips": [OTHER, TRIP]}                    # file 2: the same trip is now position 1
+        history.process([bus("15:02:00", 53.6410, -1.8000)], self.now + 7300, D2, 2, self.db)
+        history.process([bus("15:08:00", 53.6505, -1.7999)], self.now + 7500, D2, 2, self.db)
+        rows = self.db.execute("SELECT route, stop_idx FROM stop_times ORDER BY stop_idx").fetchall()
+        self.assertEqual([r[0] for r in rows], ["12"] * len(rows)); self.assertTrue(rows)       # the stop times belong to route 12, not to the other trip
+        D3 = {"date": "2026-12-24", "stops": STOPS, "trips": [OTHER]}                          # file 3 is shorter and lacks the trip: no IndexError, the run is simply matched again (and not found)
+        history.process([bus("15:09:00", 53.6506, -1.7990)], self.now + 7600, D3, 3, self.db)
+        self.assertTrue(all(v["ti"] is None for v in history.STATE.values()))
+
     def test_the_web_status_is_kept_answered_at_once_and_pending_while_the_first_one_is_worked_out(self):
         import time as _t
         real, oldw = history.status, history.WAIT

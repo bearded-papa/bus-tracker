@@ -68,8 +68,30 @@ export function initHistory(dep){
     }
     if((h.suspects||[]).length){   // far too early or late to be real: probably matched to the wrong trip, and left out of the averages above
       const c=el('div','wncard');c.append(el('b',null,'Suspect times (not in the averages)'));
+      Object.keys(h.shifts||{}).forEach(op=>c.append(el('small',null,'Planned times for '+op+' are corrected by +'+Math.round(h.shifts[op]/60)+' min: the feed gives them an hour early, and about every bus of that company only fits the timetable with the hour added. Runs saved before this was switched on are not changed.')));
       c.append(el('small',null,(h.suspect_total||0).toLocaleString('en-GB')+' stop times in the last 7 days were more than an hour late or 15 minutes early, which is probably a bus matched to the wrong trip. Most affected routes first; tell Build what you see here.'));
-      h.suspects.forEach(o=>{const r=el('div','strow');r.append(el('span',null,'Route '+o.route+' ('+o.operator+') · e.g. '+o.stop));r.append(el('b',null,o.avg_late+' min on average · '+o.rows+' times, '+o.buses+' bus'+(o.buses===1?'':'es')));c.append(r)});d.append(c);
+      const hm=t=>new Date(t*1000).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
+      h.suspects.forEach(o=>{
+        const r=el('div','strow');r.append(el('span',null,'Route '+o.route+' ('+o.operator+') · e.g. '+o.stop));r.append(el('b',null,o.avg_late+' min on average · '+o.rows+' times, '+o.buses+' bus'+(o.buses===1?'':'es')));c.append(r);
+        const bt=el('button','jtool','Show an example run');bt.style.cssText='margin:2px 0 6px;font-size:12px';const box=el('div','hexbox');box.hidden=true;c.append(bt);c.append(box);
+        bt.onclick=async()=>{
+          if(box.firstChild){box.innerHTML='';box.hidden=true;bt.textContent='Show an example run';return}
+          bt.disabled=true;bt.textContent='Loading…';
+          try{
+            const x=await api('GET','/history/example?route='+encodeURIComponent(o.route));box.innerHTML='';box.hidden=false;
+            if(!x.rows||!x.rows.length)box.append(el('small',null,'No example found in the last 7 days.'));
+            else{
+              box.append(el('small',null,'Route '+x.route+' · bus '+x.vehicle+' · planned start '+hm(x.aimed)+' from '+x.origin+' · '+x.suspect_rows+' suspect stop times on this run'+(x.seen&&x.seen.length?' · seen '+hm(x.seen[0])+' to '+hm(x.seen[1])+' ('+x.seen[2]+' checks)':'')));
+              x.rows.forEach(q=>{const w=el('div','strow');w.append(el('span',null,q.idx+'. '+q.stop+' · planned '+hm(q.planned)+', recorded '+hm(q.actual)));w.append(el('b',q.suspect?'stbad':null,(q.late>0?'+':'')+q.late+' min'));box.append(w)});
+              if(x.sent&&Object.keys(x.sent).length)box.append(el('small',null,'What the feed said about this run: '+Object.keys(x.sent).map(k=>k+' '+x.sent[k]).join(' · ')));
+              if(x.trip_starts&&x.trip_starts.length)box.append(el('small',null,'Timetable trips of this route from the same first stop near then: '+x.trip_starts.map(hm).join(', ')));
+              box.append(el('small',null,'Planned is the timetable time at that stop. If every stop is out by the same amount the bus was matched to a trip that runs at another time or pattern; if only some are, the position along the route was misjudged.'));
+            }
+            bt.textContent='Hide the example';
+          }catch(e){box.innerHTML='';box.hidden=false;box.append(el('small','stbad','Could not load the example.'));bt.textContent='Show an example run'}
+          bt.disabled=false;
+        };
+      });d.append(c);
     }
     if(h.archive&&!h.archive.error){   // the full archive view has its own page
       const a=h.archive,c=el('div','wncard');c.append(el('b',null,'Data archive'));c.append(el('small',null,'What is saved and how big it is, the disk, proof and checks, backups, downloads and the tuning flush are all on the Data archive page.'));

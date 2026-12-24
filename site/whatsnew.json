@@ -2079,7 +2079,55 @@
    "text": "The Copy off the Dell card and its warnings now go by the newest good copy, whether the nightly copy to a drive on the Dell made it or another machine fetched the files and touched the marker. You no longer get the amber and red 'other machine' warnings or the admin message when you only use the drive. The SSH guide is kept, collapsed and labelled optional. Needs the API redeployed."
   },
   {
-   "id": "2026-11-15.642",
+   "id": "2026-11-15.643",
+   "date": "2026-12-24",
+   "title": "Bus history: fix the midnight outage and wrong trips when a new timetable file loads",
+   "text": "At midnight the recorder stopped for 55 minutes with 'IndexError: list index out of range'. It remembers each running bus's trip as a position in the timetable's trip list, and loading the next timetable file made those positions point at other trips, or at none. Besides the outage, buses running at the changeover could be saved against the wrong trip, which is one source of the huge early and late 'suspect' times. Remembered runs now follow their trip into the new file, or are matched afresh if it is not there. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.644",
+   "date": "2026-12-24",
+   "title": "Bus history: show an example run for each suspect route",
+   "text": "Each route in Suspect times now has a Show an example run button. It lists the worst run of that route over the last 7 days stop by stop, with the planned and recorded time of each stop and how far out it is, so you can see whether the whole run is shifted (a trip that runs at another time or pattern) or only some stops (a misjudged position along the route). Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.645",
+   "date": "2026-12-24",
+   "title": "Bus history: stop times no longer stamped all at once",
+   "text": "On some routes (384 and 325 in your example runs) every stop of a run was recorded within a minute, because the bus's position along the trip leapt to the far end in a single check. The recorder now ignores a leap that is longer than the timetable allows for the time between two checks and carries on from there, so those wrong times stop being saved. The example run also lists the timetable's other trips from the same first stop around that time, to help with the Bee Network routes (471, 163) that run about 70 minutes out. Needs the API redeployed; existing wrong rows stay in the suspect list."
+  },
+  {
+   "id": "2026-11-15.646",
+   "date": "2026-12-24",
+   "title": "Bus history: fix planned times that a bus company gives an hour early",
+   "text": "Your example runs for routes 471 and 163 showed the buses running about 70 minutes late from the first stop, while the timetable has a trip starting two minutes before the bus really left. The feed gives that company's planned start an hour early. The recorder now notices when most new runs of a company only fit the timetable with an hour added, switches a +60 min correction on for that company, and says so on Bus history. Runs already saved are not changed. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.647",
+   "date": "2026-12-24",
+   "title": "Data archive: method log now explains the new recorder rules",
+   "text": "The method log (Data archive, proof) was not updated for the last two recorder changes. It now has version 3, dated today, saying what changed and why: a leap along the trip no longer stamps every stop at once, and a company whose planned starts run an hour early is corrected once enough buses show it. When that correction switches on for a company, a dated line is added to the log with the counts that triggered it. The rules' fingerprint now covers both, so a later change without a log entry is flagged. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.648",
+   "date": "2026-12-24",
+   "title": "Bus history: fix planned starts that carry yesterday's date",
+   "text": "The example run for route 34 had every stop exactly 24 hours late: the feed gave yesterday's date with today's time of day. The recorder now moves a planned start that is more than 12 hours from the recorded time onto the right day (time of day unchanged), and the method log has a version 4 entry saying so. Runs already saved are not changed. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.649",
+   "date": "2026-12-24",
+   "title": "Bus history: keep what the feed says about each run",
+   "text": "For the planned starts that do not fit (route 135 ran steadily 220 minutes late, and others an hour or a day out), the feed also sends a journey reference, a block reference and where the run is going. The recorder now keeps these, exactly as sent, once for every new run, together with the planned start as the feed wrote it. The example run on Bus history shows them. Nothing uses them to match yet: after a day of data they can be compared with the timetable to see whether they identify the exact trip. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.650",
+   "date": "2026-12-24",
+   "title": "Bus history: wide page on a laptop",
+   "text": "Bus history now opens as a wide page like the Data archive, with the cards in columns, so the recorder figures, suspect routes and archive link sit side by side on a laptop. The example runs open in their own scroll box instead of pushing everything down. Phones are unchanged."
+  },
+  {
+   "id": "2026-11-15.652",
    "date": "2026-12-23",
    "title": "Data archive: the copy guide's check step and nightly schedule no longer need editing",
    "text": "Step 5 of the guide to copying the archive to another machine checked a file by name, and sqlite3 reports ok (and creates an empty file) when the file is not there yet. It now lists the folder and checks only files that exist, and explains that the archive is nearly empty for the first days because positions move in after 48 hours. Site only. Step 4 now adds the nightly line with one command that uses $HOME, instead of a line with a YOU placeholder that had to be edited (left unedited it never ran). Site only."

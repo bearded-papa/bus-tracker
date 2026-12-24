@@ -19,6 +19,9 @@ MAX_GAP = 600                       # seconds: two sightings further apart than 
 STALE = 1800                        # seconds with no bus saved before admins are told
 ON_TIME = (-60, 300)                # seconds: from a minute early to five minutes late counts as on time (the usual UK measure)
 LOW_DISK = (1 << 30, 0.10)          # admins are told when less than 1 GB or 10% of the disk is free
+DAYFIX = 43200                      # seconds: a planned start more than this from the time the bus was recorded has the wrong date in the feed, so whole days are added or taken off
+REFKEYS = ("DatedVehicleJourneyRef", "VehicleJourneyRef", "BlockRef", "DirectionRef", "DestinationRef", "DestinationName", "OriginName", "DestinationAimedArrivalTime", "DataFrameRef")   # what else the feed says about a run, kept as it was sent
+JUMP = 300                          # seconds of slack, on top of twice the time between two checks, before a leap along the trip counts as a bad position
 MAX_OFF = 300                       # metres: a bus further than this from its trip's line is not on it
 SUSPECT = (-900, 3600)                # seconds: a stop time more than 15 min early or an hour late is almost surely a bad match, so it is kept but left out of the averages and listed on its own
 TILE = (0.6, 0.4)                   # largest request box, degrees (lon, lat); bigger areas are cut into tiles
@@ -26,8 +29,10 @@ DEP = {"lib": None, "key": "", "log": print, "data": "/data", "boxes": lambda: [
 LOCK = threading.Lock()
 ST = {"on": True, "running": False, "last_poll": 0, "last_bus": 0, "polls": 0, "errors": 0, "error": "", "buses": 0, "matched": 0, "unmatched": 0,
       "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "since": 0, "stages_told": [], "unm": {}, "live": {}, "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
+SHIFT = {}          # operator -> seconds to add to the planned start the feed gives (a feed whose planned times run an hour out; learned from the buses, see _learn)
+EVID = {}           # operator -> counts of new runs that fit the timetable as given, only with the hour added, or neither
 STATE = {}          # (vehicle, route, origin, aimed epoch) -> last sighting of that run
-IDX = {"mt": None, "by": {}, "ids": frozenset()}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
+IDX = {"mt": None, "by": {}, "ids": frozenset(), "trips": None}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
 _db = {"c": None}
 
 
@@ -44,6 +49,7 @@ def init(data, key, log, boxes, timetable, lib):
         with open(cfgpath()) as f: c = json.load(f)
         ST["since"] = int(c.get("since") or 0); ST["stages_told"] = [int(x) for x in c.get("stages_told") or []]
         ST["daily_told"] = str(c.get("daily_told") or "")   # kept across restarts: the daily summary must not be sent again each time the stack is redeployed
+        SHIFT.update({str(k): int(v) for k, v in (c.get("shift") or {}).items()})
         ST["on"] = bool(c.get("on", True)); ST["notes"] = {"stale": bool(c.get("stale", True)), "daily": bool(c.get("daily", True))}
     except (OSError, ValueError): ST["on"] = True
 
@@ -59,7 +65,7 @@ STAGES = [
 def save_cfg():
     os.makedirs(hdir(), exist_ok=True)
     tmp = cfgpath() + ".tmp"
-    with open(tmp, "w") as f: json.dump({"on": ST["on"], **ST["notes"], "since": ST["since"], "stages_told": ST["stages_told"], "daily_told": ST["daily_told"]}, f)
+    with open(tmp, "w") as f: json.dump({"on": ST["on"], **ST["notes"], "since": ST["since"], "stages_told": ST["stages_told"], "daily_told": ST["daily_told"], "shift": SHIFT}, f)
     os.replace(tmp, cfgpath())
 
 
@@ -101,6 +107,7 @@ def conn():
         CREATE TABLE IF NOT EXISTS gaps(started INTEGER, ended INTEGER, why TEXT);
         CREATE TABLE IF NOT EXISTS positions(ts INTEGER, vehicle TEXT, route TEXT, lat REAL, lon REAL, rec INTEGER);
         CREATE INDEX IF NOT EXISTS pos_ts ON positions(ts);
+        CREATE TABLE IF NOT EXISTS feed_refs(aimed INTEGER, route TEXT, origin TEXT, vehicle TEXT, first_rec INTEGER, raw_aimed TEXT, matched INTEGER, refs TEXT, PRIMARY KEY(aimed, route, origin, vehicle));
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);""")
         histproof.schema(c); histflush.schema(c); _db["c"] = c
         try: histproof.record_method(c)
@@ -143,7 +150,7 @@ def parse_feed(xml_bytes):
         try:
             out.append({"id": f.get("VehicleRef", ""), "line": f.get("PublishedLineName") or f.get("LineRef", ""), "op": f.get("OperatorRef", ""),
                         "origin": f.get("OriginRef", ""), "aimed": f.get("OriginAimedDepartureTime", ""), "lat": float(f["Latitude"]), "lon": float(f["Longitude"]),
-                        "time": f.get("RecordedAtTime", "")})
+                        "time": f.get("RecordedAtTime", ""), "ref": {k: f[k] for k in REFKEYS if f.get(k)}})
         except (KeyError, ValueError): pass
     return out
 
@@ -159,8 +166,27 @@ def _index(d, mt):
     if IDX["mt"] == mt: return IDX["by"]
     by = {}
     for i, t in enumerate(d["trips"]): by.setdefault((str(t[0]).lower(), t[3]), []).append((t[4], i))
-    IDX["mt"], IDX["by"], IDX["ids"] = mt, by, frozenset([str(x[0]) for x in d["stops"]] + [str(k[1]) for k in by])
+    _remap_state(IDX["trips"], d["trips"], by)
+    IDX["mt"], IDX["by"], IDX["ids"], IDX["trips"] = mt, by, frozenset([str(x[0]) for x in d["stops"]] + [str(k[1]) for k in by]), d["trips"]
     return by
+
+
+def _remap_state(old, new, by):
+    """STATE remembers each running bus's trip as a position in the timetable's trip list. When a different timetable file is loaded (at midnight) those positions mean other trips,
+    or none at all (that was an IndexError that stopped the recorder for nearly an hour, and wrong trips behind some of the suspect times). Point each remembered run at the same
+    trip in the new file (same route and first stop, same start time, or the same time on the other side of midnight), and forget the run if it is not there: it is matched again next check."""
+    if not STATE: return
+    for key in list(STATE):
+        v = STATE[key]
+        if v.get("ti") is None: continue
+        try: t = old[v["ti"]] if old else None
+        except IndexError: t = None
+        ni = None
+        if t is not None:
+            for start, i in by.get((str(t[0]).lower(), t[3]), ()):
+                if start in (t[4], t[4] - 86400, t[4] + 86400): ni = i; break
+        if ni is None: STATE.pop(key, None)
+        else: v["ti"] = ni
 
 
 def match(d, by, bus, aimed_secs):
@@ -175,6 +201,30 @@ def match(d, by, bus, aimed_secs):
                 if op and bus["op"] and op != bus["op"]: continue
                 best, bd = i, dd
     return best
+
+
+def _learn(d, by, b, a_secs, ref, loc, L):
+    """Some feeds give a planned start an hour out (route 471 and 163: every bus an hour or more late from its first stop, yet the timetable has a trip starting two minutes before the bus really left).
+    For each new run that looks an hour late, check whether the trip an hour later fits the bus instead; when most of a company's new runs only fit with the hour added, add it from then on.
+    Returns True when the correction has just been switched on."""
+    op = b["op"] or "?"; e = EVID.setdefault(op, {"ok": 0, "shift": 0, "other": 0}); late = ref - loc[2]
+    if late <= 2700:
+        if late >= -900: e["ok"] += 1
+        return False
+    ti = match(d, by, b, a_secs + 3600)
+    l2 = L.locate(d, d["trips"][ti], b, ref) if ti is not None else None
+    if l2 is not None and l2[0] <= MAX_OFF and abs(ref - l2[2]) <= 1800: e["shift"] += 1
+    else: e["other"] += 1
+    if e["shift"] >= 8 and e["shift"] >= 4 * e["ok"] and op not in SHIFT and op != "?":
+        SHIFT[op] = 3600; save_cfg(); histproof.log_shift(op, e)
+        DEP["log"]("history: %s planned times look an hour out (%s), adding an hour" % (op, e)); return True
+    return False
+
+
+def _keep_refs(db, b, route, aimed_ep, rec_ep, matched):
+    """What the feed said about a new run besides the position, exactly as sent (the planned start as text, the journey and block references, where it is going), once per run.
+    Nothing here decides anything yet: it is kept so the references can be compared with the timetable's trips before any matching rule uses them."""
+    db.execute("INSERT OR IGNORE INTO feed_refs VALUES(?,?,?,?,?,?,?,?)", (aimed_ep, route, b["origin"], b["id"], rec_ep, b.get("aimed", ""), 1 if matched else 0, json.dumps(b.get("ref") or {}, ensure_ascii=False)))
 
 
 def why_unmatched(d, by, bus, aimed_secs):
@@ -198,7 +248,9 @@ def process(buses, now, d, mt, db=None):
         if not b["aimed"] or not b["time"]: continue
         a = L.parse_time(b["aimed"]); rec = L.parse_time(b["time"])
         if not a or not rec: continue
-        aimed_ep, rec_ep = int(a.timestamp()), int(rec.timestamp())
+        sh = SHIFT.get(b["op"] or "?", 0); aimed_ep, rec_ep = int(a.timestamp()) + sh, int(rec.timestamp())
+        if abs(rec_ep - aimed_ep) > DAYFIX:      # route 34 gave every stop exactly a day late: the feed's planned start carried yesterday's date. The time of day is right, so only the date is moved.
+            aimed_ep += 86400 * round((rec_ep - aimed_ep) / 86400); ST["day_fixed"] = ST.get("day_fixed", 0) + 1
         ST["buses"] += 1; ST["last_bus"] = max(ST["last_bus"], rec_ep)
         lv = ST["live"].setdefault(b["op"] or "?", {})      # which line names the feed uses, per company, for the zero-seen diagnostics
         if b["line"] in lv or len(lv) < 80: lv[b["line"]] = lv.get(b["line"], 0) + 1
@@ -207,26 +259,33 @@ def process(buses, now, d, mt, db=None):
         prev = STATE.get(key)
         if prev and prev["rec"] == rec_ep: continue            # the same position again
         db.execute("INSERT INTO positions VALUES(?,?,?,?,?,?)", (now, b["id"], b["line"], b["lat"], b["lon"], rec_ep))
-        ti = prev["ti"] if prev else match(d, by, b, L.uk_secs(a))
+        ti = prev["ti"] if prev else match(d, by, b, L.uk_secs(a) + sh)
         if ti is None:
             if not prev:   # once per run, like the matched count, so the share is fair (a bus that never matches is seen on every check)
                 ST["unmatched"] += 1; histproof.bump(a.astimezone(LON).strftime("%Y-%m-%d"), "unmatched"); u = ST["unm"].setdefault(b["line"], {"n": 0, "op": b["op"], "origin": b["origin"], "why": {}}); u["n"] += 1; u["op"], u["origin"] = b["op"], b["origin"]
-                w = why_unmatched(d, by, b, L.uk_secs(a)); u.setdefault("why", {})[w] = u["why"].get(w, 0) + 1
+                w = why_unmatched(d, by, b, L.uk_secs(a) + sh); u.setdefault("why", {})[w] = u["why"].get(w, 0) + 1
                 if w == "area": ST["outside"] = ST.get("outside", 0) + 1; histproof.bump(a.astimezone(LON).strftime("%Y-%m-%d"), "outside")
                 if len(ST["unm"]) > 300: ST["unm"].pop(next(iter(ST["unm"])))
+            if not prev: _keep_refs(db, b, b["line"], aimed_ep, rec_ep, False)
             STATE[key] = {"rec": rec_ep, "ti": None, "k": None, "t": rec_ep}; continue
         trip = d["trips"][ti]
+        if not prev: _keep_refs(db, b, trip[0], aimed_ep, rec_ep, True)
         if not prev: ST["matched"] += 1; histproof.bump(a.astimezone(LON).strftime("%Y-%m-%d"), "matched")
         if not prev and not (trip[2] and b["op"]): ST["no_operator"] += 1   # one side gave no operator, so it could not be checked
         ref = L.uk_secs(rec)
         loc = L.locate(d, trip, b, ref)
-        sdate = a.astimezone(LON).strftime("%Y-%m-%d")
+        sdate = datetime.datetime.fromtimestamp(aimed_ep, LON).strftime("%Y-%m-%d")
+        if not prev and not sh and loc is not None and loc[0] <= MAX_OFF: _learn(d, by, b, L.uk_secs(a), ref, loc, L)
         if not prev:
             db.execute("INSERT OR IGNORE INTO runs VALUES(?,?,?,?,?,?,?,?,?)", (sdate, trip[0], trip[2] or b["op"], b["origin"], aimed_ep, b["id"], rec_ep, rec_ep, 0))
         db.execute("UPDATE runs SET last_seen=?, samples=samples+1 WHERE aimed=? AND route=? AND origin=? AND vehicle=?", (rec_ep, aimed_ep, trip[0], b["origin"], b["id"]))
         if loc is None or loc[0] > MAX_OFF:
             STATE[key] = {"rec": rec_ep, "ti": ti, "k": None, "t": rec_ep}; continue
         k = loc[1]
+        if prev and prev["k"] is not None and prev.get("s") is not None and 0 < rec_ep - prev["t"] <= MAX_GAP and loc[2] - prev["s"] > 2 * (rec_ep - prev["t"]) + JUMP:
+            # The position along the trip leapt further in one check than the timetable lets a bus travel in that time (a whole run was stamped within a minute on some routes).
+            # Record nothing and take this check as the new starting point, so the stops after it are timed from sightings that make sense.
+            STATE[key] = {"rec": rec_ep, "ti": ti, "k": k, "t": rec_ep, "s": loc[2]}; ST["jumps"] = ST.get("jumps", 0) + 1; continue
         if prev and prev["k"] is not None and 0 < rec_ep - prev["t"] <= MAX_GAP and k >= prev["k"] - 0.05:
             k0, t0, gap = prev["k"], prev["t"], rec_ep - prev["t"]; idx = trip[5]; tm = trip[6]
             todo = []
@@ -237,7 +296,7 @@ def process(buses, now, d, mt, db=None):
                 planned = aimed_ep + (tm[s] - trip[4])
                 db.execute("INSERT OR IGNORE INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                            (sdate, trip[0], trip[2] or b["op"], b["origin"], aimed_ep, b["id"], s, stops[idx[s]][0], planned, actual, gap, kind)); saved += 1
-        STATE[key] = {"rec": rec_ep, "ti": ti, "k": k, "t": rec_ep}
+        STATE[key] = {"rec": rec_ep, "ti": ti, "k": k, "t": rec_ep, "s": loc[2]}
     ST["rows"] += saved
     return saved
 
@@ -439,7 +498,7 @@ def brief():
 # ---------- what the admin page shows ----------
 def status():
     out = {"on": ST["on"], "key": bool(DEP["key"]), "running": ST["running"], "last_poll": ST["last_poll"], "last_bus": ST["last_bus"], "polls": ST["polls"],
-           "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL, "notes": dict(ST["notes"]), "disk": disk(), "quiet": brief()["quiet"], "plan": plan()}
+           "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL, "notes": dict(ST["notes"]), "disk": disk(), "quiet": brief()["quiet"], "plan": plan(), "shifts": dict(SHIFT), "evidence": {k: dict(v) for k, v in EVID.items() if v["shift"] or v["other"]}}
     try: size = os.path.getsize(dbpath())
     except OSError: size = 0
     out["file_bytes"] = size
@@ -507,6 +566,31 @@ def status():
         db.close()
     except sqlite3.Error as e: out["error_db"] = repr(e)[:120]
     return out
+
+
+def example(route):
+    """One worked example of a suspect route, for the Bus history page: the run on that route with the most suspect stop times in the last 7 days, stop by stop,
+    with the planned and recorded time of each. Its own read-only connection, so it never waits on the recorder."""
+    wk = int(time.time()) - 7 * 86400; day = datetime.datetime.fromtimestamp(wk, datetime.timezone.utc).strftime("%Y-%m-%d")
+    db = sqlite3.connect("file:%s?mode=ro" % dbpath(), uri=True, timeout=10)
+    try:
+        r = db.execute("SELECT aimed, vehicle, origin, operator, COUNT(*) FROM stop_times WHERE service_date>=? AND route=? AND actual>=? AND NOT actual-planned BETWEEN ? AND ? GROUP BY aimed, vehicle, origin ORDER BY COUNT(*) DESC LIMIT 1",
+                       (day, route, wk, SUSPECT[0], SUSPECT[1])).fetchone()
+        if not r: return {"route": route, "rows": []}
+        names = {x[0]: x[3] for x in (((DEP["tt"]() or {}).get("stops")) or [])}
+        rows = [{"idx": q[0], "stop": names.get(q[1], q[1]), "planned": q[2], "actual": q[3], "late": round((q[3] - q[2]) / 60, 1), "kind": q[4], "suspect": not (SUSPECT[0] <= q[3] - q[2] <= SUSPECT[1])}
+                for q in db.execute("SELECT stop_idx, stop, planned, actual, kind FROM stop_times WHERE aimed=? AND route=? AND origin=? AND vehicle=? ORDER BY stop_idx", (r[0], route, r[2], r[1]))]
+        seen = db.execute("SELECT first_seen, last_seen, samples FROM runs WHERE aimed=? AND route=? AND origin=? AND vehicle=?", (r[0], route, r[2], r[1])).fetchone()
+        near, mid = [], 0
+        try:   # the timetable's other trips of this route from the same first stop, within two hours of the planned start or of the first recorded time: does one fit the bus better?
+            lo = rows[0]["actual"] if rows else r[0]; mid = int(datetime.datetime.fromtimestamp(r[0], DEP["lib"].LON).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+            st = sorted(set(t[4] for t in DEP["tt"]()["trips"] if str(t[0]).lower() == route.lower() and t[3] == r[2]))
+            near = [mid + x for x in st if min(abs(mid + x - r[0]), abs(mid + x - lo)) <= 7200]
+        except Exception: near = []
+        fr = db.execute("SELECT raw_aimed, refs FROM feed_refs WHERE aimed=? AND route=? AND origin=? AND vehicle=?", (r[0], route, r[2], r[1])).fetchone()
+        sent = {"planned start as sent": fr[0], **json.loads(fr[1] or "{}")} if fr else {}
+        return {"route": route, "operator": r[3], "vehicle": r[1], "aimed": r[0], "origin": names.get(r[2], r[2]), "suspect_rows": r[4], "seen": list(seen) if seen else [], "rows": rows, "trip_starts": near, "sent": sent}
+    finally: db.close()
 
 
 # ---------- the web request: the kept answer at once, never a wait on the big scans ----------
