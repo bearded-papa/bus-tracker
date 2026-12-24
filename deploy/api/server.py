@@ -1418,7 +1418,7 @@ def leave_list(n, now, nowdt):
 
 def next_near(la, lo, n, now, side=0):
     """The nearest-only widget: the stop nearest the phone (within 900 m, else the Home or Work stop for the time of day) with its next buses, the walk there,
-    live or scheduled on each bus, whether it can still be caught, and the few warnings worth a line (leave-in, rain, last bus). Disruptions are no longer shown here (Paul, 23 Dec)."""
+    live or scheduled on each bus, whether it can still be caught, and the few warnings worth a line (leave-in, rain, last bus). Disruptions are no longer shown here (the owner, 23 Dec)."""
     d = timetable()
     with LOCK:
         pl = dict(STATE.get("places") or {}); pins = list(((STATE.get("journeys") or {}).get("myplaces")) or [])

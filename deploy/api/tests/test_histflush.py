@@ -24,37 +24,37 @@ class Flush(unittest.TestCase):
     def test_a_flush_needs_a_reason_and_the_exact_phrase_and_deletes_nothing_otherwise(self):
         self.st(day(3), 5)
         p = histflush.preview({"from": day(3), "to": day(3)}); self.assertEqual(p["rows"]["stop_times"], 5); self.assertEqual(p["phrase"], "FLUSH %d" % p["total"])
-        with self.assertRaises(ValueError): histflush.flush({"from": day(3), "to": day(3)}, "short", p["phrase"], "Paul")
-        with self.assertRaises(ValueError): histflush.flush({"from": day(3), "to": day(3)}, REASON, "FLUSH 1", "Paul")
+        with self.assertRaises(ValueError): histflush.flush({"from": day(3), "to": day(3)}, "short", p["phrase"], "Alex")
+        with self.assertRaises(ValueError): histflush.flush({"from": day(3), "to": day(3)}, REASON, "FLUSH 1", "Alex")
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 5)
         self.assertEqual(histflush.log(self.db), [])
 
     def test_a_flush_snapshots_first_deletes_and_logs(self):
         self.st(day(3), 5); self.st(day(2), 4)
         sc = {"from": day(3), "to": day(3)}; p = histflush.preview(sc)
-        r = histflush.flush(sc, REASON, p["phrase"], "Paul")
+        r = histflush.flush(sc, REASON, p["phrase"], "Alex")
         self.assertEqual(r["removed"], p["total"])
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 4)      # the other day stays
         self.assertTrue(os.path.exists(os.path.join(histarchive.bdir(), r["snapshot"])))             # the safety copy exists
-        e = histflush.log(self.db); self.assertEqual((len(e), e[0]["kind"], e[0]["who"], e[0]["reason"]), (1, "flush", "Paul", REASON))
+        e = histflush.log(self.db); self.assertEqual((len(e), e[0]["kind"], e[0]["who"], e[0]["reason"]), (1, "flush", "Alex", REASON))
         self.assertEqual(histflush.verify_log(self.db), (True, 0))
 
     def test_today_is_never_flushed(self):
         self.st(day(0), 3); self.assertEqual(histflush.preview({"to": day(0)})["total"], 0)
-        with self.assertRaises(ValueError): histflush.flush({"to": day(0)}, REASON, "FLUSH 0", "Paul")
+        with self.assertRaises(ValueError): histflush.flush({"to": day(0)}, REASON, "FLUSH 0", "Alex")
 
     def test_the_lock_is_one_way_and_refuses_every_flush(self):
         self.st(day(3), 5)
-        with self.assertRaises(ValueError): histflush.set_tuning_end(day(1), "lock", "Paul")      # exact phrase, upper case
-        histflush.set_tuning_end(day(1), "LOCK", "Paul")
-        with self.assertRaises(ValueError): histflush.set_tuning_end(day(0), "LOCK", "Paul")      # cannot be moved
+        with self.assertRaises(ValueError): histflush.set_tuning_end(day(1), "lock", "Alex")      # exact phrase, upper case
+        histflush.set_tuning_end(day(1), "LOCK", "Alex")
+        with self.assertRaises(ValueError): histflush.set_tuning_end(day(0), "LOCK", "Alex")      # cannot be moved
         p = histflush.preview({"from": day(3), "to": day(3)}); self.assertFalse(p["open"])
-        with self.assertRaises(ValueError): histflush.flush({"from": day(3), "to": day(3)}, REASON, p["phrase"], "Paul")
+        with self.assertRaises(ValueError): histflush.flush({"from": day(3), "to": day(3)}, REASON, p["phrase"], "Alex")
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 5)
         self.assertEqual(histflush.log(self.db)[0]["kind"], "lock"); self.assertEqual(histflush.status(self.db, force=True)["suggestions"], [])
 
     def test_the_log_cannot_be_edited_or_deleted_and_a_forged_entry_is_caught(self):
-        histflush.set_tuning_end(day(1), "LOCK", "Paul")
+        histflush.set_tuning_end(day(1), "LOCK", "Alex")
         import sqlite3
         with self.assertRaises(sqlite3.DatabaseError): self.db.execute("UPDATE flush_log SET reason='x'")
         with self.assertRaises(sqlite3.DatabaseError): self.db.execute("DELETE FROM flush_log")
@@ -64,7 +64,7 @@ class Flush(unittest.TestCase):
     def test_a_bad_match_flush_removes_only_suspect_stop_times(self):
         self.st(day(3), 4, late=30); self.st(day(3), 3, late=9000, off=1)      # 3 rows 150 minutes late
         p = histflush.preview({"suspect": True}); self.assertEqual((p["rows"], p["total"]), ({"stop_times": 3}, 3))
-        histflush.flush({"suspect": True}, REASON, p["phrase"], "Paul")
+        histflush.flush({"suspect": True}, REASON, p["phrase"], "Alex")
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 4)
 
     def test_suggestions_have_ready_reasons(self):
@@ -90,7 +90,7 @@ class Flush(unittest.TestCase):
         self.st(day(3), 5); histflush.forget()
         a = histflush.status(self.db); self.st(day(2), 5, off=3)
         self.assertIs(histflush.status(self.db), a)                                  # kept
-        sc = {"from": day(3), "to": day(3)}; histflush.flush(sc, REASON, histflush.preview(sc)["phrase"], "Paul")
+        sc = {"from": day(3), "to": day(3)}; histflush.flush(sc, REASON, histflush.preview(sc)["phrase"], "Alex")
         self.assertIsNot(histflush.status(self.db), a); self.assertEqual(len(histflush.status(self.db)["log"]), 1)
 
     def test_the_web_status_answers_at_once_and_fills_in_from_a_thread(self):
@@ -105,14 +105,14 @@ class Flush(unittest.TestCase):
     def test_the_day_hash_chain_is_rebuilt_after_a_flush(self):
         for n in (4, 3, 2): self.st(day(n), 3, off=n)
         histproof.nightly(day(1), self.db); self.assertTrue(histproof.verify(self.db)[0])
-        sc = {"from": day(3), "to": day(3)}; histflush.flush(sc, REASON, histflush.preview(sc)["phrase"], "Paul")
+        sc = {"from": day(3), "to": day(3)}; histflush.flush(sc, REASON, histflush.preview(sc)["phrase"], "Alex")
         self.assertTrue(histproof.verify(self.db)[0])
 
     def test_the_next_snapshot_does_not_cry_wolf_about_flushed_rows(self):
         for i in range(1100): self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (day(3), "12", "N", "O", i, "V", 0, "B", 1, 2, 30, "passed"))
         self.db.commit(); t0 = int(time.time()) - 600
         self.assertTrue(all(s["ok"] for s in histarchive.snapshot(t0)))
-        sc = {"from": day(3), "to": day(3)}; histflush.flush(sc, REASON, histflush.preview(sc)["phrase"], "Paul")
+        sc = {"from": day(3), "to": day(3)}; histflush.flush(sc, REASON, histflush.preview(sc)["phrase"], "Alex")
         self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (day(2), "12", "N", "O", 1, "V", 0, "B", 1, 2, 30, "passed")); self.db.commit()
         self.assertTrue(all(s["ok"] for s in histarchive.snapshot(int(time.time()))))
 

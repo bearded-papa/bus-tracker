@@ -23,7 +23,7 @@ class PoisHttp(unittest.TestCase):
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), m.H); self.port = self.srv.server_address[1]
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         c = http.client.HTTPConnection("127.0.0.1", self.port)
-        c.request("POST", "/api/auth/setup", json.dumps({"name": "Paul", "password": "correct horse"}), {"Content-Type": "application/json"})
+        c.request("POST", "/api/auth/setup", json.dumps({"name": "Alex", "password": "correct horse"}), {"Content-Type": "application/json"})
         r = c.getresponse(); r.read(); self.tok = (r.getheader("Set-Cookie") or "").split(";")[0].split("=", 1)[1]
 
     def tearDown(self):

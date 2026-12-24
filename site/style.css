@@ -315,7 +315,7 @@ html.dark #ctl button{background:#263756;color:#a8c7fa;box-shadow:0 2px 10px #00
 html.dark #ctl button:hover{background:#2f4468}
 
 
-/* Button consistency (18 Nov, Paul's option C): Delete is one red outline everywhere, list-row buttons are 44 px, Pin and Report are full-width squares, and the journey sheet actions are a pager row plus icon tiles. */
+/* Button consistency (18 Nov, the owner's option C): Delete is one red outline everywhere, list-row buttons are 44 px, Pin and Report are full-width squares, and the journey sheet actions are a pager row plus icon tiles. */
 #alerts button.jdel{background:transparent;color:#d93025;border:1.5px solid #d93025}
 html.dark #alerts button.jdel{background:transparent;color:#f28b82;border-color:#f28b82}
 #pnotes .jtool[aria-label="Delete note"]{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:#d93025;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none}

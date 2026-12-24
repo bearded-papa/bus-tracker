@@ -261,4 +261,4 @@ function gmhPaint(s){
   clearTimeout(gmhTimer);if(s.rows)gmhTimer=setTimeout(()=>{if(gmhOpen&&!document.hidden)gmhRun();else if(gmhOpen)gmhTimer=setTimeout(gmhRun,30000)},60000);
   csGap();
 }
-// The Get me home entry point is the Home pill on the pinned stop card, next to Last bus (Paul's pick, 23 Dec: the big map button was too intrusive).
+// The Get me home entry point is the Home pill on the pinned stop card, next to Last bus (the owner's pick, 23 Dec: the big map button was too intrusive).
