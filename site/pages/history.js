@@ -73,12 +73,12 @@ export function initHistory(dep){
       const hm=t=>new Date(t*1000).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
       h.suspects.forEach(o=>{
         const r=el('div','strow');r.append(el('span',null,'Route '+o.route+' ('+o.operator+') · e.g. '+o.stop));r.append(el('b',null,o.avg_late+' min on average · '+o.rows+' times, '+o.buses+' bus'+(o.buses===1?'':'es')));c.append(r);
-        const bt=el('button','jtool','Show an example run');bt.style.cssText='margin:2px 0 6px;font-size:12px';const box=el('div');c.append(bt);c.append(box);
+        const bt=el('button','jtool','Show an example run');bt.style.cssText='margin:2px 0 6px;font-size:12px';const box=el('div','hexbox');box.hidden=true;c.append(bt);c.append(box);
         bt.onclick=async()=>{
-          if(box.firstChild){box.innerHTML='';bt.textContent='Show an example run';return}
+          if(box.firstChild){box.innerHTML='';box.hidden=true;bt.textContent='Show an example run';return}
           bt.disabled=true;bt.textContent='Loading…';
           try{
-            const x=await api('GET','/history/example?route='+encodeURIComponent(o.route));box.innerHTML='';
+            const x=await api('GET','/history/example?route='+encodeURIComponent(o.route));box.innerHTML='';box.hidden=false;
             if(!x.rows||!x.rows.length)box.append(el('small',null,'No example found in the last 7 days.'));
             else{
               box.append(el('small',null,'Route '+x.route+' · bus '+x.vehicle+' · planned start '+hm(x.aimed)+' from '+x.origin+' · '+x.suspect_rows+' suspect stop times on this run'+(x.seen&&x.seen.length?' · seen '+hm(x.seen[0])+' to '+hm(x.seen[1])+' ('+x.seen[2]+' checks)':'')));
@@ -88,7 +88,7 @@ export function initHistory(dep){
               box.append(el('small',null,'Planned is the timetable time at that stop. If every stop is out by the same amount the bus was matched to a trip that runs at another time or pattern; if only some are, the position along the route was misjudged.'));
             }
             bt.textContent='Hide the example';
-          }catch(e){box.innerHTML='';box.append(el('small','stbad','Could not load the example.'));bt.textContent='Show an example run'}
+          }catch(e){box.innerHTML='';box.hidden=false;box.append(el('small','stbad','Could not load the example.'));bt.textContent='Show an example run'}
           bt.disabled=false;
         };
       });d.append(c);
