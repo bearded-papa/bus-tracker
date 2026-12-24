@@ -2323,6 +2323,10 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Disposition", 'attachment; filename="bus-record-flush-log.csv"'); self.send_header("Content-Length", str(len(body))); self.end_headers()
             self.wfile.write(body); return
+        if self.path.split("?")[0] == "/api/history/check.txt":   # the check report as plain text (admin only: checked in guarded()); never cached
+            data = history.check_report(history.status_cached()).encode()
+            self.send_response(200); self.send_header("Content-Type", "text/plain; charset=utf-8"); self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data); return
         if self.path.split("?")[0] == "/api/history/export.csv":   # admin only (checked in guarded()); a download, never cached
             try: days = int((urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("days") or ["1"])[0])
             except ValueError: days = 1

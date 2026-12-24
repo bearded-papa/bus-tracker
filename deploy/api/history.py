@@ -534,6 +534,50 @@ def brief():
 
 
 # ---------- what the admin page shows ----------
+def suspect_days(db, days=10):
+    """Per service day: stop times saved, how many are suspect, and the three routes with the highest suspect share (routes with at least 30 times that day)."""
+    lo, hi = SUSPECT
+    rows = db.execute("SELECT service_date, COUNT(*), SUM(NOT actual-planned BETWEEN ? AND ?) FROM stop_times GROUP BY service_date ORDER BY service_date DESC LIMIT ?", (lo, hi, days)).fetchall()
+    out = []
+    for d, n, k in sorted(rows):
+        rts = db.execute("SELECT route, COUNT(*), SUM(NOT actual-planned BETWEEN ? AND ?) FROM stop_times WHERE service_date=? GROUP BY route HAVING COUNT(*)>=30", (lo, hi, d)).fetchall()
+        worst = sorted(((r[2] or 0) / r[1], r[0], r[1]) for r in rts if (r[2] or 0))[::-1][:3]
+        out.append({"date": d, "rows": n, "suspect": k or 0, "share": round((k or 0) / n, 4) if n else None,
+                    "worst": [{"route": w[1], "share": round(w[0], 3), "rows": w[2]} for w in worst]})
+    return out
+
+
+def check_report(h, now=None):
+    """Plain text a person (or their own Claude) can use to check the recorder: versions, match rates, suspect times per day, gaps, copies.
+    Built only from the figures the Bus history page already shows (no bus positions, no names). `h` is the status dict."""
+    now = now or time.time()
+    stamp = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") if t else "never"
+    pct = lambda x: ("%d%%" % round(x * 100)) if x is not None else "n/a"
+    L = ["BUS HISTORY CHECK REPORT", "Made: " + stamp(now), ""]
+    L.append("Recording: %s, last check %s, newest bus record %s" % ("on" if h.get("on") else "off", stamp(h.get("last_poll")), stamp(h.get("last_bus"))))
+    L.append("Polls since the server started: %s, errors: %s" % (h.get("polls"), h.get("errors")))
+    L.append("Saved: %s stop times, %s runs" % (h.get("rows"), h.get("runs")))
+    fc = h.get("feedcounts") or {}
+    if fc: L.append("Since the server started: " + ", ".join("%s %s" % (k, v) for k, v in sorted(fc.items())))
+    L.append("Matched, buses starting inside the map area: %s (outside the area: %s)" % (pct(h.get("matched_share_inside")), h.get("outside")))
+    L.append("Matched to a timetable trip: %s (%s matched, %s not, since the server started)" % (pct(h.get("matched_share")), h.get("matched"), h.get("unmatched")))
+    for op, sec in sorted((h.get("shifts") or {}).items()): L.append("Planned times of %s are corrected by %+d min" % (op, round(sec / 60)))
+    L += ["", "RECORDER VERSIONS (figures saved before a change were worked out with the older rules)"]
+    for m in ((h.get("proof") or {}).get("method_log") or []): L.append("- version %s, %s: %s" % (m.get("version"), stamp(m.get("at")), (m.get("what") or "")[:400]))
+    L += ["", "SUSPECT TIMES (more than an hour late or 15 minutes early; probably a bus matched to the wrong trip)", "Last 7 days: %s" % h.get("suspect_total")]
+    for x in h.get("suspect_days") or []:
+        L.append("- %s: %s of %s (%s)%s" % (x["date"], x["suspect"], x["rows"], pct(x["share"]), "  worst: " + ", ".join("%s %s" % (w["route"], pct(w["share"])) for w in x["worst"]) if x["worst"] else ""))
+    L.append("By route, last 7 days:")
+    for x in (h.get("suspects") or [])[:12]: L.append("- route %s (%s): %s times, %s buses, %+d min on average, %s of its times suspect" % (x["route"], x["operator"], x["rows"], x["buses"], x["avg_late"], pct(x.get("share"))))
+    L += ["", "TIMES RECORDING STOPPED (latest first)"]
+    for g in (h.get("gaps") or [])[:10]: L.append("- %s to %s: %s" % (stamp(g["from"]), stamp(g["to"]), g["why"]))
+    if not h.get("gaps"): L.append("- none")
+    ar = h.get("archive") or {}
+    L += ["", "COPIES AND ARCHIVE", "Last nightly run: %s" % (("ok " if (ar.get("last") or {}).get("ok") else "FAILED ") + stamp((ar.get("last") or {}).get("at")) if ar.get("last") else "not run yet"),
+          "Last copy off this server: %s (%s)" % (stamp(ar.get("copied_at")), ar.get("fetch_state") or "unknown")]
+    return "\n".join(L) + "\n"
+
+
 def status():
     out = {"on": ST["on"], "key": bool(DEP["key"]), "running": ST["running"], "last_poll": ST["last_poll"], "last_bus": ST["last_bus"], "polls": ST["polls"],
            "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL, "notes": dict(ST["notes"]), "disk": disk(), "quiet": brief()["quiet"], "plan": plan(), "feedcounts": {"jumps": ST.get("jumps", 0), "day_fixed": ST.get("day_fixed", 0)}, "shifts": dict(SHIFT), "evidence": {k: dict(v) for k, v in EVID.items() if v["shift"] or v["other"]}}
@@ -609,6 +653,8 @@ def status():
             "SELECT stop, COUNT(*), AVG(actual-planned) FROM stop_times WHERE actual>=? AND kind='passed' AND actual-planned BETWEEN ? AND ? GROUP BY stop HAVING COUNT(*)>=30 ORDER BY AVG(actual-planned) DESC LIMIT 8", (wk, SUSPECT[0], SUSPECT[1]))]
         # Suspect times (far too early or late to be real): by route and company, so the cause of a bad match can be seen. Not in the averages above.
         out["suspect_total"] = q("SELECT COUNT(*) FROM stop_times WHERE actual>=? AND NOT actual-planned BETWEEN ? AND ?", (wk, SUSPECT[0], SUSPECT[1]))[0][0]
+        # Suspect share per service day (last 10 days with data), and the worst three routes of each: shows whether a recorder change brought the share down on the newer days.
+        out["suspect_days"] = suspect_days(db)
         out["suspects"] = [{"route": r[0], "operator": r[1] or "?", "rows": r[2], "avg_late": round(r[3] / 60), "stop": names.get(r[4], r[4]), "buses": r[5]} for r in q(
             "SELECT route, operator, COUNT(*), AVG(actual-planned), MIN(stop), COUNT(DISTINCT vehicle) FROM stop_times WHERE actual>=? AND NOT actual-planned BETWEEN ? AND ? GROUP BY route, operator ORDER BY COUNT(*) DESC LIMIT 8", (wk, SUSPECT[0], SUSPECT[1]))]
         ot = [(r[0], r[1] or "?", r[2], (r[3] or 0) / r[2], r[4] / 60) for r in q(

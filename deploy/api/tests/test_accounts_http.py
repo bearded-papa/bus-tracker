@@ -55,6 +55,23 @@ class Http(unittest.TestCase):
             self.assertNotEqual(self.call("GET", "/api/history")[0], 200)   # not signed in
         finally: h.ENABLED = keep
 
+    def test_check_report_is_admin_only_plain_text(self):
+        """GET /api/history/check.txt: 404 while the bus record is off, not for signed-out callers, plain text for an admin."""
+        h = m.history; keep = h.ENABLED
+        def raw(cookie=""):
+            c = http.client.HTTPConnection("127.0.0.1", self.port); c.request("GET", "/api/history/check.txt", None, {"Cookie": "bt_sess=" + cookie} if cookie else {})
+            r = c.getresponse(); return r.status, r.getheader("Content-Type") or "", r.read().decode()
+        try:
+            _, _, tok, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
+            h.ENABLED = False
+            self.assertEqual(raw(tok)[0], 404)
+            h.ENABLED = True
+            self.assertNotEqual(raw()[0], 200)
+            st, ctype, body = raw(tok)
+            self.assertEqual(st, 200); self.assertTrue(ctype.startswith("text/plain"))
+            self.assertIn("BUS HISTORY CHECK REPORT", body); self.assertIn("SUSPECT TIMES", body)
+        finally: h.ENABLED = keep
+
     def test_changes_from_another_site_are_blocked(self):
         b = {"name": "Alex", "password": "correct horse"}
         self.assertEqual(self.call_h("POST", "/api/auth/setup", b, {"Sec-Fetch-Site": "cross-site"}), 403)
