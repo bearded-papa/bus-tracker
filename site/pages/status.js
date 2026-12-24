@@ -129,17 +129,22 @@ export function initStatus(dep){
     else{sm.parentElement.open=true;sum(sm,'latest: '+sec2(SRCH.filter(x=>x.k==='plan').slice(-1)[0]?.ms));
       SRCH.slice().reverse().forEach(x=>row(new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+(x.k==='walks'?' street walks':x.k==='load'?' timetable start-up':' search'),x.k==='load'?'ask server '+sec2(x.fetch)+(x.body!=null?', download '+sec2(x.body)+', read '+sec2(x.parse):', read '+sec2(x.parse))+', set up '+sec2(x.index)+', '+x.stops+' stops'+(x.mb?' ('+x.mb+' MB)':''):x.k==='walks'?sec2(x.ms)+(x.redo?', then searched again':', no change'):sec2(x.ms)+' · live buses '+sec2(x.live)+', search '+sec2(x.search)+', drawing '+sec2(x.draw)+(x.stops?', '+x.stops+' stops':'')+(x.quiet?' (repeat)':'')))}
   }
-  const smPr=sec('Recent problems');sum(smPr,ERRG.length?ERRG.length+' in the last day':'none in the last day');if(ERRG.length)smPr.parentElement.open=true;
+  // Some lines are notes the app writes for itself (a road drawn straight, a slow search, how a daily alert was worked out, a walking-route limit). They are listed but do not make Status say "Needs a look".
+  const isNote=x=>x.k==='shape'||x.k==='plan'||(x.k==='alert'&&/^daily alert (follows|is direct-only)/.test(x.m))||(x.k==='walk'&&/\((501|429)\)/.test(x.m));
+  const ERRP=ERRG.filter(x=>!isNote(x)),ERRN=ERRG.filter(isNote),tm=x=>new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
+  const smPr=sec('Recent problems');sum(smPr,ERRP.length?ERRP.length+' in the last day'+(ERRN.length?' · '+ERRN.length+' notes':''):ERRN.length?'none in the last day · '+ERRN.length+' notes':'none in the last day');if(ERRG.length)smPr.parentElement.open=true;
   if(!ERRG.length)row('None in the last day','');
-  else ERRG.slice(0,8).forEach(x=>row(new Date(x.t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'})+' '+x.k,x.m+(x.n>1?' (x'+x.n+')':'')));
+  else{ERRP.slice(0,8).forEach(x=>row(tm(x)+' '+x.k,x.m+(x.n>1?' (x'+x.n+')':'')));
+    if(!ERRP.length)row('No real problems','only notes below');
+    if(ERRN.length){const nh=document.createElement('small');nh.textContent='Notes the app wrote for itself (not counted as problems):';cur.append(nh);ERRN.slice(0,8).forEach(x=>row(tm(x)+' '+x.k,x.m+(x.n>1?' (x'+x.n+')':'')))}}
   if(errOld)row(errOld+' older than a day','not counted');
   {  // the summary card: green when nothing needs a look, red with the first few reasons when something does
-    const prob=bad.slice(0,3).concat(ERRG.length?[ERRG.length+' problem'+(ERRG.length>1?'s':'')+' in the last day']:[]);
+    const prob=bad.slice(0,3).concat(ERRP.length?[ERRP.length+' problem'+(ERRP.length>1?'s':'')+' in the last day']:[]);
     const c=document.createElement('div');c.className='stsum '+(prob.length?'stbadc':'stokc');
     const t=document.createElement('b');t.textContent=prob.length?'Needs a look':'All good';const w=document.createElement('span');w.textContent=prob.length?prob.join(', '):'checked '+new Date().toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});c.append(t,w);
     const g=document.createElement('div');g.className='stgrid';
     const tile=(a,b)=>{const e=document.createElement('div');const x=document.createElement('b');x.textContent=a;const y=document.createElement('small');y.textContent=b;e.append(x,y);g.append(e)};
-    tile('Timetable',ttInfo||(tt&&tt.date)||'not loaded');tile('Server',srvInfo||'not reachable');tile('Daily alerts',alInfo||'unknown');tile('Problems',ERRG.length?String(ERRG.length):'none in the last day');
+    tile('Timetable',ttInfo||(tt&&tt.date)||'not loaded');tile('Server',srvInfo||'not reachable');tile('Daily alerts',alInfo||'unknown');tile('Problems',ERRP.length?String(ERRP.length):'none in the last day');const pt=g.lastChild;pt.classList.add('sttap');pt.setAttribute('role','button');pt.tabIndex=0;const goP=()=>{smPr.parentElement.open=true;smPr.parentElement.scrollIntoView({behavior:'smooth',block:'start'})};pt.onclick=goP;pt.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goP()}};
     d.insertBefore(c,box);d.insertBefore(g,box);d.insertBefore(bar,box);
   }
   if(ERRL.length)btn('Clear problems',()=>{dep.clearErrors();drawStatusPage()}).classList.add('jdel');
