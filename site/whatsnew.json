@@ -2127,7 +2127,13 @@
    "text": "Bus history now opens as a wide page like the Data archive, with the cards in columns, so the recorder figures, suspect routes and archive link sit side by side on a laptop. The example runs open in their own scroll box instead of pushing everything down. Phones are unchanged."
   },
   {
-   "id": "2026-11-15.651",
+   "id": "2026-11-15.652",
+   "date": "2026-12-23",
+   "title": "Data archive: the copy guide's check step and nightly schedule no longer need editing",
+   "text": "Step 5 of the guide to copying the archive to another machine checked a file by name, and sqlite3 reports ok (and creates an empty file) when the file is not there yet. It now lists the folder and checks only files that exist, and explains that the archive is nearly empty for the first days because positions move in after 48 hours. Site only. Step 4 now adds the nightly line with one command that uses $HOME, instead of a line with a YOU placeholder that had to be edited (left unedited it never ran). Site only."
+  },
+  {
+   "id": "2026-11-15.653",
    "date": "2026-12-24",
    "title": "Bus history: not in the live feed, what changed, and how far to trust a route",
    "text": "Three additions to Bus history. Routes the live feed never names (Yellow Line to Green Line, 170, X99 and the like) are listed in their own Not in the live feed card and left out of an adjusted seen percentage, so they stop dragging the coverage figure down. A What changed in the recorder card lists each rule change from the method log, newest first, with what and why. And each suspect route now says what share of its own times are suspect, with a warning at a fifth or more. Needs the API redeployed."
