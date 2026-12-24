@@ -165,6 +165,21 @@ class Recorder(unittest.TestCase):
             self.assertEqual((r["op"], r["live_name"], r["op_lines"]), ("NOCX", False, ["X1", "7"]))
         finally: history.ST["live"] = {}
 
+    def test_routes_the_feed_never_names_are_counted_apart_and_suspect_routes_show_their_share(self):
+        import time as _t
+        now = int(_t.time()); history.ST["live"] = {"NOCX": {"X1": 5}}; polls = history.ST["polls"]; history.ST["polls"] = 50
+        try:
+            for n, (r, st) in enumerate((("Yellow Line", "none"), ("Yellow Line", "none"), ("X1", "seen"), ("X1", "seen"), ("X1", "none"))):
+                self.db.execute("INSERT INTO trips VALUES(?,?,?,?,?,?,?)", ("2026-12-22", r, "NOCX", "O1", now + n, 5, st))
+            self.db.execute("INSERT INTO meta VALUES(?,?)", ("closed:2026-12-22", "1"))
+            for i in range(10):    # route 36: 4 of 10 times are 90 minutes late
+                self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "36", "BAD", "O1", i, "V2", 1, "B", now - 5400 if i < 4 else now - 60, now, 30, "passed"))
+            self.db.commit(); s = history.status()
+            self.assertEqual([x["route"] for x in s["notfeed"]["routes"]], ["Yellow Line"]); self.assertEqual((s["notfeed"]["trips"], s["notfeed"]["of"]), (2, 5))
+            self.assertEqual(s["notfeed"]["seen_share"], round(2 / 3, 3))                         # 2 of the 3 trips the feed could show were seen
+            self.assertEqual(s["suspects"][0]["share"], 0.4)
+        finally: history.ST["live"] = {}; history.ST["polls"] = polls
+
     def test_unmatched_buses_are_counted_once_per_run_and_listed(self):
         for t in ("15:01:00", "15:01:30", "15:02:00"): self.feed([bus(t, 53.6410, -1.8000, line="99", vid="V9")])   # the same unmatched bus on three checks
         self.assertEqual(history.ST["unmatched"], 1)

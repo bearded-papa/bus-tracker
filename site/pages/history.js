@@ -23,6 +23,13 @@ export function initHistory(dep){
     sum.append(el('b',null,!h.key?'No bus data key':!h.on?'Switched off':h.error?'Trouble':h.running?'Recording':'Starting'));
     sum.append(el('span',null,h.error?h.error:'last check '+ago(h.last_poll)+', newest bus '+ago(h.last_bus)));
     d.insertBefore(sum,box);
+    const ml=(h.proof&&h.proof.method_log||[]).filter(m=>m.version!=='1');
+    if(ml.length){   // each change to the recorder's rules, newest first: figures before and after one are not like for like
+      const wc=el('div','wncard');wc.append(el('b',null,'What changed in the recorder'));
+      wc.append(el('small',null,'Figures saved before a change were worked out with the older rules.'));
+      ml.slice().reverse().slice(0,5).forEach(m=>{const dt=el('details');const sm=el('summary',null,when(m.at)+' · '+(/^\d+$/.test(m.version)?'version '+m.version:m.version));sm.style.cssText='cursor:pointer;font-weight:600;padding:4px 0';dt.append(sm);dt.append(el('small',null,m.what));dt.append(el('small',null,'Why: '+m.why));wc.append(dt)});
+      d.insertBefore(wc,box);
+    }
     row('Recording',h.on?'on':'off',h.on?'stok':'stbad');
     row('Last check',when(h.last_poll));
     row('Newest bus record',when(h.last_bus));
@@ -47,6 +54,7 @@ export function initHistory(dep){
       const ds=h.day_status||{},tot=(ds.seen||0)+(ds.partly||0)+(ds.none||0)||1;
       c2.append(el('b',null,'Planned trips on '+h.closed_day));
       const t=el('div','strow');t.append(el('span',null,'Seen / partly seen / no sign of'));t.append(el('b',null,(ds.seen||0)+' / '+(ds.partly||0)+' / '+(ds.none||0)+'  ('+Math.round((ds.seen||0)/tot*100)+'% seen)'));c2.append(t);
+      if(h.notfeed&&h.notfeed.seen_share!=null&&h.notfeed.trips){const u=el('div','strow');u.append(el('span',null,'Seen, leaving out routes the feed never names'));u.append(el('b',null,Math.round(h.notfeed.seen_share*100)+'%'));c2.append(u)}
       c2.append(el('small',null,'"No sign of" is not "did not run": a bus whose tracker was off, or that left the downloaded areas, counts here too. Routes with the most missing first.'));
       (h.routes||[]).slice(0,12).forEach(r=>{
         const line=el('div','strow');line.append(el('span',null,'Route '+r.route));
@@ -57,6 +65,11 @@ export function initHistory(dep){
       });
     }else{c2.append(el('b',null,'Planned trips'));c2.append(el('small',null,'The first count appears after 04:00 tomorrow, when the day is over.'))}
     d.append(c2);
+    if(h.notfeed&&h.notfeed.routes&&h.notfeed.routes.length){   // routes the live feed never names: no bus can be seen for them
+      const nf=h.notfeed,c=el('div','wncard');c.append(el('b',null,'Not in the live feed'));
+      c.append(el('small',null,(nf.n||nf.routes.length)+' routes ('+nf.trips+' of '+nf.of+' planned trips on '+h.closed_day+') use a name that the live feed has not shown since the server started, so no bus can be seen for them. They are counted here, not as missing buses, and left out of the adjusted percentage above.'));
+      nf.routes.forEach(r=>{const w=el('div','strow');w.append(el('span',null,'Route '+r.route+(r.op?' ('+r.op+')':'')));w.append(el('b',null,r.trips+' trip'+(r.trips===1?'':'s')));c.append(w)});d.append(c);
+    }
     if((h.operators||[]).length){   // last 7 days by bus company: on time = from a minute early to five minutes late
       const c=el('div','wncard');c.append(el('b',null,'By bus company, last 7 days'));
       h.operators.forEach(o=>{const r=el('div','strow');r.append(el('span',null,o.op+' ('+o.rows.toLocaleString('en-GB')+' stop times)'));r.append(el('b',o.on_time<.7?'stbad':null,Math.round(o.on_time*100)+'% on time · '+(o.avg_late>0?o.avg_late+' min late':Math.abs(o.avg_late)+' min early')+' on average'));c.append(r)});
@@ -73,6 +86,7 @@ export function initHistory(dep){
       const hm=t=>new Date(t*1000).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
       h.suspects.forEach(o=>{
         const r=el('div','strow');r.append(el('span',null,'Route '+o.route+' ('+o.operator+') · e.g. '+o.stop));r.append(el('b',null,o.avg_late+' min on average · '+o.rows+' times, '+o.buses+' bus'+(o.buses===1?'':'es')));c.append(r);
+        if(o.share!=null)c.append(el('small',o.share>=.2?'stbad':null,Math.round(o.share*100)+'% of this route\'s times in the last 7 days are suspect'+(o.share>=.2?': do not trust its averages yet.':'.')));
         const bt=el('button','jtool','Show an example run');bt.style.cssText='margin:2px 0 6px;font-size:12px';const box=el('div','hexbox');box.hidden=true;c.append(bt);c.append(box);
         bt.onclick=async()=>{
           if(box.firstChild){box.innerHTML='';box.hidden=true;bt.textContent='Show an example run';return}
