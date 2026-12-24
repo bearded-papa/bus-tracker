@@ -5,8 +5,8 @@ body:
   - type: input
     id: bt
     attributes:
-      label: BT number
-      description: From Beta notes, if this came from one (e.g. BT-012)
+      label: Beta note number (optional)
+      description: Only if this came from the in-app Beta notes (for example BT-012)
       placeholder: BT-012
   - type: dropdown
     id: kind
@@ -31,5 +31,5 @@ body:
     id: version
     attributes:
       label: Version
-      description: Shown in the menu line (latest What's new id)
-      placeholder: 2026-11-15.64
+      description: Shown on the sign-in screen and, for admins, on the Status page
+      placeholder: 0.3.0-beta.50
