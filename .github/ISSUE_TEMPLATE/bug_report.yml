@@ -1,5 +1,5 @@
 name: Bug report
-description: Something wrong in the tracker or planner (including beta note reports)
+description: Something wrong in the tracker or planner
 labels: [bug]
 body:
   - type: input
