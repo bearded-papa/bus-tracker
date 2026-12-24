@@ -197,6 +197,19 @@ class Recorder(unittest.TestCase):
             history.fetch, history.tiles = old
 
 
+    def test_a_new_timetable_file_keeps_running_buses_on_their_trips_and_never_raises(self):
+        """At midnight a different timetable file is loaded: the remembered trip positions must follow the trips, not stay as list positions (that was an IndexError for nearly an hour)."""
+        OTHER = ["99", "Elsewhere", "NOCX", "O9", 40000, [0, 1], [40000, 40300]]
+        self.feed([bus("15:00:30", 53.6400, -1.8000)])                                         # run starts on file 1 (trip 0)
+        D2 = {"date": "2026-12-23", "stops": STOPS, "trips": [OTHER, TRIP]}                    # file 2: the same trip is now position 1
+        history.process([bus("15:02:00", 53.6410, -1.8000)], self.now + 7300, D2, 2, self.db)
+        history.process([bus("15:08:00", 53.6505, -1.7999)], self.now + 7500, D2, 2, self.db)
+        rows = self.db.execute("SELECT route, stop_idx FROM stop_times ORDER BY stop_idx").fetchall()
+        self.assertEqual([r[0] for r in rows], ["12"] * len(rows)); self.assertTrue(rows)       # the stop times belong to route 12, not to the other trip
+        D3 = {"date": "2026-12-24", "stops": STOPS, "trips": [OTHER]}                          # file 3 is shorter and lacks the trip: no IndexError, the run is simply matched again (and not found)
+        history.process([bus("15:09:00", 53.6506, -1.7990)], self.now + 7600, D3, 3, self.db)
+        self.assertTrue(all(v["ti"] is None for v in history.STATE.values()))
+
     def test_the_web_status_is_kept_answered_at_once_and_pending_while_the_first_one_is_worked_out(self):
         import time as _t
         real, oldw = history.status, history.WAIT
