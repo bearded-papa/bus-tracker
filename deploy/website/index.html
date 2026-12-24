@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bus tracker - live buses on your own server</title>
+<meta name="description" content="A private, self-hosted live bus tracker and journey planner for England, using free Bus Open Data. Runs in Docker on a small computer.">
+<link rel="stylesheet" href="site.css"></head>
+<body>
+<nav><div class="wrap"><a class="logo" href="index.html"><i></i>Bus tracker</a><a class="l on hide" href="index.html">Overview</a><a class="l" href="docs.html">Docs</a><a class="l hide" href="https://github.com/bearded-papa/bus-tracker">GitHub</a><span class="sp"></span><a class="btn" href="docs.html#readme/quick-start">Get started</a></div></nav>
+<header class="hero"><div class="wrap">
+ <div><span class="pill">Self-hosted &middot; open source &middot; AGPL-3.0</span>
+ <h1>Live buses on your own server.</h1>
+ <p class="lead">A private bus tracker and journey planner for England. See buses move on a map, plan journeys with changes, and get told when to leave. Runs in Docker on a small computer at home.</p>
+ <div class="cta"><a class="btn" href="docs.html#readme/quick-start">Install in ten minutes</a><a class="btn o" href="docs.html">Read the docs</a></div>
+ <div class="small">Uses free Bus Open Data (BODS). No ads, no tracking, no account with anyone else.</div></div>
+ <div class="phones"><div class="ph"><img src="docs/stop-board.jpg" alt="A stop board with scheduled and live times"></div><div class="ph big"><img src="docs/map.jpg" alt="The live map with buses and route numbers"></div><div class="ph"><img src="docs/weather.jpg" alt="The weather page"></div></div>
+</div></header>
+
+<section class="s"><div class="wrap"><h2>What it does</h2><p class="sub">Everything a daily bus rider wants, in one page that works on a phone or a desktop.</p>
+<div class="grid3">
+<div class="card"><div class="ic">🚌</div><h3>Live map</h3><p>Buses moving in real time, with route numbers and stop boards showing scheduled and live times.</p></div>
+<div class="card"><div class="ic">🧭</div><h3>Journey planner</h3><p>Journeys with up to two changes, walking times on real streets, and follow mode while you travel.</p></div>
+<div class="card"><div class="ic">🔔</div><h3>Alerts</h3><p>A notification shortly before your bus leaves, daily alerts for repeat trips, and disruption news.</p></div>
+<div class="card"><div class="ic">🚆</div><h3>Trains (optional)</h3><p>Next trains at stations and journeys that join a bus to a train.</p></div>
+<div class="card"><div class="ic">👪</div><h3>For a household</h3><p>Each person has their own places, alerts and settings. The first account is the owner.</p></div>
+<div class="card"><div class="ic">📱</div><h3>Works like an app</h3><p>Add it to your home screen; it keeps working with the saved timetable if the connection drops.</p></div>
+</div></div></section>
+
+<section class="s alt"><div class="wrap"><div class="band"><div><b>Your server</b><span>Your data stays on your machine</span></div><div><b>No build step</b><span>Plain HTML and a small Python service</span></div><div><b>Open source</b><span>AGPL-3.0, with the decisions written down</span></div></div></div></section>
+
+<section class="s"><div class="wrap"><h2>Install it</h2><p class="sub">Paste one compose file into your stack manager (Portainer, Arcane, Dockge, Synology) or save it as compose.yaml. Nothing to download or build.</p>
+<div class="steps"><ol class="st">
+<li><div><b>Paste the compose file</b><br><span class="small">Starts the website, the server and a storage helper. The file is in the <a href="docs.html#readme/quick-start">quick start</a>.</span></div></li>
+<li><div><b>Open it in a browser</b><br><span class="small">http://your-machine:8080, then create the first account.</span></div></li>
+<li><div><b>Follow the wizard</b><br><span class="small">Enter your free BODS key and pick your towns. Timetables build in about ten minutes.</span></div></li>
+<li><div><b>Add it to your phone</b><br><span class="small">Use HTTPS (a reverse proxy) for location and install-to-home-screen.</span></div></li></ol>
+<div><pre>services:
+  bus-tracker:           # the website
+    image: ghcr.io/bearded-papa/bus-tracker:beta
+    command: ["web"]
+    ports: ["8080:80"]
+  bus-tracker-api:       # the server
+    image: ghcr.io/bearded-papa/bus-tracker:beta
+    command: ["api"]
+    user: "1000:1000"
+    ...                  # plus a storage helper</pre><a class="btn" href="docs.html#readme/quick-start">See the full file</a></div></div></div></section>
+
+<section class="s alt"><div class="wrap"><h2>Documentation</h2><p class="sub">Everything for hosting it and looking after it.</p>
+<div class="docs">
+<a href="docs.html#install"><div class="card"><h3>Installing and updating</h3><p>First run, HTTPS, updating, pinning a version.</p></div></a>
+<a href="docs.html#timetable-data"><div class="card"><h3>Timetable data</h3><p>Areas, the nightly build, the timetable file.</p></div></a>
+<a href="docs.html#trains"><div class="card"><h3>Trains</h3><p>Live trains, the timetable file, automatic delivery.</p></div></a>
+<a href="docs.html#alerts"><div class="card"><h3>Alerts</h3><p>Reminders, daily alerts, Gotify, ntfy, Telegram.</p></div></a>
+<a href="docs.html#backup-restore"><div class="card"><h3>Backup and restore</h3><p>What to back up and how to restore it.</p></div></a>
+<a href="docs.html#privacy"><div class="card"><h3>Privacy</h3><p>What the app sends where.</p></div></a>
+</div></div></section>
+
+<footer><div class="wrap"><span>Bus tracker &middot; AGPL-3.0 &middot; Beta software</span><span><a href="docs.html">Docs</a> &middot; <a href="docs.html#security">Security policy</a> &middot; <a href="https://github.com/bearded-papa/bus-tracker">GitHub</a></span></div></footer>
+</body></html>
