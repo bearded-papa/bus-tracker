@@ -40,27 +40,19 @@ class Http(unittest.TestCase):
         c.request(method, path, json.dumps(body), h); r = c.getresponse(); r.read(); return r.status
 
     def test_bus_record_switch(self):
-        """The bus record switch: admin only, history routes answer 404 while it is off, the switch page keeps working, BUS_RECORD wins."""
-        h = m.history; keep = h.ENABLED; env = os.environ.pop("BUS_RECORD", None)
+        """While the bus record is switched off its calls answer 404 (admin only otherwise), and the admin flag tells the page to hide its rows."""
+        h = m.history; keep = h.ENABLED
         try:
             _, _, tok, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
-            self.assertNotEqual(self.call("GET", "/api/history/switch")[0], 200)   # not signed in
             h.ENABLED = False
-            st, d, _, _ = self.call("GET", "/api/history/switch", cookie=tok)
-            self.assertEqual(st, 200); self.assertFalse(d["running"]); self.assertEqual(d["source"], "default")
             self.assertEqual(self.call("GET", "/api/history", cookie=tok)[0], 404)
             self.assertEqual(self.call("GET", "/api/history/stop_times.csv", cookie=tok)[0], 404)
+            self.assertEqual(self.call("GET", "/api/history/switch", cookie=tok)[0], 404)   # the old switch endpoint is gone
             self.assertFalse(self.call("GET", "/api/auth/status", cookie=tok)[1]["user"]["record"])
-            self.assertEqual(self.call("POST", "/api/history/switch", {"on": "yes"}, cookie=tok)[0], 400)
-            st, d, _, _ = self.call("POST", "/api/history/switch", {"on": True}, cookie=tok)
-            self.assertEqual(st, 200); self.assertTrue(d["on"]); self.assertTrue(d["restart_needed"]); self.assertEqual(d["source"], "saved")
-            os.environ["BUS_RECORD"] = "0"
-            self.assertEqual(self.call("POST", "/api/history/switch", {"on": True}, cookie=tok)[0], 409)   # the environment wins
             h.ENABLED = True
             self.assertTrue(self.call("GET", "/api/auth/status", cookie=tok)[1]["user"]["record"])
-        finally:
-            h.ENABLED = keep; os.environ.pop("BUS_RECORD", None)
-            if env is not None: os.environ["BUS_RECORD"] = env
+            self.assertNotEqual(self.call("GET", "/api/history")[0], 200)   # not signed in
+        finally: h.ENABLED = keep
 
     def test_changes_from_another_site_are_blocked(self):
         b = {"name": "Paul", "password": "correct horse"}

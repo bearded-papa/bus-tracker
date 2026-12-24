@@ -111,6 +111,9 @@ services:
       RAIL_LDB_KEY: ${RAIL_LDB_KEY:-}   # Rail Data Marketplace Live Departure Board consumer key (or paste it in Settings, Keys)
       RAIL_ARR_KEY: ${RAIL_ARR_KEY:-}
       RAIL_SVC_KEY: ${RAIL_SVC_KEY:-}
+      # Optional: the bus record (recorder and archive, for owners who want it). Off on a new server; set BUS_RECORD: "1" to turn it on, or "0" to turn it off
+      # where one already exists. See deploy/docs/bus-record.md.
+      # BUS_RECORD: "1"
     volumes:
       - api-data:/data
       - site-data:/site/data

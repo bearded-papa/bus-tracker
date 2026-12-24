@@ -39,35 +39,20 @@ _db = {"c": None}
 
 # ---------- settings and file ----------
 # ---------- the bus record switch ----------
-# The whole bus record (recorder, nightly archive, proof, Admin pages) can be switched off. ENABLED is set once at start by server.py from
-# switch_info(); tests leave it on. Order: BUS_RECORD in the environment, then the choice saved from the hidden admin page, then "on if this server
-# already has a record" (so a redeploy can never silently stop an existing recorder), otherwise off.
+# The whole bus record (recorder, nightly archive, proof, Admin pages) can be switched off with BUS_RECORD=0 on the API container. ENABLED is set once at
+# start by server.py from switch_info(); tests leave it on. Order: BUS_RECORD (1 or 0), then "on if this server already has a record" (so a redeploy can
+# never silently stop an existing recorder), otherwise off.
 ENABLED = True
-
-
-def switch_file(data): return os.path.join(data, "bus-record.json")
 
 
 def switch_info(data):
     env = (os.environ.get("BUS_RECORD") or "").strip().lower()
-    saved = None
-    try:
-        with open(switch_file(data)) as f: v = json.load(f).get("on")
-        saved = None if v is None else bool(v)
-    except (OSError, ValueError, AttributeError): pass
     existing = os.path.exists(os.path.join(data, "history", "history.sqlite"))
     if env in ("1", "true", "yes", "on"): on, src = True, "env"
     elif env in ("0", "false", "no", "off"): on, src = False, "env"
-    elif saved is not None: on, src = saved, "saved"
     elif existing: on, src = True, "existing"
     else: on, src = False, "default"
-    return {"on": on, "source": src, "env": src == "env", "saved": saved, "existing": existing}
-
-
-def set_switch(data, on):
-    p = switch_file(data); tmp = p + ".tmp"
-    with open(tmp, "w") as f: json.dump({"on": bool(on)}, f)
-    os.replace(tmp, p)
+    return {"on": on, "source": src, "existing": existing}
 
 
 def hdir(): return os.path.join(DEP["data"], "history")
