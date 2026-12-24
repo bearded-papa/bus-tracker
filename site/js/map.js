@@ -374,7 +374,12 @@ const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
 // Status line with a live "Ns ago" counter for the newest bus data; any other status message replaces it.
 var stP='',stS='',stAt=0,stLast='',stOff='';   // stOff: set while the device is offline or the bus feed is down (the pill turns red)
+// Offline look (Paul's pick D, 24 Dec): a small header pill while there is no signal, and a one-line note on the stop board and pinned card.
+function offKind(){return !navigator.onLine||/^Offline/.test(stOff)?'off':stOff?'feed':''}
+function offNote(){const k=offKind();if(!k)return null;const n=document.createElement('div');n.className='offnote';n.textContent=k==='off'?'Offline: times are from the saved timetable, not live':'Live buses unavailable: times are from the saved timetable';return n}
+function paintOff(){const p=document.getElementById('offpill');if(p)p.hidden=offKind()!=='off'}
 function paintSt(){
+  paintOff();
   status.classList.toggle('off',!!stOff);
   if(stOff){status.textContent=stOff;stLast=stOff;return}
   const ago=stAt?Math.max(0,Math.round((Date.now()-stAt)/1000)):null;
