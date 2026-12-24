@@ -203,4 +203,4 @@ Beta. Real-life testing began on 15 November 2026. Anything not yet checked agai
 
 ## Licence and contributing
 
-GNU AGPL-3.0, see `LICENSE`. Security reports: `SECURITY.md`. How to contribute: `CONTRIBUTING.md`.
+GNU AGPL-3.0, see `LICENSE`. Security reports: `SECURITY.md`. How to contribute: `CONTRIBUTING.md`. Behaviour: `CODE_OF_CONDUCT.md`.
