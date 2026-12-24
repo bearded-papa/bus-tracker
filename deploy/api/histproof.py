@@ -32,7 +32,9 @@ def schema(c):
         CREATE TABLE IF NOT EXISTS day_hashes(date TEXT PRIMARY KEY, hash TEXT, prev TEXT, rows INTEGER, at INTEGER);
         CREATE TABLE IF NOT EXISTS daily_stats(date TEXT PRIMARY KEY, matched INTEGER, unmatched INTEGER, outside INTEGER);
         CREATE TABLE IF NOT EXISTS timetable_log(at INTEGER, date TEXT, trips INTEGER, stops INTEGER);
-        CREATE TABLE IF NOT EXISTS reseal_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, who TEXT, date TEXT, reason TEXT, old_hash TEXT, old_rows INTEGER, new_hash TEXT, new_rows INTEGER, rechained INTEGER, prev TEXT, hash TEXT);""")
+        CREATE TABLE IF NOT EXISTS reseal_log(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, at INTEGER, who TEXT, date TEXT, reason TEXT, old_hash TEXT, old_rows INTEGER, new_hash TEXT, new_rows INTEGER, rechained INTEGER, prev TEXT, hash TEXT);""")
+    for t, k in (("day_hashes", "st"), ("day_hashes", "rn"), ("reseal_log", "kind")):     # columns added after the first version of a table
+        if k not in {r[1] for r in c.execute("PRAGMA table_info(%s)" % t)}: c.execute("ALTER TABLE %s ADD COLUMN %s TEXT" % (t, k))
 
 
 def _midnight(date):
@@ -86,20 +88,27 @@ def timetable_seen(d, mt, db):
     db.execute("INSERT OR REPLACE INTO meta VALUES('tt_mt',?)", (str(mt),))
 
 
-def _day_digest(db, date):
-    h = hashlib.sha256(); n = 0
+def _day_parts(db, date):
+    """The day's digest (stop times then runs, as it always was), its row count, and a separate digest for each table, so a later mismatch can say which table differs."""
+    h = hashlib.sha256(); n = 0; parts = {}
     for table, cols in (("stop_times", "aimed, route, origin, vehicle, stop_idx, stop, planned, actual, gap, kind, operator"), ("runs", "aimed, route, origin, vehicle, first_seen, last_seen, samples, operator")):
+        hp = hashlib.sha256()
         for r in db.execute("SELECT %s FROM %s WHERE service_date=? ORDER BY aimed, route, origin, vehicle%s" % (cols, table, ", stop_idx" if table == "stop_times" else ""), (date,)):
-            h.update(("|".join(map(str, r)) + "\n").encode()); n += 1
-    return h.hexdigest(), n
+            line = ("|".join(map(str, r)) + "\n").encode(); h.update(line); hp.update(line); n += 1
+        parts[table] = hp.hexdigest()
+    return h.hexdigest(), n, parts
+
+
+def _day_digest(db, date):
+    dg, n, _ = _day_parts(db, date); return dg, n
 
 
 def hash_day(db, date, now=None):
     """Adds the chained hash for one service day (once). The hash covers the day's rows and the previous day's hash."""
     if db.execute("SELECT 1 FROM day_hashes WHERE date=?", (date,)).fetchone(): return False
     prev = db.execute("SELECT hash FROM day_hashes ORDER BY date DESC LIMIT 1").fetchone(); prev = prev[0] if prev else "genesis"
-    dg, n = _day_digest(db, date)
-    db.execute("INSERT INTO day_hashes VALUES(?,?,?,?,?)", (date, hashlib.sha256((prev + "|" + date + "|" + dg).encode()).hexdigest(), prev, n, int(now or time.time()))); db.commit()
+    dg, n, parts = _day_parts(db, date)
+    db.execute("INSERT INTO day_hashes(date, hash, prev, rows, at, st, rn) VALUES(?,?,?,?,?,?,?)", (date, hashlib.sha256((prev + "|" + date + "|" + dg).encode()).hexdigest(), prev, n, int(now or time.time()), parts["stop_times"], parts["runs"])); db.commit()
     return True
 
 
@@ -141,27 +150,27 @@ def reseal(date, reason, confirm, who, now=None, db=None):
     rows = db.execute("SELECT date, hash, prev, rows FROM day_hashes ORDER BY date").fetchall()
     prev = "genesis"; old = None; base = "genesis"; later = []
     for d, h, pv, cnt in rows:
-        dg, c = _day_digest(db, d)
+        dg, c, pt = _day_parts(db, d)
         good = pv == prev and hashlib.sha256((prev + "|" + d + "|" + dg).encode()).hexdigest() == h and c == cnt
         if old is None:
             if not good:
                 if d != date: raise ValueError("Only the first broken day (%s) can be re-sealed." % d)
-                old = (d, h, pv, cnt); base = prev; new_dg, new_cnt = dg, c
+                old = (d, h, pv, cnt); base = prev; new_dg, new_cnt, new_pt = dg, c, pt
         elif not good: raise ValueError("%s also fails the check, so this is not one late day. Nothing was changed." % d)
-        else: later.append((d, dg, c))
+        else: later.append((d, dg, c, pt))
         prev = h
     if old is None: raise ValueError("Every daily hash matches: there is nothing to re-seal.")
     nh = hashlib.sha256((base + "|" + date + "|" + new_dg).encode()).hexdigest(); cnt = new_cnt
     with db:
-        db.execute("UPDATE day_hashes SET hash=?, rows=?, at=? WHERE date=?", (nh, cnt, now, date))
+        db.execute("UPDATE day_hashes SET hash=?, rows=?, at=?, st=?, rn=? WHERE date=?", (nh, cnt, now, new_pt["stop_times"], new_pt["runs"], date))
         prev = nh
-        for d, dgl, c in later:
+        for d, dgl, c, ptl in later:
             h = hashlib.sha256((prev + "|" + d + "|" + dgl).encode()).hexdigest()
-            db.execute("UPDATE day_hashes SET hash=?, prev=? WHERE date=?", (h, prev, d)); prev = h
+            db.execute("UPDATE day_hashes SET hash=?, prev=?, st=?, rn=? WHERE date=?", (h, prev, ptl["stop_times"], ptl["runs"], d)); prev = h
         last = db.execute("SELECT hash FROM reseal_log ORDER BY id DESC LIMIT 1").fetchone(); lp = last[0] if last else "genesis"
         e = "|".join(map(str, (lp, now, who, date, reason, old[1], old[3], nh, cnt, len(later))))
-        db.execute("INSERT INTO reseal_log(at, who, date, reason, old_hash, old_rows, new_hash, new_rows, rechained, prev, hash) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                   (now, str(who or "admin")[:40], date, reason[:600], old[1], old[3], nh, cnt, len(later), lp, hashlib.sha256(e.encode()).hexdigest()))
+        db.execute("INSERT INTO reseal_log(kind, at, who, date, reason, old_hash, old_rows, new_hash, new_rows, rechained, prev, hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                   ("reseal", now, str(who or "admin")[:40], date, reason[:600], old[1], old[3], nh, cnt, len(later), lp, hashlib.sha256(e.encode()).hexdigest()))
     return {"date": date, "old_rows": old[3], "new_rows": cnt, "rechained": len(later)}
 
 
@@ -188,19 +197,33 @@ def reseal_start(date, reason, confirm, who):
     return {"started": True, "date": date}
 
 
+def reseal_note(date, text, who, now=None, db=None):
+    """Adds a correction note beside a day's re-seal entry. The entry is never edited: the note is a new line in the same hash-chained log."""
+    db = db or H.conn(); now = int(now or time.time()); date = str(date or "").strip(); text = str(text or "").strip()
+    if not db.execute("SELECT 1 FROM reseal_log WHERE date=? AND COALESCE(kind,'reseal')='reseal'", (date,)).fetchone(): raise ValueError("%s has not been re-sealed." % date)
+    if len(text) < RESEAL_MIN_REASON: raise ValueError("Write the note (at least %d characters)." % RESEAL_MIN_REASON)
+    with db:
+        last = db.execute("SELECT hash FROM reseal_log ORDER BY id DESC LIMIT 1").fetchone(); lp = last[0] if last else "genesis"
+        e = "|".join(map(str, (lp, now, who, date, text, "note")))
+        db.execute("INSERT INTO reseal_log(kind, at, who, date, reason, old_hash, old_rows, new_hash, new_rows, rechained, prev, hash) VALUES('note',?,?,?,?,'',0,'',0,0,?,?)",
+                   (now, str(who or "admin")[:40], date, text[:600], lp, hashlib.sha256(e.encode()).hexdigest()))
+    return {"date": date}
+
+
 def reseal_entries(db):
-    return [{"at": r[0], "who": r[1], "date": r[2], "reason": r[3], "old_hash": r[4], "old_rows": r[5], "new_hash": r[6], "new_rows": r[7]}
-            for r in db.execute("SELECT at, who, date, reason, old_hash, old_rows, new_hash, new_rows FROM reseal_log ORDER BY id")]
+    return [{"kind": r[8] or "reseal", "at": r[0], "who": r[1], "date": r[2], "reason": r[3], "old_hash": r[4], "old_rows": r[5], "new_hash": r[6], "new_rows": r[7]}
+            for r in db.execute("SELECT at, who, date, reason, old_hash, old_rows, new_hash, new_rows, kind FROM reseal_log ORDER BY id")]
 
 
 def diagnose(db, date):
     """Why a day's hash no longer matches, in numbers: when it was sealed, how many rows it held then and holds now, and how many of the rows now in it were saved after that
     (a stop time recorded after the seal, or a bus first seen after it). Nothing is changed."""
-    r = db.execute("SELECT hash, prev, rows, at FROM day_hashes WHERE date=?", (date,)).fetchone()
+    r = db.execute("SELECT hash, prev, rows, at, st, rn FROM day_hashes WHERE date=?", (date,)).fetchone()
     if not r: return {}
-    _, cnt = _day_digest(db, date); at = r[3]
+    _, cnt, pt = _day_parts(db, date); at = r[3]
+    changed = [name for name, was, now_ in (("stop times", r[4], pt["stop_times"]), ("runs", r[5], pt["runs"])) if was and was != now_] if r[4] and r[5] else None
     late = db.execute("SELECT COUNT(*) FROM stop_times WHERE service_date=? AND actual>?", (date, at)).fetchone()[0] + db.execute("SELECT COUNT(*) FROM runs WHERE service_date=? AND first_seen>?", (date, at)).fetchone()[0]
-    return {"date": date, "sealed_at": at, "rows_then": r[2], "rows_now": cnt, "late": late}
+    return {"date": date, "sealed_at": at, "rows_then": r[2], "rows_now": cnt, "late": late, "changed": changed}
 
 
 def gap_kinds(db):
