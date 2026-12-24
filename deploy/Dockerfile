@@ -3,7 +3,7 @@
 #   command: ["api"]   the Python API (deploy/api; standard library plus Apprise for Telegram, Pushover and email); run it as user 1000:1000 (user: "1000:1000" in the compose file)
 # Build from the repository root:   docker build -f deploy/Dockerfile -t bus-tracker .
 # The timetable files live in a shared volume: /site/data for the API, /usr/share/nginx/html/data for nginx.
-FROM python:3.13-alpine
+FROM python:3.15-alpine
 ENV PYTHONUNBUFFERED=1 DATA_DIR=/data TIMETABLE=/site/data/timetable.json PORT=8000 TZ=Europe/London
 # /data (saved places, accounts, keys) and the two timetable folders are volumes; owning them here lets a new named volume start writable.
 # nginx starts as root but the web container drops all capabilities except CHOWN, SETUID, SETGID and NET_BIND_SERVICE (no DAC_OVERRIDE), so root can only write
