@@ -233,7 +233,7 @@
    "id": "2026-11-15.248",
    "date": "2026-11-19",
    "title": "Clearer wording throughout",
-   "text": "Messages no longer mention the Pi or technical names. They say the server, bus data and walking router instead. Alerts now show 'min' after the time to get ready, Weather no longer shows a stop code, the page name is Bus tracker everywhere, and the planner no longer starts from Fartown Bar unless you chose it. Server text needs the bus-tracker-api redeploy."
+   "text": "Messages no longer mention machine names or technical names. They say the server, bus data and walking router instead. Alerts now show 'min' after the time to get ready, Weather no longer shows a stop code, the page name is Bus tracker everywhere, and the planner no longer starts from Fartown Bar unless you chose it. Server text needs the bus-tracker-api redeploy."
   },
   {
    "id": "2026-11-15.247",
@@ -287,7 +287,7 @@
    "id": "2026-11-15.239",
    "date": "2026-11-18",
    "title": "Settings: This device, Data and backup, Logs",
-   "text": "Three new Settings pages. This device: which page the app opens on, walking pace, theme, map style, keep the screen on while following, and your location. Data and backup: download a backup file of your saved journeys, favourites, places, daily alerts and Pi settings (never any keys), and restore from it. Logs: clear each log and choose how many entries it keeps. Needs a bus-tracker-api redeploy."
+   "text": "Three new Settings pages. This device: which page the app opens on, walking pace, theme, map style, keep the screen on while following, and your location. Data and backup: download a backup file of your saved journeys, favourites, places, daily alerts and server settings (never any keys), and restore from it. Logs: clear each log and choose how many entries it keeps. Needs a bus-tracker-api redeploy."
   },
   {
    "id": "2026-11-15.238",
@@ -317,19 +317,19 @@
    "id": "2026-11-15.234",
    "date": "2026-11-18",
    "title": "Gotify and ntfy details in Settings",
-   "text": "Settings now has Connection details under the Gotify and ntfy switches: type the server address and token (and the ntfy topic) there instead of using stack variables. They are kept privately on the Pi and never shown again. Each route has a Send test button, and Use stack values goes back to the variables. Needs the API redeploy."
+   "text": "Settings now has Connection details under the Gotify and ntfy switches: type the server address and token (and the ntfy topic) there instead of using stack variables. They are kept privately on the server and never shown again. Each route has a Send test button, and Use stack values goes back to the variables. Needs the API redeploy."
   },
   {
    "id": "2026-11-15.233",
    "date": "2026-11-18",
    "title": "Status test buttons show their result",
-   "text": "Test daily alerts now and Send test notification sit below the long logs on the Status page, so their result appeared off the bottom of the screen and it looked as if nothing happened. They now show Asking the Pi… at once and scroll the result into view."
+   "text": "Test daily alerts now and Send test notification sit below the long logs on the Status page, so their result appeared off the bottom of the screen and it looked as if nothing happened. They now show Asking the server… at once and scroll the result into view."
   },
   {
    "id": "2026-11-15.232",
    "date": "2026-11-18",
    "title": "Settings page",
-   "text": "There is a new Settings page in the More menu. First setting: Send alerts through, with a switch for Gotify and one for ntfy, so you can turn one off and see which is better. The settings are kept on the Pi, so every device uses them. Needs the API redeploy."
+   "text": "There is a new Settings page in the More menu. First setting: Send alerts through, with a switch for Gotify and one for ntfy, so you can turn one off and see which is better. The settings are kept on the server, so every device uses them. Needs the API redeploy."
   },
   {
    "id": "2026-11-15.231",
@@ -371,7 +371,7 @@
    "id": "2026-11-15.225",
    "date": "2026-11-18",
    "title": "Get off alert",
-   "text": "The Alert menu on a journey has a new Get off alert. It tells you about 3 minutes before your bus reaches the stop where you get off, one for each bus if the journey has a change. It needs the Pi and is optional, like Remind and Leave alert."
+   "text": "The Alert menu on a journey has a new Get off alert. It tells you about 3 minutes before your bus reaches the stop where you get off, one for each bus if the journey has a change. It needs the server and is optional, like Remind and Leave alert."
   },
   {
    "id": "2026-11-15.224",
@@ -533,7 +533,7 @@
    "id": "2026-11-15.198",
    "date": "2026-11-18",
    "title": "Weather",
-   "text": "A new Weather tile in the menu opens a page with the weather now, a rain warning, today by the hour and the next 5 days, for Here, Home or Work, with the place and the time it was updated. A journey now shows a line for the weather on your walk, and the Get ready to leave alert adds a line when it will rain, freeze or be windy. The forecast comes from the Pi (it needs the Pi API redeployed) and may be wrong. If it cannot be reached, everything else works as before."
+   "text": "A new Weather tile in the menu opens a page with the weather now, a rain warning, today by the hour and the next 5 days, for Here, Home or Work, with the place and the time it was updated. A journey now shows a line for the weather on your walk, and the Get ready to leave alert adds a line when it will rain, freeze or be windy. The forecast comes from the server (it needs the API redeployed) and may be wrong. If it cannot be reached, everything else works as before."
   },
   {
    "id": "2026-11-15.197",
@@ -545,19 +545,19 @@
    "id": "2026-11-15.196",
    "date": "2026-11-18",
    "title": "Status page order fixed",
-   "text": "On the Status page the Set up line is back under The Pi (API), and the logs (daily alert log, alert log, messages sent, timetable loads) now come after it."
+   "text": "On the Status page the Set up line is back under The server (API), and the logs (daily alert log, alert log, messages sent, timetable loads) now come after it."
   },
   {
    "id": "2026-11-15.195",
    "date": "2026-11-18",
    "title": "More on the Status page: saved logs and a test notification",
-   "text": "The Status page now has a Send test notification button that tries the browser, Gotify and ntfy and says what each answered, plus an Alert log of what the watcher did and why, a list of messages sent with whether Gotify or ntfy accepted them, and the last timetable loads. These logs and the daily alert log are now saved on the Pi, so they survive a redeploy (needs the API redeployed)."
+   "text": "The Status page now has a Send test notification button that tries the browser, Gotify and ntfy and says what each answered, plus an Alert log of what the watcher did and why, a list of messages sent with whether Gotify or ntfy accepted them, and the last timetable loads. These logs and the daily alert log are now saved on the server, so they survive a redeploy (needs the API redeployed)."
   },
   {
    "id": "2026-11-15.194",
    "date": "2026-11-18",
    "title": "Leave-at alerts no longer treated as direct because of a late bus",
-   "text": "When you save a leave-at repeat, it now counts a direct bus only if one runs within an hour of your time. Before, a bus late in the evening counted, so a journey that needs a change was saved as direct with no bus line to follow. The Pi also never picks a bus more than 45 minutes after the leave time (plus the walk). Turn the alert off and save the repeat again to pick this up."
+   "text": "When you save a leave-at repeat, it now counts a direct bus only if one runs within an hour of your time. Before, a bus late in the evening counted, so a journey that needs a change was saved as direct with no bus line to follow. The server also never picks a bus more than 45 minutes after the leave time (plus the walk). Turn the alert off and save the repeat again to pick this up."
   },
   {
    "id": "2026-11-15.193",
@@ -809,7 +809,7 @@
    "id": "2026-11-15.152",
    "date": "2026-11-17",
    "title": "Status shows why a daily alert did not fire",
-   "text": "The Status page now shows the date inside the Pi's timetable and, for each daily alert, when it last made an alert and why not (no bus found, waiting for its window, timetable not dated today, a stop missing, or an error). Needs the bus-tracker-api redeploy."
+   "text": "The Status page now shows the date inside the server's timetable and, for each daily alert, when it last made an alert and why not (no bus found, waiting for its window, timetable not dated today, a stop missing, or an error). Needs the bus-tracker-api redeploy."
   },
   {
    "id": "2026-11-15.151",
@@ -833,7 +833,7 @@
    "id": "2026-11-15.148",
    "date": "2026-11-16",
    "title": "Status page and quiet problem log",
-   "text": "New 🩺 Status link in the menu: app version, timetable age, whether the Pi and walking router answered, walk calls today and recent problems. Save it as a report in one tap. The app now also remembers recent errors and adds them to reports. Needs the bus-tracker-api redeploy for the Pi part."
+   "text": "New 🩺 Status link in the menu: app version, timetable age, whether the server and walking router answered, walk calls today and recent problems. Save it as a report in one tap. The app now also remembers recent errors and adds them to reports. Needs the bus-tracker-api redeploy for the server part."
   },
   {
    "id": "2026-11-15.147",
@@ -994,20 +994,20 @@
   {
    "id": "2026-11-15.121",
    "date": "2026-11-16",
-   "title": "Bus road shapes saved on the Pi",
-   "text": "The Pi now saves a simplified road line for each bus trip that has one in the timetable feed. Nothing is drawn on the map yet."
+   "title": "Bus road shapes saved on the server",
+   "text": "The server now saves a simplified road line for each bus trip that has one in the timetable feed. Nothing is drawn on the map yet."
   },
   {
    "id": "2026-11-15.120",
    "date": "2026-11-16",
    "title": "Route shape report: fixed and per route",
-   "text": "The Pi shape report now measures detail correctly and lists every route. Open /api/shape-report?route=328 to check one route."
+   "text": "The server shape report now measures detail correctly and lists every route. Open /api/shape-report?route=328 to check one route."
   },
   {
    "id": "2026-11-15.119",
    "date": "2026-11-16",
    "title": "Route shape check",
-   "text": "The Pi now counts how many bus trips have a real road shape in the timetable feed. Nothing changes on the map yet. After Update now in Map data, open /api/shape-report to read the result."
+   "text": "The server now counts how many bus trips have a real road shape in the timetable feed. Nothing changes on the map yet. After Update now in Map data, open /api/shape-report to read the result."
   },
   {
    "id": "2026-11-15.118",
@@ -1517,7 +1517,7 @@
    "id": "2026-11-15.60",
    "date": "2026-11-15",
    "title": "Beta notes",
-   "text": "New Beta notes page in the menu. Every Report wrong time button now saves to it as well as sharing, and you can add your own notes. Copy all or Share all sends everything at once. Notes are kept on the Pi, so phone and laptop share one list. Open it from the menu, next to the version. Needs the bus-tracker-api redeploy."
+   "text": "New Beta notes page in the menu. Every Report wrong time button now saves to it as well as sharing, and you can add your own notes. Copy all or Share all sends everything at once. Notes are kept on the server, so phone and laptop share one list. Open it from the menu, next to the version. Needs the bus-tracker-api redeploy."
   },
   {
    "id": "2026-11-15.61",
@@ -1529,7 +1529,7 @@
    "id": "2026-11-15.62",
    "date": "2026-11-15",
    "title": "Photos on Beta notes",
-   "text": "Each beta note now has an Add photo button (up to 4 per note), so you can attach a screenshot to a wrong-time report. Photos are shrunk and kept on the Pi. Share all sends the text and photos together if your phone allows. Needs the bus-tracker-api redeploy and an nginx restart."
+   "text": "Each beta note now has an Add photo button (up to 4 per note), so you can attach a screenshot to a wrong-time report. Photos are shrunk and kept on the server. Share all sends the text and photos together if your phone allows. Needs the bus-tracker-api redeploy and an nginx restart."
   },
   {
    "id": "2026-11-15.63",
@@ -1589,7 +1589,7 @@
    "id": "2026-11-15.72",
    "date": "2026-11-15",
    "title": "Walks follow real streets",
-   "text": "On a planned journey the walking parts now follow streets and paths on the map, with the walk time from the real route. It needs a free openrouteservice key added once on the Pi. Without it you see the dotted straight line as before."
+   "text": "On a planned journey the walking parts now follow streets and paths on the map, with the walk time from the real route. It needs a free openrouteservice key added once on the server. Without it you see the dotted straight line as before."
   },
   {
    "id": "2026-11-15.73",
@@ -1637,7 +1637,7 @@
    "id": "2026-11-15.80",
    "date": "2026-11-15",
    "title": "Leave alert on planned journeys",
-   "text": "Today's planned journeys have a Leave alert button. It messages you in time to walk to the first stop plus 5 minutes to set off, using live bus delays. Needs the Pi alert server and a bus-tracker-api redeploy."
+   "text": "Today's planned journeys have a Leave alert button. It messages you in time to walk to the first stop plus 5 minutes to set off, using live bus delays. Needs the alert server and a bus-tracker-api redeploy."
   },
   {
    "id": "2026-11-15.81",
@@ -1655,7 +1655,7 @@
    "id": "2026-11-15.83",
    "date": "2026-11-16",
    "title": "Planning works after midnight",
-   "text": "Between midnight and the 03:30 refresh the page now uses the ready-made timetable for the new day, so you can plan today's journeys. Alerts for the new day are kept until the Pi has loaded it. Needs a bus-tracker-api redeploy."
+   "text": "Between midnight and the 03:30 refresh the page now uses the ready-made timetable for the new day, so you can plan today's journeys. Alerts for the new day are kept until the server has loaded it. Needs a bus-tracker-api redeploy."
   },
   {
    "id": "2026-11-15.84",
@@ -1667,7 +1667,7 @@
    "id": "2026-11-15.85",
    "date": "2026-11-16",
    "title": "Alerts on plan cards and saved journeys",
-   "text": "Each plan option has an Alert me button with Remind and Leave alert. Saved journeys have Set alerts for this journey: pick the days and either 3 min before or a leave alert, and the Pi sets them up each day. Needs a bus-tracker-api redeploy."
+   "text": "Each plan option has an Alert me button with Remind and Leave alert. Saved journeys have Set alerts for this journey: pick the days and either 3 min before or a leave alert, and the server sets them up each day. Needs a bus-tracker-api redeploy."
   },
   {
    "id": "2026-11-15.86",
