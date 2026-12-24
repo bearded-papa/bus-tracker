@@ -2125,6 +2125,12 @@
    "date": "2026-12-24",
    "title": "Bus history: wide page on a laptop",
    "text": "Bus history now opens as a wide page like the Data archive, with the cards in columns, so the recorder figures, suspect routes and archive link sit side by side on a laptop. The example runs open in their own scroll box instead of pushing everything down. Phones are unchanged."
+  },
+  {
+   "id": "2026-11-15.652",
+   "date": "2026-12-23",
+   "title": "Data archive: the copy guide's check step and nightly schedule no longer need editing",
+   "text": "Step 5 of the guide to copying the archive to another machine checked a file by name, and sqlite3 reports ok (and creates an empty file) when the file is not there yet. It now lists the folder and checks only files that exist, and explains that the archive is nearly empty for the first days because positions move in after 48 hours. Site only. Step 4 now adds the nightly line with one command that uses $HOME, instead of a line with a YOU placeholder that had to be edited (left unedited it never ran). Site only."
   }
  ]
 }
