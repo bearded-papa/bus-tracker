@@ -6,21 +6,124 @@
 
 **What you need.** A computer that can run Docker (a Raspberry Pi 4 or newer, a mini PC, a NAS or a cheap server all do) and a free BODS key. No programming, and nothing to build.
 
-## Quick start (about ten minutes)
+## Quick start
 
-1. **Get a free BODS key.** Register at [data.bus-data.dft.gov.uk](https://data.bus-data.dft.gov.uk/) and copy the key from Account Settings. (You can also paste it into the app later.)
-2. **Download one file** onto the machine that will run it, and start it:
+You only need to **paste one compose file** into whatever you use to run Docker stacks (Portainer, Arcane, Dockge, Synology, or a `compose.yaml` file with `docker compose up -d`). There is nothing to clone, build or download.
 
-   ```sh
-   curl -O https://raw.githubusercontent.com/bearded-papa/bus-tracker/main/deploy/compose.beta.yaml
-   export BODS_API_KEY=your-key-here
-   docker compose -f compose.beta.yaml up -d
-   ```
+1. **Paste this as a new stack** and deploy it. It starts the website, the server and a small helper that sets up the storage.
 
-3. **Open `http://<that machine>:8080`**, create the first account (it becomes the owner) and follow the set-up wizard. It asks for your towns, downloads their timetables (about ten minutes the first time) and offers optional extras.
+<details>
+<summary><b>Show the compose file</b></summary>
+
+```yaml
+name: bus-tracker
+services:
+  bus-tracker:
+    image: ghcr.io/bearded-papa/bus-tracker:beta
+    container_name: bus-tracker
+    command: ["web"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+    mem_limit: 64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - NET_BIND_SERVICE
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    ports:
+      - "8080:80"
+    volumes:
+      - site-data:/usr/share/nginx/html/data:ro
+    depends_on:
+      bus-tracker-api:
+        condition: service_healthy
+
+  init-perms:
+    image: busybox:1.37
+    container_name: bus-tracker-init
+    user: "0:0"
+    restart: unless-stopped
+    init: true
+    mem_limit: 8m
+    command: ["sh", "-c", "chown -R 1000:1000 /data /site/data && touch /tmp/done && exec tail -f /dev/null"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/done"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    volumes:
+      - api-data:/data
+      - site-data:/site/data
+
+  bus-tracker-api:
+    image: ghcr.io/bearded-papa/bus-tracker:beta
+    container_name: bus-tracker-api
+    command: ["api"]
+    user: "1000:1000"
+    init: true
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+    depends_on:
+      init-perms:
+        condition: service_healthy
+    mem_limit: 1536m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    environment:
+      TZ: Europe/London
+      BODS_API_KEY: ""
+      PUBLIC_URL: ""
+    volumes:
+      - api-data:/data
+      - site-data:/site/data
+
+volumes:
+  api-data:
+  site-data:
+```
+
+</details>
+
+2. **Open `http://<that machine>:8080`** and create the first account. It becomes the owner.
+3. **Follow the set-up wizard.** It asks for your free BODS key (register at [data.bus-data.dft.gov.uk](https://data.bus-data.dft.gov.uk/), then copy the key from Account Settings), lets you choose your towns, and downloads their timetables (about ten minutes the first time). Nothing else is needed.
 4. **Put it on your phone.** In the phone's browser menu choose **Add to home screen**.
 
-To update later: `docker compose -f compose.beta.yaml pull` then the same `up -d`.
+To update later, pull the image again and redeploy the stack (in a stack manager: pull and recreate; on the command line `docker compose pull && docker compose up -d`). Restart **both** containers.
 
 Stuck? See [Installing and updating](deploy/docs/install.md) for every step in detail and [Troubleshooting](deploy/docs/troubleshooting.md). Putting it on the internet behind HTTPS is covered in [Installing and updating](deploy/docs/install.md#behind-a-reverse-proxy).
 
