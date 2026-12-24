@@ -82,6 +82,7 @@ export function initHistory(dep){
             else{
               box.append(el('small',null,'Route '+x.route+' · bus '+x.vehicle+' · planned start '+hm(x.aimed)+' from '+x.origin+' · '+x.suspect_rows+' suspect stop times on this run'+(x.seen&&x.seen.length?' · seen '+hm(x.seen[0])+' to '+hm(x.seen[1])+' ('+x.seen[2]+' checks)':'')));
               x.rows.forEach(q=>{const w=el('div','strow');w.append(el('span',null,q.idx+'. '+q.stop+' · planned '+hm(q.planned)+', recorded '+hm(q.actual)));w.append(el('b',q.suspect?'stbad':null,(q.late>0?'+':'')+q.late+' min'));box.append(w)});
+              if(x.trip_starts&&x.trip_starts.length)box.append(el('small',null,'Timetable trips of this route from the same first stop near then: '+x.trip_starts.map(hm).join(', ')));
               box.append(el('small',null,'Planned is the timetable time at that stop. If every stop is out by the same amount the bus was matched to a trip that runs at another time or pattern; if only some are, the position along the route was misjudged.'));
             }
             bt.textContent='Hide the example';
