@@ -368,9 +368,12 @@ class SuspectDaysAndReport(unittest.TestCase):
         self.assertEqual([x["date"] for x in days], ["2026-12-23", "2026-12-24"])
         self.assertEqual((days[0]["suspect"], days[0]["rows"], days[0]["share"]), (10, 40, 0.25))
         self.assertEqual(days[1]["worst"][0]["route"], "384"); self.assertLess(days[1]["share"], days[0]["share"])
+    def test_report_shows_a_small_share_with_decimals(self):
+        txt = history.check_report({"suspect_days": [{"date": "2026-12-24", "rows": 694079, "suspect": 1241, "share": 0.0018, "worst": []}]})
+        self.assertIn("1241 of 694079 (0.18%)", txt)
     def test_report_text_has_the_sections_and_survives_missing_fields(self):
         txt = history.check_report({"on": True, "suspect_days": history.suspect_days(self.db), "gaps": [], "proof": {"method_log": [{"version": "4", "at": 1000, "what": "w"}]}})
-        for part in ("BUS HISTORY CHECK REPORT", "RECORDER VERSIONS", "SUSPECT TIMES", "2026-12-23: 10 of 40 (25%)", "TIMES RECORDING STOPPED", "- none", "COPIES AND ARCHIVE"): self.assertIn(part, txt)
+        for part in ("BUS HISTORY CHECK REPORT", "RECORDER VERSIONS", "SUSPECT TIMES", "2026-12-23: 10 of 40 (25.00%)", "TIMES RECORDING STOPPED", "- none", "COPIES AND ARCHIVE"): self.assertIn(part, txt)
         self.assertIn("BUS HISTORY CHECK REPORT", history.check_report({}))
 
 
