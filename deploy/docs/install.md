@@ -9,22 +9,16 @@ A fresh install has no timetable and no saved data. The first account you create
 1. **Start the stack.** Paste the compose file from the [Quick start](../../README.md#quick-start) into your stack manager and deploy it. You can leave `BODS_API_KEY` empty and paste the key into the wizard instead, or put it in the file first.
 2. **Check both containers are up.** `docker compose ps` should list `bus-tracker` and `bus-tracker-api` as running. `docker logs bus-tracker-api` should end with a line like `bus-tracker API on :8000`.
 3. **Create the first account.** Open `http://your-host:8080`. The page asks you to create an account.
-4. **Connect the bus data.** The wizard asks for a Bus Open Data Service key unless the stack already has one. It lists the steps and links to the site, where you register for a free account and copy the key from Account Settings. Paste it in, press Test, then Save key.
-5. **Add areas for everyone.** Pick every town or city your people will travel in and press Download. People only see buses, stops and journeys for the areas you add here, so add them all now. The timetable is downloaded and built, which takes about ten minutes on a Pi 4. You can leave the wizard open or close it and check progress under Settings, then **Map data**. Add or remove areas there at any time.
-6. **Sharing the app.** Say what address people use to open it (alert messages carry a link back to the map and need it), and choose whether people can make their own accounts.
-7. **How it looks.** Pick light or dark, the text size and a 24 or 12-hour clock. These are per device, and a new device asks again for its own.
-8. **Start page and walking pace.** Choose what the app opens on and how fast you walk. Pace is used for every walking time in your plans.
-9. **Your places.** Set Home and Work so plans and alerts are quicker, or skip it and do it later from the map.
-10. **Alerts.** Reminders, leave alerts and get-off alerts can show on this device. To reach a phone that is not open on the app, open Settings, then **Notifications**, enter your Gotify or ntfy details and press Send test. A message should arrive on the phone. Without this, alerts only reach you through the browser.
-11. **Optional keys.** An OS Data Hub key with OS Names turns on street and place search; without it, search uses other free services. An openrouteservice key gives walking directions a backup when the main service is down. Each card shows the steps and a link, and you can skip it. A **Finish setting up** button stays on the map until you have dealt with, or hidden, anything you skipped.
-12. **Quick tour.** A short tour of the map, Plan and Saved. After it, the map moves to your first area.
-13. **Check the build worked.** Open Settings, then **Status**. It should show a timetable dated today with a count of trips and stops. Back on the map, zoom in to street level and tap a stop to see its board.
-14. **Add your people.** Open Admin, then **People**, to turn sign-ups on or add accounts. Each new account runs a shorter wizard of its own: walking pace and an explanation of alerts. If no areas have been added yet, it tells the person to ask you.
-15. **Put it on your phone.** In the phone's browser menu choose Add to home screen. The page installs like an app and keeps working with the saved timetable if the connection drops.
+4. **Follow the wizard.** It asks for your free Bus Open Data Service key (it links to the site where you register, and has a Test button), then for the towns people will travel in. Add every town now: people only see buses, stops and journeys for the areas you add, and the timetable for them is downloaded and built (about ten minutes on a small computer; you can close the wizard and watch progress under Settings, then **Map data**). It then asks for the address people use to open the app (alert links need it), light or dark, walking pace, Home and Work, and how to send alerts to a phone. Anything you skip stays under a **Finish setting up** button on the map.
+5. **Check the build worked.** Open Settings, then **Status**. It should show a timetable dated today with a count of trips and stops. Back on the map, zoom in to street level and tap a stop to see its board.
+6. **Add your people.** Open Admin, then **People**, to turn sign-ups on or add accounts. Each new account runs a shorter wizard of its own.
+7. **Put it on your phone.** In the phone's browser menu choose Add to home screen (this needs HTTPS, see below).
+
+Optional keys the wizard offers (open it again from Admin if you skipped them): an OS Data Hub key with OS Names for street and place search (otherwise search uses other free services), an openrouteservice key as a backup for walking directions, and Gotify or ntfy details for alerts when the app is closed.
 
 The Map data page lists towns in each English BODS region. Only the Yorkshire and the Humber region has been tested so far; the other regions use the same pattern but have not been tried.
 
-Keys can also be passed as environment variables on the API container. The Keys page (Settings, then Keys, admin only) takes priority for what it holds, and the variables are the fallback. The full list is in [Technical notes](#technical-notes). Accounts that existed before the wizard was added are not asked to run it.
+Keys can also be passed as environment variables on the API container. The Keys page (Settings, then Keys, admin only) takes priority for what it holds, and the variables are the fallback. The full list is in [Technical notes](technical-notes.md). Accounts that existed before the wizard was added are not asked to run it.
 
 ## The image and its versions
 
@@ -44,7 +38,7 @@ The images run as user 1000. If your `api-data` or `site-data` volume was create
 
 ## Behind a reverse proxy
 
-nginx listens on port 80 inside its container and sends security headers on every location. Put it behind any reverse proxy that terminates TLS. Add the public address to `PUBLIC_URL` (or the Keys page) so notifications link to the right place. Sign-in lockouts are counted per name and per address, using the last `X-Forwarded-For` entry, so make sure your proxy sets that header.
+nginx listens on port 80 inside its container and sends security headers on every location. Put it behind any reverse proxy that terminates TLS. This matters for daily use: browsers only allow your location (Near me), installing the app to the home screen, push notifications and the offline service worker on an **HTTPS** page (or on localhost). Add the public address to `PUBLIC_URL` (or the Keys page) so notifications link to the right place. Sign-in lockouts are counted per name and per address, using the last `X-Forwarded-For` entry, so make sure your proxy sets that header.
 
 ## Updating
 
