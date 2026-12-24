@@ -236,6 +236,14 @@ class Recorder(unittest.TestCase):
         self.assertEqual(history.SHIFT, {}); self.assertEqual(history.EVID["NOCX"]["ok"], 12)
         history.EVID.clear()
 
+    def test_a_planned_start_with_yesterdays_date_is_moved_to_the_right_day(self):
+        b = bus("15:00:30", 53.6400, -1.8000); b["aimed"] = "2026-12-21T15:00:00+00:00"            # the right time of day, a day early
+        history.process([b], self.now + 7200, D, 1, self.db)
+        b2 = bus("15:02:00", 53.6410, -1.8000); b2["aimed"] = "2026-12-21T15:00:00+00:00"
+        history.process([b2], self.now + 7300, D, 1, self.db)
+        r = self.db.execute("SELECT planned, actual FROM stop_times").fetchall()
+        self.assertEqual(len(r), 1); self.assertEqual(r[0][1] - r[0][0], 120)                      # two minutes late, not 24 hours
+
     def test_a_new_timetable_file_keeps_running_buses_on_their_trips_and_never_raises(self):
         """At midnight a different timetable file is loaded: the remembered trip positions must follow the trips, not stay as list positions (that was an IndexError for nearly an hour)."""
         OTHER = ["99", "Elsewhere", "NOCX", "O9", 40000, [0, 1], [40000, 40300]]

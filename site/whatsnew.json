@@ -2107,6 +2107,12 @@
    "date": "2026-12-24",
    "title": "Data archive: method log now explains the new recorder rules",
    "text": "The method log (Data archive, proof) was not updated for the last two recorder changes. It now has version 3, dated today, saying what changed and why: a leap along the trip no longer stamps every stop at once, and a company whose planned starts run an hour early is corrected once enough buses show it. When that correction switches on for a company, a dated line is added to the log with the counts that triggered it. The rules' fingerprint now covers both, so a later change without a log entry is flagged. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.648",
+   "date": "2026-12-24",
+   "title": "Bus history: fix planned starts that carry yesterday's date",
+   "text": "The example run for route 34 had every stop exactly 24 hours late: the feed gave yesterday's date with today's time of day. The recorder now moves a planned start that is more than 12 hours from the recorded time onto the right day (time of day unchanged), and the method log has a version 4 entry saying so. Runs already saved are not changed. Needs the API redeployed."
   }
  ]
 }
