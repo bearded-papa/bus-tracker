@@ -410,6 +410,9 @@ def status(now=None):
     if len(days) >= 2: growth = int((sz[days[-1]] - sz[days[max(0, len(days) - 8)]]) / max(1, min(7, len(days) - 1)))     # bytes a day, over up to the last week
     try: fetched = int(os.path.getmtime(os.path.join(adir(), ".fetched")))
     except OSError: fetched = 0
+    dr = (last or {}).get("drive") or {}
+    drive_at = int(dr.get("at") or 0) if dr.get("ok") else 0              # a good copy to the drive on the Dell counts as a copy too
+    copied = max(fetched, drive_at); by = "drive" if drive_at and drive_at >= fetched else "machine" if fetched else ""
     try:
         with open(os.path.join(adir(), "restore_test.json")) as f: tested = int(json.load(f).get("at") or 0)
     except (OSError, ValueError): tested = 0
@@ -418,8 +421,8 @@ def status(now=None):
         with open(os.path.join(adir(), "restore_check.json")) as f: rc = json.load(f)
     except (OSError, ValueError): rc = None
     return {"last": last, "running": RUN["running"], "archived_to": archived_to(), "files": files, "total_bytes": sum(f["bytes"] for f in files), "growth": growth,
-            "snapshots": snaps, "sizes": [[d, sz[d]] for d in days[-60:]], "days_held": len(days), "fetched": fetched, "fetch_age": (now - fetched) if fetched else None,
-            "fetch_state": "never" if not fetched else "red" if now - fetched > FETCH_RED else "amber" if now - fetched > FETCH_AMBER else "ok",
+            "snapshots": snaps, "sizes": [[d, sz[d]] for d in days[-60:]], "days_held": len(days), "fetched": fetched, "copied_at": copied, "copied_by": by, "fetch_age": (now - copied) if copied else None,
+            "fetch_state": "never" if not copied else "red" if now - copied > FETCH_RED else "amber" if now - copied > FETCH_AMBER else "ok",
             "restore_tested": tested, "restore_check": rc, "restore_running": RESTORE["running"], "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched"), "kept": kept(), "drive": drive_status()}
 
 

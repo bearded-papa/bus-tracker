@@ -57,9 +57,9 @@ export function initArchive(dep){
     if(lr&&!lr.ok)bad.push('Last night\'s run failed');
     if(sn.some(s=>!s.ok))bad.push('A snapshot failed its check');
     if(disk&&disk.low)bad.push('Disk space is low');
-    if(a.fetch_state==='red')bad.push('Your other machine has not fetched the files for a while');
+    if(a.fetch_state==='red')bad.push('No copy of the archive has been made for a while');
     if(!lr)warn.push('The first nightly run has not happened yet');
-    if(a.fetch_state==='amber'||a.fetch_state==='never')warn.push(a.fetch_state==='never'?'Your other machine has never fetched the files':'Your other machine is a little behind');
+    if(a.fetch_state==='amber'||a.fetch_state==='never')warn.push(a.fetch_state==='never'?'The archive has not been copied anywhere yet':'The latest copy is a little old');
     if(a.restore_due)warn.push('A restore test is due');
     const st=bad.length?'bad':warn.length?'warn':'ok';
     const sum=el('div','stsum '+(st==='ok'?'stokc':st==='warn'?'stwarnc':'stbadc'));
@@ -186,11 +186,11 @@ export function initArchive(dep){
 
     // Copy off the Dell
     const cp=el('div','wncard');cp.append(el('b',null,'Copy off the Dell'));
-    cp.append(el('small',null,'Your other machine fetches the archive files, then touches a marker file so this page knows.'));
-    rw(cp,'Last fetched',a.fetch_state==='never'?'never':ago(a.fetched),a.fetch_state==='red'?'stbad':a.fetch_state==='amber'?'stwarn':a.fetch_state==='never'?null:'stok');
-    if(a.fetch_state==='never')cp.append(el('small',null,'It should touch '+a.marker+' when it has copied the files.'));
-    if(a.fetch_state==='amber'||a.fetch_state==='red')cp.append(el('small',a.fetch_state==='red'?'stbad':'stwarn','The copy is '+(a.fetch_state==='red'?'well':'a little')+' behind. Check the other machine is on and its fetch job is running.'));
-    const dt=el('details','arcdet');dt.append(el('summary',null,'How to set up the copy on another machine'));
+    cp.append(el('small',null,'The newest good copy counts, whether it was made by the copy to a drive on the Dell below or fetched by another machine (which touches a marker file so this page knows).'));
+    rw(cp,'Last copy',a.fetch_state==='never'?'never':ago(a.copied_at)+(a.copied_by==='drive'?' (drive on the Dell)':a.copied_by==='machine'?' (other machine)':''),a.fetch_state==='red'?'stbad':a.fetch_state==='amber'?'stwarn':a.fetch_state==='never'?null:'stok');
+    if(a.fetch_state==='never')cp.append(el('small',null,'Set up the drive copy below, or have another machine touch '+a.marker+' after it has copied the files.'));
+    if(a.fetch_state==='amber'||a.fetch_state==='red')cp.append(el('small',a.fetch_state==='red'?'stbad':'stwarn','The newest copy is '+(a.fetch_state==='red'?'well':'a little')+' old. Check the drive copy row below, or that the other machine is on and its fetch job is running.'));
+    const dt=el('details','arcdet');dt.append(el('summary',null,'Optional: copy to another machine over SSH'));
     let cfg={login:'USER@DELL',path:'/mnt/docker/appdata/dell/bus-tracker/api-data/history'};
     try{Object.assign(cfg,JSON.parse(localStorage.getItem('bt-arccopy')||'{}'))}catch(e){}     // only the login name and a folder path are kept, on this device; never a password or key
     const copyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(e2){return false}}};
@@ -205,7 +205,7 @@ export function initArchive(dep){
       ['2. Try one copy by hand','It only downloads what is new, so running it again is cheap. The first copy can be big. Afterwards check you see positions-, records- and proof files and a timetables folder.',['mkdir -p ~/bus-archive\nrsync -avh --partial --progress LOGIN:DPATH/archive/ ~/bus-archive/','ls ~/bus-archive']],
       ['3. Save the nightly script','Save as ~/bus-archive-fetch.sh and make it runnable. It stops at the first error, so the marker that this page reads is only touched after a good copy. It also copies the 7 safety snapshots.',['cat > ~/bus-archive-fetch.sh <<\'EOF\'\n#!/bin/sh\nset -e\nDELL=LOGIN\nSRC=DPATH\nmkdir -p ~/bus-archive ~/bus-backups\nrsync -a --partial --exclude .fetched $DELL:$SRC/archive/ ~/bus-archive/\nrsync -a --partial $DELL:$SRC/backups/ ~/bus-backups/\nssh $DELL touch $SRC/archive/.fetched\nEOF\nchmod +x ~/bus-archive-fetch.sh','~/bus-archive-fetch.sh']],
       ['4. Run it every night','The archive finishes after 03:30 UK time, so 04:30 is safe. Open the schedule with crontab -e and add this line (Linux, Mac or WSL on Windows). Replace YOU with your username on that machine.',['crontab -e','30 4 * * * /home/YOU/bus-archive-fetch.sh']],
-      ['5. Check it worked','Last fetched above should say a few minutes ago after a run. This checks that a copied file is sound; it should print ok.',['sqlite3 ~/bus-archive/positions-2026-12.sqlite "PRAGMA integrity_check"','du -sh ~/bus-archive ~/bus-backups']]
+      ['5. Check it worked','Last copy above should say a few minutes ago after a run. This checks that a copied file is sound; it should print ok.',['sqlite3 ~/bus-archive/positions-2026-12.sqlite "PRAGMA integrity_check"','du -sh ~/bus-archive ~/bus-backups']]
     ];
     const render=()=>{
       body.innerHTML='';
