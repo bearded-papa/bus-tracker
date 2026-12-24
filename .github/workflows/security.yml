@@ -1,0 +1,43 @@
+# Security checks: a dependency audit for the Python packages, and CodeQL code scanning.
+# CodeQL only runs once the repository is public (code scanning is not free on private repositories), so until then that job is skipped.
+name: Security checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['deploy/api/**', 'site/**', '.github/workflows/security.yml']
+  schedule:
+    - cron: '41 4 * * 1'   # Mondays, to catch newly published problems in packages that did not change
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pip-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Audit the API's Python packages
+        run: |
+          python -m pip install --quiet pip-audit
+          pip-audit -r deploy/api/requirements.txt
+  codeql:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

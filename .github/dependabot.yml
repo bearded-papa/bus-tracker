@@ -1,0 +1,14 @@
+# Keeps dependencies current. Dependabot opens pull requests; a person reads and merges each one.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      actions: {patterns: ["*"]}
+  - package-ecosystem: pip
+    directory: /deploy/api
+    schedule: {interval: weekly}
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule: {interval: weekly}
