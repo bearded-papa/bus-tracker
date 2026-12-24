@@ -44,7 +44,12 @@ export function initArchive(dep){
     const d=document.getElementById('parchive');d.innerHTML='';d.classList.add('arcpage');
     hero(d,'🗄','Data archive','Where the bus record is kept, how safe it is, and how to get a copy. Nothing here changes what the map or alerts do.','t-teal');
     let h=null,err='';
-    try{h=await api('GET','/history')}catch(e){err=String(e&&e.message||e)}
+    try{
+      h=await api('GET','/history');
+      if(h&&h.pending){const w=el('div','wncard');w.append(el('small',null,'Working out the figures from a big file. This takes a few seconds the first time.'));d.append(w);
+        for(let i=0;h&&h.pending&&i<30;i++){await new Promise(r=>setTimeout(r,3000));h=await api('GET','/history')}
+        w.remove();if(h&&h.pending){h=null;err='still working it out, try again in a minute'}}
+    }catch(e){err=String(e&&e.message||e)}
     const a=h&&h.archive;
     if(!a||a.error){const c=el('div','wncard');c.append(el('small',null,!h?(err.includes('404')?'The server needs updating for this page.':'The server did not answer ('+err+').'):'The archive is not available yet: '+((a&&a.error)||'the server needs updating')));d.append(c);return}
     const lr=a.last,disk=h.disk,sn=(a.snapshots||[]).slice().reverse();
