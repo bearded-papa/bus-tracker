@@ -83,7 +83,7 @@ export function initSettings(dep){
     const srvr=group(d,'The server');
     srvr('🧩','t-teal','Map data','Which timetable areas are downloaded',()=>{if(dep.openPage)dep.openPage('data')});
     srvr('🩺','t-blue','Status','Health, timetable age, recent problems',()=>{if(dep.openPage)dep.openPage('status')});
-    if(!(dep.me&&dep.me()&&dep.me().record===false)){   // the bus record can be switched off on a server (BUS_RECORD, or the unlisted bus-record.html page)
+    if(!(dep.me&&dep.me()&&dep.me().record===false)){   // the bus record can be switched off on a server (BUS_RECORD=0)
       srvr('🕰','t-teal','Bus history','The recorder that saves how late buses run',()=>{if(dep.openPage)dep.openPage('history')});
       srvr('🗄','t-teal','Data archive','Saved copies, backups and downloads of the bus record',()=>{if(dep.openPage)dep.openPage('archive')});
     }

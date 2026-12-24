@@ -330,30 +330,24 @@ class Recorder(unittest.TestCase):
 
 
 class BusRecordSwitch(unittest.TestCase):
-    """The bus record on/off switch: BUS_RECORD, then the saved choice, then 'already has a record', otherwise off."""
+    """The bus record switch: BUS_RECORD first, then 'this server already has a record', otherwise off."""
     def setUp(self):
         self.d = tempfile.mkdtemp(); self.env = os.environ.pop("BUS_RECORD", None)
     def tearDown(self):
         os.environ.pop("BUS_RECORD", None)
         if self.env is not None: os.environ["BUS_RECORD"] = self.env
+    def _record(self):
+        os.makedirs(os.path.join(self.d, "history")); open(os.path.join(self.d, "history", "history.sqlite"), "w").close()
     def test_fresh_server_is_off(self):
         i = history.switch_info(self.d); self.assertFalse(i["on"]); self.assertEqual(i["source"], "default")
     def test_existing_record_stays_on(self):
-        os.makedirs(os.path.join(self.d, "history")); open(os.path.join(self.d, "history", "history.sqlite"), "w").close()
-        i = history.switch_info(self.d); self.assertTrue(i["on"]); self.assertEqual(i["source"], "existing")
-    def test_saved_choice_beats_existing(self):
-        os.makedirs(os.path.join(self.d, "history")); open(os.path.join(self.d, "history", "history.sqlite"), "w").close()
-        history.set_switch(self.d, False)
-        i = history.switch_info(self.d); self.assertFalse(i["on"]); self.assertEqual(i["source"], "saved")
-        history.set_switch(self.d, True); self.assertTrue(history.switch_info(self.d)["on"])
-    def test_environment_beats_saved_choice(self):
-        history.set_switch(self.d, False); os.environ["BUS_RECORD"] = "1"
-        i = history.switch_info(self.d); self.assertTrue(i["on"]); self.assertTrue(i["env"])
-        os.environ["BUS_RECORD"] = "off"; history.set_switch(self.d, True)
+        self._record(); i = history.switch_info(self.d); self.assertTrue(i["on"]); self.assertEqual(i["source"], "existing")
+    def test_environment_wins_both_ways(self):
+        os.environ["BUS_RECORD"] = "1"; i = history.switch_info(self.d); self.assertTrue(i["on"]); self.assertEqual(i["source"], "env")
+        self._record(); os.environ["BUS_RECORD"] = "off"; self.assertFalse(history.switch_info(self.d)["on"])
+    def test_an_old_saved_file_is_ignored(self):
+        open(os.path.join(self.d, "bus-record.json"), "w").write('{"on": true}')
         self.assertFalse(history.switch_info(self.d)["on"])
-    def test_unreadable_saved_file_is_ignored(self):
-        open(history.switch_file(self.d), "w").write("not json")
-        self.assertEqual(history.switch_info(self.d)["source"], "default")
     def test_brief_when_off(self):
         history.ENABLED = False
         try: b = history.brief()
