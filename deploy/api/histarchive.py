@@ -181,12 +181,19 @@ def _src_schema(c, name):
     return r[0] if r else None
 
 
+def _reader():
+    """The export reads the history file through its own connection. The shared one serialises every caller, so a long read on it made the pages wait (504)."""
+    c = sqlite3.connect("file:%s?mode=ro" % H.dbpath(), uri=True, timeout=30, check_same_thread=False)
+    return c
+
+
 def export_records(now=None, today=None):
     """Finished days (before today, UK) of stop times, runs and trips, copied by month into records-YYYY-MM.sqlite. A day is added once; a month is rebuilt
     from scratch if a flush happened after the file was last written, so a flushed day never survives here. Returns the number of days added."""
     today = today or _uk_today(); added = 0
     os.makedirs(adir(), exist_ok=True)
-    db = H.conn()
+    H.conn()                                    # makes sure the file and tables exist
+    db = _reader()
     days = [r[0] for r in db.execute("SELECT DISTINCT service_date FROM runs WHERE service_date<? UNION SELECT DISTINCT service_date FROM stop_times WHERE service_date<? ORDER BY 1", (today, today))]
     months = set(d[:7] for d in days if d and len(d) == 10)
     try: months |= {n[8:15] for n in os.listdir(adir()) if n.startswith("records-") and n.endswith(".sqlite")}    # a month whose days were all flushed still needs its file checked
@@ -198,27 +205,22 @@ def export_records(now=None, today=None):
             try: os.remove(f)
             except OSError: pass
         have = set()
-        out = sqlite3.connect(f, timeout=30)
+        out = sqlite3.connect(f, timeout=30, uri=True)
         try:
             for t in RECORD_TABLES:
                 sql = _src_schema(db, t)
                 if sql: out.execute(sql.replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS", 1))
             out.execute("CREATE TABLE IF NOT EXISTS days(service_date TEXT PRIMARY KEY, stop_times INTEGER, runs INTEGER, trips INTEGER, copied INTEGER)")
             have = {r[0] for r in out.execute("SELECT service_date FROM days")}
+            out.execute("ATTACH DATABASE ? AS src", ("file:%s?mode=ro" % H.dbpath(),))
             for d in [x for x in days if x.startswith(m) and x not in have]:
                 n = {}
-                for t in RECORD_TABLES:
-                    cols = ", ".join(r[1] for r in db.execute("PRAGMA table_info(%s)" % t))
-                    rows = db.execute("SELECT %s FROM %s WHERE service_date=?" % (cols, t), (d,))
-                    q = "INSERT OR IGNORE INTO %s(%s) VALUES(%s)" % (t, cols, ",".join("?" * (cols.count(",") + 1)))
-                    n[t] = 0
-                    while True:
-                        chunk = rows.fetchmany(BATCH)
-                        if not chunk: break
-                        out.executemany(q, chunk); n[t] += len(chunk)
+                for t in RECORD_TABLES:      # one statement inside SQLite: no Python per row, so the pages stay responsive while it runs
+                    n[t] = out.execute("INSERT OR IGNORE INTO %s SELECT * FROM src.%s WHERE service_date=?" % (t, t), (d,)).rowcount
                 out.execute("INSERT OR REPLACE INTO days VALUES(?,?,?,?,?)", (d, n["stop_times"], n["runs"], n["trips"], int(now or time.time())))
                 out.commit(); added += 1
         finally: out.close()
+    db.close()
     return added
 
 
@@ -226,7 +228,7 @@ def export_proof(now=None):
     """The small proof tables (method log, daily hashes, gaps, flush log, timetable log), written fresh each night. Tiny, and what lets someone else check the figures."""
     f = ppath(); tmp = f + ".tmp"
     if os.path.exists(tmp): os.remove(tmp)
-    db = H.conn(); out = sqlite3.connect(tmp)
+    H.conn(); db = _reader(); out = sqlite3.connect(tmp)
     try:
         for t in ("method_log", "day_hashes", "gaps", "flush_log", "timetable_log", "daily_stats"):
             sql = _src_schema(db, t)
@@ -235,7 +237,7 @@ def export_proof(now=None):
             cols = [r[1] for r in db.execute("PRAGMA table_info(%s)" % t)]
             out.executemany("INSERT INTO %s(%s) VALUES(%s)" % (t, ",".join(cols), ",".join("?" * len(cols))), db.execute("SELECT %s FROM %s" % (",".join(cols), t)).fetchall())
         out.commit()
-    finally: out.close()
+    finally: out.close(); db.close()
     os.replace(tmp, f)
 
 
@@ -279,6 +281,69 @@ def kept():
     return out
 
 
+# ---------- copy to a drive on this machine (ARCHIVE_COPY_DIR), optional ----------
+
+def copy_dir(): return os.environ.get("ARCHIVE_COPY_DIR", "").strip()
+
+
+def _same(a, b):
+    try:
+        x, y = os.stat(a), os.stat(b)
+        return x.st_size == y.st_size and int(x.st_mtime) <= int(y.st_mtime) + 1
+    except OSError: return False
+
+
+def _copy_tree(src, dst, skip=()):
+    n = b = 0
+    for root, dirs, files in os.walk(src):
+        rel = os.path.relpath(root, src); out = dst if rel == "." else os.path.join(dst, rel)
+        os.makedirs(out, exist_ok=True)
+        for f in files:
+            if f in skip or f.endswith(".tmp"): continue
+            a, c = os.path.join(root, f), os.path.join(out, f)
+            if _same(a, c): continue
+            t = c + ".part"; shutil.copy2(a, t); os.replace(t, c); n += 1; b += os.path.getsize(c)
+    return n, b
+
+
+def copy_to_drive(now=None):
+    """Copies the archive folder (positions, records, proof, timetables) and the checked snapshots to ARCHIVE_COPY_DIR/bus-tracker. Only new or changed files are copied.
+    Refuses when the folder is not a real mount (an unmounted drive would fill the Dell's own disk) unless it holds a file called .bus-tracker-ok. None when not set up."""
+    root = copy_dir()
+    if not root: return None
+    now = int(now or time.time()); res = {"at": now, "ok": False, "files": 0, "bytes": 0, "error": "", "path": root}
+    try:
+        if not os.path.isdir(root): res["error"] = "the folder %s does not exist inside the container" % root; return res
+        if not (os.path.ismount(root) or os.path.exists(os.path.join(root, ".bus-tracker-ok"))):
+            res["error"] = "%s is not a mounted drive (nothing copied, so the Dell's own disk is safe). Check the drive is mounted, or create an empty file called .bus-tracker-ok in it." % root; return res
+        dst = os.path.join(root, "bus-tracker")
+        n1, b1 = _copy_tree(adir(), os.path.join(dst, "archive"), skip=(".fetched",))
+        n2, b2 = _copy_tree(bdir(), os.path.join(dst, "backups"), skip=("checks.json",))
+        old = sorted(f for f in os.listdir(os.path.join(dst, "backups")) if f.startswith("history-") and f.endswith(".sqlite"))[:-14] if os.path.isdir(os.path.join(dst, "backups")) else []
+        for f in old:
+            try: os.remove(os.path.join(dst, "backups", f))
+            except OSError: pass
+        res.update(ok=True, files=n1 + n2, bytes=b1 + b2)
+        with open(os.path.join(dst, ".last_copy"), "w") as fh: fh.write(str(now))
+    except Exception as e: res["error"] = repr(e)[:200]
+    finally:
+        try: res["free"] = shutil.disk_usage(root).free
+        except OSError: pass
+    return res
+
+
+def drive_status():
+    root = copy_dir()
+    if not root: return {"set": False}
+    try:
+        with open(os.path.join(adir(), "last_run.json")) as fh: d = json.load(fh).get("drive")
+    except (OSError, ValueError): d = None
+    out = {"set": True, "path": root, "last": d}
+    try: out["free"] = shutil.disk_usage(root).free
+    except OSError: pass
+    return out
+
+
 def run(now=None):
     """One nightly run: copy, then snapshot. Records the result in archive/last_run.json and tells the admins once a day if anything failed."""
     now = int(now or time.time()); t0 = time.time(); res = {"at": now, "ok": False, "copied": 0, "error": "", "snapshots": []}
@@ -287,11 +352,11 @@ def run(now=None):
         os.makedirs(adir(), exist_ok=True)
         res["copied"] = copy_positions(now)
         res["snapshots"] = snapshot(now)
-        for k, fn in (("records", export_records), ("proof", export_proof), ("timetable", keep_timetable)):    # permanent copies; a failure here is reported but does not stop the rest
+        for k, fn in (("records", export_records), ("proof", export_proof), ("timetable", keep_timetable), ("drive", copy_to_drive)):    # permanent copies; a failure here is reported but does not stop the rest
             try: res[k] = fn(now)
             except Exception as e: res[k + "_error"] = repr(e)[:150]
         bad = [s for s in res["snapshots"] if not s["ok"]]
-        extra = [res[k] for k in ("records_error", "proof_error", "timetable_error") if k in res]
+        extra = [res[k] for k in ("records_error", "proof_error", "timetable_error") if k in res] + (["drive copy: " + res["drive"]["error"]] if res.get("drive") and res["drive"]["error"] else [])
         if extra: res["error"] = "; ".join(extra)
         elif bad: res["error"] = "; ".join("%s: %s" % (s["name"], s["check"]) for s in bad)
         else: res["ok"] = True
@@ -355,7 +420,7 @@ def status(now=None):
     return {"last": last, "running": RUN["running"], "archived_to": archived_to(), "files": files, "total_bytes": sum(f["bytes"] for f in files), "growth": growth,
             "snapshots": snaps, "sizes": [[d, sz[d]] for d in days[-60:]], "days_held": len(days), "fetched": fetched, "fetch_age": (now - fetched) if fetched else None,
             "fetch_state": "never" if not fetched else "red" if now - fetched > FETCH_RED else "amber" if now - fetched > FETCH_AMBER else "ok",
-            "restore_tested": tested, "restore_check": rc, "restore_running": RESTORE["running"], "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched"), "kept": kept()}
+            "restore_tested": tested, "restore_check": rc, "restore_running": RESTORE["running"], "restore_due": (not tested) or now - tested > RESTORE_EVERY, "marker": os.path.join(adir(), ".fetched"), "kept": kept(), "drive": drive_status()}
 
 
 def restore_check(now=None):
