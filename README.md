@@ -324,7 +324,7 @@ The Status page (menu, then Settings, then Status) shows the server's health, th
 - Every change adds a unique entry to `site/whatsnew.json`.
 - Check new interface in dark mode and at phone width (under 820 px).
 - Run the Python tests with `python3 -m unittest discover -s deploy/api/tests -v`, and the browser-side tests with `node --test deploy/js-tests/<file>.test.js`.
-- A new script under `site/js/` must be added to `index.html`, to the `SHELL` list in `sw.js` and to `pageTagNow` in `js/server.js`, and the cache name in `sw.js` bumped.
+- A new script under `site/js/` must be added to `index.html` and to the `SHELL` list in `sw.js`, and the cache name in `sw.js` bumped.
 
 Work is tracked with GitHub milestones: Beta testing (current), After beta: Docker image, and Backlog.
 
@@ -373,3 +373,7 @@ The page draws a bus leg along the road when a shape is found and both stops are
 ### Testing without the real services
 
 Leaflet and the BODS/ORS services are not reachable from the Claude Code sandbox, so map drawing there is tested with a stub and anything that needs real timetable data or routing is unverified until it has been checked on the Pi. Pure functions can be unit-tested by pulling them out of the script into a Node file, and server functions by importing `server` with `DATA_DIR` set and patching `urllib.request.urlopen`.
+
+## Licence and contributing
+
+GNU AGPL-3.0, see `LICENSE`. Security reports: `SECURITY.md`. How to contribute: `CONTRIBUTING.md`. Plans and decisions: `ROADMAP.md` and `deploy/docs/DECISIONS.md`.
