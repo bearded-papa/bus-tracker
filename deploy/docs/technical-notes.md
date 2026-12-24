@@ -1,0 +1,51 @@
+# Technical notes
+
+## Environment variables (bus-tracker-api)
+
+| Variable | Needed for | Without it |
+|---|---|---|
+| `BODS_API_KEY` | Timetable downloads, live buses, disruptions | No data |
+| `OS_API_KEY` | Street, village and landmark search (OS Names) | Search finds stops only |
+| `ORS_API_KEY` | Optional. openrouteservice free key, used only if the OSRM walking router is down | No fallback: walks stay straight grey lines if OSRM is unreachable |
+| `WEATHER_URL` | Optional. Forecast service address (default Open-Meteo, no key); only changed for testing | Default used; if the service cannot be reached the page and alerts work without weather |
+| `OSM_SEARCH` | Optional. Set to `0` to turn off OpenStreetMap place search and the places of interest download | On by default |
+| `GITHUB_TOKEN`, `GITHUB_REPO`, `UPDATE_CHECK` | Optional. The app asks GitHub (every 6 hours) whether a newer release exists and shows an Update available link under the build number. A private repository needs a read-only `GITHUB_TOKEN` (Contents: read); `GITHUB_REPO` defaults to `bearded-papa/bus-tracker`; `UPDATE_CHECK=0` turns it off | No update notice; Status says why |
+| `TELEGRAM_BOT_TOKEN`, `PUSHOVER_APP_TOKEN`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional. The owner's tokens for the extra alert routes; each person then connects their own account on the Notifications page. They can also be typed into Settings, Keys | Those routes are not offered |
+| `RAIL_LDB_KEY`, `RAIL_ARR_KEY`, `RAIL_SVC_KEY` | Optional. Rail Data Marketplace consumer keys for next trains, arrivals and service details (or enter them in Settings, Keys) | No trains |
+| `EXTRA_DAYS` | Optional. Extra timetable days built after tomorrow, for the Shifts check (default 5, 0 turns it off) | 7 days in all |
+| `BUS_RECORD`, `ARCHIVE_COPY_DIR`, `HISTORY_SECONDS` | Optional. The bus record switch, the drive copy folder and the sampling interval. See [Bus record and data archive](bus-record.md) | Off on a new server; on where a record already exists |
+| `TRAIN_INBOX` | Optional. Folder where the SFTP receiver drops the train timetable zip (default `trains/inbox` inside `DATA_DIR`) | Only manual upload |
+| `PUBLIC_URL` | Alert notifications that open the planned journey (`#repeat=...`) | Alerts link to the map instead |
+| `GOTIFY_URL`, `GOTIFY_TOKEN` | Alerts with the page closed | Browser notifications only (page must be open) |
+| `DATA_DIR`, `TIMETABLE`, `ALERT_LEAD_SECONDS`, `POLL_SECONDS`, `GTFS_URL_TEMPLATE`, `DISRUPTIONS_URL`, `DISRUPTIONS_SECONDS`, `PORT` | Paths, timings and test overrides | Defaults in `server.py` |
+
+## Timetable and trip format
+
+The nightly build (after 03:30) rewrites `site/data/timetable.json` and builds `timetable-tomorrow.json` ahead; between midnight and the build the page uses the tomorrow file when it is dated today. Each trip is
+`[line, headsign, operator, originStop, start, stopIndexes, times, shapeKey?]`. The optional eighth item is `region:shape_id`, present only when the feed has a shape for that trip.
+
+## Bus road shapes
+
+`gtfs.py` reads `shapes.txt`, simplifies each line (Douglas-Peucker, 6 m) and saves `DATA_DIR/shapes/<region>.json` and `shape-report.json` during the build. The API serves them:
+
+- `GET /api/shapes?ids=a,b` (up to 40 keys) returns flat `[lat,lon,lat,lon,...]` arrays; the file is reloaded when it changes.
+- `GET /api/shape-report` (optionally `?route=328`) shows how many trips have a shape.
+
+The page draws a bus leg along the road when a shape is found and both stops are within 80 m of it, otherwise it keeps the straight stop-to-stop line. In the West Yorkshire area where this was developed, about 65% of trips have a shape. Coverage depends on the operator, so check the report after adding an area.
+
+## Other API endpoints worth knowing
+
+`/api/alerts`, `/api/commutes` (daily alerts for saved repeats), `/api/journeys`, `/api/notes` (beta notes), `/api/walk` (street routes, cached in `walk-cache.json`, about 1500 a day and 30 a minute, UK only, up to 3 km), `/api/weather?lat=&lon=` (forecast from Open-Meteo, UK only, kept 15 minutes, optional `&at=2026-11-18T07:02` for the weather on a walk; code in `deploy/api/weather.py`, page code in `site/weather.js`), `/api/status` (health and counts for the app's Status page: uptime, timetable build times, walk calls today, OSRM and ORS success and failure counts, yes/no flags for which keys are set; no keys or personal data), `/api/notify-test`.
+
+## Maintenance
+
+- The page checks its own ETag every 5 minutes and shows "A new version is ready"; to test it, `touch site/index.html` on the host.
+- API logs: `docker logs bus-tracker-api`. Walk problems appear as "walk: osrm returned NNN" or "walk: osrm failed" (then openrouteservice is tried if a key is set).
+- If the nightly build is slow or fails, run Update now in Map data and watch the API's memory (`docker stats`; a regional build with shapes took about 12 minutes on the Pi 4 and the API stayed near 150 MB).
+- To roll back a front-end change, revert on main and update the image again. API changes also need the redeploy.
+
+## Testing without the real services
+
+Leaflet and the BODS/ORS services are not reachable from the Claude Code sandbox, so map drawing there is tested with a stub and anything that needs real timetable data or routing is unverified until it has been checked on a real install. Pure functions can be unit-tested by pulling them out of the script into a Node file, and server functions by importing `server` with `DATA_DIR` set and patching `urllib.request.urlopen`.
+
+[Back to the README](../../README.md)
