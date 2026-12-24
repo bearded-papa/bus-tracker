@@ -2061,7 +2061,13 @@
    "text": "The collapsible guide for copying the archive to another machine now has your login and the Dell folder as two boxes, so every command fills in with your own details (kept only on this device). Each command has a Copy button, there is a Copy all the commands button, and the steps now include setting up an SSH key, a check that the copy holds positions, records, proof and timetable files, and a short section on getting the data back if the Dell is lost. Site only."
   },
   {
-   "id": "2026-11-15.636",
+   "id": "2026-11-15.637",
+   "date": "2026-12-24",
+   "title": "Data archive: copy to a drive on the Dell, and the nightly export no longer slows the pages",
+   "text": "New optional copy to a drive attached to the Dell: set ARCHIVE_COPY_DIR on the API container (for example a mount of /mnt/data_drive/backups at /backup) and each night the archive, monthly records, proof file, timetable copies and the checked snapshots are copied there, only what is new or changed. It refuses to run if the folder is not a mounted drive, so it cannot fill the Dell's own disk. The Data archive page shows the last copy, any error and the free space, with the lines to add. The nightly export of stop times also now runs as a single database statement on its own connection, so Bus history and Data archive no longer slow down or time out while it runs. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.638",
    "date": "2026-12-23",
    "title": "Data archive: the copy guide's check step no longer says ok for a missing file",
    "text": "Step 5 of the guide to copying the archive to another machine checked a file by name, and sqlite3 reports ok (and creates an empty file) when the file is not there yet. It now lists the folder and checks only files that exist, and explains that the archive is nearly empty for the first days because positions move in after 48 hours. Site only."

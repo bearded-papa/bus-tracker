@@ -100,6 +100,20 @@ class Archive(unittest.TestCase):
         self.stop(4); r = histarchive.run(NOW + DAY * 2)
         self.assertEqual(r.get("records_error"), None, r); self.assertEqual(r.get("proof_error"), None, r)
 
+    def test_the_drive_copy_is_off_until_set_refuses_an_unmounted_folder_and_copies_only_changes(self):
+        self.assertIsNone(histarchive.copy_to_drive(NOW)); self.assertFalse(histarchive.status(NOW)["drive"]["set"])
+        d = os.path.join(TMP, "drive" + str(id(self))); os.makedirs(d); os.environ["ARCHIVE_COPY_DIR"] = d
+        try:
+            os.makedirs(histarchive.adir(), exist_ok=True); open(os.path.join(histarchive.adir(), "positions-2026-12.sqlite"), "w").write("x" * 10)
+            r = histarchive.copy_to_drive(NOW); self.assertFalse(r["ok"]); self.assertIn("not a mounted drive", r["error"])      # a plain folder is not a mount
+            self.assertFalse(os.path.exists(os.path.join(d, "bus-tracker")))
+            open(os.path.join(d, ".bus-tracker-ok"), "w").close()
+            r = histarchive.copy_to_drive(NOW); self.assertTrue(r["ok"], r); self.assertEqual(r["files"], 1)
+            self.assertEqual(open(os.path.join(d, "bus-tracker", "archive", "positions-2026-12.sqlite")).read(), "x" * 10)
+            self.assertEqual(histarchive.copy_to_drive(NOW + 60)["files"], 0)                                                 # nothing new: nothing copied
+            self.assertTrue(histarchive.status(NOW)["drive"]["set"])
+        finally: del os.environ["ARCHIVE_COPY_DIR"]
+
     def test_a_second_run_copies_nothing_twice(self):
         self.add(NOW - 4 * DAY, n=3)
         self.assertEqual(histarchive.copy_positions(NOW), 3)
