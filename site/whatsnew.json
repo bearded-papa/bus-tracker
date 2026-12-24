@@ -2245,6 +2245,12 @@
    "date": "2026-12-24",
    "title": "Manual opens on the first tap, and has a tab icon",
    "text": "The first tap on Manual used to bring you back to the map and only the second tap opened it, because a page you had not opened before was replaced by the map. The manual now opens on the first tap. It also has the app icon in the browser tab. When you are offline and have never opened a page, you still get the map. Checked in a test browser with a service worker, not yet on your phone. This needs the web container recreated; close and reopen the app once to pick up the new version."
+  },
+  {
+   "id": "2026-11-15.676",
+   "date": "2026-12-24",
+   "title": "Manual brought up to date",
+   "text": "The manual now covers two-factor sign-in, Telegram, Pushover and email alerts, Last bus and Get me home, \"Are you on this bus?\", the earlier bus notice, picking a stop on the map, text size, and the optional Bus history and Data archive pages. It is written from how the app is built and has not been checked against every real screen. Close and reopen the app once to pick up the new version."
   }
  ]
 }
