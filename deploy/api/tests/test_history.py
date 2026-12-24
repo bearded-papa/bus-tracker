@@ -18,7 +18,7 @@ def bus(t, lat, lon, op="NOCX", line="12", vid="V1", origin="O1"):
 
 class Recorder(unittest.TestCase):
     def setUp(self):
-        history._db["c"] = None; history.STATE.clear(); history.ST["unm"] = {}; history.IDX.update(mt=None, by={})
+        (history._db["c"].close() if history._db["c"] else None); history._db["c"] = None; history.STATE.clear(); history.ST["unm"] = {}; history.IDX.update(mt=None, by={})
         for k in history.ST:
             if isinstance(history.ST[k], int) and k != "on": history.ST[k] = 0
         history.DEP.update(data=os.path.join(TMP, "h" + str(id(self))), key="x", log=lambda *a: None, boxes=lambda: [], tt=lambda: D, lib=server)

@@ -8,7 +8,7 @@ import server, history, histproof  # noqa: E402
 
 class Proof(unittest.TestCase):
     def setUp(self):
-        history._db["c"] = None; histproof._daily.clear()
+        (history._db["c"].close() if history._db["c"] else None); history._db["c"] = None; histproof._daily.clear()
         history.DEP.update(data=os.path.join(TMP, "p" + str(id(self))), key="x", log=lambda *a: None, boxes=lambda: [], tt=lambda: None, lib=server)
         self.db = history.conn()
 

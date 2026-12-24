@@ -1,5 +1,6 @@
 """Saved places of interest: reading a .osm.pbf file, the weekly download, and what the map layer gets back. No network: the files are made up."""
 import json, os, shutil, sys, tempfile, unittest, urllib.error
+from pathlib import Path
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, HERE)
 if "server" not in sys.modules:
@@ -60,7 +61,7 @@ class Reader(unittest.TestCase):
         p.PROG.update(keep)
 
     def test_a_file_that_is_not_a_map_file_fails_with_a_message(self):
-        open(self.f, "wb").write(b"this is not a map file at all, just some text to read")
+        Path(self.f).write_bytes(b"this is not a map file at all, just some text to read")
         with self.assertRaises(RuntimeError) as c: p.read_file(self.f, [BOX])
         self.assertIn("reading failed", str(c.exception))
 
@@ -178,9 +179,9 @@ class AreaSlugs(unittest.TestCase):
         d = tempfile.mkdtemp(); keep = areas.DATA; areas.DATA = d
         try:
             os.makedirs(areas.adir(), exist_ok=True)
-            for i in ("k_west_yorkshire", "k_bristol_and_bath", "r_north_east"): open(areas.afile(i), "w").write("{}")
+            for i in ("k_west_yorkshire", "k_bristol_and_bath", "r_north_east"): Path(areas.afile(i)).write_text("{}")
             custom = {"id": "c1", "name": "Mine", "region": "yorkshire", "lat": 53.65, "lon": -1.78, "radius_km": 3}
-            json.dump([custom], open(areas.cfile(), "w")); open(areas.afile("c1"), "w").write("{}")
+            Path(areas.cfile()).write_text(json.dumps([custom])); Path(areas.afile("c1")).write_text("{}")
             by = areas.area_boxes_by_slug()
             self.assertIn("west-yorkshire", by); self.assertEqual(len(by["west-yorkshire"]), 2)      # the county and the small circle inside it
             self.assertTrue({"bristol", "somerset"} <= set(by))

@@ -1,4 +1,5 @@
 import io, os, sys, tempfile, time, unittest, zipfile
+from pathlib import Path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import trainfile
 
@@ -52,7 +53,7 @@ class TrainFile(unittest.TestCase):
     def test_age_and_weekly_reminder(self):
         self.assertEqual(trainfile.age_info(), {"have": False, "days": None, "old": False, "stale": False})
         self.assertFalse(trainfile.remind_due())
-        os.makedirs(os.path.join(self.tmp, "trains")); open(trainfile._path(), "wb").write(b"x")
+        os.makedirs(os.path.join(self.tmp, "trains")); Path(trainfile._path()).write_bytes(b"x")
         now = time.time()
         for days, old, stale in ((3, False, False), (14, True, False), (29, True, False), (30, True, True)):
             os.utime(trainfile._path(), (now - days * 86400 - 60,) * 2)
@@ -65,7 +66,7 @@ class TrainFile(unittest.TestCase):
         inbox = os.path.join(self.tmp, "in"); os.makedirs(inbox); os.environ["TRAIN_INBOX"] = inbox
         try:
             self.assertIsNone(trainfile.inbox_scan(busy=False))                     # empty
-            z = os.path.join(inbox, "timetable_full.zip"); open(z, "wb").write(cif_zip())
+            z = os.path.join(inbox, "timetable_full.zip"); Path(z).write_bytes(cif_zip())
             os.utime(z, (1000, 1000))                                                # the sender's old file date
             trainfile._SEEN.clear()
             self.assertIsNone(trainfile.inbox_scan())                                # first sight: it may still be arriving
@@ -76,10 +77,10 @@ class TrainFile(unittest.TestCase):
             self.assertEqual(trainfile.age_days(), 0)                                # counted from arrival, not the old file date
             self.assertEqual(trainfile.inbox_status()["last"]["name"], "timetable_full.zip")
             # growing file is left alone; a non-zip is set aside
-            g = os.path.join(inbox, "next.zip"); open(g, "wb").write(b"PK\x03\x04" + b"x" * 200)
+            g = os.path.join(inbox, "next.zip"); Path(g).write_bytes(b"PK\x03\x04" + b"x" * 200)
             trainfile._SEEN.clear(); trainfile.inbox_scan()
             open(g, "ab").write(b"more"); self.assertIsNone(trainfile.inbox_scan())
-            b = os.path.join(inbox, "bad.zip"); open(b, "wb").write(b"not a zip at all " * 20)
+            b = os.path.join(inbox, "bad.zip"); Path(b).write_bytes(b"not a zip at all " * 20)
             os.remove(g); trainfile._SEEN.clear(); trainfile.inbox_scan(); rec = trainfile.inbox_scan()
             self.assertFalse(rec["ok"]); self.assertTrue(os.path.exists(b + ".rejected")); self.assertTrue(trainfile.status()["have"])
         finally: os.environ.pop("TRAIN_INBOX", None)

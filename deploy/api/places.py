@@ -405,6 +405,7 @@ def read_file(path, boxes):
     bf = path + ".boxes.json"; out = path + ".places.json"
     with open(bf, "w") as f: json.dump(boxes, f)
     PROG.update(unit="percent", done=0, total=100)
+    p = None
     try:
         p = subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "parse", path, out, bf], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                              preexec_fn=(lambda: os.nice(10)) if hasattr(os, "nice") else None)
@@ -419,6 +420,11 @@ def read_file(path, boxes):
             raise RuntimeError(("reading failed: " + ((err.strip().splitlines() or [""])[-1][:160])) if p.returncode > 0 else "reading was killed (probably out of memory)")
         with open(out) as f: return json.load(f)["items"]
     finally:
+        if p is not None:
+            if p.poll() is None: p.kill()
+            p.wait()
+            for pipe in (p.stdout, p.stderr):      # closed here so a failed read does not leave them open
+                if pipe: pipe.close()
         for x in (bf, out):
             try: os.remove(x)
             except OSError: pass
