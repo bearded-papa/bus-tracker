@@ -209,26 +209,26 @@ export function initArchive(dep){
     sc.append(el('small',null,'The test opens the newest snapshot read-only, checks it and compares it with the live file; nothing is changed. A pass counts as the restore test, which is due every 30 days.'));
     d.append(sc);
 
-    // Copy off the Dell
-    const cp=el('div','wncard');cp.append(el('b',null,'Copy off the Dell'));
-    cp.append(el('small',null,'The newest good copy counts, whether it was made by the copy to a drive on the Dell below or fetched by another machine (which touches a marker file so this page knows).'));
-    rw(cp,'Last copy',a.fetch_state==='never'?'never':ago(a.copied_at)+(a.copied_by==='drive'?' (drive on the Dell)':a.copied_by==='machine'?' (other machine)':''),a.fetch_state==='red'?'stbad':a.fetch_state==='amber'?'stwarn':a.fetch_state==='never'?null:'stok');
+    // Copy off this server
+    const cp=el('div','wncard');cp.append(el('b',null,'Copy off this server'));
+    cp.append(el('small',null,'The newest good copy counts, whether it was made by the copy to a drive on this server below or fetched by another machine (which touches a marker file so this page knows).'));
+    rw(cp,'Last copy',a.fetch_state==='never'?'never':ago(a.copied_at)+(a.copied_by==='drive'?' (drive on this server)':a.copied_by==='machine'?' (other machine)':''),a.fetch_state==='red'?'stbad':a.fetch_state==='amber'?'stwarn':a.fetch_state==='never'?null:'stok');
     if(a.fetch_state==='never')cp.append(el('small',null,'Set up the drive copy below, or have another machine touch '+a.marker+' after it has copied the files.'));
     if(a.fetch_state==='amber'||a.fetch_state==='red')cp.append(el('small',a.fetch_state==='red'?'stbad':'stwarn','The newest copy is '+(a.fetch_state==='red'?'well':'a little')+' old. Check the drive copy row below, or that the other machine is on and its fetch job is running.'));
     const dt=el('details','arcdet');dt.append(el('summary',null,'Optional: copy to another machine over SSH'));
-    let cfg={login:'USER@DELL',path:'/mnt/docker/appdata/dell/bus-tracker/api-data/history'};
+    let cfg={login:'USER@SERVER',path:'/path/to/bus-tracker/api-data/history'};
     try{Object.assign(cfg,JSON.parse(localStorage.getItem('bt-arccopy')||'{}'))}catch(e){}     // only the login name and a folder path are kept, on this device; never a password or key
     const copyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(e2){return false}}};
-    dt.append(el('p',null,'This copies the whole archive folder off the Dell: raw positions, the monthly records, the proof file and the timetable copies. Each command below has a Copy button. Type your own login and folder first and every command updates.'));
-    const f1=el('label','arcfld','Login for the Dell (user@address)'),in1=el('input','arcin');in1.value=cfg.login;in1.setAttribute('autocapitalize','off');in1.setAttribute('spellcheck','false');f1.append(in1);
-    const f2=el('label','arcfld','Folder on the Dell (history folder of the api-data volume)'),in2=el('input','arcin');in2.value=cfg.path;in2.setAttribute('autocapitalize','off');in2.setAttribute('spellcheck','false');f2.append(in2);
+    dt.append(el('p',null,'This copies the whole archive folder off this server: raw positions, the monthly records, the proof file and the timetable copies. Each command below has a Copy button. Type your own login and folder first and every command updates.'));
+    const f1=el('label','arcfld','Login for the server (user@address)'),in1=el('input','arcin');in1.value=cfg.login;in1.setAttribute('autocapitalize','off');in1.setAttribute('spellcheck','false');f1.append(in1);
+    const f2=el('label','arcfld','Folder on this server (history folder of the api-data volume)'),in2=el('input','arcin');in2.value=cfg.path;in2.setAttribute('autocapitalize','off');in2.setAttribute('spellcheck','false');f2.append(in2);
     dt.append(f1,f2);
     const body=el('div','arcsteps');dt.append(body);
-    const fill=t=>t.split('LOGIN').join(in1.value.trim()||'USER@DELL').split('DPATH').join((in2.value.trim()||cfg.path).replace(/\/$/,''));
+    const fill=t=>t.split('LOGIN').join(in1.value.trim()||'USER@SERVER').split('DPATH').join((in2.value.trim()||cfg.path).replace(/\/$/,''));
     const STEPS=[
-      ['1. Let the other machine sign in without a password','Do this once, on the other machine. If you already use an SSH key for the Dell, skip the first command. The last command should print ok without asking for a password.',['ssh-keygen -t ed25519','ssh-copy-id LOGIN','ssh LOGIN echo ok']],
+      ['1. Let the other machine sign in without a password','Do this once, on the other machine. If you already use an SSH key for the server, skip the first command. The last command should print ok without asking for a password.',['ssh-keygen -t ed25519','ssh-copy-id LOGIN','ssh LOGIN echo ok']],
       ['2. Try one copy by hand','It only downloads what is new, so running it again is cheap. The first copy can be big. Afterwards check you see positions-, records- and proof files and a timetables folder.',['mkdir -p ~/bus-archive\nrsync -avh --partial --progress LOGIN:DPATH/archive/ ~/bus-archive/','ls ~/bus-archive']],
-      ['3. Save the nightly script','Save as ~/bus-archive-fetch.sh and make it runnable. It stops at the first error, so the marker that this page reads is only touched after a good copy. It also copies the 7 safety snapshots.',['cat > ~/bus-archive-fetch.sh <<\'EOF\'\n#!/bin/sh\nset -e\nDELL=LOGIN\nSRC=DPATH\nmkdir -p ~/bus-archive ~/bus-backups\nrsync -a --partial --exclude .fetched $DELL:$SRC/archive/ ~/bus-archive/\nrsync -a --partial $DELL:$SRC/backups/ ~/bus-backups/\nssh $DELL touch $SRC/archive/.fetched\nEOF\nchmod +x ~/bus-archive-fetch.sh','~/bus-archive-fetch.sh']],
+      ['3. Save the nightly script','Save as ~/bus-archive-fetch.sh and make it runnable. It stops at the first error, so the marker that this page reads is only touched after a good copy. It also copies the 7 safety snapshots.',['cat > ~/bus-archive-fetch.sh <<\'EOF\'\n#!/bin/sh\nset -e\nSERVER=LOGIN\nSRC=DPATH\nmkdir -p ~/bus-archive ~/bus-backups\nrsync -a --partial --exclude .fetched $SERVER:$SRC/archive/ ~/bus-archive/\nrsync -a --partial $SERVER:$SRC/backups/ ~/bus-backups/\nssh $SERVER touch $SRC/archive/.fetched\nEOF\nchmod +x ~/bus-archive-fetch.sh','~/bus-archive-fetch.sh']],
       ['4. Run it every night','The archive finishes after 03:30 UK time, so 04:30 is safe. This one command adds the line to your schedule for you (Linux, Mac or WSL on Windows), with nothing to edit. It uses $HOME, so it works for whichever user runs it. Check the line afterwards with crontab -l.',['(crontab -l 2>/dev/null; echo "30 4 * * * $HOME/bus-archive-fetch.sh") | crontab -','crontab -l']],
       ['5. Check it worked','Last copy above should say a few minutes ago after a run. Raw positions only reach the archive once they are over 48 hours old, so for the first days the folder holds little or nothing: that is normal. Once a month file is there, the second command checks it. It only checks files that exist, because sqlite3 makes an empty file and says ok for a name that is missing.',['ls -la ~/bus-archive','for f in ~/bus-archive/*.sqlite; do [ -e "$f" ] && echo "$f: $(sqlite3 "$f" "PRAGMA integrity_check")"; done','du -sh ~/bus-archive ~/bus-backups']]
     ];
@@ -238,16 +238,16 @@ export function initArchive(dep){
       const all=STEPS.map(x=>'# '+x[0]+'\n'+x[2].map(fill).join('\n')).join('\n\n');
       const ca=el('button','jtool','Copy all the commands');ca.onclick=async()=>{const ok=await copyText(all);ca.textContent=ok?'Copied all':'Could not copy';setTimeout(()=>{ca.textContent='Copy all the commands'},1800)};
       const nb=el('div','ntbar');nb.append(ca);body.append(nb);
-      body.append(el('p',null,'If touch says permission denied, use a login that owns the folder on the Dell (user id 1000), or add sudo in front of touch. The red warning and the admin message appear if nothing has fetched for 4 days. On plain Windows use WSL, or tell me the machine and I will write the steps for it.'));
-      const rs=el('details','arcdet');rs.append(el('summary',null,'If the Dell is lost: getting the data back'));
+      body.append(el('p',null,'If touch says permission denied, use a login that owns the folder on this server (user id 1000), or add sudo in front of touch. The red warning and the admin message appear if nothing has fetched for 4 days. On plain Windows use WSL, or tell me the machine and I will write the steps for it.'));
+      const rs=el('details','arcdet');rs.append(el('summary',null,'If this server is lost: getting the data back'));
       rs.append(el('p',null,'Everything in the copy is an ordinary SQLite file. positions-YYYY-MM.sqlite is raw positions, records-YYYY-MM.sqlite is stop times, runs and trips, proof.sqlite is the method log, hashes and gaps, and timetables/ holds the compressed timetable files. Open them with the sqlite3 command or any SQLite viewer. To rebuild the live recorder, stop the API container and copy the newest history-*.sqlite from ~/bus-backups to history/history.sqlite in the api-data volume as that name, then start it again.'));
       body.append(rs);
     };
     const save=()=>{try{localStorage.setItem('bt-arccopy',JSON.stringify({login:in1.value.trim(),path:in2.value.trim()}))}catch(e){}render()};
     in1.oninput=save;in2.oninput=save;render();
     cp.append(dt);
-    {   // copy to a drive on the Dell itself (ARCHIVE_COPY_DIR), placed above the other-machine guide
-      const dv=a.drive||{set:false},db=el('div','arcdrive');db.append(el('b',null,'Copy to a drive on the Dell'));
+    {   // copy to a drive on this server itself (ARCHIVE_COPY_DIR), placed above the other-machine guide
+      const dv=a.drive||{set:false},db=el('div','arcdrive');db.append(el('b',null,'Copy to a drive on this server'));
       if(dv.set){
         const l=dv.last;
         rw(db,'Folder',dv.path);
@@ -257,11 +257,11 @@ export function initArchive(dep){
         if(dv.free!=null)rw(db,'Free on the drive',size(dv.free));
         db.append(el('small',null,'Each night the archive, records, proof, timetables and the checked snapshots are copied to '+dv.path+'/bus-tracker. Only new or changed files are copied, and nothing is copied if the drive is not mounted.'));
       }else{
-        db.append(el('small',null,'Not set up. It copies the archive, records, proof, timetables and snapshots to a drive attached to the Dell each night, with no other machine needed. A drive in the same machine protects against a failed disk or a damaged file, so keep an off-site copy as well (the other-machine copy below, or your Borg backup).'));
-        const sn=['      - /mnt/data_drive/backups:/backup','      ARCHIVE_COPY_DIR: /backup'];
-        db.append(el('small',null,'Add these to the API container in the stack, then recreate it. Change /mnt/data_drive/backups to the folder on your drive:'));
+        db.append(el('small',null,'Not set up. It copies the archive, records, proof, timetables and snapshots to a drive attached to this server each night, with no other machine needed. A drive in the same machine protects against a failed disk or a damaged file, so keep an off-site copy as well (the other-machine copy below, or your Borg backup).'));
+        const sn=['      - /mnt/backup-drive/backups:/backup','      ARCHIVE_COPY_DIR: /backup'];
+        db.append(el('small',null,'Add these to the API container in the stack, then recreate it. Change /mnt/backup-drive/backups to the folder on your drive:'));
         const bx=el('div','arccmd'),pre=el('pre',null,'    volumes:\n'+sn[0]+'\n    environment:\n'+sn[1]),cb=el('button','jtool arccopy','Copy');cb.onclick=async()=>{const ok=await copyText(pre.textContent);cb.textContent=ok?'Copied':'Press and hold to copy';setTimeout(()=>{cb.textContent='Copy'},1800)};bx.append(pre,cb);db.append(bx);
-        db.append(el('small',null,'If the folder is a normal folder rather than a mounted drive, the copy refuses to run so it cannot fill the Dell\'s disk. In that case create an empty file called .bus-tracker-ok in it.'));
+        db.append(el('small',null,'If the folder is a normal folder rather than a mounted drive, the copy refuses to run so it cannot fill the server\'s disk. In that case create an empty file called .bus-tracker-ok in it.'));
       }
       cp.insertBefore(db,dt);
     }

@@ -485,11 +485,11 @@ def archive_watch(now):
     today = datetime.date.fromtimestamp(now).isoformat()
     if a["files"] and ST.get("fetch_told") != today and (a["fetch_state"] == "red" or (a["fetch_state"] == "never" and a["days_held"] >= 3)):
         ST["fetch_told"] = today
-        tell("Bus archive not copied off the Dell", "No good copy of the bus archive has been made %s. Check the copy to the drive on the Dell, or that the other machine is on and its copy job runs. See Admin, Data archive." % ("for days" if a["fetch_state"] == "red" else "yet"))
+        tell("Bus archive not copied off this server", "No good copy of the bus archive has been made %s. Check the copy to the drive on this server, or that the other machine is on and its copy job runs. See Admin, Data archive." % ("for days" if a["fetch_state"] == "red" else "yet"))
     dk = disk()
     if dk and a["growth"] and a["growth"] > 0 and ST.get("forecast_told") != today and dk["free"] / a["growth"] < 30:
         ST["forecast_told"] = today
-        tell("Bus archive will fill the disk", "At about %.0f MB a day the bus archive will use the remaining %.1f GB of disk in %d days. Make space or move older months off the Dell. See Admin, Data archive." % (a["growth"] / 1e6, dk["free"] / 1e9, dk["free"] // a["growth"]))
+        tell("Bus archive will fill the disk", "At about %.0f MB a day the bus archive will use the remaining %.1f GB of disk in %d days. Make space or move older months off this server. See Admin, Data archive." % (a["growth"] / 1e6, dk["free"] / 1e9, dk["free"] // a["growth"]))
 
 
 def daily_summary(date, db=None):
