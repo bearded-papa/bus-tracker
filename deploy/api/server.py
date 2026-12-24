@@ -1514,7 +1514,7 @@ def next_extras(r, now):
         try:
             code = str(st["code"]); idx = next((i for i, x in enumerate(d["stops"]) if str(x[0]) == code), None)
             ep = int(time.time())
-            rows = history.conn().execute("SELECT route, planned, actual FROM stop_times WHERE stop=? AND actual>?", (code, ep - nextbus.LATE_WITHIN)).fetchall()
+            rows = history.conn().execute("SELECT route, planned, actual FROM stop_times WHERE stop=? AND actual>?", (code, ep - nextbus.LATE_WITHIN)).fetchall() if history.ENABLED else []
             late = nextbus.lateness(rows, ep)
             for b in r["buses"]:
                 if b["line"] in late: b["late"] = late[b["line"]]
@@ -1903,6 +1903,12 @@ def start_train_index():
     return trainindex.start(trainfile._path(), train_keep())
 
 
+def record_switch_view():
+    """What the hidden bus-record page shows: the choice now, where it comes from, and whether the running server already matches it."""
+    i = history.switch_info(DATA)
+    return dict(i, running=history.ENABLED, restart_needed=bool(i["on"]) != bool(history.ENABLED))
+
+
 class H(BaseHTTPRequestHandler):
     server_version = "bus-tracker-api"
 
@@ -1968,7 +1974,7 @@ class H(BaseHTTPRequestHandler):
             if me and "update=1" in self.path: updatecheck.refresh(True)   # the small arrow next to the build number: look again now (at most once a minute)
             # The build label and update state are only for signed-in people (the sign-in screen shows no version line).
             ver = {"image": IMAGE, "update": updatecheck.public(), "update_ok": updatecheck.INFO["ok"]} if me else {}
-            self.send_auth(200, {**ver, "setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", "")) if me else None}); return True
+            self.send_auth(200, {**ver, "setup": not accounts.has_users(), "signups": accounts.config()["signups"], "demo": accounts.config()["demo"], "user": dict(accounts.public(me), photo=me.get("photo", ""), **({"record": history.ENABLED} if me.get("admin") else {})) if me else None}); return True
         if path in ("/api/auth/setup", "/api/auth/login", "/api/auth/signup") and method == "POST":
             try: b = self.body()
             except ValueError: self.send_auth(400, {"error": "bad request"}); return True
@@ -2121,6 +2127,8 @@ class H(BaseHTTPRequestHandler):
             return self.send_auth(403, {"error": "Only an admin can change the map data"})
         if path.startswith("/api/history") and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can see the lateness recorder"})
+        if path.startswith("/api/history") and path != "/api/history/switch" and not history.ENABLED:
+            return self.send_auth(404, {"error": "The bus record is switched off on this server"})
         if path.startswith("/api/trainfile") and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can manage the train timetable file"})
         if (path in ("/api/status", "/api/shape-report") or (path == "/api/settings" and method == "POST" and self.logs_change())) and not me.get("admin"):
@@ -2291,6 +2299,7 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/api/status":
             return self.send(200, dict(status_info("update=1" in self.path), seen_as={"ip": self.client_ip(), "proxy": bool(self.headers.get("X-Forwarded-For"))}))
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
+        if self.path == "/api/history/switch": return self.send(200, record_switch_view())   # the hidden admin page (site/bus-record.html); admin only: checked in guarded()
         if self.path == "/api/history/flush": return self.send(200, history.histflush.status_async())      # the flush card's data, kept for 5 minutes (slow to work out on a big file)
         if self.path.split("?")[0] == "/api/history": return self.send(200, history.status_cached())
         if self.path.split("?")[0] == "/api/history/example":   # one worked example of a suspect route (admin only: checked in guarded())
@@ -2387,6 +2396,12 @@ class H(BaseHTTPRequestHandler):
                     if b.get("action") == "note": r = history.histproof.reseal_note(b.get("date"), b.get("note"), who); history.forget_status(); return self.send(200, r)
                     r = history.histproof.reseal_start(b.get("date"), b.get("reason"), b.get("confirm"), who); return self.send(200, r)
                 except ValueError as e: return self.send(400, {"error": str(e)})
+            if self.path == "/api/history/switch":   # the bus record switch (admin only: checked in guarded()); takes effect when the API restarts
+                b = self.body()
+                if history.switch_info(DATA)["env"]: return self.send(409, {"error": "BUS_RECORD is set in the container's environment. Change it there."})
+                if not isinstance(b.get("on"), bool): return self.send(400, {"error": "on must be true or false"})
+                history.set_switch(DATA, b["on"]); log("bus record switch saved:", b["on"], "by", getattr(_CTX, "name", "") or "admin")
+                return self.send(200, record_switch_view())
             if self.path == "/api/history":   # the lateness recorder's on/off switch (admin only: checked in guarded())
                 b = self.body(); history.set_on(None if b.get("on") is None else bool(b["on"]), b.get("stale"), b.get("daily")); history.forget_status(); return self.send(200, {"ok": True})
             if self.path.startswith("/api/areas"):
@@ -2796,8 +2811,11 @@ if __name__ == "__main__":
     threading.Thread(target=updatecheck.loop, daemon=True).start()
     threading.Thread(target=providers.tg_loop, args=(tg_connected,), daemon=True).start()
     threading.Thread(target=warm_shapes, daemon=True).start()
-    history.init(DATA, KEY, log, areas.area_boxes, timetable, sys.modules[__name__])   # the lateness recorder: its own thread, its own file
-    threading.Thread(target=history.loop, daemon=True).start()
+    history.ENABLED = history.switch_info(DATA)["on"]
+    if history.ENABLED:
+        history.init(DATA, KEY, log, areas.area_boxes, timetable, sys.modules[__name__])   # the lateness recorder: its own thread, its own file
+        threading.Thread(target=history.loop, daemon=True).start()
+    else: log("bus record switched off (BUS_RECORD, or the hidden admin page); no recorder, archive or history pages")
     threading.Thread(target=demo_loop, daemon=True).start()
     log(f"bus-tracker API on :{port}; Gotify {'on' if gurl() and gtok() else 'NOT configured'}; ntfy {'on' if nurl() and ntopic() else 'off'}; BODS key {'set' if KEY else 'MISSING'}")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()

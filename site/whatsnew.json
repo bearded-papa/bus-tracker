@@ -2197,6 +2197,12 @@
    "date": "2026-12-24",
    "title": "Pinned card fits on a phone, disruption note on stops, gzip for the API",
    "text": "On a phone the pinned stop card now puts the stop name on its own line and the Home and Last bus buttons under it, so the name is no longer cut to a few letters. A stop sheet that shows a disruption only because a bus line calling there has works elsewhere on its route now says so in one line. The server compresses its JSON answers (gzip) so the data sent through the tunnel is smaller; this needs the web container recreated. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.668",
+   "date": "2026-12-24",
+   "title": "The bus record can be switched off",
+   "text": "The bus record (the recorder, the nightly archive, and the Bus history and Data archive pages) now has a master switch. Set BUS_RECORD=1 or 0 on the API container, or use the admin-only page bus-record.html (it has no link in the app; open it by address). A server that already has a bus record stays on by default, so nothing changes for you; a new server starts with it off. Switching takes effect when the API container restarts, and nothing already saved is deleted. When it is off the two admin rows are hidden and the history calls answer 'not found'. Checked only with made-up data and a headless browser; not yet tried on a real server with a real record."
   }
  ]
 }
