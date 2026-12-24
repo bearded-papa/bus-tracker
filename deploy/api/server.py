@@ -2292,7 +2292,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, dict(status_info("update=1" in self.path), seen_as={"ip": self.client_ip(), "proxy": bool(self.headers.get("X-Forwarded-For"))}))
         if self.path.split("?")[0] == "/api/settings": return self.send(200, settings_view())
         if self.path == "/api/history/flush": return self.send(200, history.histflush.status_async())      # the flush card's data, kept for 5 minutes (slow to work out on a big file)
-        if self.path.split("?")[0] == "/api/history": return self.send(200, history.status())
+        if self.path.split("?")[0] == "/api/history": return self.send(200, history.status_cached())
         if self.path.startswith("/api/history/archive/") and self.path.endswith(".csv"):   # one archive month as a CSV, streamed (admin only: checked in guarded())
             month = self.path[len("/api/history/archive/"):-4]
             gen = history.histarchive.month_csv(month)
@@ -2369,7 +2369,7 @@ class H(BaseHTTPRequestHandler):
                 if b.get("run"): history.histarchive.start()
                 if b.get("restore_tested"): history.histarchive.mark_restore_tested()
                 if b.get("restore_check"): history.histarchive.restore_start()
-                return self.send(200, history.status())
+                history.forget_status(); return self.send(200, {"ok": True})
             if self.path == "/api/history/flush":   # preview / run / lock the tuning flush (admin only: checked in guarded())
                 b = self.body(); act = b.get("action"); who = getattr(_CTX, "name", "") or "admin"
                 try:
@@ -2379,7 +2379,7 @@ class H(BaseHTTPRequestHandler):
                 except ValueError as e: return self.send(400, {"error": str(e)})
                 return self.send(400, {"error": "unknown action"})
             if self.path == "/api/history":   # the lateness recorder's on/off switch (admin only: checked in guarded())
-                b = self.body(); history.set_on(None if b.get("on") is None else bool(b["on"]), b.get("stale"), b.get("daily")); return self.send(200, history.status())
+                b = self.body(); history.set_on(None if b.get("on") is None else bool(b["on"]), b.get("stale"), b.get("daily")); history.forget_status(); return self.send(200, {"ok": True})
             if self.path.startswith("/api/areas"):
                 try:
                     if self.path == "/api/areas/custom":

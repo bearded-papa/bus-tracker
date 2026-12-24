@@ -197,5 +197,28 @@ class Recorder(unittest.TestCase):
             history.fetch, history.tiles = old
 
 
+    def test_the_web_status_is_kept_answered_at_once_and_pending_while_the_first_one_is_worked_out(self):
+        import time as _t
+        real, oldw = history.status, history.WAIT
+        history.CACHE.update(v=None, at=0, busy=False); history.WAIT = 0.05
+        def slow(): _t.sleep(0.4); return {"rows": 7}
+        history.status = slow
+        try:
+            r = history.status_cached(); self.assertTrue(r["pending"]); self.assertIn("on", r)            # no answer yet: pending, but the live switches are there
+            for _ in range(50):
+                if not history.CACHE["busy"]: break
+                _t.sleep(0.05)
+            r = history.status_cached(); self.assertEqual(r["rows"], 7); self.assertNotIn("pending", r)    # worked out: sent at once
+            history.ST["on"] = not history.ST["on"]; self.assertEqual(history.status_cached()["on"], history.ST["on"])   # live fields are never stale
+            history.ST["on"] = not history.ST["on"]
+            history.CACHE["at"] = 0; t0 = _t.time(); r = history.status_cached(); self.assertLess(_t.time() - t0, 0.3); self.assertEqual(r["rows"], 7)   # old answer: sent at once, refreshed behind it
+        finally:
+            history.status, history.WAIT = real, oldw
+            for _ in range(50):
+                if not history.CACHE["busy"]: break
+                _t.sleep(0.05)
+            history.CACHE.update(v=None, at=0, busy=False)
+
+
 if __name__ == "__main__":
     unittest.main()

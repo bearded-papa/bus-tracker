@@ -12,7 +12,12 @@ export function initHistory(dep){
     const box=el('div','wncard');d.append(box);
     const row=(k,v,cls)=>{const r=el('div','strow');r.append(el('span',null,k));const b=el('b',cls||null,v);r.append(b);box.append(r)};
     let h=null,err='';
-    try{h=await api('GET','/history')}catch(e){err=String(e&&e.message||e)}
+    try{
+      h=await api('GET','/history');
+      if(h&&h.pending){const w=el('div','wncard');w.append(el('small',null,'Working out the figures from a big file. This takes a few seconds the first time.'));d.append(w);
+        for(let i=0;h&&h.pending&&i<30;i++){await new Promise(r=>setTimeout(r,3000));h=await api('GET','/history')}
+        w.remove();if(h&&h.pending){h=null;err='still working it out, try again in a minute'}}
+    }catch(e){err=String(e&&e.message||e)}
     if(!h){row('Recorder',err.includes('404')?'the server needs updating for this page':'did not answer ('+err+')','stbad');return}
     const sum=el('div','stsum '+(h.on&&h.running&&!h.error?'stokc':'stbadc'));
     sum.append(el('b',null,!h.key?'No bus data key':!h.on?'Switched off':h.error?'Trouble':h.running?'Recording':'Starting'));
