@@ -213,7 +213,8 @@ def _learn(d, by, b, a_secs, ref, loc, L):
     if l2 is not None and l2[0] <= MAX_OFF and abs(ref - l2[2]) <= 1800: e["shift"] += 1
     else: e["other"] += 1
     if e["shift"] >= 8 and e["shift"] >= 4 * e["ok"] and op not in SHIFT and op != "?":
-        SHIFT[op] = 3600; save_cfg(); DEP["log"]("history: %s planned times look an hour out (%s), adding an hour" % (op, e)); return True
+        SHIFT[op] = 3600; save_cfg(); histproof.log_shift(op, e)
+        DEP["log"]("history: %s planned times look an hour out (%s), adding an hour" % (op, e)); return True
     return False
 
 
