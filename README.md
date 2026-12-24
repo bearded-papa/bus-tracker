@@ -18,6 +18,7 @@ You only need to **paste one compose file** into whatever you use to run Docker 
 ```yaml
 name: bus-tracker
 services:
+  # 1. The website. This is the part you open in your browser (port 8080). It serves the pages and passes requests on to the server below.
   bus-tracker:
     image: ghcr.io/bearded-papa/bus-tracker:beta
     container_name: bus-tracker
@@ -52,6 +53,7 @@ services:
       bus-tracker-api:
         condition: service_healthy
 
+  # 2. A tiny helper that runs first and gives the storage the right owner, so the server can save its data. It then sits idle. Leave it as it is.
   init-perms:
     image: busybox:1.37
     container_name: bus-tracker-init
@@ -78,6 +80,8 @@ services:
       - api-data:/data
       - site-data:/site/data
 
+  # 3. The server. It keeps the accounts, saved places, alerts and timetables, and talks to the bus data. Put your BODS key here if you want, or leave it empty and
+  #    enter it in the set-up wizard. PUBLIC_URL is the address people use to reach the app (only used for links in alerts); leave it empty at first.
   bus-tracker-api:
     image: ghcr.io/bearded-papa/bus-tracker:beta
     container_name: bus-tracker-api
@@ -112,6 +116,7 @@ services:
       - api-data:/data
       - site-data:/site/data
 
+# Storage that survives updates: the server's saved data, and the timetable the website shows.
 volumes:
   api-data:
   site-data:
