@@ -321,6 +321,17 @@ setInterval(()=>{if(document.hidden)return;if(followed)followed.redraw()},100);
 setInterval(()=>{for(const m of markers.values())if(m._pos&&Date.now()-m._pos.t>110000)m.redraw()},30000);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const t=(n,tag)=>{const e=n.getElementsByTagName(tag)[0];return e?e.textContent:null};
+// The same live-bus box asked for twice within a few seconds (start-up, a map move, the planner) is fetched once and shared. A caller that stops waiting (its signal aborts) does not cancel the shared request.
+const BUSF=new Map();
+function busText(url,signal){
+  const now=Date.now();let e=BUSF.get(url);
+  if(!e||e.fail||now-e.t>4000){
+    e={t:now,fail:false,p:fetch(url,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Feed error '+r.status);return r.text()})};
+    e.p.catch(()=>{e.fail=true});BUSF.set(url,e);for(const [k,v] of BUSF)if(now-v.t>30000)BUSF.delete(k);
+  }
+  if(!signal)return e.p;
+  return new Promise((res,rej)=>{const ab=()=>rej(new DOMException('Aborted','AbortError'));if(signal.aborted)return ab();signal.addEventListener('abort',ab,{once:true});e.p.then(res,rej)});
+}
 async function fetchBuses(b,signal,lineRef){
   let q;
   if(lineRef)q='lineRef='+encodeURIComponent(lineRef);
@@ -332,8 +343,7 @@ async function fetchBuses(b,signal,lineRef){
   if(C.API_BASE)url=`${C.API_BASE}?${q}`;
   else if(C.API_KEY)url=`${BODS}?${q}&api_key=${encodeURIComponent(C.API_KEY)}`;
   else throw new Error('Set API_KEY or API_BASE in config.js');
-  const r=await fetch(url,{signal,cache:'no-store'});if(!r.ok)throw new Error('Feed error '+r.status);
-  const doc=new DOMParser().parseFromString(await r.text(),'application/xml');
+  const doc=new DOMParser().parseFromString(await busText(url,signal),'application/xml');
   return [...doc.getElementsByTagName('VehicleActivity')].map(va=>({
     id:t(va,'VehicleRef'),line:t(va,'PublishedLineName')||t(va,'LineRef'),dest:pretty(t(va,'DestinationName')),
     bearing:parseFloat(t(va,'Bearing')),operator:t(va,'OperatorRef'),lat:parseFloat(t(va,'Latitude')),lon:parseFloat(t(va,'Longitude')),time:t(va,'RecordedAtTime'),origin:t(va,'OriginRef'),aimed:t(va,'OriginAimedDepartureTime')
