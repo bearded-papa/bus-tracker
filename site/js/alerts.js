@@ -76,9 +76,9 @@ function stopBrg(si){
 // The drawn dot is smaller (more so with a mouse); the icon box, which is the tap area, keeps its size.
 const DOTSC=(window.matchMedia&&matchMedia('(pointer:fine)').matches)?.5:.62;
 function stopIcon(r,brg){
-  const z=Math.round(r*3.4);
+  const z=Math.round(r*3.4),box=Math.max(z,40);   // the drawing keeps its size; the tappable box is never under 40 px (phones; more would make crowded stops overlap)
   const arrow=brg==null?'':`<path d="M20 0.5 L31 16 L9 16 Z" fill="#c62828" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" transform="rotate(${Math.round(brg)} 20 20)"/>`;
-  return L.divIcon({className:'stopico',iconSize:[z,z],iconAnchor:[z/2,z/2],html:`<svg viewBox="0 0 40 40" width="${z}" height="${z}"><g transform="translate(20 20) scale(${DOTSC}) translate(-20 -20)">${arrow}<circle cx="20" cy="20" r="10" fill="#c62828" stroke="#fff" stroke-width="3"/></g></svg>`});
+  return L.divIcon({className:'stopico',iconSize:[box,box],iconAnchor:[box/2,box/2],html:`<div style="width:${box}px;height:${box}px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 40 40" width="${z}" height="${z}"><g transform="translate(20 20) scale(${DOTSC}) translate(-20 -20)">${arrow}<circle cx="20" cy="20" r="10" fill="#c62828" stroke="#fff" stroke-width="3"/></g></svg></div>`});
 }
 map.on('zoomend',()=>{const r=stopR();for(const m of stopMk.values())m.setRadius(r)});
 function addStop(si){

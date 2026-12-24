@@ -2185,6 +2185,12 @@
    "date": "2026-12-24",
    "title": "Status: one clear answer on whether web and server match",
    "text": "Status used to show the server's build label and, separately, the latest What's new entry as 'App version', which looked like two disagreeing versions. They are different things for the same build. Status now shows the web files' build label, the latest What's new entry, and one line saying whether the web files and the server are the same build. If they differ it says which is behind and which container to recreate, and Status turns to Needs a look. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.666",
+   "date": "2026-12-24",
+   "title": "Bigger tap areas for stops, and screen readers can find page titles and sheets",
+   "text": "Bus stop markers and your saved-stop markers now have a larger invisible tap area (at least 40 px) without changing how they look, so they are easier to hit on a phone; crowded stops can still be told apart by zooming in. Every page now has a proper top heading for screen readers, and the pages and the bus or stop panel are announced as dialogs with a name. Checked only in a headless browser with made-up data."
   }
  ]
 }
