@@ -270,6 +270,12 @@ let meDot=null,meAcc=null,meLL=null,meA=0,liveT=0,meCls='';
 const meMode=()=>manualLoc?'set':(Date.now()-liveT<90000?'live':'fix');
 // A place you set yourself (for laptops, where the browser's guess can be miles out). Used instead of the device location until you switch back.
 var manualLoc=null;try{manualLoc=JSON.parse(localStorage.getItem('bt-loc')||'null')}catch(e){}
+// A spot picked on the map goes back to the device location after 4 hours (a picked spot saved by an older version has no time and is dropped). A place you searched for stays until you reset it.
+const PICK_NAME='Picked on the map',PICK_MS=4*3600*1000;
+const pickExpired=()=>!!(manualLoc&&manualLoc.name===PICK_NAME&&!(manualLoc.t&&Date.now()-manualLoc.t<PICK_MS));
+if(pickExpired()){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}}
+const spotbar=document.createElement('div');spotbar.id='spotbar';spotbar.hidden=true;spotbar.innerHTML='<span>Using a spot you picked</span><button class="go">Use my location</button>';document.body.append(spotbar);
+const drawSpotbar=()=>{spotbar.hidden=!(manualLoc&&manualLoc.name===PICK_NAME)};drawSpotbar();
 const locbar=document.createElement('div');locbar.id='locbar';locbar.hidden=true;locbar.innerHTML='<span></span><button class="go">Set it yourself</button><button class="x" aria-label="Dismiss">✕</button>';document.body.append(locbar);
 locbar.querySelector('.go').onclick=()=>{locbar.hidden=true;openPage('where')};locbar.querySelector('.x').onclick=()=>{locbar.hidden=true};
 function showMe(ll,acc){
@@ -279,10 +285,11 @@ function showMe(ll,acc){
   // A marker (not a circle) so it sits above route lines, with a white ring, dark edge and a slow pulse so a blue route cannot hide it.
   meDot=L.marker(ll,{icon:L.divIcon({className:'medot '+meCls,html:'<i></i>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,keyboard:false,zIndexOffset:1000}).addTo(map);
 }
-function setMyPlace(lat,lon,name,stay){
-  manualLoc={lat,lon,name:String(name||'My chosen place').slice(0,60)};try{localStorage.setItem('bt-loc',JSON.stringify(manualLoc))}catch(e){}
-  lastMe=L.latLng(lat,lon);showMe(lastMe,0);locbar.hidden=true;closePage();
-  if(!stay)map.setView([lat,lon],16,{animate:false});say('Location set to '+manualLoc.name);if(!near.hidden)nearTick();
+function setMyPlace(lat,lon,name,stay,quiet){   // quiet: put back on load, not a new choice (keeps the time it was picked, and says nothing)
+  const t=quiet&&manualLoc&&manualLoc.t?manualLoc.t:Date.now();
+  manualLoc={lat,lon,name:String(name||'My chosen place').slice(0,60),t};try{localStorage.setItem('bt-loc',JSON.stringify(manualLoc))}catch(e){}
+  lastMe=L.latLng(lat,lon);showMe(lastMe,0);locbar.hidden=true;drawSpotbar();if(!quiet)closePage();
+  if(!stay)map.setView([lat,lon],16,{animate:false});if(!quiet)say('Location set to '+manualLoc.name);if(!near.hidden)nearTick();
 }
 // Keeps the blue dot and "Here" (weather, nearby stops) up to date by itself once location is allowed. Only runs while the app is on screen, to save battery.
 let autoWatch=null,autoLast=0;
@@ -298,7 +305,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAutoWat
 maybeAutoWatch();
 if(typeof trainBoot==='function')trainBoot();   // rail stations (trains.js)
 if(typeof obBoot==='function')obBoot();   // "Are you on this bus?" (onbus.js)
-function useDevicePlace(){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;closePage();locate();maybeAutoWatch()}
+function useDevicePlace(){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;drawSpotbar();closePage();locate();maybeAutoWatch()}
+spotbar.querySelector('.go').onclick=()=>{useDevicePlace();say('Using your device location again')};
+setInterval(()=>{drawSpotbar();if(pickExpired()){useDevicePlace();say('Your picked spot ended after 4 hours: using your device location')}},60000);
 
 function drawWherePage(){
   const d=document.getElementById('pwhere');d.innerHTML='';
@@ -322,9 +331,9 @@ function drawWherePage(){
   if(manualLoc)pbtn(row,'📡 Use my device location again',useDevicePlace,'jtool');
   d.append(row);
 }
-const locate=()=>{if(manualLoc){setMyPlace(manualLoc.lat,manualLoc.lon,manualLoc.name);return}status.textContent='Finding you…';map.locate({setView:true,maxZoom:wide()?18:16,enableHighAccuracy:true,timeout:15000})};
+const locate=()=>{if(manualLoc){setMyPlace(manualLoc.lat,manualLoc.lon,manualLoc.name,false,true);return}status.textContent='Finding you…';map.locate({setView:true,maxZoom:wide()?18:16,enableHighAccuracy:true,timeout:15000})};
 // The GPS button is also how you leave a place you set by hand: it goes back to the real device location.
-document.getElementById('loc').onclick=()=>{if(manualLoc){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;liveT=0;say('Using your device location again');maybeAutoWatch()}locate()};
+document.getElementById('loc').onclick=()=>{if(manualLoc){manualLoc=null;try{localStorage.removeItem('bt-loc')}catch(e){}lastMe=null;liveT=0;say('Using your device location again');drawSpotbar();maybeAutoWatch()}locate()};
 // The Home-and-Work-only choice for saved pins now lives in the Layers panel (pois.js, poiDraw).
 // Once you have allowed location, open on you (unless the page was opened from a shared link).
 if(!fromLink&&C.START_ON_ME!==false&&/BTCode\/\d+/.test(navigator.userAgent))locate();   // the Android app's browser reports location as "prompt" even when the app has it, so go straight to finding you
