@@ -509,6 +509,42 @@ def status():
     return out
 
 
+# ---------- the web request: the kept answer at once, never a wait on the big scans ----------
+CACHE = {"v": None, "at": 0, "secs": 0.0, "busy": False}
+TTL = 30          # seconds a computed answer is reused; an older one is shown at once and refreshed in a thread
+WAIT = 10         # the most a request waits for a first answer (the web server gives up at 20 s)
+
+
+def _refresh():
+    if CACHE["busy"]: return
+    CACHE["busy"] = True
+    def work():
+        t = time.time()
+        try:
+            v = status(); CACHE["secs"] = round(time.time() - t, 1); v["status_seconds"] = CACHE["secs"]
+            CACHE["v"], CACHE["at"] = v, time.time()
+        except Exception as e: DEP["log"]("history status:", repr(e)[:150])
+        finally: CACHE["busy"] = False
+    threading.Thread(target=work, daemon=True).start()
+
+
+def status_cached():
+    """What GET /api/history sends. The figures take seconds on a big file (and more while the disk is busy), longer than the web server waits, so they are worked out
+    in a thread: a recent answer is sent at once, an older one is sent at once and refreshed behind it, and with none at all the request waits up to WAIT seconds,
+    then answers {"pending": true} and the page asks again. The live switches (on, running, last check) are always current."""
+    now = time.time()
+    if CACHE["v"] is None or now - CACHE["at"] > TTL: _refresh()
+    end = now + WAIT
+    while CACHE["v"] is None and time.time() < end: time.sleep(0.1)
+    live = {"on": ST["on"], "key": bool(DEP["key"]), "running": ST["running"], "last_poll": ST["last_poll"], "last_bus": ST["last_bus"], "polls": ST["polls"], "errors": ST["errors"],
+            "error": ST["error"], "notes": dict(ST["notes"])}
+    if CACHE["v"] is None: return {"pending": True, **live}
+    return {**CACHE["v"], **live, "cached_age": int(now - CACHE["at"])}
+
+
+def forget_status(): CACHE["at"] = 0
+
+
 def backup():
     """A safe copy for Borg to pick up (copying the live file mid-write can give a broken copy). Uses SQLite's own backup, once a night."""
     if not os.path.exists(dbpath()): return False
