@@ -1,12 +1,12 @@
 # Installing and updating
 
-First run, HTTPS behind a reverse proxy, updating, and the older install that runs from the repository folders. The short version is the [Quick start in the README](../../README.md#quick-start-about-ten-minutes).
+First run, HTTPS behind a reverse proxy, updating, and the older install that runs from the repository folders. The short version is the [Quick start in the README](../../README.md#quick-start).
 
 ## First run, step by step
 
 A fresh install has no timetable and no saved data. The first account you create is the owner and an admin, and after its first sign-in a short set-up wizard walks you through the rest.
 
-1. **Start the stack.** Run the three commands in the [Quick start](../../README.md#quick-start-about-ten-minutes) (download `compose.beta.yaml`, set the key, `docker compose up -d`). You can set `BODS_API_KEY` first, or enter the key in the wizard instead.
+1. **Start the stack.** Paste the compose file from the [Quick start](../../README.md#quick-start) into your stack manager and deploy it. You can leave `BODS_API_KEY` empty and paste the key into the wizard instead. You can set `BODS_API_KEY` first, or enter the key in the wizard instead.
 2. **Check both containers are up.** `docker compose ps` should list `bus-tracker` and `bus-tracker-api` as running. `docker logs bus-tracker-api` should end with a line like `bus-tracker API on :8000`.
 3. **Create the first account.** Open `http://your-host:8080`. The page asks you to create an account.
 4. **Connect the bus data.** The wizard asks for a Bus Open Data Service key unless the stack already has one. It lists the steps and links to the site, where you register for a free account and copy the key from Account Settings. Paste it in, press Test, then Save key.
@@ -48,7 +48,7 @@ nginx listens on port 80 inside its container and sends security headers on ever
 
 ## Updating
 
-(If you downloaded just `compose.beta.yaml` as in the Quick start, leave out `deploy/` in the commands below.)
+(If you pasted the compose file from the Quick start into a stack manager, just pull and redeploy the stack there. The commands below are for a clone of the repository.)
 
 ```sh
 docker compose -f deploy/compose.beta.yaml pull
