@@ -2155,6 +2155,12 @@
    "date": "2026-12-24",
    "title": "Status: tap Problems to see the list, and notes no longer count",
    "text": "The Problems tile on Status now opens the Recent problems list. Lines the app writes for itself (a road drawn straight, a slow journey search, how a daily alert was worked out, a walking-route limit) are listed as notes and no longer make Status say Needs a look; real errors still do. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.657",
+   "date": "2026-12-24",
+   "title": "Data archive: re-seal in the background, correction notes, which table changed",
+   "text": "The first re-seal failed on the real record, most likely because reading every day's rows takes longer than the web server waits. The server now does it in the background and the button shows Re-sealing… until it says done or gives the reason it failed. It reads each day once instead of three times. Needs the API redeployed. Checked only with made-up data. A re-seal entry can now have a correction note added beside it (the entry itself is never edited), the suggested reason follows the real row counts, and from the next nightly seal each day also stores separate checks for stop times and runs so a mismatch can say which table changed."
   }
  ]
 }
