@@ -60,7 +60,7 @@
    "id": "2026-11-15.296",
    "date": "2026-12-06",
    "title": "Map data build uses far less memory",
-   "text": "The map data build kept every road shape as a list of number pairs, about six times more memory than needed, and ran the API container out of memory (so no road shapes were saved and the API restarted). Shapes are now kept compactly and freed once saved. Needs the bus-tracker-api redeploy. Not yet seen to finish on the Pi 4."
+   "text": "The map data build kept every road shape as a list of number pairs, about six times more memory than needed, and ran the API container out of memory (so no road shapes were saved and the API restarted). Shapes are now kept compactly and freed once saved. Needs the bus-tracker-api redeploy. Not yet seen to finish on the real server."
   },
   {
    "id": "2026-11-15.297",
@@ -126,7 +126,7 @@
    "id": "2026-11-15.307",
    "date": "2026-12-09",
    "title": "Sign in and Settings > Account",
-   "text": "The site now asks you to sign in. On the very first visit you create the first account, which keeps everything already saved. Settings > Account shows who you are, lets you change your password and sign out, and (for admins) add, reset and remove people. Each account has its own places, alerts, settings and Gotify/ntfy details. Pangolin's own sign-in stays in front for now."
+   "text": "The site now asks you to sign in. On the very first visit you create the first account, which keeps everything already saved. Settings > Account shows who you are, lets you change your password and sign out, and (for admins) add, reset and remove people. Each account has its own places, alerts, settings and Gotify/ntfy details. The proxy's own sign-in stays in front for now."
   },
   {
    "id": "2026-11-15.308",
@@ -504,7 +504,7 @@
    "id": "2026-11-15.373",
    "date": "2026-12-10",
    "title": "Safer sign-in",
-   "text": "Wrong passwords now lock only the address that tried them, so nobody can lock you out of your own account by guessing your name, and one address trying lots of names is stopped. Changes sent from another website are blocked. Needs the bus-tracker-api redeploy in Arcane."
+   "text": "Wrong passwords now lock only the address that tried them, so nobody can lock you out of your own account by guessing your name, and one address trying lots of names is stopped. Changes sent from another website are blocked. Needs the bus-tracker-api redeploy in your stack manager."
   },
   {
    "id": "2026-11-15.374",
@@ -618,7 +618,7 @@
    "id": "2026-11-15.392",
    "date": "2026-12-11",
    "title": "Easier taps and a quicker first route",
-   "text": "The Pause and Delete buttons on your alerts and the small buttons on saved repeats are taller, so they are easier to hit. The server now keeps route lines ready, so the first route you draw after a restart or the nightly update appears faster. (Needs the bus-tracker-api redeploy in Arcane.)"
+   "text": "The Pause and Delete buttons on your alerts and the small buttons on saved repeats are taller, so they are easier to hit. The server now keeps route lines ready, so the first route you draw after a restart or the nightly update appears faster. (Needs the bus-tracker-api redeploy in your stack manager.)"
   },
   {
    "id": "2026-11-15.393",
@@ -786,7 +786,7 @@
    "id": "2026-11-15.420",
    "date": "2026-12-11",
    "title": "Sign-in lockout now counts down and gets longer",
-   "text": "After five wrong passwords the sign-in screen shows how long is left, for example 'Try again in 1 min 05 s', and counts down. Each repeat lockout lasts twice as long (1, 2, 4, 8 minutes and so on, up to an hour). A good sign-in starts it again from a minute. Needs an API redeploy. Not tried on the live site behind Pangolin."
+   "text": "After five wrong passwords the sign-in screen shows how long is left, for example 'Try again in 1 min 05 s', and counts down. Each repeat lockout lasts twice as long (1, 2, 4, 8 minutes and so on, up to an hour). A good sign-in starts it again from a minute. Needs an API redeploy. Not tried on the live site behind a sign-in proxy."
   },
   {
    "id": "2026-11-15.421",
@@ -840,7 +840,7 @@
    "id": "2026-11-15.429",
    "date": "2026-12-12",
    "title": "A livelier Starting up screen",
-   "text": "The Starting up screen now shows the app logo with rings spreading out from it and three pulsing dots. The 'Use the saved timetable' button now appears after 30 seconds instead of 8. The compose files keep the small permissions container running so Arcane no longer shows the stack as partly running. Seen only in a headless browser."
+   "text": "The Starting up screen now shows the app logo with rings spreading out from it and three pulsing dots. The 'Use the saved timetable' button now appears after 30 seconds instead of 8. The compose files keep the small permissions container running so the stack manager no longer shows the stack as partly running. Seen only in a headless browser."
   },
   {
    "id": "2026-11-15.430",
@@ -1626,7 +1626,7 @@
    "id": "2026-11-15.563",
    "date": "2026-12-22",
    "title": "The server now remembers how late buses run",
-   "text": "A quiet recorder on the server now saves, for every bus in your downloaded map areas, when it passed each stop and how late that was. Nothing changes on the map, in the planner or in alerts yet: this is the start of a record, so later versions can say which buses to trust. Admins can see it under Admin > Bus history: whether it is recording, how much it has saved, how well buses match the timetable, small charts, and a switch to turn it off. It needs the API container redeployed in Arcane. Not tried against the real timetable yet: check Bus history after a day and tell me what looks wrong."
+   "text": "A quiet recorder on the server now saves, for every bus in your downloaded map areas, when it passed each stop and how late that was. Nothing changes on the map, in the planner or in alerts yet: this is the start of a record, so later versions can say which buses to trust. Admins can see it under Admin > Bus history: whether it is recording, how much it has saved, how well buses match the timetable, small charts, and a switch to turn it off. It needs the API container redeployed in your stack manager. Not tried against the real timetable yet: check Bus history after a day and tell me what looks wrong."
   },
   {
    "id": "2026-11-15.564",
@@ -2220,13 +2220,19 @@
    "id": "2026-11-15.671",
    "date": "2026-12-24",
    "title": "Bus history and Data archive wording no longer names a particular machine",
-   "text": "The Data archive page and its alert messages said 'the Dell' and showed one person's folder path. They now say 'this server' and use example paths (/path/to/bus-tracker/..., /mnt/backup-drive/backups), so the copy commands fit anyone's setup. Nothing works differently. Checked with the test suite only, not on your phone or server. This needs both containers recreated."
+   "text": "The Data archive page and its alert messages named one machine and showed one person's folder path. They now say 'this server' and use example paths (/path/to/bus-tracker/..., /mnt/backup-drive/backups), so the copy commands fit anyone's setup. Nothing works differently. Checked with the test suite only, not on your phone or server. This needs both containers recreated."
   },
   {
    "id": "2026-11-15.672",
    "date": "2026-12-24",
    "title": "Tidier code behind the scenes",
    "text": "Wording that named one machine in code comments now says 'the server', the tests close their files, sockets and databases properly, and the tuning flush status page now closes its database after each check. Nothing should look or work differently. Checked with the test suite only, not on your phone or server. This needs the API container recreated."
+  },
+  {
+   "id": "2026-11-15.673",
+   "date": "2026-12-24",
+   "title": "Old What's new entries no longer name particular machines or tools",
+   "text": "Some older entries in this list named one person's machines and tools (a Raspberry Pi, a stack manager, a sign-in proxy). They now say 'the server', 'your stack manager' and 'a sign-in proxy', so the history reads the same for everyone. Nothing works differently. Checked only by reading the changed text and running the test suite, not on your phone. This needs the web container recreated."
   }
  ]
 }
