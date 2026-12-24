@@ -2161,6 +2161,12 @@
    "date": "2026-12-24",
    "title": "Data archive: re-seal in the background, correction notes, which table changed",
    "text": "The first re-seal failed on the real record, most likely because reading every day's rows takes longer than the web server waits. The server now does it in the background and the button shows Re-sealing… until it says done or gives the reason it failed. It reads each day once instead of three times. Needs the API redeployed. Checked only with made-up data. A re-seal entry can now have a correction note added beside it (the entry itself is never edited), the suggested reason follows the real row counts, and from the next nightly seal each day also stores separate checks for stop times and runs so a mismatch can say which table changed."
+  },
+  {
+   "id": "2026-11-15.658",
+   "date": "2026-12-24",
+   "title": "A picked spot on the map now lasts 4 hours",
+   "text": "A spot you pick on the map as your location goes back to your device location after 4 hours, and while it is in use a chip at the bottom says so with a Use my location button. The 'Location set to Picked on the map' message now shows only when you pick, not on every start. A place you search for by name stays until you reset it. A picked spot saved by the older version is dropped at the first start. Checked only in a headless browser with made-up data."
   }
  ]
 }
