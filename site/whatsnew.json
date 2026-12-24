@@ -2083,6 +2083,12 @@
    "date": "2026-12-24",
    "title": "Bus history: fix the midnight outage and wrong trips when a new timetable file loads",
    "text": "At midnight the recorder stopped for 55 minutes with 'IndexError: list index out of range'. It remembers each running bus's trip as a position in the timetable's trip list, and loading the next timetable file made those positions point at other trips, or at none. Besides the outage, buses running at the changeover could be saved against the wrong trip, which is one source of the huge early and late 'suspect' times. Remembered runs now follow their trip into the new file, or are matched afresh if it is not there. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.644",
+   "date": "2026-12-24",
+   "title": "Bus history: show an example run for each suspect route",
+   "text": "Each route in Suspect times now has a Show an example run button. It lists the worst run of that route over the last 7 days stop by stop, with the planned and recorded time of each stop and how far out it is, so you can see whether the whole run is shifted (a trip that runs at another time or pattern) or only some stops (a misjudged position along the route). Needs the API redeployed."
   }
  ]
 }

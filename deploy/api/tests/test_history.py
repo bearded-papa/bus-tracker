@@ -197,6 +197,15 @@ class Recorder(unittest.TestCase):
             history.fetch, history.tiles = old
 
 
+    def test_a_suspect_route_gives_one_worked_example(self):
+        import time as _t
+        now = int(_t.time()); day = _t.strftime("%Y-%m-%d", _t.gmtime(now))
+        for i in range(3): self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (day, "34", "FLDS", "O1", now - 3600, "V9", i, "A", now - 3600 + i * 300, now - 3600 + i * 300 + (86000 if i else 60), 30, "passed"))
+        self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (day, "34", "FLDS", "O1", now - 7200, "V8", 0, "A", now - 7200, now - 7200 + 3, 30, "left"))
+        self.db.commit()
+        x = history.example("34"); self.assertEqual(x["vehicle"], "V9"); self.assertEqual(len(x["rows"]), 3); self.assertEqual(x["suspect_rows"], 2)
+        self.assertEqual([r["suspect"] for r in x["rows"]], [False, True, True]); self.assertEqual(history.example("nope")["rows"], [])
+
     def test_a_new_timetable_file_keeps_running_buses_on_their_trips_and_never_raises(self):
         """At midnight a different timetable file is loaded: the remembered trip positions must follow the trips, not stay as list positions (that was an IndexError for nearly an hour)."""
         OTHER = ["99", "Elsewhere", "NOCX", "O9", 40000, [0, 1], [40000, 40300]]
