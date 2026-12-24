@@ -22,6 +22,13 @@ LOW_DISK = (1 << 30, 0.10)          # admins are told when less than 1 GB or 10%
 DAYFIX = 43200                      # seconds: a planned start more than this from the time the bus was recorded has the wrong date in the feed, so whole days are added or taken off
 REFKEYS = ("DatedVehicleJourneyRef", "VehicleJourneyRef", "BlockRef", "DirectionRef", "DestinationRef", "DestinationName", "OriginName", "DestinationAimedArrivalTime", "DataFrameRef")   # what else the feed says about a run, kept as it was sent
 ODD_ROWS, ODD_SHARE = 50, 0.2          # a company with this many suspect stop times in 24 hours, and this share of its times, gets a message to admins
+ODD_MIN_TIMES, ODD_MIN_BUSES = 500, 5      # ...but only for a company with at least this many saved stop times and buses in those 24 hours: two odd runs of a small company are not a feed problem
+
+
+def odd_company(n, bad, buses):
+    """True when a company's last 24 hours look wrong enough to tell admins: enough suspect times, a big share of them, and a big enough sample."""
+    return bool(bad >= ODD_ROWS and bad >= ODD_SHARE * n and n >= ODD_MIN_TIMES and buses >= ODD_MIN_BUSES)
+
 JUMP = 300                          # seconds of slack, on top of twice the time between two checks, before a leap along the trip counts as a bad position
 MAX_OFF = 300                       # metres: a bus further than this from its trip's line is not on it
 SUSPECT = (-900, 3600)                # seconds: a stop time more than 15 min early or an hour late is almost surely a bad match, so it is kept but left out of the averages and listed on its own
@@ -467,11 +474,11 @@ def feed_watch(now):
     def work():
         try:
             db = sqlite3.connect("file:%s?mode=ro" % dbpath(), uri=True, timeout=10)
-            try: rows = db.execute("SELECT operator, COUNT(*), SUM(NOT actual-planned BETWEEN ? AND ?) FROM stop_times WHERE actual>=? GROUP BY operator", (SUSPECT[0], SUSPECT[1], now - 86400)).fetchall()
+            try: rows = db.execute("SELECT operator, COUNT(*), SUM(NOT actual-planned BETWEEN ? AND ?), COUNT(DISTINCT vehicle) FROM stop_times WHERE actual>=? GROUP BY operator", (SUSPECT[0], SUSPECT[1], now - 86400)).fetchall()
             finally: db.close()
-            for op, n, bad in rows:
+            for op, n, bad, buses in rows:
                 bad = bad or 0; key = today + " " + (op or "?")
-                if bad >= ODD_ROWS and bad >= ODD_SHARE * n and key not in ST.setdefault("odd_told", set()):
+                if odd_company(n, bad or 0, buses or 0) and key not in ST.setdefault("odd_told", set()):
                     ST["odd_told"].add(key)
                     tell("Bus times from %s look wrong" % (op or "one company"), "%d of %d stop times from %s in the last 24 hours are more than an hour late or 15 minutes early. That is usually the feed giving odd planned times, not real lateness. Open Admin, Bus history, Suspect times, and tap Show an example run." % (bad, n, op or "this company"))
         except Exception as e: DEP["log"]("feed watch:", repr(e)[:120])
