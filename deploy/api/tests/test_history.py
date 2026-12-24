@@ -222,6 +222,7 @@ class Recorder(unittest.TestCase):
         for i in range(8):                                                                       # the feed says 14:00; the bus really starts the 15:00 trip
             history.process([one("V%d" % i, "15:00:30", 53.6400, -1.8000, "2026-12-22T14:00:00+00:00")], self.now + 7200, D2, 1, self.db)
         self.assertEqual(history.SHIFT.get("NOCX"), 3600)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM method_log WHERE version='shift NOCX'").fetchone()[0], 1)       # the change is dated in the method log
         history.process([one("V9", "15:00:30", 53.6400, -1.8000, "2026-12-22T14:00:00+00:00")], self.now + 7300, D2, 1, self.db)
         history.process([one("V9", "15:02:00", 53.6410, -1.8000, "2026-12-22T14:00:00+00:00")], self.now + 7400, D2, 1, self.db)
         r = self.db.execute("SELECT planned, actual FROM stop_times WHERE vehicle='V9'").fetchall()

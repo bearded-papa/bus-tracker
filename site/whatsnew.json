@@ -2101,6 +2101,12 @@
    "date": "2026-12-24",
    "title": "Bus history: fix planned times that a bus company gives an hour early",
    "text": "Your example runs for routes 471 and 163 showed the buses running about 70 minutes late from the first stop, while the timetable has a trip starting two minutes before the bus really left. The feed gives that company's planned start an hour early. The recorder now notices when most new runs of a company only fit the timetable with an hour added, switches a +60 min correction on for that company, and says so on Bus history. Runs already saved are not changed. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.647",
+   "date": "2026-12-24",
+   "title": "Data archive: method log now explains the new recorder rules",
+   "text": "The method log (Data archive, proof) was not updated for the last two recorder changes. It now has version 3, dated today, saying what changed and why: a leap along the trip no longer stamps every stop at once, and a company whose planned starts run an hour early is corrected once enough buses show it. When that correction switches on for a company, a dated line is added to the log with the counts that triggered it. The rules' fingerprint now covers both, so a later change without a log entry is flagged. Needs the API redeployed."
   }
  ]
 }

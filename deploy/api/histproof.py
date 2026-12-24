@@ -13,6 +13,7 @@ import history as H
 METHOD_LOG = [
     {"version": "1", "date": "2026-12-22", "what": "Recorder started. A bus is matched to a timetable trip by route, first stop and planned start within 2 minutes (and the company when both sides give one). Two sightings more than 10 minutes apart are not joined into a passing time, and a bus more than 300 m from its trip's line is not on it.", "why": "First version.", "fp": ""},
     {"version": "2", "date": "2026-12-23", "what": "Stop times more than an hour late or 15 minutes early are kept but marked suspect: left out of the averages and listed on their own. Matching itself did not change.", "why": "The Day 1 check showed stops averaging 87 to 97 minutes late, which is a bad match, not lateness.", "fp": "fbd35b991121"},
+    {"version": "3", "date": "2026-12-24", "what": "Two rules added. (1) A position along the trip that leaps further in one check than the timetable allows for the time between the two checks (more than twice the gap plus 5 minutes) saves no stop times; the run carries on from that check. (2) When most new runs of a company only fit the timetable with an hour added to the feed's planned start (at least 8 such runs and four times as many as fit as given), that company's planned starts are read with the hour added from then on, and a line is added to this log when it happens. Rows saved earlier are not changed.", "why": "The example runs for routes 384 and 325 had every stop stamped within a minute, and routes 471 and 163 (Bee Network) ran about 70 minutes late from the first stop because the feed's planned start is an hour early.", "fp": "f67e49c7f253"},
 ]
 DAYS_SHOWN = 14
 MIN_ROWS = 30                      # a route with fewer saved stop times than this in 7 days is "too little data to judge"
@@ -21,7 +22,7 @@ _daily = {}                        # (date) -> {"matched": n, "unmatched": n, "o
 
 def fingerprint():
     """A short hash of the rules that decide what is saved: the numbers and the matching function's own text. Changes when a rule changes."""
-    parts = [repr((H.MAX_GAP, H.MAX_OFF, H.SUSPECT, H.ON_TIME, H.KEEP_POSITIONS)), inspect.getsource(H.match)]
+    parts = [repr((H.MAX_GAP, H.MAX_OFF, H.SUSPECT, H.ON_TIME, H.KEEP_POSITIONS, H.JUMP)), inspect.getsource(H.match), inspect.getsource(H._learn)]
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:12]
 
 
@@ -46,6 +47,15 @@ def record_method(db=None, now=None):
     fp = fingerprint(); last = db.execute("SELECT fp FROM method_log ORDER BY at DESC, rowid DESC LIMIT 1").fetchone()
     if METHOD_LOG[-1]["fp"] != fp and not db.execute("SELECT 1 FROM method_log WHERE fp=?", (fp,)).fetchone():
         db.execute("INSERT INTO method_log VALUES(?,?,?,?,?)", ("unlogged", now, fp, "The matching rules in the code changed without an entry in the method log.", "Not explained: this should not happen."))
+    db.commit()
+
+
+def log_shift(op, evidence, db=None, now=None):
+    """A line in the method log for the moment a company's planned start is first read with an hour added, so the change is visible and dated, not only a saved setting."""
+    db = db or H.conn()
+    db.execute("INSERT INTO method_log VALUES(?,?,?,?,?)", ("shift " + op, int(now or time.time()), fingerprint(),
+               "From now on %s planned starts are read with 60 minutes added. Runs saved before this keep the planned start the feed gave." % op,
+               "The feed gives this company's planned start an hour early: %d recent new runs fit the timetable only with the hour added, %d fit as given (%d fit neither)." % (evidence["shift"], evidence["ok"], evidence["other"])))
     db.commit()
 
 
