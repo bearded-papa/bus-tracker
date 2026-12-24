@@ -963,7 +963,10 @@ function renderBoard(si,buses){
   {const lb=TT.date&&TT.date===ukToday()?lastBusFrom(si):null;if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent='Last bus today: '+lastBusText(lb).replace(/^Last /,'')+'.';box.append(n)}}
   const rows=rowsFor(si,buses);
   {const q=rows.find(r=>r.v&&r.v.time&&Date.now()-new Date(r.v.time)>STALEDASH*1000);if(q)box.append(quietKey('jnote foot',colour(q.v.operator)))}   // key only when a live bus here is dashed
-  {const dch=disChip(disUnion(disFor({stop:st[0]}),...rows.slice(0,8).map(r=>disFor({line:r.tr[0],op:r.tr[2]}))));if(dch)box.append(dch)}
+  {const here=disFor({stop:st[0]}),hs=new Set(here.map(d=>d.id+d.summary)),ln=[],seen=new Set();   // which disruptions are at this stop, and which only affect a line that calls here (works elsewhere on its route)
+   for(const r of rows.slice(0,8))for(const d of disFor({line:r.tr[0],op:r.tr[2]})){const k=d.id+d.summary;if(!hs.has(k)&&!seen.has(k)){seen.add(k);ln.push(r.tr[0])}}
+   const dch=disChip(disUnion(here,...rows.slice(0,8).map(r=>disFor({line:r.tr[0],op:r.tr[2]}))));
+   if(dch){box.append(dch);if(ln.length){const ls=[...new Set(ln)].slice(0,3),n=document.createElement('div');n.className='jnote foot';n.textContent=(here.length?'Some are':'It is')+' shown because '+(ls.length>1?'routes ':'route ')+ls.join(', ')+' has works somewhere on its route, not at this stop.';box.append(n)}}}
   if(!rows.length){const d=document.createElement('div');d.className='bnone';d.textContent='No buses in the next hour.';box.append(d)}
   // First 8 rows, plus any row with a live bus so a tracked bus is never cut off the end of a busy stop.
   for(const r of rows.filter((r,i)=>i<8||r.v)){

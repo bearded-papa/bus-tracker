@@ -2191,6 +2191,12 @@
    "date": "2026-12-24",
    "title": "Bigger tap areas for stops, and screen readers can find page titles and sheets",
    "text": "Bus stop markers and your saved-stop markers now have a larger invisible tap area (at least 40 px) without changing how they look, so they are easier to hit on a phone; crowded stops can still be told apart by zooming in. Every page now has a proper top heading for screen readers, and the pages and the bus or stop panel are announced as dialogs with a name. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.667",
+   "date": "2026-12-24",
+   "title": "Pinned card fits on a phone, disruption note on stops, gzip for the API",
+   "text": "On a phone the pinned stop card now puts the stop name on its own line and the Home and Last bus buttons under it, so the name is no longer cut to a few letters. A stop sheet that shows a disruption only because a bus line calling there has works elsewhere on its route now says so in one line. The server compresses its JSON answers (gzip) so the data sent through the tunnel is smaller; this needs the web container recreated. Checked only in a headless browser with made-up data."
   }
  ]
 }

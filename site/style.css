@@ -825,6 +825,8 @@ html.dark #poimenu .poichips span{border-color:#8ab4f8;background:#223656;color:
 #pinned .pnnone{padding:8px 0;border-top:1px solid rgba(128,128,128,.25);font-size:13px;opacity:.8}
 html.dark #pinned{background:#2a2f33;color:#eee}html.dark #pinned .pnsw{background:rgba(138,180,248,.18);color:#8ab4f8}
 @media (min-width:820px){#pinned{left:12px;right:auto;width:400px;bottom:12px}}
+/* Phone width: the stop name gets its own line with the close button, and the Home and Last bus pills share the line under it, so the name is not squeezed to a few letters */
+@media (max-width:520px){#pinned .pnhd{flex-wrap:wrap;row-gap:0}#pinned .pnhd .pntt{order:1;flex:1 1 calc(100% - 52px)}#pinned .pnhd .pnx{order:2}#pinned .pnhd .pnsw{order:3;flex:1 1 0;min-height:40px;margin-bottom:4px}}
 /* Last bus (js/pinned.js) */
 #pinned .pnlb{margin-right:0}
 #pinned .lbin{width:100%;box-sizing:border-box;min-height:44px;border:1px solid rgba(128,128,128,.5);border-radius:10px;background:transparent;color:inherit;font:16px system-ui,sans-serif;padding:0 12px;margin:4px 0}
