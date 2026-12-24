@@ -1,7 +1,7 @@
 """The lateness recorder (history.py): tiles, matching, passing times, the end-of-day count, status. Made-up data only: proves nothing about the real timetable.
 Run: python3 -m unittest discover -s deploy/api/tests -v"""
 from pathlib import Path
-import os, sys, tempfile, unittest
+import os, sqlite3, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 TMP = tempfile.mkdtemp()
 for k, v in (("BODS_API_KEY", "x"), ("DATA_DIR", os.path.join(TMP, "data")), ("TIMETABLE", os.path.join(TMP, "t.json"))): os.environ.setdefault(k, v)
@@ -354,6 +354,24 @@ class BusRecordSwitch(unittest.TestCase):
         try: b = history.brief()
         finally: history.ENABLED = True
         self.assertTrue(b["off"]); self.assertFalse(b["on"]); self.assertFalse(b["key"])
+
+
+class SuspectDaysAndReport(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.execute("CREATE TABLE stop_times(service_date,route,operator,origin,vehicle,stop,planned,actual,kind,gap)")
+        for d, bad in (("2026-12-23", 10), ("2026-12-24", 2)):
+            for i in range(40): self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?)", (d, "384", "X", "o", "v", "s", 1000, 1000 + (5000 if i < bad else 60), "passed", 0))
+    def tearDown(self): self.db.close()
+    def test_suspect_share_per_day_with_worst_routes(self):
+        days = history.suspect_days(self.db)
+        self.assertEqual([x["date"] for x in days], ["2026-12-23", "2026-12-24"])
+        self.assertEqual((days[0]["suspect"], days[0]["rows"], days[0]["share"]), (10, 40, 0.25))
+        self.assertEqual(days[1]["worst"][0]["route"], "384"); self.assertLess(days[1]["share"], days[0]["share"])
+    def test_report_text_has_the_sections_and_survives_missing_fields(self):
+        txt = history.check_report({"on": True, "suspect_days": history.suspect_days(self.db), "gaps": [], "proof": {"method_log": [{"version": "4", "at": 1000, "what": "w"}]}})
+        for part in ("BUS HISTORY CHECK REPORT", "RECORDER VERSIONS", "SUSPECT TIMES", "2026-12-23: 10 of 40 (25%)", "TIMES RECORDING STOPPED", "- none", "COPIES AND ARCHIVE"): self.assertIn(part, txt)
+        self.assertIn("BUS HISTORY CHECK REPORT", history.check_report({}))
 
 
 if __name__ == "__main__":
