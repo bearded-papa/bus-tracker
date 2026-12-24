@@ -27,7 +27,7 @@ LOCK = threading.Lock()
 ST = {"on": True, "running": False, "last_poll": 0, "last_bus": 0, "polls": 0, "errors": 0, "error": "", "buses": 0, "matched": 0, "unmatched": 0,
       "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "since": 0, "stages_told": [], "unm": {}, "live": {}, "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
 STATE = {}          # (vehicle, route, origin, aimed epoch) -> last sighting of that run
-IDX = {"mt": None, "by": {}, "ids": frozenset()}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
+IDX = {"mt": None, "by": {}, "ids": frozenset(), "trips": None}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
 _db = {"c": None}
 
 
@@ -159,8 +159,27 @@ def _index(d, mt):
     if IDX["mt"] == mt: return IDX["by"]
     by = {}
     for i, t in enumerate(d["trips"]): by.setdefault((str(t[0]).lower(), t[3]), []).append((t[4], i))
-    IDX["mt"], IDX["by"], IDX["ids"] = mt, by, frozenset([str(x[0]) for x in d["stops"]] + [str(k[1]) for k in by])
+    _remap_state(IDX["trips"], d["trips"], by)
+    IDX["mt"], IDX["by"], IDX["ids"], IDX["trips"] = mt, by, frozenset([str(x[0]) for x in d["stops"]] + [str(k[1]) for k in by]), d["trips"]
     return by
+
+
+def _remap_state(old, new, by):
+    """STATE remembers each running bus's trip as a position in the timetable's trip list. When a different timetable file is loaded (at midnight) those positions mean other trips,
+    or none at all (that was an IndexError that stopped the recorder for nearly an hour, and wrong trips behind some of the suspect times). Point each remembered run at the same
+    trip in the new file (same route and first stop, same start time, or the same time on the other side of midnight), and forget the run if it is not there: it is matched again next check."""
+    if not STATE: return
+    for key in list(STATE):
+        v = STATE[key]
+        if v.get("ti") is None: continue
+        try: t = old[v["ti"]] if old else None
+        except IndexError: t = None
+        ni = None
+        if t is not None:
+            for start, i in by.get((str(t[0]).lower(), t[3]), ()):
+                if start in (t[4], t[4] - 86400, t[4] + 86400): ni = i; break
+        if ni is None: STATE.pop(key, None)
+        else: v["ti"] = ni
 
 
 def match(d, by, bus, aimed_secs):

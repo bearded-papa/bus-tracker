@@ -2077,6 +2077,12 @@
    "date": "2026-12-24",
    "title": "Data archive: a good copy to the drive counts as the copy",
    "text": "The Copy off the Dell card and its warnings now go by the newest good copy, whether the nightly copy to a drive on the Dell made it or another machine fetched the files and touched the marker. You no longer get the amber and red 'other machine' warnings or the admin message when you only use the drive. The SSH guide is kept, collapsed and labelled optional. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.643",
+   "date": "2026-12-24",
+   "title": "Bus history: fix the midnight outage and wrong trips when a new timetable file loads",
+   "text": "At midnight the recorder stopped for 55 minutes with 'IndexError: list index out of range'. It remembers each running bus's trip as a position in the timetable's trip list, and loading the next timetable file made those positions point at other trips, or at none. Besides the outage, buses running at the changeover could be saved against the wrong trip, which is one source of the huge early and late 'suspect' times. Remembered runs now follow their trip into the new file, or are matched afresh if it is not there. Needs the API redeployed."
   }
  ]
 }
