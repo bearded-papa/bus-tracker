@@ -1,5 +1,5 @@
 """Credibility of the bus record (histproof.py): method log and its fingerprint, chained daily hashes, daily match counts, timetable log, too-little-data list, downloads. Made-up data only."""
-import os, sys, tempfile, time, unittest
+import sqlite3, os, sys, tempfile, time, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 TMP = tempfile.mkdtemp()
 for k, v in (("BODS_API_KEY", "x"), ("DATA_DIR", os.path.join(TMP, "data")), ("TIMETABLE", os.path.join(TMP, "t.json"))): os.environ.setdefault(k, v)
@@ -70,6 +70,45 @@ class Proof(unittest.TestCase):
         st = histproof.status(self.db); e = st["reseals"][0]
         self.assertEqual((e["date"], e["old_rows"], e["new_rows"], e["old_hash"]), ("2026-12-20", 3, 4, before[0][0]))
         with self.assertRaises(ValueError): histproof.reseal("2026-12-20", good, "RESEAL 2026-12-20", "paul", db=self.db)   # nothing left to re-seal
+
+    def test_the_reseal_runs_in_the_background_and_reports_when_done(self):
+        self.st("2026-12-20", 3); histproof.nightly("2026-12-20", self.db)
+        self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-20", "34", "FLDS", "O1", 5, "V9", 0, "B", 1, 2, 30, "passed")); self.db.commit()
+        with self.assertRaises(ValueError): histproof.reseal_start("2026-12-20", "short", "RESEAL 2026-12-20", "paul")
+        with self.assertRaises(ValueError): histproof.reseal_start("2026-12-20", "x" * 30, "no", "paul")
+        histproof.reseal_start("2026-12-20", "Rows were saved after the seal: wrong date.", "RESEAL 2026-12-20", "paul")
+        for _ in range(100):
+            if histproof._JOB["state"] != "running": break
+            time.sleep(0.05)
+        self.assertEqual(histproof._JOB["state"], "done", histproof._JOB); self.assertEqual(histproof._JOB["result"]["new_rows"], 4)
+        self.assertTrue(histproof.verify(self.db)[0])
+
+    def test_a_value_changed_after_the_seal_names_the_table(self):
+        self.st("2026-12-20", 3)
+        self.db.execute("INSERT INTO runs VALUES(?,?,?,?,?,?,?,?,?)", ("2026-12-20", "12", "NOCX", "O1", 20261220 * 10, "V1", 1000, 2000, 5)); self.db.commit()
+        histproof.nightly("2026-12-20", self.db)
+        self.db.execute("UPDATE runs SET last_seen=last_seen+99 WHERE service_date='2026-12-20'"); self.db.commit()
+        w = histproof.status(self.db)["chain"]["why"]
+        self.assertEqual((w["rows_then"], w["rows_now"], w["changed"]), (4, 4, ["runs"]))
+
+    def test_a_correction_note_is_added_beside_a_reseal_and_never_edits_it(self):
+        self.st("2026-12-20", 3)
+        self.db.execute("INSERT INTO runs VALUES(?,?,?,?,?,?,?,?,?)", ("2026-12-20", "12", "NOCX", "O1", 20261220 * 10, "V1", 1000, 2000, 5)); self.db.commit()
+        histproof.nightly("2026-12-20", self.db)
+        self.db.execute("UPDATE runs SET samples=samples+1"); self.db.commit()
+        with self.assertRaises(ValueError): histproof.reseal_note("2026-12-20", "x" * 30, "paul", db=self.db)     # not re-sealed yet
+        histproof.reseal("2026-12-20", "A value changed after the seal.", "RESEAL 2026-12-20", "paul", db=self.db)
+        with self.assertRaises(ValueError): histproof.reseal_note("2026-12-20", "short", "paul", db=self.db)
+        histproof.reseal_note("2026-12-20", "Correction: the row count did not change.", "paul", db=self.db)
+        e = histproof.status(self.db)["reseals"]
+        self.assertEqual([x["kind"] for x in e], ["reseal", "note"]); self.assertEqual(e[0]["reason"], "A value changed after the seal.")
+        self.assertTrue(histproof.verify(self.db)[0])
+
+    def test_an_older_history_file_gets_the_new_columns(self):
+        c = sqlite3.connect(":memory:")
+        c.executescript("CREATE TABLE day_hashes(date TEXT PRIMARY KEY, hash TEXT, prev TEXT, rows INTEGER, at INTEGER); CREATE TABLE reseal_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, who TEXT, date TEXT, reason TEXT, old_hash TEXT, old_rows INTEGER, new_hash TEXT, new_rows INTEGER, rechained INTEGER, prev TEXT, hash TEXT);")
+        histproof.schema(c)
+        self.assertTrue({"st", "rn"} <= {r[1] for r in c.execute("PRAGMA table_info(day_hashes)")}); self.assertIn("kind", {r[1] for r in c.execute("PRAGMA table_info(reseal_log)")})
 
     def test_a_second_broken_day_blocks_the_reseal(self):
         self.st("2026-12-20", 3); self.st("2026-12-21", 2); histproof.nightly("2026-12-21", self.db)
