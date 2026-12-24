@@ -23,8 +23,8 @@ You will get a first reply within about a week. This is a spare-time project, so
 
 ## What already protects it
 
-Hashed passwords (PBKDF2, 200,000 rounds), optional authenticator-app sign-in, HttpOnly SameSite session cookies, a strict Content-Security-Policy with no inline scripts, nginx sign-in rate limits, an API container that runs as a normal user with all capabilities dropped, and keys kept in the app's data folder and never in the repository.
+Hashed passwords (PBKDF2, 200,000 rounds), optional authenticator-app sign-in, HttpOnly SameSite session cookies, a strict Content-Security-Policy with no inline scripts or styles, nginx sign-in rate limits, an API container that runs as a normal user with all capabilities dropped, and keys kept in the app's data folder and never in the repository.
 
 ## Known gaps
 
-Tracked openly as GitHub issues labelled `known-gap`. Examples: the style policy still allows inline styles; there is no automated dependency or code scanning yet; many features are tested only in a headless browser and not yet on real phones.
+Tracked openly as GitHub issues labelled `known-gap`. Examples: Dependabot and pip-audit check dependencies automatically, but GitHub Actions are not yet pinned by hash; many features are tested only in a headless browser and not yet on real phones.
