@@ -114,7 +114,7 @@ function drawFavMarks(){
       const si=TT.stops.findIndex(x=>x[0]===id);if(si<0)continue;
       const st=TT.stops[si];
       const html=document.createElement('div');html.className='fm';html.append(icon);const sp=document.createElement('span');sp.textContent=' '+name;html.append(sp);
-      const m=L.marker([st[1],st[2]],{icon:L.divIcon({className:'',html:html.outerHTML,iconSize:null,iconAnchor:[8,8]}),title:'Saved stop '+st[3],alt:'Saved stop '+st[3]}).addTo(favLayer);
+      const m=L.marker([st[1],st[2]],{icon:L.divIcon({className:'',html:'<div class="fmw">'+html.outerHTML+'</div>',iconSize:null,iconAnchor:[20,20]}),title:'Saved stop '+st[3],alt:'Saved stop '+st[3]}).addTo(favLayer);
       sheetify(m,()=>renderBoard(si,null));
       m.on('popupopen',()=>{openStop={m,si};boardTick()});
       m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});

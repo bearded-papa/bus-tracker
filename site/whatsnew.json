@@ -2167,6 +2167,12 @@
    "date": "2026-12-24",
    "title": "A picked spot on the map now lasts 4 hours",
    "text": "A spot you pick on the map as your location goes back to your device location after 4 hours, and while it is in use a chip at the bottom says so with a Use my location button. The 'Location set to Picked on the map' message now shows only when you pick, not on every start. A place you search for by name stays until you reset it. A picked spot saved by the older version is dropped at the first start. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.661",
+   "date": "2026-12-24",
+   "title": "Bigger tap areas for stops, and screen readers can find page titles and sheets",
+   "text": "Bus stop markers and your saved-stop markers now have a larger invisible tap area (at least 40 px) without changing how they look, so they are easier to hit on a phone; crowded stops can still be told apart by zooming in. Every page now has a proper top heading for screen readers, and the pages and the bus or stop panel are announced as dialogs with a name. Checked only in a headless browser with made-up data."
   }
  ]
 }

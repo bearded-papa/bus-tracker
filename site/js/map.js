@@ -110,7 +110,7 @@ scolB.onclick=toggleSheet;sgrabB.onclick=toggleSheet;
 function openSheet(m){
   const prev=sheetOwner;
   if(prev&&prev!==m){sheetOwner=null;prev.fire('popupclose');sheet.classList.remove('min')}
-  sheetOwner=m;m._needScroll=true;m._sc=0;sheet.hidden=false;
+  sheetOwner=m;m._needScroll=true;m._sc=0;sheet.hidden=false;sheet.setAttribute('aria-label',(m.options&&(m.options.title||m.options.alt))||'Details');
   setSheetContent(m._sheetFn());
   m.fire('popupopen');
   // Keep the tapped bus or stop above the panel.
