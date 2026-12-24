@@ -2269,6 +2269,12 @@
    "date": "2026-12-24",
    "title": "Check report shows small shares correctly",
    "text": "In the Bus history Check report, the share of suspect times for each day showed as 0% because it is a very small share of all stop times. It now shows two decimals, for example 0.18%. This needs the API container recreated."
+  },
+  {
+   "id": "2026-11-15.680",
+   "date": "2026-12-24",
+   "title": "Fewer false \"bus times look wrong\" messages",
+   "text": "The message \"Bus times from a company look wrong\" now needs at least 500 saved stop times and 5 buses from that company in the last 24 hours before it is sent. Two odd runs of a small company no longer raise it. A real feed problem still does. This needs the API container recreated."
   }
  ]
 }

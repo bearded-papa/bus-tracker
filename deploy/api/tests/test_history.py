@@ -184,6 +184,7 @@ class Recorder(unittest.TestCase):
     def test_a_company_with_lots_of_suspect_times_gets_one_message_a_day_and_routes_are_ranked(self):
         import time as _t
         now = int(_t.time()); told = []; real = history.tell; history.tell = lambda title, text: told.append((title, text))
+        keep_min = (history.ODD_MIN_TIMES, history.ODD_MIN_BUSES); history.ODD_MIN_TIMES = history.ODD_MIN_BUSES = 1      # this fixture is small; the sample-size rule has its own tests (OddCompanyAlert)
         try:
             for i in range(60):   # 60 stop times 90 minutes late: a feed quirk
                 self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "36", "BAD", "O1", i, "V2", 1, "B", now - 5400, now, 30, "passed"))
@@ -200,7 +201,7 @@ class Recorder(unittest.TestCase):
             p = history.status()["punctuality"]
             self.assertEqual((p["worst"][0]["route"], p["worst"][0]["on_time"]), ("14", 0.0)); self.assertEqual(p["routes"], 2)   # route 36 is all suspect, so it is not ranked
             self.assertIn("feedcounts", history.status())
-        finally: history.tell = real
+        finally: history.tell = real; history.ODD_MIN_TIMES, history.ODD_MIN_BUSES = keep_min
 
     def test_unmatched_buses_are_counted_once_per_run_and_listed(self):
         for t in ("15:01:00", "15:01:30", "15:02:00"): self.feed([bus(t, 53.6410, -1.8000, line="99", vid="V9")])   # the same unmatched bus on three checks
@@ -375,6 +376,16 @@ class SuspectDaysAndReport(unittest.TestCase):
         txt = history.check_report({"on": True, "suspect_days": history.suspect_days(self.db), "gaps": [], "proof": {"method_log": [{"version": "4", "at": 1000, "what": "w"}]}})
         for part in ("BUS HISTORY CHECK REPORT", "RECORDER VERSIONS", "SUSPECT TIMES", "2026-12-23: 10 of 40 (25.00%)", "TIMES RECORDING STOPPED", "- none", "COPIES AND ARCHIVE"): self.assertIn(part, txt)
         self.assertIn("BUS HISTORY CHECK REPORT", history.check_report({}))
+
+
+class OddCompanyAlert(unittest.TestCase):
+    def test_small_sample_does_not_alarm(self):
+        self.assertFalse(history.odd_company(210, 148, 2))        # the 9C case: two buses, 210 times
+        self.assertFalse(history.odd_company(400, 300, 8))        # too few times
+    def test_a_real_feed_problem_still_does(self):
+        self.assertTrue(history.odd_company(2000, 900, 30))
+    def test_a_small_share_does_not(self):
+        self.assertFalse(history.odd_company(5000, 200, 30))
 
 
 if __name__ == "__main__":
