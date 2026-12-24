@@ -2179,6 +2179,12 @@
    "date": "2026-12-24",
    "title": "Faster start: 30 update checks become 1",
    "text": "The app used to ask the server about 30 of its own files, one by one, at every start, every 5 minutes and every time you came back to it, just to know if a new version was ready. It now asks once, using the version name in sw.js, which changes with every update. Two requests for the same live-bus box within a few seconds are also shared instead of sent twice. The 'new version' bar works as before. Checked only in a headless browser: 93 requests at start-up became 64."
+  },
+  {
+   "id": "2026-11-15.665",
+   "date": "2026-12-24",
+   "title": "Status: one clear answer on whether web and server match",
+   "text": "Status used to show the server's build label and, separately, the latest What's new entry as 'App version', which looked like two disagreeing versions. They are different things for the same build. Status now shows the web files' build label, the latest What's new entry, and one line saying whether the web files and the server are the same build. If they differ it says which is behind and which container to recreate, and Status turns to Needs a look. Checked only in a headless browser with made-up data."
   }
  ]
 }
