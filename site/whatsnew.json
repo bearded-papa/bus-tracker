@@ -2275,6 +2275,12 @@
    "date": "2026-12-24",
    "title": "Fewer false \"bus times look wrong\" messages",
    "text": "The message \"Bus times from a company look wrong\" now needs at least 500 saved stop times and 5 buses from that company in the last 24 hours before it is sent. Two odd runs of a small company no longer raise it. A real feed problem still does. This needs the API container recreated."
+  },
+  {
+   "id": "2026-11-15.681",
+   "date": "2026-12-24",
+   "title": "Lighter on the server and the phone",
+   "text": "Saving the walking-route cache no longer makes other requests wait, and it saves at most every few seconds. Building a timetable fills in missing stop times faster. On the map, buses that are off screen no longer have their forecast position worked out, and finding the stops near a tapped point does one pass instead of two. Nothing looks different. This needs the API container recreated."
   }
  ]
 }

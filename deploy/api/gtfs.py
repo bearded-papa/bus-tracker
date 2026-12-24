@@ -126,18 +126,24 @@ def active_services(zf, day, exceptions=True):
 
 
 def fill_times(ts):
-    """Stops without a time get one interpolated between the neighbours that have one."""
-    known = [i for i, t in enumerate(ts) if t is not None]
-    if not known: return None
+    """Stops without a time get one interpolated between the neighbours that have one (one pass each way)."""
+    n = len(ts)
+    if not any(t is not None for t in ts): return None
+    prev, nxt, last = [None] * n, [None] * n, None
+    for i in range(n):
+        if ts[i] is not None: last = i
+        prev[i] = last
+    last = None
+    for i in range(n - 1, -1, -1):
+        if ts[i] is not None: last = i
+        nxt[i] = last
     for i, t in enumerate(ts):
         if t is not None: continue
-        before = [k for k in known if k < i]
-        after = [k for k in known if k > i]
-        if before and after:
-            a, b = before[-1], after[0]
+        a, b = prev[i], nxt[i]
+        if a is not None and b is not None:
             ts[i] = ts[a] + (ts[b] - ts[a]) * (i - a) / (b - a)
         else:
-            ts[i] = ts[(before or after)[-1 if before else 0]]
+            ts[i] = ts[a if a is not None else b]
     return [int(round(t)) for t in ts]
 
 

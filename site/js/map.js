@@ -311,9 +311,10 @@ setInterval(()=>{
   const bn=map.getBounds(),now=Date.now();
   for(const m of markers.values()){
     if(!m._fc||m._tw)continue;
+    const a=m.getLatLng();if(!bn.contains(a))continue;   // off screen: skip the forecast work too
     const p=fcPos(m,now);if(!p)continue;
-    const a=m.getLatLng();if(Math.abs(a.lat-p[0])<1e-6&&Math.abs(a.lng-p[1])<1e-6)continue;
-    if(bn.contains(a))m.setLatLng(p);   // only buses in view are moved; the rest catch up on their next report
+    if(Math.abs(a.lat-p[0])<1e-6&&Math.abs(a.lng-p[1])<1e-6)continue;
+    m.setLatLng(p);   // only buses in view are moved; the rest catch up on their next report
   }
 },250);
 setInterval(()=>{if(document.hidden)return;for(const m of markers.values()){const q=!!m._pos&&Date.now()-m._pos.t>STALEDASH*1000;if(q!==!!m._q){m._q=q;m.redraw()}}},1000);

@@ -654,5 +654,34 @@ class Http(unittest.TestCase):
                 providers.TOKENS.clear(); providers.TOKENS.update(keep[0]); m.KEY_ENV.update(keep[1])
 
 
+class WalkCacheSave(unittest.TestCase):
+    """The walk cache is saved outside the shared lock and not more often than every few seconds."""
+    def setUp(self):
+        self.keep = (m.WALK_FILE, m.WALK_SAVE_EVERY, dict(m.WALK_CACHE)); self.tmp = tempfile.mkdtemp()
+        m.WALK_FILE = self.tmp + "/walk-cache.json"; m._WALK_SAVE.update(last=0.0, timer=None)
+
+    def tearDown(self):
+        t = m._WALK_SAVE["timer"]
+        if t: t.cancel()
+        m._WALK_SAVE.update(last=0.0, timer=None)
+        m.WALK_FILE, m.WALK_SAVE_EVERY = self.keep[0], self.keep[1]; m.WALK_CACHE.clear(); m.WALK_CACHE.update(self.keep[2])
+
+    def test_save_does_not_hold_the_lock_and_includes_new_entries(self):
+        m.WALK_CACHE["v3:test"] = {"dist": 1}
+        seen = []
+        real = m.json.dump
+        def spy(obj, f, *a, **k):
+            seen.append(m.LOCK._is_owned()); return real(obj, f, *a, **k)
+        with unittest.mock.patch.object(m.json, "dump", spy):
+            m._walk_save_now()
+        self.assertEqual(seen, [False])   # the file was written with the lock released
+        self.assertEqual(json.load(open(m.WALK_FILE))["v3:test"], {"dist": 1})
+
+    def test_a_burst_of_misses_schedules_one_save(self):
+        m.WALK_SAVE_EVERY = 60.0; m._WALK_SAVE["last"] = time.time()
+        m._walk_save_soon(); first = m._WALK_SAVE["timer"]; m._walk_save_soon()
+        self.assertIsNotNone(first); self.assertIs(m._WALK_SAVE["timer"], first)   # the second miss reuses the scheduled save
+
+
 if __name__ == "__main__":
     unittest.main()
