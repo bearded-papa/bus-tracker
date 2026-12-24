@@ -65,9 +65,9 @@ jobs:
       - name: Page tests (Node)
         run: node --test deploy/js-tests/*.test.js
       - name: Screen checks (phone-sized browser, fake API)
-        # Opens the map, planner, saved repeats and settings at 393 px in dark and light and fails on a script error or sideways scrolling.
+        # Opens the map, planner, saved repeats and settings at 393 px in dark and light and fails on a script error or sideways scrolling; axe-core lists serious accessibility problems as warnings.
         run: |
-          npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0 axe-core@4.14.1
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node deploy/screen-tests/screens.js
 
