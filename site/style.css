@@ -1073,3 +1073,8 @@ html.dark .wx-banner{background:#23402f;color:#bfe8cd}html.dark .wx-banner.rain{
 html.dark .wx-card,html.dark .wx-msg{background:#252a36}html.dark .wx-hr.wet{background:#243553}html.dark .wx-hr small.wd{color:#aab0b8}html.dark .wx-hr small,html.dark .wx-day .r{color:#8ab4f8}
 html.dark .wx-day{border-color:#ffffff14}html.dark .wx-foot button,html.dark #pbody .wx-msg button{color:#8ab4f8;border-color:#6ea8fe;background:transparent}
 html.dark .wxl{background:#243553;color:#aecbfa}
+/* Contrast: deeper blue on the pale-blue chips and labels (light mode), lighter map credit in dark mode, underlined credit link. */
+html:not(.dark) #pbody .jtool:not(.sel),html:not(.dark) #pbody .jacts .jlbl:not(.del):not(.fol),html:not(.dark) #pbody .jsv.kr .jtag{color:#1557b0}
+html.dark .leaflet-control-attribution{color:#e8eaed}
+html.dark .leaflet-control-attribution a{color:#aecbfa}
+.leaflet-control-attribution a{text-decoration:underline}
