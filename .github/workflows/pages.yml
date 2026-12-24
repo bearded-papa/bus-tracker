@@ -1,0 +1,36 @@
+name: Project website
+# Publishes deploy/website (plus the markdown docs) to GitHub Pages.
+# It does nothing while the repository is private, and needs Pages switched on (Settings > Pages > Source: GitHub Actions).
+on:
+  push:
+    branches: [main]
+    paths: ['deploy/website/**', 'deploy/docs/**', 'README.md', 'ROADMAP.md', 'SECURITY.md', 'CONTRIBUTING.md', 'LICENSE', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh deploy/website/build.sh _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
