@@ -2251,6 +2251,12 @@
    "date": "2026-12-24",
    "title": "Manual brought up to date",
    "text": "The manual now covers two-factor sign-in, Telegram, Pushover and email alerts, Last bus and Get me home, \"Are you on this bus?\", the earlier bus notice, picking a stop on the map, text size, and the optional Bus history and Data archive pages. It is written from how the app is built and has not been checked against every real screen. Close and reopen the app once to pick up the new version."
+  },
+  {
+   "id": "2026-11-15.677",
+   "date": "2026-12-24",
+   "title": "Easier to read blue buttons and map credit",
+   "text": "The small blue buttons and labels on pale blue (Rename, Save route and similar) use a slightly deeper blue so they are easier to read, the map credit line is lighter in dark mode, and its link is underlined. Nothing else changes. Checked with an accessibility tool in a test browser, not yet on your phone. Close and reopen the app once to pick up the new version."
   }
  ]
 }
