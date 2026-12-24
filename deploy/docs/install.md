@@ -1,12 +1,12 @@
 # Installing and updating
 
-First run, HTTPS behind a reverse proxy, updating, and the older install that runs from the repository folders. The quick start is in the [README](../../README.md#installation-recommended-the-published-image).
+First run, HTTPS behind a reverse proxy, updating, and the older install that runs from the repository folders. The short version is the [Quick start in the README](../../README.md#quick-start-about-ten-minutes).
 
 ## First run, step by step
 
 A fresh install has no timetable and no saved data. The first account you create is the owner and an admin, and after its first sign-in a short set-up wizard walks you through the rest.
 
-1. **Start the stack.** Run the compose command from the Installation section of the [README](../../README.md#installation-recommended-the-published-image). You can set `BODS_API_KEY` first, or enter the key in the wizard instead.
+1. **Start the stack.** Run the three commands in the [Quick start](../../README.md#quick-start-about-ten-minutes) (download `compose.beta.yaml`, set the key, `docker compose up -d`). You can set `BODS_API_KEY` first, or enter the key in the wizard instead.
 2. **Check both containers are up.** `docker compose ps` should list `bus-tracker` and `bus-tracker-api` as running. `docker logs bus-tracker-api` should end with a line like `bus-tracker API on :8000`.
 3. **Create the first account.** Open `http://your-host:8080`. The page asks you to create an account.
 4. **Connect the bus data.** The wizard asks for a Bus Open Data Service key unless the stack already has one. It lists the steps and links to the site, where you register for a free account and copy the key from Account Settings. Paste it in, press Test, then Save key.
@@ -26,11 +26,29 @@ The Map data page lists towns in each English BODS region. Only the Yorkshire an
 
 Keys can also be passed as environment variables on the API container. The Keys page (Settings, then Keys, admin only) takes priority for what it holds, and the variables are the fallback. The full list is in [Technical notes](#technical-notes). Accounts that existed before the wizard was added are not asked to run it.
 
+## The image and its versions
+
+The project publishes one small image that holds both jobs: nginx with the site and proxy config, and the Python API. Each container is told which job to do (`command: ["web"]` or `command: ["api"]`, and the API runs as user 1000:1000), so web and API are always the same build. GitHub builds it for amd64 and arm64 as `ghcr.io/bearded-papa/bus-tracker:beta`.
+
+This is a **beta** image. The `beta` tag moves on every build of the main branch. Every build also gets a number that goes up each time, such as `0.3.0-beta.42`, and a `beta-<commit>` tag. The number is the one shown in the app (on the sign-in screen, in the account menu and, for admins, on the Status page; a hand-built image shows "dev").
+
+To pin a build you have tested, set `BUS_TRACKER_TAG` before starting, for example `export BUS_TRACKER_TAG=0.3.0-beta.42`. Left unset you get `beta`.
+
+Saved data and the timetable live in two named volumes, so a fresh install has nothing to `chown` and no pull service to set up. If the packages are private, run `docker login ghcr.io` first with a GitHub token that has `read:packages`.
+
+To build the image yourself instead, use `deploy/compose.yaml` with `docker compose -f deploy/compose.yaml up -d --build`.
+
+## Upgrading over an older install
+
+The images run as user 1000. If your `api-data` or `site-data` volume was created earlier while its folder was owned by root, sign-in fails with a message that the server can't save its data. The compose files now include a small `init-perms` container that fixes this on every start, so new installs and updates need nothing. If you use your own compose file, fix it once with `sudo chown -R 1000:1000 /var/lib/docker/volumes/<project>_api-data/_data /var/lib/docker/volumes/<project>_site-data/_data` (use the paths `docker inspect <api container>` shows under Mounts) and restart the API container. The API also checks both folders at start, and the admin Status page shows a red **Data folder** row naming the one it cannot write to.
+
 ## Behind a reverse proxy
 
 nginx listens on port 80 inside its container and sends security headers on every location. Put it behind any reverse proxy that terminates TLS. Add the public address to `PUBLIC_URL` (or the Keys page) so notifications link to the right place. Sign-in lockouts are counted per name and per address, using the last `X-Forwarded-For` entry, so make sure your proxy sets that header.
 
 ## Updating
+
+(If you downloaded just `compose.beta.yaml` as in the Quick start, leave out `deploy/` in the commands below.)
 
 ```sh
 docker compose -f deploy/compose.beta.yaml pull
