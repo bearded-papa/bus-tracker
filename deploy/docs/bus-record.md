@@ -9,9 +9,8 @@ The switch covers the recorder, the nightly archive, the proof and flush tools, 
 Order of control:
 
 1. `BUS_RECORD` on the API container: `1` for on, `0` for off. This wins over everything else.
-2. The choice saved from the admin-only page `bus-record.html` (open it by address; it has no link in the app).
-3. On, if the server already has a bus record (`history/history.sqlite` in the data folder), so a redeploy can never silently stop an existing recorder.
-4. Otherwise off.
+2. On, if the server already has a bus record (`history/history.sqlite` in the data folder), so a redeploy can never silently stop an existing recorder.
+3. Otherwise off.
 
 A change takes effect when the API container restarts. Nothing already saved is ever deleted. While it is off there is no recorder, no archive job, the two Admin rows are hidden, and the history calls answer "not found".
 
