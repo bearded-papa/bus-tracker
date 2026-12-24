@@ -21,6 +21,7 @@ ON_TIME = (-60, 300)                # seconds: from a minute early to five minut
 LOW_DISK = (1 << 30, 0.10)          # admins are told when less than 1 GB or 10% of the disk is free
 DAYFIX = 43200                      # seconds: a planned start more than this from the time the bus was recorded has the wrong date in the feed, so whole days are added or taken off
 REFKEYS = ("DatedVehicleJourneyRef", "VehicleJourneyRef", "BlockRef", "DirectionRef", "DestinationRef", "DestinationName", "OriginName", "DestinationAimedArrivalTime", "DataFrameRef")   # what else the feed says about a run, kept as it was sent
+ODD_ROWS, ODD_SHARE = 50, 0.2          # a company with this many suspect stop times in 24 hours, and this share of its times, gets a message to admins
 JUMP = 300                          # seconds of slack, on top of twice the time between two checks, before a leap along the trip counts as a bad position
 MAX_OFF = 300                       # metres: a bus further than this from its trip's line is not on it
 SUSPECT = (-900, 3600)                # seconds: a stop time more than 15 min early or an hour late is almost surely a bad match, so it is kept but left out of the averages and listed on its own
@@ -429,7 +430,7 @@ def watch(now):
     Also sends the check-in messages of the data-gathering plan when they come due."""
     check_stages(now)
     if not ST["notes"]["stale"] or not DEP["key"]: return
-    archive_watch(now)
+    archive_watch(now); feed_watch(now)
     if ST["on"] and ST["started"] and now - max(ST["last_bus"], ST["started"]) > STALE:
         if not ST["stale_told"]:
             ST["stale_told"] = now
@@ -439,6 +440,25 @@ def watch(now):
     if dk and dk["low"] and ST["disk_told"] != today:
         ST["disk_told"] = today
         tell("Server disk is nearly full", "Only %.1f GB is free, and the bus history file keeps growing. Make space or switch recording off in Admin, Bus history." % (dk["free"] / 1e9))
+
+
+def feed_watch(now):
+    """Once an hour, off the recorder's thread: tell admins (once a day per company) when a company has a lot of suspect stop times in the last 24 hours, which is how a feed quirk
+    like the hour-out planned starts shows up. The counts of ignored leaps and corrected dates are on Bus history."""
+    if now - ST.get("odd_at", 0) < 3600: return
+    ST["odd_at"] = now; today = datetime.date.fromtimestamp(now).isoformat()
+    def work():
+        try:
+            db = sqlite3.connect("file:%s?mode=ro" % dbpath(), uri=True, timeout=10)
+            try: rows = db.execute("SELECT operator, COUNT(*), SUM(NOT actual-planned BETWEEN ? AND ?) FROM stop_times WHERE actual>=? GROUP BY operator", (SUSPECT[0], SUSPECT[1], now - 86400)).fetchall()
+            finally: db.close()
+            for op, n, bad in rows:
+                bad = bad or 0; key = today + " " + (op or "?")
+                if bad >= ODD_ROWS and bad >= ODD_SHARE * n and key not in ST.setdefault("odd_told", set()):
+                    ST["odd_told"].add(key)
+                    tell("Bus times from %s look wrong" % (op or "one company"), "%d of %d stop times from %s in the last 24 hours are more than an hour late or 15 minutes early. That is usually the feed giving odd planned times, not real lateness. Open Admin, Bus history, Suspect times, and tap Show an example run." % (bad, n, op or "this company"))
+        except Exception as e: DEP["log"]("feed watch:", repr(e)[:120])
+    threading.Thread(target=work, daemon=True).start()
 
 
 def archive_watch(now):
@@ -498,7 +518,7 @@ def brief():
 # ---------- what the admin page shows ----------
 def status():
     out = {"on": ST["on"], "key": bool(DEP["key"]), "running": ST["running"], "last_poll": ST["last_poll"], "last_bus": ST["last_bus"], "polls": ST["polls"],
-           "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL, "notes": dict(ST["notes"]), "disk": disk(), "quiet": brief()["quiet"], "plan": plan(), "shifts": dict(SHIFT), "evidence": {k: dict(v) for k, v in EVID.items() if v["shift"] or v["other"]}}
+           "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL, "notes": dict(ST["notes"]), "disk": disk(), "quiet": brief()["quiet"], "plan": plan(), "feedcounts": {"jumps": ST.get("jumps", 0), "day_fixed": ST.get("day_fixed", 0)}, "shifts": dict(SHIFT), "evidence": {k: dict(v) for k, v in EVID.items() if v["shift"] or v["other"]}}
     try: size = os.path.getsize(dbpath())
     except OSError: size = 0
     out["file_bytes"] = size
@@ -573,6 +593,10 @@ def status():
         out["suspect_total"] = q("SELECT COUNT(*) FROM stop_times WHERE actual>=? AND NOT actual-planned BETWEEN ? AND ?", (wk, SUSPECT[0], SUSPECT[1]))[0][0]
         out["suspects"] = [{"route": r[0], "operator": r[1] or "?", "rows": r[2], "avg_late": round(r[3] / 60), "stop": names.get(r[4], r[4]), "buses": r[5]} for r in q(
             "SELECT route, operator, COUNT(*), AVG(actual-planned), MIN(stop), COUNT(DISTINCT vehicle) FROM stop_times WHERE actual>=? AND NOT actual-planned BETWEEN ? AND ? GROUP BY route, operator ORDER BY COUNT(*) DESC LIMIT 8", (wk, SUSPECT[0], SUSPECT[1]))]
+        ot = [(r[0], r[1] or "?", r[2], (r[3] or 0) / r[2], r[4] / 60) for r in q(
+            "SELECT route, operator, COUNT(*), SUM(actual-planned BETWEEN ? AND ?), AVG(actual-planned) FROM stop_times WHERE actual>=? AND actual-planned BETWEEN ? AND ? GROUP BY route, operator HAVING COUNT(*)>=100", (ON_TIME[0], ON_TIME[1], wk, SUSPECT[0], SUSPECT[1]))]
+        ot.sort(key=lambda x: x[3]); f = lambda x: {"route": x[0], "operator": x[1], "rows": x[2], "on_time": round(x[3], 3), "avg_late": round(x[4], 1)}
+        out["punctuality"] = {"routes": len(ot), "worst": [f(x) for x in ot[:5]], "best": [f(x) for x in ot[::-1][:5]] if len(ot) > 5 else []}     # routes with at least 100 usable stop times in 7 days
         if out["suspects"]:   # how much of each of those routes' times are suspect, to see which averages can be believed
             rts = sorted({x["route"] for x in out["suspects"]}); tot = {r[0]: r[1] for r in q("SELECT route, COUNT(*) FROM stop_times WHERE actual>=? AND route IN (%s) GROUP BY route" % ",".join("?" * len(rts)), (wk, *rts))}
             sus = {r[0]: r[1] for r in q("SELECT route, COUNT(*) FROM stop_times WHERE actual>=? AND route IN (%s) AND NOT actual-planned BETWEEN ? AND ? GROUP BY route" % ",".join("?" * len(rts)), (wk, *rts, SUSPECT[0], SUSPECT[1]))}

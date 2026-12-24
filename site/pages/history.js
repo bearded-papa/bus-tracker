@@ -34,6 +34,7 @@ export function initHistory(dep){
     row('Last check',when(h.last_poll));
     row('Newest bus record',when(h.last_bus));
     row('Request boxes',String(h.tiles||0)+' every '+h.poll_seconds+' s');
+    if(h.feedcounts&&(h.feedcounts.jumps||h.feedcounts.day_fixed))row('Since the server started: leaps ignored · dates corrected',(h.feedcounts.jumps||0)+' · '+(h.feedcounts.day_fixed||0));
     if(h.matched_share_inside!=null&&h.outside)row('Matched, buses starting inside your map area',Math.round(h.matched_share_inside*100)+'% ('+h.outside+' buses start outside it and cannot be matched)',h.matched_share_inside<.7?'stbad':'stok');
     if(h.matched_share!=null)row('Matched to a timetable trip',Math.round(h.matched_share*100)+'% ('+h.matched+' of '+(h.matched+h.unmatched)+' since the server started)',h.matched_share<.7?'stbad':'stok');
     if(h.errors)row('Failed checks since start',String(h.errors));
@@ -69,6 +70,12 @@ export function initHistory(dep){
       const nf=h.notfeed,c=el('div','wncard');c.append(el('b',null,'Not in the live feed'));
       c.append(el('small',null,(nf.n||nf.routes.length)+' routes ('+nf.trips+' of '+nf.of+' planned trips on '+h.closed_day+') use a name that the live feed has not shown since the server started, so no bus can be seen for them. They are counted here, not as missing buses, and left out of the adjusted percentage above.'));
       nf.routes.forEach(r=>{const w=el('div','strow');w.append(el('span',null,'Route '+r.route+(r.op?' ('+r.op+')':'')));w.append(el('b',null,r.trips+' trip'+(r.trips===1?'':'s')));c.append(w)});d.append(c);
+    }
+    if(h.punctuality&&(h.punctuality.worst||[]).length){   // routes with at least 100 usable stop times in 7 days, suspect times left out
+      const c=el('div','wncard');c.append(el('b',null,'Routes by punctuality, last 7 days'));
+      c.append(el('small',null,h.punctuality.routes+' routes have enough times to judge. Early days include times saved before the recorder fixes, so treat this as provisional.'));
+      const part=(t,l)=>{if(!l.length)return;c.append(el('small',null,t));l.forEach(o=>{const r=el('div','strow');r.append(el('span',null,'Route '+o.route+' ('+o.operator+')'));r.append(el('b',o.on_time<.6?'stbad':null,Math.round(o.on_time*100)+'% on time · '+(o.avg_late>0?o.avg_late+' min late':Math.abs(o.avg_late)+' min early')+' · '+o.rows+' times'));c.append(r)})};
+      part('Least punctual',h.punctuality.worst);part('Most punctual',h.punctuality.best);d.append(c);
     }
     if((h.operators||[]).length){   // last 7 days by bus company: on time = from a minute early to five minutes late
       const c=el('div','wncard');c.append(el('b',null,'By bus company, last 7 days'));
