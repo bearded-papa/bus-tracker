@@ -6,6 +6,13 @@
 
 **What you need.** A computer that can run Docker (a Raspberry Pi 4 or newer, a mini PC, a NAS or a cheap server all do) and a free BODS key. No programming, and nothing to build.
 
+## Requirements
+
+- Docker with Compose, on amd64 or arm64.
+- A free BODS API key (see Quick start).
+- A machine with at least 2 GB of memory. The server container is allowed up to 1.5 GB while it builds a regional timetable. A Yorkshire and the Humber build peaked at about 730 MB, the rest is headroom, and afterwards it needs much less.
+- Optional: an [OS Data Hub](https://osdatahub.os.uk/) key for street and place search, Gotify, ntfy, Telegram or Pushover for phone alerts, and a public address so alert links open the planned journey.
+
 ## Quick start
 
 You only need to **paste one compose file** into whatever you use to run Docker stacks (Portainer, Arcane, Dockge, Synology, or a `compose.yaml` file with `docker compose up -d`). There is nothing to clone, build or download.
@@ -46,7 +53,7 @@ services:
         max-size: 10m
         max-file: "3"
     ports:
-      - "8080:80"
+      - "8080:80"     # change the first number if port 8080 is already used on your machine
     volumes:
       - site-data:/usr/share/nginx/html/data:ro
     depends_on:
@@ -124,13 +131,19 @@ volumes:
 
 </details>
 
-2. **Open `http://<that machine>:8080`** and create the first account. It becomes the owner.
+   No stack manager? Save the text above as `compose.yaml` in an empty folder on the machine, then run `docker compose up -d` in that folder.
+
+2. **Open `http://<that machine>:8080`** and create the first account. It becomes the owner. (Plain `http://` is fine on your home network, but browsers only allow your location, installing it as an app and push notifications on **HTTPS**. For daily use put it behind a reverse proxy that serves HTTPS: see [Installing and updating](deploy/docs/install.md#behind-a-reverse-proxy).)
 3. **Follow the set-up wizard.** It asks for your free BODS key (register at [data.bus-data.dft.gov.uk](https://data.bus-data.dft.gov.uk/), then copy the key from Account Settings), lets you choose your towns, and downloads their timetables (about ten minutes the first time). Nothing else is needed.
 4. **Put it on your phone.** In the phone's browser menu choose **Add to home screen**.
 
 **Want train times too?** That is optional and needs a free Rail Data Marketplace account and, for automatic timetable delivery, one extra container (a fourth, with its block ready to paste): see [Trains](deploy/docs/trains.md).
 
-To update later, pull the image again and redeploy the stack (in a stack manager: pull and recreate; on the command line `docker compose pull && docker compose up -d`). Restart **both** containers.
+**Looking after it**
+
+- **Update:** pull the image again and redeploy the stack (in a stack manager: pull and recreate; on the command line `docker compose pull && docker compose up -d`). Recreate **both** containers.
+- **Pin a version once it works:** the `beta` tag moves on every build. Change `:beta` to a numbered version such as `:0.3.0-beta.42` to stay put. See [the image and its versions](deploy/docs/install.md#the-image-and-its-versions).
+- **Back up:** your data lives in the two volumes `api-data` and `site-data`. See [Backup and restore](deploy/docs/backup-restore.md) before big changes.
 
 Stuck? See [Installing and updating](deploy/docs/install.md) for every step in detail and [Troubleshooting](deploy/docs/troubleshooting.md). Putting it on the internet behind HTTPS is covered in [Installing and updating](deploy/docs/install.md#behind-a-reverse-proxy).
 
@@ -146,7 +159,7 @@ Stuck? See [Installing and updating](deploy/docs/install.md) for every step in d
 - **Alerts.** A notification shortly before a chosen bus, a daily alert for each saved repeat journey, and a disruptions page. Browser notifications work while the page is open. Gotify or ntfy reach the phone when it is closed.
 - **Real road lines.** Bus legs follow the shapes in the timetable feed; walks use street routes from OSRM, with openrouteservice as a fallback.
 - **Accounts.** Each person has their own places, alerts, settings and notification details. The first account created is the owner.
-- **Trains (optional).** With Rail Data Marketplace keys the map shows next trains at stations, and the planner can combine a bus with a train. Plans for tomorrow and later use a timetable file that can arrive by itself over SFTP. See [Trains](#trains-optional).
+- **Trains (optional).** With Rail Data Marketplace keys the map shows next trains at stations, and the planner can combine a bus with a train. Plans for tomorrow and later use a timetable file that can arrive by itself over SFTP. See [Trains](deploy/docs/trains.md).
 - **Beta notes.** Wrong-time reports with photos and permanent reference numbers.
 - **Manual.** A user guide in the site itself (`site/manual.html`).
 
@@ -165,13 +178,6 @@ Stuck? See [Installing and updating](deploy/docs/install.md) for every step in d
 ## Status
 
 Beta. Real-life testing began on 15 November 2026. Anything not yet checked against the real timetable on a real phone is unverified. One beta container image is published (see [Installing and updating](deploy/docs/install.md#the-image-and-its-versions)); the author's own install runs on it, with the web and API containers using the same image.
-
-## Requirements
-
-- Docker with Compose, on amd64 or arm64.
-- A free BODS API key (see Quick start).
-- About 1.5 GB of memory free for the API container while a regional timetable builds (a Yorkshire and the Humber build peaked at about 730 MB; the rest is headroom). Afterwards it needs much less.
-- Optional: an [OS Data Hub](https://osdatahub.os.uk/) key for street and place search, Gotify, ntfy, Telegram or Pushover for phone alerts, and a public address so alert links open the planned journey.
 
 ## Documentation
 

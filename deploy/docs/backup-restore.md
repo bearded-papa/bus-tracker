@@ -2,7 +2,7 @@
 
 **In the app.** Settings, then Data and backup, has a Download backup button. The file holds your saved journeys, favourites, places and daily alerts. It never contains keys or passwords. The same page restores a backup and reports on the health of the saved data.
 
-**Whole server.** Everything the API stores lives in `deploy/api-data/` (mounted as `/data`):
+**Whole server.** Everything the API stores lives in the Docker volume `api-data` (mounted as `/data`; in the older repo-folder install it is the folder `deploy/api-data/`). To copy a volume to a file, run `docker run --rm -v <stack name>_api-data:/data -v "$PWD":/backup busybox tar czf /backup/api-data.tar.gz -C /data .` (the volume's full name is `<stack name>_api-data`; `docker volume ls` shows it). What is in it:
 
 | Path | Holds |
 |---|---|
