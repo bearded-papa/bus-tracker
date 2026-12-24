@@ -2113,6 +2113,12 @@
    "date": "2026-12-24",
    "title": "Bus history: fix planned starts that carry yesterday's date",
    "text": "The example run for route 34 had every stop exactly 24 hours late: the feed gave yesterday's date with today's time of day. The recorder now moves a planned start that is more than 12 hours from the recorded time onto the right day (time of day unchanged), and the method log has a version 4 entry saying so. Runs already saved are not changed. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.649",
+   "date": "2026-12-24",
+   "title": "Bus history: keep what the feed says about each run",
+   "text": "For the planned starts that do not fit (route 135 ran steadily 220 minutes late, and others an hour or a day out), the feed also sends a journey reference, a block reference and where the run is going. The recorder now keeps these, exactly as sent, once for every new run, together with the planned start as the feed wrote it. The example run on Bus history shows them. Nothing uses them to match yet: after a day of data they can be compared with the timetable to see whether they identify the exact trip. Needs the API redeployed."
   }
  ]
 }

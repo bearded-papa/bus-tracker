@@ -20,6 +20,7 @@ STALE = 1800                        # seconds with no bus saved before admins ar
 ON_TIME = (-60, 300)                # seconds: from a minute early to five minutes late counts as on time (the usual UK measure)
 LOW_DISK = (1 << 30, 0.10)          # admins are told when less than 1 GB or 10% of the disk is free
 DAYFIX = 43200                      # seconds: a planned start more than this from the time the bus was recorded has the wrong date in the feed, so whole days are added or taken off
+REFKEYS = ("DatedVehicleJourneyRef", "VehicleJourneyRef", "BlockRef", "DirectionRef", "DestinationRef", "DestinationName", "OriginName", "DestinationAimedArrivalTime", "DataFrameRef")   # what else the feed says about a run, kept as it was sent
 JUMP = 300                          # seconds of slack, on top of twice the time between two checks, before a leap along the trip counts as a bad position
 MAX_OFF = 300                       # metres: a bus further than this from its trip's line is not on it
 SUSPECT = (-900, 3600)                # seconds: a stop time more than 15 min early or an hour late is almost surely a bad match, so it is kept but left out of the averages and listed on its own
@@ -106,6 +107,7 @@ def conn():
         CREATE TABLE IF NOT EXISTS gaps(started INTEGER, ended INTEGER, why TEXT);
         CREATE TABLE IF NOT EXISTS positions(ts INTEGER, vehicle TEXT, route TEXT, lat REAL, lon REAL, rec INTEGER);
         CREATE INDEX IF NOT EXISTS pos_ts ON positions(ts);
+        CREATE TABLE IF NOT EXISTS feed_refs(aimed INTEGER, route TEXT, origin TEXT, vehicle TEXT, first_rec INTEGER, raw_aimed TEXT, matched INTEGER, refs TEXT, PRIMARY KEY(aimed, route, origin, vehicle));
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);""")
         histproof.schema(c); histflush.schema(c); _db["c"] = c
         try: histproof.record_method(c)
@@ -148,7 +150,7 @@ def parse_feed(xml_bytes):
         try:
             out.append({"id": f.get("VehicleRef", ""), "line": f.get("PublishedLineName") or f.get("LineRef", ""), "op": f.get("OperatorRef", ""),
                         "origin": f.get("OriginRef", ""), "aimed": f.get("OriginAimedDepartureTime", ""), "lat": float(f["Latitude"]), "lon": float(f["Longitude"]),
-                        "time": f.get("RecordedAtTime", "")})
+                        "time": f.get("RecordedAtTime", ""), "ref": {k: f[k] for k in REFKEYS if f.get(k)}})
         except (KeyError, ValueError): pass
     return out
 
@@ -219,6 +221,12 @@ def _learn(d, by, b, a_secs, ref, loc, L):
     return False
 
 
+def _keep_refs(db, b, route, aimed_ep, rec_ep, matched):
+    """What the feed said about a new run besides the position, exactly as sent (the planned start as text, the journey and block references, where it is going), once per run.
+    Nothing here decides anything yet: it is kept so the references can be compared with the timetable's trips before any matching rule uses them."""
+    db.execute("INSERT OR IGNORE INTO feed_refs VALUES(?,?,?,?,?,?,?,?)", (aimed_ep, route, b["origin"], b["id"], rec_ep, b.get("aimed", ""), 1 if matched else 0, json.dumps(b.get("ref") or {}, ensure_ascii=False)))
+
+
 def why_unmatched(d, by, bus, aimed_secs):
     """Why no trip matched, in the order the rule checks it: 'area' (the bus starts outside the downloaded areas), 'line' (no trip of that route number in the timetable), 'start' (the route is there but no trip
     starts at the bus's first stop), 'time' (a trip starts there but not within two minutes of the planned time), 'operator' (the time fits but another company runs it)."""
@@ -258,8 +266,10 @@ def process(buses, now, d, mt, db=None):
                 w = why_unmatched(d, by, b, L.uk_secs(a) + sh); u.setdefault("why", {})[w] = u["why"].get(w, 0) + 1
                 if w == "area": ST["outside"] = ST.get("outside", 0) + 1; histproof.bump(a.astimezone(LON).strftime("%Y-%m-%d"), "outside")
                 if len(ST["unm"]) > 300: ST["unm"].pop(next(iter(ST["unm"])))
+            if not prev: _keep_refs(db, b, b["line"], aimed_ep, rec_ep, False)
             STATE[key] = {"rec": rec_ep, "ti": None, "k": None, "t": rec_ep}; continue
         trip = d["trips"][ti]
+        if not prev: _keep_refs(db, b, trip[0], aimed_ep, rec_ep, True)
         if not prev: ST["matched"] += 1; histproof.bump(a.astimezone(LON).strftime("%Y-%m-%d"), "matched")
         if not prev and not (trip[2] and b["op"]): ST["no_operator"] += 1   # one side gave no operator, so it could not be checked
         ref = L.uk_secs(rec)
@@ -577,7 +587,9 @@ def example(route):
             st = sorted(set(t[4] for t in DEP["tt"]()["trips"] if str(t[0]).lower() == route.lower() and t[3] == r[2]))
             near = [mid + x for x in st if min(abs(mid + x - r[0]), abs(mid + x - lo)) <= 7200]
         except Exception: near = []
-        return {"route": route, "operator": r[3], "vehicle": r[1], "aimed": r[0], "origin": names.get(r[2], r[2]), "suspect_rows": r[4], "seen": list(seen) if seen else [], "rows": rows, "trip_starts": near}
+        fr = db.execute("SELECT raw_aimed, refs FROM feed_refs WHERE aimed=? AND route=? AND origin=? AND vehicle=?", (r[0], route, r[2], r[1])).fetchone()
+        sent = {"planned start as sent": fr[0], **json.loads(fr[1] or "{}")} if fr else {}
+        return {"route": route, "operator": r[3], "vehicle": r[1], "aimed": r[0], "origin": names.get(r[2], r[2]), "suspect_rows": r[4], "seen": list(seen) if seen else [], "rows": rows, "trip_starts": near, "sent": sent}
     finally: db.close()
 
 
