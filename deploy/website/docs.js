@@ -15,9 +15,12 @@ const PAGES = {
   'technical-notes': ['Technical notes', 'Project', 'deploy/docs/technical-notes.md'],
   development: ['Development', 'Project', 'deploy/docs/development.md'],
   decisions: ['Decisions', 'Project', 'deploy/docs/DECISIONS.md'],
+  credits: ['Credits and data sources', 'Project', 'deploy/docs/credits.md'],
+  'how-this-was-built': ['How this was built', 'Project', 'deploy/docs/how-this-was-built.md'],
   roadmap: ['Roadmap', 'Project', 'ROADMAP.md'],
   contributing: ['Contributing', 'Project', 'CONTRIBUTING.md'],
   security: ['Security policy', 'Project', 'SECURITY.md'],
+  conduct: ['Code of conduct', 'Project', 'CODE_OF_CONDUCT.md'],
 };
 const byPath = Object.fromEntries(Object.entries(PAGES).map(([s, p]) => [p[2].toLowerCase(), s]));
 const $ = id => document.getElementById(id);

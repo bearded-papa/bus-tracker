@@ -198,8 +198,14 @@ Beta. Real-life testing began on 15 November 2026. Anything not yet checked agai
 | [Troubleshooting](deploy/docs/troubleshooting.md) | Common problems and fixes |
 | [Bus record and data archive](deploy/docs/bus-record.md) | Optional recorder and archive for lateness over time (off on a new server) |
 | [How it fits together](deploy/docs/architecture.md) | The parts, and a diagram |
+| [Credits and data sources](deploy/docs/credits.md) | The data and services the app uses, their terms, and what has not been checked |
+| [How this was built](deploy/docs/how-this-was-built.md) | The project is written with an AI coder, how it is checked, and what is unverified |
 | [Development](deploy/docs/development.md) and [Technical notes](deploy/docs/technical-notes.md) | Working on the code, environment variables, API notes, tests |
 | [Decisions](deploy/docs/DECISIONS.md) and [Roadmap](ROADMAP.md) | Why things are the way they are, and what is planned |
+
+## Support
+
+This is a one-person hobby project. Support is **best effort**: issues are read, but there is no promised reply time, and a fix may take a while or not happen. Please look at [Troubleshooting](deploy/docs/troubleshooting.md) first, and say what you tried and on what device.
 
 ## Licence and contributing
 
