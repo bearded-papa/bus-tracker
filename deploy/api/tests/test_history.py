@@ -244,6 +244,18 @@ class Recorder(unittest.TestCase):
         r = self.db.execute("SELECT planned, actual FROM stop_times").fetchall()
         self.assertEqual(len(r), 1); self.assertEqual(r[0][1] - r[0][0], 120)                      # two minutes late, not 24 hours
 
+    def test_what_the_feed_says_about_a_run_is_kept_once_and_shown_in_the_example(self):
+        b = bus("15:00:30", 53.6400, -1.8000); b["ref"] = {"DatedVehicleJourneyRef": "VJ42", "BlockRef": "B7"}
+        self.feed([b]); self.feed([dict(b, time="2026-12-22T15:01:00+00:00")])
+        r = self.db.execute("SELECT route, raw_aimed, matched, refs FROM feed_refs").fetchall()
+        self.assertEqual(len(r), 1); self.assertEqual(r[0][0], "12"); self.assertEqual(r[0][1], AIMED); self.assertEqual(r[0][2], 1); self.assertIn("VJ42", r[0][3])
+        import time as _t
+        ae = self.db.execute("SELECT aimed FROM feed_refs").fetchone()[0]; day = _t.strftime("%Y-%m-%d", _t.gmtime(_t.time()))
+        self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (day, "12", "NOCX", "O1", ae, "V1", 1, "B", int(_t.time()) - 4000, int(_t.time()) - 100, 30, "passed")); self.db.commit()
+        self.assertEqual(history.example("12")["sent"]["DatedVehicleJourneyRef"], "VJ42")                 # shown on the example run
+        u = bus("15:00:30", 53.6400, -1.8000, line="99", vid="V2"); u["ref"] = {"BlockRef": "B8"}
+        self.feed([u]); self.assertEqual(self.db.execute("SELECT matched FROM feed_refs WHERE route='99'").fetchone()[0], 0)    # an unmatched bus keeps its references too
+
     def test_a_new_timetable_file_keeps_running_buses_on_their_trips_and_never_raises(self):
         """At midnight a different timetable file is loaded: the remembered trip positions must follow the trips, not stay as list positions (that was an IndexError for nearly an hour)."""
         OTHER = ["99", "Elsewhere", "NOCX", "O9", 40000, [0, 1], [40000, 40300]]
