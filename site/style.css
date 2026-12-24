@@ -1039,3 +1039,8 @@ html.dark #gmh{background:#1a2028;color:#e8ecf1}html.dark #gmh .gmtag{background
 .arcdrive{margin:8px 0 10px;padding-bottom:6px;border-bottom:1px solid rgba(128,128,128,.25)}.arcdrive small{display:block;margin:4px 0}
 
 .hexbox{max-height:420px;overflow:auto;overscroll-behavior:contain;border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:4px 8px;margin:4px 0 8px}
+
+/* Offline look (pick D): header pill and a one-line note on live-time cards */
+#offpill{background:#f9ab00;color:#202124;border-radius:999px;padding:2px 10px;font:700 12px system-ui,sans-serif;margin-left:8px;white-space:nowrap}#offpill[hidden]{display:none}
+.offnote{font-size:12px;color:#8a5200;background:#f9ab0029;border-radius:8px;padding:4px 8px;margin:4px 0}
+html.dark .offnote{color:#fdd663}

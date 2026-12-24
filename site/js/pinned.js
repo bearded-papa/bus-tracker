@@ -84,7 +84,7 @@ function drawPinned(){
     x.onclick=()=>{try{sessionStorage.setItem('bt-pin-x','1')}catch(e){}drawPinned()};   // hidden until the pin button is tapped or the app is reopened
     const lbb=lbMk('button','pnsw pnlb','🌙 Last bus');lbb.type='button';lbb.onclick=()=>{lbMode='choose';lbDest=null;lbFrom=lastMe?'me':'stop';lbStopPt=null;lbErr='';lbSug=[];lbChoose(ch)};
     const hm=lbMk('button','pnsw pnlb pnhm','🏠 Home');hm.type='button';hm.setAttribute('aria-label','Get me home');hm.onclick=gmhRun;
-    h.append(t,hm,lbb,x);pinEl.append(h);
+    h.append(t,hm,lbb,x);pinEl.append(h);{const on=offNote();if(on)pinEl.append(on)}
     pinEl.append(pinSection(ch.si,ch.d,rowsFor(ch.si,pinBuses),true,false,pinLabel(ch.si,0),ch.known,ch.mins,ch.street));
     if(ch.partner)pinEl.append(pinSection(ch.partner.si,ch.partner.d,rowsFor(ch.partner.si,pinBuses),false,true,pinLabel(ch.partner.si,1),ch.known,ch.partner.mins,ch.partner.street,ch.partner.apart));
     else pinEl.append(lbMk('div','pnnone','No stop for the other direction nearby.'));
