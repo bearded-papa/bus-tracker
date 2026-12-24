@@ -206,6 +206,14 @@ class Recorder(unittest.TestCase):
         x = history.example("34"); self.assertEqual(x["vehicle"], "V9"); self.assertEqual(len(x["rows"]), 3); self.assertEqual(x["suspect_rows"], 2)
         self.assertEqual([r["suspect"] for r in x["rows"]], [False, True, True]); self.assertEqual(history.example("nope")["rows"], [])
 
+    def test_a_leap_along_the_trip_in_one_check_is_not_stamped_as_every_stop_passed(self):
+        history.ST["jumps"] = 0
+        self.feed([bus("15:00:30", 53.6400, -1.8000)])
+        self.feed([bus("15:01:00", 53.6500, -1.7800)])              # 30 s later the position is at the last stop: ten minutes of timetable in half a minute
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 0); self.assertEqual(history.ST["jumps"], 1)
+        self.feed([bus("15:02:00", 53.6500, -1.7800)])              # nothing more to record from there either
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 0)
+
     def test_a_new_timetable_file_keeps_running_buses_on_their_trips_and_never_raises(self):
         """At midnight a different timetable file is loaded: the remembered trip positions must follow the trips, not stay as list positions (that was an IndexError for nearly an hour)."""
         OTHER = ["99", "Elsewhere", "NOCX", "O9", 40000, [0, 1], [40000, 40300]]

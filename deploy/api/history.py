@@ -19,6 +19,7 @@ MAX_GAP = 600                       # seconds: two sightings further apart than 
 STALE = 1800                        # seconds with no bus saved before admins are told
 ON_TIME = (-60, 300)                # seconds: from a minute early to five minutes late counts as on time (the usual UK measure)
 LOW_DISK = (1 << 30, 0.10)          # admins are told when less than 1 GB or 10% of the disk is free
+JUMP = 300                          # seconds of slack, on top of twice the time between two checks, before a leap along the trip counts as a bad position
 MAX_OFF = 300                       # metres: a bus further than this from its trip's line is not on it
 SUSPECT = (-900, 3600)                # seconds: a stop time more than 15 min early or an hour late is almost surely a bad match, so it is kept but left out of the averages and listed on its own
 TILE = (0.6, 0.4)                   # largest request box, degrees (lon, lat); bigger areas are cut into tiles
@@ -246,6 +247,10 @@ def process(buses, now, d, mt, db=None):
         if loc is None or loc[0] > MAX_OFF:
             STATE[key] = {"rec": rec_ep, "ti": ti, "k": None, "t": rec_ep}; continue
         k = loc[1]
+        if prev and prev["k"] is not None and prev.get("s") is not None and 0 < rec_ep - prev["t"] <= MAX_GAP and loc[2] - prev["s"] > 2 * (rec_ep - prev["t"]) + JUMP:
+            # The position along the trip leapt further in one check than the timetable lets a bus travel in that time (a whole run was stamped within a minute on some routes).
+            # Record nothing and take this check as the new starting point, so the stops after it are timed from sightings that make sense.
+            STATE[key] = {"rec": rec_ep, "ti": ti, "k": k, "t": rec_ep, "s": loc[2]}; ST["jumps"] = ST.get("jumps", 0) + 1; continue
         if prev and prev["k"] is not None and 0 < rec_ep - prev["t"] <= MAX_GAP and k >= prev["k"] - 0.05:
             k0, t0, gap = prev["k"], prev["t"], rec_ep - prev["t"]; idx = trip[5]; tm = trip[6]
             todo = []
@@ -256,7 +261,7 @@ def process(buses, now, d, mt, db=None):
                 planned = aimed_ep + (tm[s] - trip[4])
                 db.execute("INSERT OR IGNORE INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                            (sdate, trip[0], trip[2] or b["op"], b["origin"], aimed_ep, b["id"], s, stops[idx[s]][0], planned, actual, gap, kind)); saved += 1
-        STATE[key] = {"rec": rec_ep, "ti": ti, "k": k, "t": rec_ep}
+        STATE[key] = {"rec": rec_ep, "ti": ti, "k": k, "t": rec_ep, "s": loc[2]}
     ST["rows"] += saved
     return saved
 
@@ -541,7 +546,13 @@ def example(route):
         rows = [{"idx": q[0], "stop": names.get(q[1], q[1]), "planned": q[2], "actual": q[3], "late": round((q[3] - q[2]) / 60, 1), "kind": q[4], "suspect": not (SUSPECT[0] <= q[3] - q[2] <= SUSPECT[1])}
                 for q in db.execute("SELECT stop_idx, stop, planned, actual, kind FROM stop_times WHERE aimed=? AND route=? AND origin=? AND vehicle=? ORDER BY stop_idx", (r[0], route, r[2], r[1]))]
         seen = db.execute("SELECT first_seen, last_seen, samples FROM runs WHERE aimed=? AND route=? AND origin=? AND vehicle=?", (r[0], route, r[2], r[1])).fetchone()
-        return {"route": route, "operator": r[3], "vehicle": r[1], "aimed": r[0], "origin": names.get(r[2], r[2]), "suspect_rows": r[4], "seen": list(seen) if seen else [], "rows": rows}
+        near, mid = [], 0
+        try:   # the timetable's other trips of this route from the same first stop, within two hours of the planned start or of the first recorded time: does one fit the bus better?
+            lo = rows[0]["actual"] if rows else r[0]; mid = int(datetime.datetime.fromtimestamp(r[0], DEP["lib"].LON).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+            st = sorted(set(t[4] for t in DEP["tt"]()["trips"] if str(t[0]).lower() == route.lower() and t[3] == r[2]))
+            near = [mid + x for x in st if min(abs(mid + x - r[0]), abs(mid + x - lo)) <= 7200]
+        except Exception: near = []
+        return {"route": route, "operator": r[3], "vehicle": r[1], "aimed": r[0], "origin": names.get(r[2], r[2]), "suspect_rows": r[4], "seen": list(seen) if seen else [], "rows": rows, "trip_starts": near}
     finally: db.close()
 
 

@@ -2089,6 +2089,12 @@
    "date": "2026-12-24",
    "title": "Bus history: show an example run for each suspect route",
    "text": "Each route in Suspect times now has a Show an example run button. It lists the worst run of that route over the last 7 days stop by stop, with the planned and recorded time of each stop and how far out it is, so you can see whether the whole run is shifted (a trip that runs at another time or pattern) or only some stops (a misjudged position along the route). Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.645",
+   "date": "2026-12-24",
+   "title": "Bus history: stop times no longer stamped all at once",
+   "text": "On some routes (384 and 325 in your example runs) every stop of a run was recorded within a minute, because the bus's position along the trip leapt to the far end in a single check. The recorder now ignores a leap that is longer than the timetable allows for the time between two checks and carries on from there, so those wrong times stop being saved. The example run also lists the timetable's other trips from the same first stop around that time, to help with the Bee Network routes (471, 163) that run about 70 minutes out. Needs the API redeployed; existing wrong rows stay in the suspect list."
   }
  ]
 }
