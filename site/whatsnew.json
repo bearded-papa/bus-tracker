@@ -2095,6 +2095,12 @@
    "date": "2026-12-24",
    "title": "Bus history: stop times no longer stamped all at once",
    "text": "On some routes (384 and 325 in your example runs) every stop of a run was recorded within a minute, because the bus's position along the trip leapt to the far end in a single check. The recorder now ignores a leap that is longer than the timetable allows for the time between two checks and carries on from there, so those wrong times stop being saved. The example run also lists the timetable's other trips from the same first stop around that time, to help with the Bee Network routes (471, 163) that run about 70 minutes out. Needs the API redeployed; existing wrong rows stay in the suspect list."
+  },
+  {
+   "id": "2026-11-15.646",
+   "date": "2026-12-24",
+   "title": "Bus history: fix planned times that a bus company gives an hour early",
+   "text": "Your example runs for routes 471 and 163 showed the buses running about 70 minutes late from the first stop, while the timetable has a trip starting two minutes before the bus really left. The feed gives that company's planned start an hour early. The recorder now notices when most new runs of a company only fit the timetable with an hour added, switches a +60 min correction on for that company, and says so on Bus history. Runs already saved are not changed. Needs the API redeployed."
   }
  ]
 }
