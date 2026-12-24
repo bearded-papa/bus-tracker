@@ -2137,6 +2137,12 @@
    "date": "2026-12-24",
    "title": "Bus history: not in the live feed, what changed, and how far to trust a route",
    "text": "Three additions to Bus history. Routes the live feed never names (Yellow Line to Green Line, 170, X99 and the like) are listed in their own Not in the live feed card and left out of an adjusted seen percentage, so they stop dragging the coverage figure down. A What changed in the recorder card lists each rule change from the method log, newest first, with what and why. And each suspect route now says what share of its own times are suspect, with a warning at a fifth or more. Needs the API redeployed."
+  },
+  {
+   "id": "2026-11-15.654",
+   "date": "2026-12-24",
+   "title": "Bus history: feed quirk messages and routes by punctuality",
+   "text": "Admins now get one message a day for any company with 50 or more suspect stop times (a fifth or more of its times) in the last 24 hours, which is how a feed quirk like the hour-out planned starts shows up. Bus history shows how many position leaps were ignored and how many planned dates were corrected since the server started. A new card ranks the least and most punctual routes over the last 7 days (at least 100 usable times each), marked as provisional while early data is still mixed in. Needs the API redeployed."
   }
  ]
 }

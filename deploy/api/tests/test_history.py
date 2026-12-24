@@ -180,6 +180,27 @@ class Recorder(unittest.TestCase):
             self.assertEqual(s["suspects"][0]["share"], 0.4)
         finally: history.ST["live"] = {}; history.ST["polls"] = polls
 
+    def test_a_company_with_lots_of_suspect_times_gets_one_message_a_day_and_routes_are_ranked(self):
+        import time as _t
+        now = int(_t.time()); told = []; real = history.tell; history.tell = lambda title, text: told.append((title, text))
+        try:
+            for i in range(60):   # 60 stop times 90 minutes late: a feed quirk
+                self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "36", "BAD", "O1", i, "V2", 1, "B", now - 5400, now, 30, "passed"))
+            for i in range(120):  # 120 on time ones on route 12 and 120 five-minute-late ones on route 14
+                self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "12", "OKX", "O1", 1000 + i, "V1", 1, "B", now - 60, now, 30, "passed"))
+                self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "14", "OKX", "O1", 2000 + i, "V3", 1, "B", now - 600, now, 30, "passed"))
+            self.db.commit(); history.ST["odd_at"] = 0; history.ST["odd_told"] = set()
+            history.feed_watch(now)
+            for _ in range(60):
+                if told: break
+                _t.sleep(0.05)
+            self.assertEqual(len(told), 1); self.assertIn("BAD", told[0][0])
+            history.ST["odd_at"] = 0; history.feed_watch(now); _t.sleep(0.5); self.assertEqual(len(told), 1)       # not again the same day
+            p = history.status()["punctuality"]
+            self.assertEqual((p["worst"][0]["route"], p["worst"][0]["on_time"]), ("14", 0.0)); self.assertEqual(p["routes"], 2)   # route 36 is all suspect, so it is not ranked
+            self.assertIn("feedcounts", history.status())
+        finally: history.tell = real
+
     def test_unmatched_buses_are_counted_once_per_run_and_listed(self):
         for t in ("15:01:00", "15:01:30", "15:02:00"): self.feed([bus(t, 53.6410, -1.8000, line="99", vid="V9")])   # the same unmatched bus on three checks
         self.assertEqual(history.ST["unmatched"], 1)
