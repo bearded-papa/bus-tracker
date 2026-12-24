@@ -183,6 +183,8 @@ Stuck? See [Installing and updating](deploy/docs/install.md) for every step in d
 
 Beta. Real-life testing began on 15 November 2026. Anything not yet checked against the real timetable on a real phone is unverified. One beta container image is published (see [Installing and updating](deploy/docs/install.md#the-image-and-its-versions)); the author's own install runs on it, with the web and API containers using the same image.
 
+<sub>The Releases page also lists an "Android test build". It is a private test of a phone app wrapper, it is not supported, and it may not work. Please ignore it unless you are helping to test it.</sub>
+
 ## Documentation
 
 | Page | What is in it |
