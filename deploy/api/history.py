@@ -27,6 +27,8 @@ DEP = {"lib": None, "key": "", "log": print, "data": "/data", "boxes": lambda: [
 LOCK = threading.Lock()
 ST = {"on": True, "running": False, "last_poll": 0, "last_bus": 0, "polls": 0, "errors": 0, "error": "", "buses": 0, "matched": 0, "unmatched": 0,
       "no_operator": 0, "stale_told": 0, "disk_told": "", "daily_told": "", "notes": {"stale": True, "daily": True}, "since": 0, "stages_told": [], "unm": {}, "live": {}, "rows": 0, "tiles": 0, "pruned": 0, "down_since": 0, "started": 0}
+SHIFT = {}          # operator -> seconds to add to the planned start the feed gives (a feed whose planned times run an hour out; learned from the buses, see _learn)
+EVID = {}           # operator -> counts of new runs that fit the timetable as given, only with the hour added, or neither
 STATE = {}          # (vehicle, route, origin, aimed epoch) -> last sighting of that run
 IDX = {"mt": None, "by": {}, "ids": frozenset(), "trips": None}     # timetable index: (route lower, origin) -> [(start secs, trip index)]
 _db = {"c": None}
@@ -45,6 +47,7 @@ def init(data, key, log, boxes, timetable, lib):
         with open(cfgpath()) as f: c = json.load(f)
         ST["since"] = int(c.get("since") or 0); ST["stages_told"] = [int(x) for x in c.get("stages_told") or []]
         ST["daily_told"] = str(c.get("daily_told") or "")   # kept across restarts: the daily summary must not be sent again each time the stack is redeployed
+        SHIFT.update({str(k): int(v) for k, v in (c.get("shift") or {}).items()})
         ST["on"] = bool(c.get("on", True)); ST["notes"] = {"stale": bool(c.get("stale", True)), "daily": bool(c.get("daily", True))}
     except (OSError, ValueError): ST["on"] = True
 
@@ -60,7 +63,7 @@ STAGES = [
 def save_cfg():
     os.makedirs(hdir(), exist_ok=True)
     tmp = cfgpath() + ".tmp"
-    with open(tmp, "w") as f: json.dump({"on": ST["on"], **ST["notes"], "since": ST["since"], "stages_told": ST["stages_told"], "daily_told": ST["daily_told"]}, f)
+    with open(tmp, "w") as f: json.dump({"on": ST["on"], **ST["notes"], "since": ST["since"], "stages_told": ST["stages_told"], "daily_told": ST["daily_told"], "shift": SHIFT}, f)
     os.replace(tmp, cfgpath())
 
 
@@ -197,6 +200,23 @@ def match(d, by, bus, aimed_secs):
     return best
 
 
+def _learn(d, by, b, a_secs, ref, loc, L):
+    """Some feeds give a planned start an hour out (route 471 and 163: every bus an hour or more late from its first stop, yet the timetable has a trip starting two minutes before the bus really left).
+    For each new run that looks an hour late, check whether the trip an hour later fits the bus instead; when most of a company's new runs only fit with the hour added, add it from then on.
+    Returns True when the correction has just been switched on."""
+    op = b["op"] or "?"; e = EVID.setdefault(op, {"ok": 0, "shift": 0, "other": 0}); late = ref - loc[2]
+    if late <= 2700:
+        if late >= -900: e["ok"] += 1
+        return False
+    ti = match(d, by, b, a_secs + 3600)
+    l2 = L.locate(d, d["trips"][ti], b, ref) if ti is not None else None
+    if l2 is not None and l2[0] <= MAX_OFF and abs(ref - l2[2]) <= 1800: e["shift"] += 1
+    else: e["other"] += 1
+    if e["shift"] >= 8 and e["shift"] >= 4 * e["ok"] and op not in SHIFT and op != "?":
+        SHIFT[op] = 3600; save_cfg(); DEP["log"]("history: %s planned times look an hour out (%s), adding an hour" % (op, e)); return True
+    return False
+
+
 def why_unmatched(d, by, bus, aimed_secs):
     """Why no trip matched, in the order the rule checks it: 'area' (the bus starts outside the downloaded areas), 'line' (no trip of that route number in the timetable), 'start' (the route is there but no trip
     starts at the bus's first stop), 'time' (a trip starts there but not within two minutes of the planned time), 'operator' (the time fits but another company runs it)."""
@@ -218,7 +238,7 @@ def process(buses, now, d, mt, db=None):
         if not b["aimed"] or not b["time"]: continue
         a = L.parse_time(b["aimed"]); rec = L.parse_time(b["time"])
         if not a or not rec: continue
-        aimed_ep, rec_ep = int(a.timestamp()), int(rec.timestamp())
+        sh = SHIFT.get(b["op"] or "?", 0); aimed_ep, rec_ep = int(a.timestamp()) + sh, int(rec.timestamp())
         ST["buses"] += 1; ST["last_bus"] = max(ST["last_bus"], rec_ep)
         lv = ST["live"].setdefault(b["op"] or "?", {})      # which line names the feed uses, per company, for the zero-seen diagnostics
         if b["line"] in lv or len(lv) < 80: lv[b["line"]] = lv.get(b["line"], 0) + 1
@@ -227,11 +247,11 @@ def process(buses, now, d, mt, db=None):
         prev = STATE.get(key)
         if prev and prev["rec"] == rec_ep: continue            # the same position again
         db.execute("INSERT INTO positions VALUES(?,?,?,?,?,?)", (now, b["id"], b["line"], b["lat"], b["lon"], rec_ep))
-        ti = prev["ti"] if prev else match(d, by, b, L.uk_secs(a))
+        ti = prev["ti"] if prev else match(d, by, b, L.uk_secs(a) + sh)
         if ti is None:
             if not prev:   # once per run, like the matched count, so the share is fair (a bus that never matches is seen on every check)
                 ST["unmatched"] += 1; histproof.bump(a.astimezone(LON).strftime("%Y-%m-%d"), "unmatched"); u = ST["unm"].setdefault(b["line"], {"n": 0, "op": b["op"], "origin": b["origin"], "why": {}}); u["n"] += 1; u["op"], u["origin"] = b["op"], b["origin"]
-                w = why_unmatched(d, by, b, L.uk_secs(a)); u.setdefault("why", {})[w] = u["why"].get(w, 0) + 1
+                w = why_unmatched(d, by, b, L.uk_secs(a) + sh); u.setdefault("why", {})[w] = u["why"].get(w, 0) + 1
                 if w == "area": ST["outside"] = ST.get("outside", 0) + 1; histproof.bump(a.astimezone(LON).strftime("%Y-%m-%d"), "outside")
                 if len(ST["unm"]) > 300: ST["unm"].pop(next(iter(ST["unm"])))
             STATE[key] = {"rec": rec_ep, "ti": None, "k": None, "t": rec_ep}; continue
@@ -240,7 +260,8 @@ def process(buses, now, d, mt, db=None):
         if not prev and not (trip[2] and b["op"]): ST["no_operator"] += 1   # one side gave no operator, so it could not be checked
         ref = L.uk_secs(rec)
         loc = L.locate(d, trip, b, ref)
-        sdate = a.astimezone(LON).strftime("%Y-%m-%d")
+        sdate = datetime.datetime.fromtimestamp(aimed_ep, LON).strftime("%Y-%m-%d")
+        if not prev and not sh and loc is not None and loc[0] <= MAX_OFF: _learn(d, by, b, L.uk_secs(a), ref, loc, L)
         if not prev:
             db.execute("INSERT OR IGNORE INTO runs VALUES(?,?,?,?,?,?,?,?,?)", (sdate, trip[0], trip[2] or b["op"], b["origin"], aimed_ep, b["id"], rec_ep, rec_ep, 0))
         db.execute("UPDATE runs SET last_seen=?, samples=samples+1 WHERE aimed=? AND route=? AND origin=? AND vehicle=?", (rec_ep, aimed_ep, trip[0], b["origin"], b["id"]))
@@ -463,7 +484,7 @@ def brief():
 # ---------- what the admin page shows ----------
 def status():
     out = {"on": ST["on"], "key": bool(DEP["key"]), "running": ST["running"], "last_poll": ST["last_poll"], "last_bus": ST["last_bus"], "polls": ST["polls"],
-           "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL, "notes": dict(ST["notes"]), "disk": disk(), "quiet": brief()["quiet"], "plan": plan()}
+           "errors": ST["errors"], "error": ST["error"], "tiles": ST["tiles"], "poll_seconds": POLL, "notes": dict(ST["notes"]), "disk": disk(), "quiet": brief()["quiet"], "plan": plan(), "shifts": dict(SHIFT), "evidence": {k: dict(v) for k, v in EVID.items() if v["shift"] or v["other"]}}
     try: size = os.path.getsize(dbpath())
     except OSError: size = 0
     out["file_bytes"] = size

@@ -68,6 +68,7 @@ export function initHistory(dep){
     }
     if((h.suspects||[]).length){   // far too early or late to be real: probably matched to the wrong trip, and left out of the averages above
       const c=el('div','wncard');c.append(el('b',null,'Suspect times (not in the averages)'));
+      Object.keys(h.shifts||{}).forEach(op=>c.append(el('small',null,'Planned times for '+op+' are corrected by +'+Math.round(h.shifts[op]/60)+' min: the feed gives them an hour early, and about every bus of that company only fits the timetable with the hour added. Runs saved before this was switched on are not changed.')));
       c.append(el('small',null,(h.suspect_total||0).toLocaleString('en-GB')+' stop times in the last 7 days were more than an hour late or 15 minutes early, which is probably a bus matched to the wrong trip. Most affected routes first; tell Build what you see here.'));
       const hm=t=>new Date(t*1000).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
       h.suspects.forEach(o=>{

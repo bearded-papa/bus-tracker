@@ -214,6 +214,27 @@ class Recorder(unittest.TestCase):
         self.feed([bus("15:02:00", 53.6500, -1.7800)])              # nothing more to record from there either
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM stop_times").fetchone()[0], 0)
 
+    def test_a_company_whose_planned_start_runs_an_hour_out_is_corrected_once_enough_buses_show_it(self):
+        history.SHIFT.clear(); history.EVID.clear()
+        EARLY = ["12", "Town", "NOCX", "O1", 50400, [0, 1, 2], [50400, 50700, 51000]]          # the trip an hour before: 14:00
+        D2 = {"date": "2026-12-22", "stops": STOPS, "trips": [EARLY, TRIP]}
+        def one(vid, t, lat, lon, aimed): b = bus(t, lat, lon, vid=vid); b["aimed"] = aimed; return b
+        for i in range(8):                                                                       # the feed says 14:00; the bus really starts the 15:00 trip
+            history.process([one("V%d" % i, "15:00:30", 53.6400, -1.8000, "2026-12-22T14:00:00+00:00")], self.now + 7200, D2, 1, self.db)
+        self.assertEqual(history.SHIFT.get("NOCX"), 3600)
+        history.process([one("V9", "15:00:30", 53.6400, -1.8000, "2026-12-22T14:00:00+00:00")], self.now + 7300, D2, 1, self.db)
+        history.process([one("V9", "15:02:00", 53.6410, -1.8000, "2026-12-22T14:00:00+00:00")], self.now + 7400, D2, 1, self.db)
+        r = self.db.execute("SELECT planned, actual FROM stop_times WHERE vehicle='V9'").fetchall()
+        self.assertEqual(len(r), 1); self.assertEqual(r[0][1] - r[0][0], 120)                   # planned 15:00, left 15:02: two minutes late, not an hour
+        history.SHIFT.clear(); history.EVID.clear()
+
+    def test_buses_that_fit_the_timetable_as_given_never_switch_a_correction_on(self):
+        history.SHIFT.clear(); history.EVID.clear()
+        for i in range(12):
+            history.process([bus("15:00:30", 53.6400, -1.8000, vid="W%d" % i)], self.now + 7200, D, 1, self.db)
+        self.assertEqual(history.SHIFT, {}); self.assertEqual(history.EVID["NOCX"]["ok"], 12)
+        history.EVID.clear()
+
     def test_a_new_timetable_file_keeps_running_buses_on_their_trips_and_never_raises(self):
         """At midnight a different timetable file is loaded: the remembered trip positions must follow the trips, not stay as list positions (that was an IndexError for nearly an hour)."""
         OTHER = ["99", "Elsewhere", "NOCX", "O9", 40000, [0, 1], [40000, 40300]]
