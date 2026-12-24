@@ -19,6 +19,7 @@ MAX_GAP = 600                       # seconds: two sightings further apart than 
 STALE = 1800                        # seconds with no bus saved before admins are told
 ON_TIME = (-60, 300)                # seconds: from a minute early to five minutes late counts as on time (the usual UK measure)
 LOW_DISK = (1 << 30, 0.10)          # admins are told when less than 1 GB or 10% of the disk is free
+DAYFIX = 43200                      # seconds: a planned start more than this from the time the bus was recorded has the wrong date in the feed, so whole days are added or taken off
 JUMP = 300                          # seconds of slack, on top of twice the time between two checks, before a leap along the trip counts as a bad position
 MAX_OFF = 300                       # metres: a bus further than this from its trip's line is not on it
 SUSPECT = (-900, 3600)                # seconds: a stop time more than 15 min early or an hour late is almost surely a bad match, so it is kept but left out of the averages and listed on its own
@@ -240,6 +241,8 @@ def process(buses, now, d, mt, db=None):
         a = L.parse_time(b["aimed"]); rec = L.parse_time(b["time"])
         if not a or not rec: continue
         sh = SHIFT.get(b["op"] or "?", 0); aimed_ep, rec_ep = int(a.timestamp()) + sh, int(rec.timestamp())
+        if abs(rec_ep - aimed_ep) > DAYFIX:      # route 34 gave every stop exactly a day late: the feed's planned start carried yesterday's date. The time of day is right, so only the date is moved.
+            aimed_ep += 86400 * round((rec_ep - aimed_ep) / 86400); ST["day_fixed"] = ST.get("day_fixed", 0) + 1
         ST["buses"] += 1; ST["last_bus"] = max(ST["last_bus"], rec_ep)
         lv = ST["live"].setdefault(b["op"] or "?", {})      # which line names the feed uses, per company, for the zero-seen diagnostics
         if b["line"] in lv or len(lv) < 80: lv[b["line"]] = lv.get(b["line"], 0) + 1
