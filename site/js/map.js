@@ -147,7 +147,7 @@ function drawLegend(ops){
   const h=document.createElement('button');h.className='lgh';h.setAttribute('aria-expanded',legOpen?'true':'false');
   h.textContent='🚌 '+ops.size+(ops.size===1?' operator':' operators')+(hid?' · '+hid+' hidden':'')+' '+(legOpen?'⌄':'⌃');
   h.onclick=e=>{e.stopPropagation();legOpen=!legOpen;drawLegend(legOps)};legend.appendChild(h);
-  if(legOpen)[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';d.innerHTML=`<i style="background:${colour(o)}"></i>${esc(o)}`;d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load(true)};legend.appendChild(d)});
+  if(legOpen)[...ops].sort().forEach(o=>{const d=document.createElement('div');if(hidden.has(o))d.className='off';{const sw=document.createElement('i');sw.style.background=colour(o);d.append(sw,document.createTextNode(o))}d.onclick=()=>{hidden.has(o)?hidden.delete(o):hidden.add(o);load(true)};legend.appendChild(d)});
 }
 // A bus drawn straight onto the map canvas: rounded body, windscreen, wheels, and the route number when zoomed in.
 // Drawn a bit smaller with a mouse; the tap area (_w, _h) is not scaled, so phones are unchanged.
