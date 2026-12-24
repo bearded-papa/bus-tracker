@@ -2263,6 +2263,12 @@
    "date": "2026-12-24",
    "title": "Bus history: suspect times by day and a check report",
    "text": "For admins with the bus record on: Bus history now shows the share of suspect times for each day, with the worst routes of each, so you can see whether a recorder change brings the newer days down. A new Check report card gives one plain-text page (copy or download) with what is needed to check the recorder, plus a collapsible prompt you can paste, with the report, into your own AI assistant. The report holds no bus positions and no personal data. Checked in a test browser with made-up figures, not yet on your real data. This needs the API and web containers recreated; close and reopen the app once."
+  },
+  {
+   "id": "2026-11-15.679",
+   "date": "2026-12-24",
+   "title": "Check report shows small shares correctly",
+   "text": "In the Bus history Check report, the share of suspect times for each day showed as 0% because it is a very small share of all stop times. It now shows two decimals, for example 0.18%. This needs the API container recreated."
   }
  ]
 }

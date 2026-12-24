@@ -566,7 +566,7 @@ def check_report(h, now=None):
     for m in ((h.get("proof") or {}).get("method_log") or []): L.append("- version %s, %s: %s" % (m.get("version"), stamp(m.get("at")), (m.get("what") or "")[:400]))
     L += ["", "SUSPECT TIMES (more than an hour late or 15 minutes early; probably a bus matched to the wrong trip)", "Last 7 days: %s" % h.get("suspect_total")]
     for x in h.get("suspect_days") or []:
-        L.append("- %s: %s of %s (%s)%s" % (x["date"], x["suspect"], x["rows"], pct(x["share"]), "  worst: " + ", ".join("%s %s" % (w["route"], pct(w["share"])) for w in x["worst"]) if x["worst"] else ""))
+        L.append("- %s: %s of %s (%s)%s" % (x["date"], x["suspect"], x["rows"], ("%.2f%%" % (x["share"] * 100)) if x["share"] is not None else "n/a", "  worst: " + ", ".join("%s %s" % (w["route"], pct(w["share"])) for w in x["worst"]) if x["worst"] else ""))
     L.append("By route, last 7 days:")
     for x in (h.get("suspects") or [])[:12]: L.append("- route %s (%s): %s times, %s buses, %+d min on average, %s of its times suspect" % (x["route"], x["operator"], x["rows"], x["buses"], x["avg_late"], pct(x.get("share"))))
     L += ["", "TIMES RECORDING STOPPED (latest first)"]
