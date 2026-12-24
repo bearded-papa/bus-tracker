@@ -6,6 +6,8 @@
 
 **What you need.** A computer that can run Docker (a Raspberry Pi 4 or newer, a mini PC, a NAS or a cheap server all do) and a free BODS key. No programming, and nothing to build.
 
+**Website and docs:** [bearded-papa.github.io/bus-tracker](https://bearded-papa.github.io/bus-tracker/)
+
 **Jump to:** [Features](#features) · [What you need](#requirements) · [Quick start](#quick-start) · [All documentation](#documentation)
 
 ## Screenshots
