@@ -12,35 +12,6 @@
 
 const FALLBACK = { lat: 53.645, lon: -1.78, name: 'Huddersfield' };   // used only when there is no location and no Home or Work
 
-const CSS = `
-.wx-bar{display:flex;align-items:center;gap:8px}.wx-find{flex:1;min-width:0;display:flex;align-items:center;height:44px;border:1px solid #c8ccd2;border-radius:22px;background:#f6f7f9;padding:0 6px 0 14px;gap:8px;color:#5f6368}.wx-find:focus-within{border-color:#1a73e8;background:#fff}.wx-find.set input{font-weight:500}.wx-find .ic{display:flex;flex:none}.wx-find input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:15px;color:#202124;padding:0}#pbody .wx-loc-btn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #1a73e8;background:#fff;color:#1a73e8;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}#pbody .wx-loc-btn.on{background:#1a73e8;color:#fff}.wx-res{display:flex;flex-direction:column;gap:6px;margin-top:8px}#pbody .wx-res button{text-align:left;border:1px solid #c8ccd2;background:#fff;color:#222;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}#pbody .wx-res button small{display:block;opacity:.7;font-size:12px}
-.wx-loc{font-size:13px;opacity:.8;margin:6px 2px 0}
-.wx-hero{display:flex;align-items:center;gap:12px;color:#fff;border-radius:14px;padding:14px 16px;margin-top:8px;background:linear-gradient(135deg,#1a73e8,#1558b0)}
-.wx-hero .hi{font-size:30px;width:50px;height:50px;border-radius:12px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex:none}
-.wx-hero b{display:block;font-size:34px;font-weight:600;line-height:1.1}.wx-hero small{display:block;font-size:13px;opacity:.92}
-.wx-banner{margin-top:8px;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;background:#e6f4ea;color:#0d5c2a}
-.wx-banner.rain{background:#fde7ae;color:#5a4300}
-.wx-card{margin-top:8px;background:#f8f9fa;border-radius:12px;padding:10px 12px}
-.wx-card h3{margin:0 0 6px;font-size:15px;font-weight:600}
-.wx-strip{display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
-.wx-hr{flex:1 0 54px;text-align:center;font-size:12px;padding:6px 0;border-radius:8px}
-.wx-hr i{display:block;font-style:normal;font-size:18px;margin:3px 0}.wx-hr b{display:block;font-size:13px}
-.wx-hr small{display:block;color:#1a73e8;font-weight:600}.wx-hr small.wd{color:#5f6368;font-weight:400;font-size:11px}.wx-hr.now{box-shadow:inset 0 0 0 2px #1a73e8}.wx-hr.wet{background:#dbe8fd}
-.wx-day{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #eee;font-size:14px}.wx-day:first-of-type{border:0}
-.wx-day .d{width:44px;font-weight:600}.wx-day .i{width:26px;font-size:18px}.wx-day .r{flex:1;color:#1a73e8;font-size:12px}
-.wx-day .t{font-variant-numeric:tabular-nums}.wx-day .t span{opacity:.6}
-.wx-foot{margin:8px 0 4px;font-size:11px;opacity:.7;text-align:center;line-height:1.4}
-#pbody .wx-foot button{border:0;background:none;box-shadow:none;color:#1a73e8;font:inherit;font-size:11px;text-decoration:underline;cursor:pointer;padding:0 0 0 4px;margin:0;display:inline;min-height:0}
-.wx-msg{margin-top:10px;padding:14px;border-radius:12px;background:#f8f9fa;font-size:14px;line-height:1.4;text-align:center}
-#pbody .wx-msg button{margin-top:8px;border:1px solid #1a73e8;background:#fff;color:#1a73e8;border-radius:16px;padding:6px 14px;font:inherit;cursor:pointer}
-.wxl{margin:6px 14px 0;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:600;background:#e8f0fe;color:#174ea6;cursor:pointer}
-html.dark #pbody .wx-res button{background:#252a36;border-color:#3a4150;color:#e6e8ee}html.dark .wx-find{background:#252a36;border-color:#3a4150;color:#9aa0a6}html.dark .wx-find:focus-within{background:#1b1f29;border-color:#6ea8fe}html.dark .wx-find input{color:#e6e8ee}html.dark #pbody .wx-loc-btn{background:transparent;border-color:#6ea8fe;color:#6ea8fe}html.dark #pbody .wx-loc-btn.on{background:#1a73e8;color:#fff}
-html.dark .wx-banner{background:#23402f;color:#bfe8cd}html.dark .wx-banner.rain{background:#4a3d1e;color:#f6dca0}
-html.dark .wx-card,html.dark .wx-msg{background:#252a36}html.dark .wx-hr.wet{background:#243553}html.dark .wx-hr small.wd{color:#aab0b8}html.dark .wx-hr small,html.dark .wx-day .r{color:#8ab4f8}
-html.dark .wx-day{border-color:#ffffff14}html.dark .wx-foot button,html.dark #pbody .wx-msg button{color:#8ab4f8;border-color:#6ea8fe;background:transparent}
-html.dark .wxl{background:#243553;color:#aecbfa}
-`;
-
 const pad = n => String(n).padStart(2, '0');
 const hhmm = secs => pad(Math.floor(secs / 3600) % 24) + ':' + pad(Math.floor(secs % 3600 / 60));
 const clock = unix => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }).format(new Date(unix * 1000));
@@ -49,7 +20,6 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const isWet = h => (h.mm || 0) >= 0.2 || (h.pp || 0) >= 60;   // the same rule as the server uses for the banner
 
 export function initWeather(cx) {
-  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   let place = 'here', seq = 0, picked = null, found = null;   // picked: a searched place {lat, lon, name}; found: the results list on show
   const cache = new Map();   // url -> [time, data]: stops a quick tap-through of the chips (or the journey arrows) calling the server again
 

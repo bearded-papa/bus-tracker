@@ -2209,6 +2209,12 @@
    "date": "2026-12-24",
    "title": "The bus record has one switch: BUS_RECORD",
    "text": "The unlisted bus-record.html page is gone, because it did the same job as the BUS_RECORD variable and also needed a restart. BUS_RECORD=0 turns the bus record off and BUS_RECORD=1 turns it on, on the API container. Nothing changes for a server that already has a bus record: it stays on unless you set BUS_RECORD=0. A new server starts with it off. Checked only with made-up data."
+  },
+  {
+   "id": "2026-11-15.670",
+   "date": "2026-12-24",
+   "title": "Stricter page security: no inline styles",
+   "text": "The web server now refuses styles written into the page itself, which is the last thing that kept it from a fully strict content security policy. The stop dot on the map, the route-option numbers, the bus company legend, the weather page and the user manual now get their styles from files or set through the page script. Nothing should look different, so if a dot, legend swatch, weather card or the manual looks unstyled, tell me where. Checked only in a test browser with made-up data, not on your phone. This needs both containers recreated."
   }
  ]
 }
