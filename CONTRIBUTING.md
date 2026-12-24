@@ -13,9 +13,14 @@ Thanks for looking. This is a small project, so please open an issue to talk abo
   - `node --test deploy/js-tests/*.test.js`
 - In the pull request say **what you tested and on what device**. Anything not tried on a real phone or the real timetable is "unverified", and that is fine to say.
 
+## Issues and privacy
+
+Issues are public. Please do **not** paste personal details into them: no passwords, keys or tokens, no home address or exact location, and nothing about other people. Remove those from logs and screenshots first. Support is best effort (see the README).
+
 ## AI-assisted code
 
-Much of this code was written with Claude. The same rules apply to everyone: tests must pass, a person reads and merges every pull request, and claims are labelled unverified until checked on real data.
+
+Much of this code was written with Claude. The same rules apply to everyone: tests must pass, a person reads and merges every pull request, and claims are labelled unverified until checked on real data. More in [How this was built](deploy/docs/how-this-was-built.md).
 
 ## Licence
 
