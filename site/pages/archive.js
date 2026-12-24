@@ -216,6 +216,25 @@ export function initArchive(dep){
     const save=()=>{try{localStorage.setItem('bt-arccopy',JSON.stringify({login:in1.value.trim(),path:in2.value.trim()}))}catch(e){}render()};
     in1.oninput=save;in2.oninput=save;render();
     cp.append(dt);
+    {   // copy to a drive on the Dell itself (ARCHIVE_COPY_DIR), placed above the other-machine guide
+      const dv=a.drive||{set:false},db=el('div','arcdrive');db.append(el('b',null,'Copy to a drive on the Dell'));
+      if(dv.set){
+        const l=dv.last;
+        rw(db,'Folder',dv.path);
+        rw(db,'Last copy',l?(l.ok?ago(l.at):'FAILED '+ago(l.at)):'not run yet: tonight after 03:30',l?(l.ok?'stok':'stbad'):null);
+        if(l&&l.ok)rw(db,'Last copy moved',num(l.files)+' new or changed files, '+size(l.bytes));
+        if(l&&l.error)db.append(el('small','stbad',l.error));
+        if(dv.free!=null)rw(db,'Free on the drive',size(dv.free));
+        db.append(el('small',null,'Each night the archive, records, proof, timetables and the checked snapshots are copied to '+dv.path+'/bus-tracker. Only new or changed files are copied, and nothing is copied if the drive is not mounted.'));
+      }else{
+        db.append(el('small',null,'Not set up. It copies the archive, records, proof, timetables and snapshots to a drive attached to the Dell each night, with no other machine needed. A drive in the same machine protects against a failed disk or a damaged file, so keep an off-site copy as well (the other-machine copy below, or your Borg backup).'));
+        const sn=['      - /mnt/data_drive/backups:/backup','      ARCHIVE_COPY_DIR: /backup'];
+        db.append(el('small',null,'Add these to the API container in the stack, then recreate it. Change /mnt/data_drive/backups to the folder on your drive:'));
+        const bx=el('div','arccmd'),pre=el('pre',null,'    volumes:\n'+sn[0]+'\n    environment:\n'+sn[1]),cb=el('button','jtool arccopy','Copy');cb.onclick=async()=>{const ok=await copyText(pre.textContent);cb.textContent=ok?'Copied':'Press and hold to copy';setTimeout(()=>{cb.textContent='Copy'},1800)};bx.append(pre,cb);db.append(bx);
+        db.append(el('small',null,'If the folder is a normal folder rather than a mounted drive, the copy refuses to run so it cannot fill the Dell\'s disk. In that case create an empty file called .bus-tracker-ok in it.'));
+      }
+      cp.insertBefore(db,dt);
+    }
     d.append(cp);
 
     // Tuning flush: suggestions with a written reason, a date range with presets, a per-day preview, a typed confirmation, a one-way lock, and the open log
