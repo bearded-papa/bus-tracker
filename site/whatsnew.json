@@ -2239,6 +2239,12 @@
    "date": "2026-12-24",
    "title": "Personal names removed from code comments and test data",
    "text": "Code comments and the demo account used in the tests named a real person. They now say 'the owner' and use a made-up name. Nothing works differently. Checked with the test suite only, not on your phone or server. This needs both containers recreated."
+  },
+  {
+   "id": "2026-11-15.675",
+   "date": "2026-12-24",
+   "title": "Manual opens on the first tap, and has a tab icon",
+   "text": "The first tap on Manual used to bring you back to the map and only the second tap opened it, because a page you had not opened before was replaced by the map. The manual now opens on the first tap. It also has the app icon in the browser tab. When you are offline and have never opened a page, you still get the map. Checked in a test browser with a service worker, not yet on your phone. This needs the web container recreated; close and reopen the app once to pick up the new version."
   }
  ]
 }
