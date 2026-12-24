@@ -32,32 +32,68 @@ The site is plain HTML and JavaScript with no build step. A small Python service
 
 ## Status
 
-Beta. Real-life testing began on 15 November 2026. Anything not yet checked against the real timetable on a real phone is unverified. One beta container image is published (see "Alternative: use the beta image" below); the author's own install runs on it, with the web and API containers using the same image.
-
-## How it fits together
-
-![Architecture: browser, Pangolin, nginx, the API, the timetable file and the outside services](deploy/docs/architecture.svg)
-
-| Part | Where | What it does |
-|---|---|---|
-| Front end | `site/` | The whole app. `index.html` loads `style.css`, the scripts in `js/` and the page modules in `pages/`. `sw.js` is the service worker. `whatsnew.json` drives the What's new list. |
-| nginx | `deploy/default.conf.template` | Serves `site/`, proxies `/api/` to the API, has separate locations for photo uploads, and proxies `/bods` with the BODS key added on the server so it never reaches the browser. |
-| API | `deploy/api/` | Python standard library only. Accounts, saved places, routes and journeys, alerts, beta notes, walking routes, bus road shapes, weather, settings and a status report. |
-| Timetable builder | `deploy/api/areas.py`, `deploy/make-timetable.py` | Downloads BODS GTFS and builds `site/data/timetable.json`, one day at a time. The nightly build runs inside the API. |
-| Saved data | `deploy/api-data/` | State, accounts, photos, `walk-cache.json`, `shapes/<region>.json`. Not committed. |
-
-The reference setup is a Raspberry Pi 4 (8 GB) running two containers, deployed with Arcane behind a Pangolin resource that adds single sign-in. The app also has its own sign-in, so Pangolin is optional.
+Beta. Real-life testing began on 15 November 2026. Anything not yet checked against the real timetable on a real phone is unverified. One beta container image is published (see Installation below); the author's own install runs on it, with the web and API containers using the same image.
 
 ## Requirements
 
-- A machine that can run Docker with Compose. A Raspberry Pi 4 is enough.
+- A machine that can run Docker with Compose (amd64 or arm64). A small always-on computer is enough.
 - A BODS API key. Register for free at [data.bus-data.dft.gov.uk](https://data.bus-data.dft.gov.uk/).
 - About 1.5 GB of memory available to the API container while a regional timetable builds. A build for the Yorkshire and the Humber region peaked at about 730 MB; the rest is headroom.
 - Optional: an [OS Data Hub](https://osdatahub.os.uk/) key with OS Names for street and place search, a Gotify or ntfy server for phone notifications, and a public address so alert links open the planned journey.
 
-## Installation
+## Installation (recommended: the published image)
 
-Clone the repository onto the machine that will host it and save this as `compose.yaml` in the repository folder:
+The project publishes one small image that holds both jobs: nginx with the site and proxy config, and the Python API. Each container is told which job to do (`command: ["web"]` or `command: ["api"]`, and the API runs as user 1000:1000), so web and API are always the same build. GitHub builds it for amd64 and arm64 and publishes it as `ghcr.io/bearded-papa/bus-tracker:beta`. This is a **beta** image. The `beta` tag moves on every build of the main branch. Every build also gets a number that goes up each time, such as `0.1.0-beta.12`, and a `beta-<commit>` tag. The number is the one shown in the app. To pin a build, use its number (a release can be made by pushing the git tag `v0.1.0-beta.12` for a build you have tested). To pin one, set `BUS_TRACKER_TAG` before starting, for example `export BUS_TRACKER_TAG=0.1.0-beta.12`; if you leave it unset you get `beta`. The running version shows on the sign-in screen, in the account menu and, for admins, on the Status page (a hand-built image shows "dev"). Saved data and the timetable live in two named volumes, so a fresh install has nothing to `chown` and no pull service to set up. You only need `deploy/compose.beta.yaml` from the repository:
+
+```sh
+export BODS_API_KEY=your-key-here   # optional, the first-run wizard can take it instead
+docker compose -f deploy/compose.beta.yaml up -d
+```
+
+If the packages are private, run `docker login ghcr.io` first with a GitHub token that has `read:packages`. Then open `http://<this machine>:8080`. To update, run `docker compose -f deploy/compose.beta.yaml pull` and then the same `up -d`. To build the image yourself instead, use `deploy/compose.yaml` with `docker compose -f deploy/compose.yaml up -d --build`. The install steps have not yet been run end to end on a clean machine ([issue #1037](https://github.com/bearded-papa/bus-tracker/issues/1037)).
+
+**Upgrading over an older install.** The images run as user 1000. If your `api-data` or `site-data` volume was created earlier while its folder was owned by root, sign-in fails with a message that the server can't save its data. The compose files now include a small `init-perms` container that does this on every start, so new installs and updates need nothing. If you use your own compose file, fix it once with `sudo chown -R 1000:1000 /var/lib/docker/volumes/<project>_api-data/_data /var/lib/docker/volumes/<project>_site-data/_data` (use the paths `docker inspect <api container>` shows under Mounts) and restart the API container. From this version the API also checks both folders at start and the admin Status page shows a red **Data folder** row naming the one it cannot write to.
+
+### First run, step by step
+
+A fresh install has no timetable and no saved data. The first account you create is the owner and an admin, and after its first sign-in a short set-up wizard walks you through the rest.
+
+1. **Start the stack.** Run the compose command from the Installation section. You can set `BODS_API_KEY` first, or enter the key in the wizard instead.
+2. **Check both containers are up.** `docker compose ps` should list `bus-tracker` and `bus-tracker-api` as running. `docker logs bus-tracker-api` should end with a line like `bus-tracker API on :8000`.
+3. **Create the first account.** Open `http://your-host:8080`. The page asks you to create an account.
+4. **Connect the bus data.** The wizard asks for a Bus Open Data Service key unless the stack already has one. It lists the steps and links to the site, where you register for a free account and copy the key from Account Settings. Paste it in, press Test, then Save key.
+5. **Add areas for everyone.** Pick every town or city your people will travel in and press Download. People only see buses, stops and journeys for the areas you add here, so add them all now. The timetable is downloaded and built, which takes about ten minutes on a Pi 4. You can leave the wizard open or close it and check progress under Settings, then **Map data**. Add or remove areas there at any time.
+6. **Sharing the app.** Say what address people use to open it (alert messages carry a link back to the map and need it), and choose whether people can make their own accounts.
+7. **How it looks.** Pick light or dark, the text size and a 24 or 12-hour clock. These are per device, and a new device asks again for its own.
+8. **Start page and walking pace.** Choose what the app opens on and how fast you walk. Pace is used for every walking time in your plans.
+9. **Your places.** Set Home and Work so plans and alerts are quicker, or skip it and do it later from the map.
+10. **Alerts.** Reminders, leave alerts and get-off alerts can show on this device. To reach a phone that is not open on the app, open Settings, then **Notifications**, enter your Gotify or ntfy details and press Send test. A message should arrive on the phone. Without this, alerts only reach you through the browser.
+11. **Optional keys.** An OS Data Hub key with OS Names turns on street and place search; without it, search uses other free services. An openrouteservice key gives walking directions a backup when the main service is down. Each card shows the steps and a link, and you can skip it. A **Finish setting up** button stays on the map until you have dealt with, or hidden, anything you skipped.
+12. **Quick tour.** A short tour of the map, Plan and Saved. After it, the map moves to your first area.
+13. **Check the build worked.** Open Settings, then **Status**. It should show a timetable dated today with a count of trips and stops. Back on the map, zoom in to street level and tap a stop to see its board.
+14. **Add your people.** Open Admin, then **People**, to turn sign-ups on or add accounts. Each new account runs a shorter wizard of its own: walking pace and an explanation of alerts. If no areas have been added yet, it tells the person to ask you.
+15. **Put it on your phone.** In the phone's browser menu choose Add to home screen. The page installs like an app and keeps working with the saved timetable if the connection drops.
+
+The Map data page lists towns in each English BODS region. Only the Yorkshire and the Humber region has been tested so far; the other regions use the same pattern but have not been tried.
+
+Keys can also be passed as environment variables on the API container. The Keys page (Settings, then Keys, admin only) takes priority for what it holds, and the variables are the fallback. The full list is in [Technical notes](#technical-notes). Accounts that existed before the wizard was added are not asked to run it.
+
+### Behind a reverse proxy
+
+nginx listens on port 80 inside its container and sends security headers on every location. Put it behind any reverse proxy that terminates TLS. Add the public address to `PUBLIC_URL` (or the Keys page) so notifications link to the right place. Sign-in lockouts are counted per name and per address, using the last `X-Forwarded-For` entry, so make sure your proxy sets that header.
+
+## Updating
+
+```sh
+docker compose -f deploy/compose.beta.yaml pull
+docker compose -f deploy/compose.beta.yaml up -d
+```
+
+Recreate **both** containers (web and API) so they stay the same build. Front-end changes show up on the next page load, and the page offers a "new version" bar. The version shown in the app and on Status is the release number for a release image (for example `0.3.0-beta.42`), and the last release plus the number of commits since for a build of main (for example `0.3.0-beta.42+3`), so you can compare it with GitHub's releases. Status warns if the web and API containers are from different builds.
+
+## Alternative install: run from the repository folders
+
+This older layout keeps the repository's `site/` and `deploy/api/` folders mounted into stock `nginx` and `python` containers, which is handy for development. Clone the repository onto the machine that will host it and save this as `compose.yaml` in the repository folder:
 
 ```yaml
 services:
@@ -147,54 +183,8 @@ The page is at `http://localhost:8080`. Plain `http://` is fine for trying it on
 
 The compose file above has been checked for syntax only; the installation steps have not been run end to end on a clean machine.
 
-### Alternative: use the beta image
 
-If you would rather not keep the repository's `site/` and `deploy/api/` folders mounted into the containers, the project publishes one small image that holds both jobs: nginx with the site and proxy config, and the Python API. Each container is told which job to do (`command: ["web"]` or `command: ["api"]`, and the API runs as user 1000:1000), so web and API are always the same build. GitHub builds it for amd64 and arm64 (so a Raspberry Pi 4 or newer works) and publishes it as `ghcr.io/bearded-papa/bus-tracker:beta`. This is a **beta** image. The `beta` tag moves on every build of the main branch. Every build also gets a number that goes up each time, such as `0.1.0-beta.12`, and a `beta-<commit>` tag. The number is the one shown in the app. To pin a build, use its number (a release can be made by pushing the git tag `v0.1.0-beta.12` for a build you have tested). To pin one, set `BUS_TRACKER_TAG` before starting, for example `export BUS_TRACKER_TAG=0.1.0-beta.12`; if you leave it unset you get `beta`. The running version shows on the sign-in screen, in the account menu and, for admins, on the Status page (a hand-built image shows "dev"). Saved data and the timetable live in two named volumes, so a fresh install has nothing to `chown` and no pull service to set up. You only need `deploy/compose.beta.yaml` from the repository:
-
-```sh
-export BODS_API_KEY=your-key-here   # optional, the first-run wizard can take it instead
-docker compose -f deploy/compose.beta.yaml up -d
-```
-
-If the packages are private, run `docker login ghcr.io` first with a GitHub token that has `read:packages`. Then open `http://<this machine>:8080`. To update, run `docker compose -f deploy/compose.beta.yaml pull` and then the same `up -d`. To build the image yourself instead, use `deploy/compose.yaml` with `docker compose -f deploy/compose.yaml up -d --build`. The earlier two-image beta was run once on a clean Raspberry Pi 5: sign-up, the first-run wizard, the live map, the timetable download and build, a stop board and the journey planner all worked. Alerts, saved places and a second device have not been tried on that install yet.
-
-**Upgrading over an older install.** The images run as user 1000. If your `api-data` or `site-data` volume was created earlier while its folder was owned by root, sign-in fails with a message that the server can't save its data. The compose files now include a small `init-perms` container that does this on every start, so new installs and updates need nothing. If you use your own compose file, fix it once with `sudo chown -R 1000:1000 /var/lib/docker/volumes/<project>_api-data/_data /var/lib/docker/volumes/<project>_site-data/_data` (use the paths `docker inspect <api container>` shows under Mounts) and restart the API container. From this version the API also checks both folders at start and the admin Status page shows a red **Data folder** row naming the one it cannot write to.
-
-### First run, step by step
-
-A fresh install has no timetable and no saved data. The first account you create is the owner and an admin, and after its first sign-in a short set-up wizard walks you through the rest.
-
-1. **Start the stack.** Save the compose file from the Installation section and run `docker compose up -d`. You can set `BODS_API_KEY` first, or enter the key in the wizard instead.
-2. **Check both containers are up.** `docker compose ps` should list `bus-tracker` and `bus-tracker-api` as running. `docker logs bus-tracker-api` should end with a line like `bus-tracker API on :8000`.
-3. **Create the first account.** Open `http://your-host:8080`. The page asks you to create an account.
-4. **Connect the bus data.** The wizard asks for a Bus Open Data Service key unless the stack already has one. It lists the steps and links to the site, where you register for a free account and copy the key from Account Settings. Paste it in, press Test, then Save key.
-5. **Add areas for everyone.** Pick every town or city your people will travel in and press Download. People only see buses, stops and journeys for the areas you add here, so add them all now. The timetable is downloaded and built, which takes about ten minutes on a Pi 4. You can leave the wizard open or close it and check progress under Settings, then **Map data**. Add or remove areas there at any time.
-6. **Sharing the app.** Say what address people use to open it (alert messages carry a link back to the map and need it), and choose whether people can make their own accounts.
-7. **How it looks.** Pick light or dark, the text size and a 24 or 12-hour clock. These are per device, and a new device asks again for its own.
-8. **Start page and walking pace.** Choose what the app opens on and how fast you walk. Pace is used for every walking time in your plans.
-9. **Your places.** Set Home and Work so plans and alerts are quicker, or skip it and do it later from the map.
-10. **Alerts.** Reminders, leave alerts and get-off alerts can show on this device. To reach a phone that is not open on the app, open Settings, then **Notifications**, enter your Gotify or ntfy details and press Send test. A message should arrive on the phone. Without this, alerts only reach you through the browser.
-11. **Optional keys.** An OS Data Hub key with OS Names turns on street and place search; without it, search uses other free services. An openrouteservice key gives walking directions a backup when the main service is down. Each card shows the steps and a link, and you can skip it. A **Finish setting up** button stays on the map until you have dealt with, or hidden, anything you skipped.
-12. **Quick tour.** A short tour of the map, Plan and Saved. After it, the map moves to your first area.
-13. **Check the build worked.** Open Settings, then **Status**. It should show a timetable dated today with a count of trips and stops. Back on the map, zoom in to street level and tap a stop to see its board.
-14. **Add your people.** Open Admin, then **People**, to turn sign-ups on or add accounts. Each new account runs a shorter wizard of its own: walking pace and an explanation of alerts. If no areas have been added yet, it tells the person to ask you.
-15. **Put it on your phone.** In the phone's browser menu choose Add to home screen. The page installs like an app and keeps working with the saved timetable if the connection drops.
-
-The Map data page lists towns in each English BODS region. Only the Yorkshire and the Humber region has been tested so far; the other regions use the same pattern but have not been tried.
-
-Keys can also be passed as environment variables on the API container. The Keys page (Settings, then Keys, admin only) takes priority for what it holds, and the variables are the fallback. The full list is in [Technical notes](#technical-notes). Accounts that existed before the wizard was added are not asked to run it.
-
-### Behind a reverse proxy
-
-nginx listens on port 80 inside its container and sends security headers on every location. Put it behind any reverse proxy that terminates TLS. Add the public address to `PUBLIC_URL` (or the Keys page) so notifications link to the right place. Sign-in lockouts are counted per name and per address, using the last `X-Forwarded-For` entry, so make sure your proxy sets that header.
-
-## Updating
-
-```sh
-git pull
-```
-
-Front-end changes show up on the next page load, and the page offers a "new version" bar. If anything under `deploy/api/` changed, restart the API container (`docker compose restart bus-tracker-api`). If `deploy/default.conf.template` changed, restart the nginx container too. The version shown in the app and on Status is the release number for a release image (for example `0.3.0-beta.42`), and the last release plus the number of commits since for a build of main (for example `0.3.0-beta.42+3`), so you can compare it with GitHub's releases. The reference setup uses a systemd unit, `bus-tracker-pull.service`, that runs the pull.
+To update this layout, run `git pull`. If anything under `deploy/api/` changed, restart the API container (`docker compose restart bus-tracker-api`); if `deploy/default.conf.template` changed, restart the nginx container too.
 
 ## Timetable data
 
@@ -316,6 +306,20 @@ The Status page (menu, then Settings, then Status) shows the server's health, th
 | The page looks out of date | Hard-refresh. The page checks for a new version every 5 minutes and shows a "new version" bar. |
 | Locked out of an account | Wait 15 minutes, or reset the password as above. |
 
+## How it fits together
+
+![Architecture: browser, Pangolin, nginx, the API, the timetable file and the outside services](deploy/docs/architecture.svg)
+
+| Part | Where | What it does |
+|---|---|---|
+| Front end | `site/` | The whole app. `index.html` loads `style.css`, the scripts in `js/` and the page modules in `pages/`. `sw.js` is the service worker. `whatsnew.json` drives the What's new list. |
+| nginx | `deploy/default.conf.template` | Serves `site/`, proxies `/api/` to the API, has separate locations for photo uploads, and proxies `/bods` with the BODS key added on the server so it never reaches the browser. |
+| API | `deploy/api/` | Python standard library only. Accounts, saved places, routes and journeys, alerts, beta notes, walking routes, bus road shapes, weather, settings and a status report. |
+| Timetable builder | `deploy/api/areas.py`, `deploy/make-timetable.py` | Downloads BODS GTFS and builds `site/data/timetable.json`, one day at a time. The nightly build runs inside the API. |
+| Saved data | `deploy/api-data/` | State, accounts, photos, `walk-cache.json`, `shapes/<region>.json`. Not committed. |
+
+The author's own install runs the two containers on a home server behind a reverse proxy that adds single sign-in. The app also has its own sign-in, so that is optional.
+
 ## Development
 
 - Only `site/` and `deploy/` are edited as part of the app. There is no build step.
@@ -365,14 +369,14 @@ The page draws a bus leg along the road when a shape is found and both stops are
 
 ### Maintenance
 
-- The page checks its own ETag every 5 minutes and shows "A new version is ready"; to test it, `touch site/index.html` on the Pi.
+- The page checks its own ETag every 5 minutes and shows "A new version is ready"; to test it, `touch site/index.html` on the host.
 - API logs: `docker logs bus-tracker-api`. Walk problems appear as "walk: osrm returned NNN" or "walk: osrm failed" (then openrouteservice is tried if a key is set).
 - If the nightly build is slow or fails, run Update now in Map data and watch the API's memory (`docker stats`; a regional build with shapes took about 12 minutes on the Pi 4 and the API stayed near 150 MB).
-- To roll back a front-end change, revert on main and run the pull service again. API changes also need the redeploy.
+- To roll back a front-end change, revert on main and update the image again. API changes also need the redeploy.
 
 ### Testing without the real services
 
-Leaflet and the BODS/ORS services are not reachable from the Claude Code sandbox, so map drawing there is tested with a stub and anything that needs real timetable data or routing is unverified until it has been checked on the Pi. Pure functions can be unit-tested by pulling them out of the script into a Node file, and server functions by importing `server` with `DATA_DIR` set and patching `urllib.request.urlopen`.
+Leaflet and the BODS/ORS services are not reachable from the Claude Code sandbox, so map drawing there is tested with a stub and anything that needs real timetable data or routing is unverified until it has been checked on a real install. Pure functions can be unit-tested by pulling them out of the script into a Node file, and server functions by importing `server` with `DATA_DIR` set and patching `urllib.request.urlopen`.
 
 ## Licence and contributing
 
