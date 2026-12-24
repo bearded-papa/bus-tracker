@@ -38,6 +38,38 @@ _db = {"c": None}
 
 
 # ---------- settings and file ----------
+# ---------- the bus record switch ----------
+# The whole bus record (recorder, nightly archive, proof, Admin pages) can be switched off. ENABLED is set once at start by server.py from
+# switch_info(); tests leave it on. Order: BUS_RECORD in the environment, then the choice saved from the hidden admin page, then "on if this server
+# already has a record" (so a redeploy can never silently stop an existing recorder), otherwise off.
+ENABLED = True
+
+
+def switch_file(data): return os.path.join(data, "bus-record.json")
+
+
+def switch_info(data):
+    env = (os.environ.get("BUS_RECORD") or "").strip().lower()
+    saved = None
+    try:
+        with open(switch_file(data)) as f: v = json.load(f).get("on")
+        saved = None if v is None else bool(v)
+    except (OSError, ValueError, AttributeError): pass
+    existing = os.path.exists(os.path.join(data, "history", "history.sqlite"))
+    if env in ("1", "true", "yes", "on"): on, src = True, "env"
+    elif env in ("0", "false", "no", "off"): on, src = False, "env"
+    elif saved is not None: on, src = saved, "saved"
+    elif existing: on, src = True, "existing"
+    else: on, src = False, "default"
+    return {"on": on, "source": src, "env": src == "env", "saved": saved, "existing": existing}
+
+
+def set_switch(data, on):
+    p = switch_file(data); tmp = p + ".tmp"
+    with open(tmp, "w") as f: json.dump({"on": bool(on)}, f)
+    os.replace(tmp, p)
+
+
 def hdir(): return os.path.join(DEP["data"], "history")
 def dbpath(): return os.path.join(hdir(), "history.sqlite")
 def cfgpath(): return os.path.join(hdir(), "config.json")
@@ -508,6 +540,7 @@ def export_csv(days):
 
 def brief():
     """A few fields for the Status page: is the recorder doing its job."""
+    if not ENABLED: return {"off": True, "on": False, "key": False}
     now = int(time.time()); dk = disk()
     quiet = bool(ST["on"] and DEP["key"] and ST["started"] and now - max(ST["last_bus"], ST["started"]) > STALE)
     tot = ST["matched"] + ST["unmatched"]
