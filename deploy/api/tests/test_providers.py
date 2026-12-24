@@ -85,12 +85,12 @@ class TelegramLink(Base):
     def test_start_message_connects_the_chat(self):
         with mock.patch.object(p, "_tg_call", return_value={"result": {"username": "bus_tracker_bot"}}): code = p.tg_link("u1")[0].split("=")[1]
         upd = {"result": [{"update_id": 5, "message": {"chat": {"id": 99, "type": "group"}, "text": "/start " + code}},      # a group is ignored
-                          {"update_id": 6, "message": {"chat": {"id": 42, "type": "private"}, "from": {"first_name": "Paul"}, "text": "/start wrongcode"}},
-                          {"update_id": 7, "message": {"chat": {"id": 42, "type": "private"}, "from": {"first_name": "Paul"}, "text": "/start " + code}}]}
+                          {"update_id": 6, "message": {"chat": {"id": 42, "type": "private"}, "from": {"first_name": "Alex"}, "text": "/start wrongcode"}},
+                          {"update_id": 7, "message": {"chat": {"id": 42, "type": "private"}, "from": {"first_name": "Alex"}, "text": "/start " + code}}]}
         calls, got = [], []
         def fake(method, params=None, timeout=15): calls.append(method); return upd if method == "getUpdates" else {}
         with mock.patch.object(p, "_tg_call", fake): off = p.tg_poll_once(None, lambda *a: got.append(a))
-        self.assertEqual(off, 8); self.assertEqual(got, [("u1", "42", "Paul")]); self.assertEqual(calls, ["getUpdates", "sendMessage"])
+        self.assertEqual(off, 8); self.assertEqual(got, [("u1", "42", "Alex")]); self.assertEqual(calls, ["getUpdates", "sendMessage"])
 
 
 class EmailCode(Base):

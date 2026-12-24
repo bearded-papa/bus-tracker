@@ -2233,6 +2233,12 @@
    "date": "2026-12-24",
    "title": "Old What's new entries no longer name particular machines or tools",
    "text": "Some older entries in this list named one person's machines and tools (a Raspberry Pi, a stack manager, a sign-in proxy). They now say 'the server', 'your stack manager' and 'a sign-in proxy', so the history reads the same for everyone. Nothing works differently. Checked only by reading the changed text and running the test suite, not on your phone. This needs the web container recreated."
+  },
+  {
+   "id": "2026-11-15.674",
+   "date": "2026-12-24",
+   "title": "Personal names removed from code comments and test data",
+   "text": "Code comments and the demo account used in the tests named a real person. They now say 'the owner' and use a made-up name. Nothing works differently. Checked with the test suite only, not on your phone or server. This needs both containers recreated."
   }
  ]
 }

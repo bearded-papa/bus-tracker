@@ -44,7 +44,7 @@ class Http(unittest.TestCase):
         """While the bus record is switched off its calls answer 404 (admin only otherwise), and the admin flag tells the page to hide its rows."""
         h = m.history; keep = h.ENABLED
         try:
-            _, _, tok, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+            _, _, tok, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
             h.ENABLED = False
             self.assertEqual(self.call("GET", "/api/history", cookie=tok)[0], 404)
             self.assertEqual(self.call("GET", "/api/history/stop_times.csv", cookie=tok)[0], 404)
@@ -56,7 +56,7 @@ class Http(unittest.TestCase):
         finally: h.ENABLED = keep
 
     def test_changes_from_another_site_are_blocked(self):
-        b = {"name": "Paul", "password": "correct horse"}
+        b = {"name": "Alex", "password": "correct horse"}
         self.assertEqual(self.call_h("POST", "/api/auth/setup", b, {"Sec-Fetch-Site": "cross-site"}), 403)
         self.assertEqual(self.call_h("POST", "/api/auth/setup", b, {"Sec-Fetch-Site": "same-site"}), 403)
         self.assertEqual(self.call_h("POST", "/api/auth/setup", b, {"Origin": "https://evil.example", "X-Forwarded-Host": "bus.example"}), 403)
@@ -64,41 +64,41 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call_h("POST", "/api/auth/setup", b, {"Sec-Fetch-Site": "same-origin"}), 200)
 
     def test_changes_without_browser_labels_still_work(self):
-        self.assertEqual(self.call_h("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"}, {}), 200)
-        self.assertEqual(self.call_h("POST", "/api/auth/login", {"name": "Paul", "password": "correct horse"}, {"Origin": "https://bus.example", "X-Forwarded-Host": "bus.example"}), 200)
+        self.assertEqual(self.call_h("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"}, {}), 200)
+        self.assertEqual(self.call_h("POST", "/api/auth/login", {"name": "Alex", "password": "correct horse"}, {"Origin": "https://bus.example", "X-Forwarded-Host": "bus.example"}), 200)
 
     def test_nothing_without_signing_in_and_first_account_adopts_old_data(self):
         self.assertEqual(self.call("GET", "/api/state")[0], 401)
         self.assertTrue(self.call("GET", "/api/auth/status")[1]["setup"])
-        st, d, tok, sc = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        st, d, tok, sc = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
         self.assertEqual(st, 200); self.assertTrue(tok); self.assertIn("HttpOnly", sc); self.assertIn("SameSite=Lax", sc)
         self.assertEqual(self.call("GET", "/api/state", cookie=tok)[1]["places"]["home"]["label"], "Home")
         self.assertEqual(self.call("POST", "/api/auth/setup", {"name": "Eve", "password": "correct horse"})[0], 403)   # only once
 
     def test_accounts_do_not_see_each_others_data_or_notifications(self):
-        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
         self.assertEqual(self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)[0], 200)
         st, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"}); self.assertEqual(st, 200)
-        self.assertEqual(self.call("GET", "/api/state", cookie=s)[1]["places"], {})          # Sam starts empty, not with Paul's Home
+        self.assertEqual(self.call("GET", "/api/state", cookie=s)[1]["places"], {})          # Sam starts empty, not with Alex's Home
         self.call("PUT", "/api/favs", {"favs": []}, s)
         self.assertEqual(self.call("POST", "/api/settings", {"send": {"gotify": False}}, s)[0], 200)
-        self.assertTrue(self.call("GET", "/api/settings", cookie=p)[1]["send"]["gotify"])    # Paul's switch is untouched
-        with m.as_user(m.accounts.users()[0]): m.outbox_add("Paul only", "x", None)
-        self.assertEqual([x["title"] for x in self.call("GET", "/api/outbox?since=0", cookie=p)[1]["items"]], ["Paul only"])
+        self.assertTrue(self.call("GET", "/api/settings", cookie=p)[1]["send"]["gotify"])    # Alex's switch is untouched
+        with m.as_user(m.accounts.users()[0]): m.outbox_add("Alex only", "x", None)
+        self.assertEqual([x["title"] for x in self.call("GET", "/api/outbox?since=0", cookie=p)[1]["items"]], ["Alex only"])
         self.assertEqual(self.call("GET", "/api/outbox?since=0", cookie=s)[1]["items"], [])
 
     def test_notification_details_are_per_account_and_the_stack_variables_are_the_owners(self):
         keep = (m.GURL, m.GTOK); m.GURL, m.GTOK = "http://stack-g", "stackt"
         try:
-            _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+            _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
             self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
             _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
             self.assertTrue(self.call("GET", "/api/settings", cookie=p)[1]["set_up"]["gotify"])
-            self.assertFalse(self.call("GET", "/api/settings", cookie=s)[1]["set_up"]["gotify"])   # Sam does not send to Paul's Gotify
+            self.assertFalse(self.call("GET", "/api/settings", cookie=s)[1]["set_up"]["gotify"])   # Sam does not send to Alex's Gotify
         finally: m.GURL, m.GTOK = keep
 
     def test_only_an_admin_manages_accounts_and_map_data(self):
-        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
         _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
         self.assertEqual(self.call("GET", "/api/users", cookie=s)[0], 403)
@@ -107,13 +107,13 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/users", cookie=p)[0], 200)
 
     def test_locked_out_sign_in_says_how_many_seconds_are_left(self):
-        self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
-        for _ in range(5): self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "nope nope"})[0], 401)
-        st, d, _, _ = self.call("POST", "/api/auth/login", {"name": "Paul", "password": "correct horse"})
+        self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
+        for _ in range(5): self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Alex", "password": "nope nope"})[0], 401)
+        st, d, _, _ = self.call("POST", "/api/auth/login", {"name": "Alex", "password": "correct horse"})
         self.assertEqual(st, 429); self.assertTrue(55 <= d["retry"] <= 60); self.assertIn("Try again in", d["error"])
 
     def test_image_version_is_on_the_sign_in_status_and_the_admin_status(self):
-        _, d, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        _, d, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
         st, d, _, _ = self.call("GET", "/api/auth/status"); self.assertEqual(st, 200)
         for k in ("image", "update", "update_ok"): self.assertNotIn(k, d)   # signed-out callers learn no build or update state
         self.assertIn("setup", d); self.assertIn("signups", d); self.assertIn("demo", d)
@@ -132,15 +132,15 @@ class Http(unittest.TestCase):
         def deny(*x, **k): raise PermissionError(13, "Permission denied")
         with um.patch.object(m.tempfile, "mkstemp", deny): bad = m.data_check()
         self.assertTrue(all(not d["ok"] and d["why"] == "Permission denied" for d in bad))
-        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
         st, d, _, _ = self.call("GET", "/api/status", cookie=p); self.assertTrue(d["data_check"] and d["data_check"][0]["ok"])
 
     def test_wrong_password_logout_and_password_change(self):
-        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
-        self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "nope nope"})[0], 401)
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
+        self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Alex", "password": "nope nope"})[0], 401)
         self.assertEqual(self.call("POST", "/api/auth/password", {"old": "bad old", "new": "brand new pass"}, p)[0], 400)
         self.assertEqual(self.call("POST", "/api/auth/password", {"old": "correct horse", "new": "brand new pass"}, p)[0], 200)
-        self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "brand new pass"})[0], 200)
+        self.assertEqual(self.call("POST", "/api/auth/login", {"name": "Alex", "password": "brand new pass"})[0], 200)
         self.call("POST", "/api/auth/logout", {}, p); self.assertEqual(self.call("GET", "/api/state", cookie=p)[0], 401)
 
     def test_profile_photo(self):
@@ -156,7 +156,7 @@ class Http(unittest.TestCase):
         self.assertNotIn("photo", self.call("GET", "/api/users", cookie=p)[1]["users"][1])           # the admin list does not carry pictures
 
     def make_two(self):
-        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
         _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
         return p, s, m.accounts.users()[1]["id"]
@@ -425,7 +425,7 @@ class Http(unittest.TestCase):
 
     def test_rename_limits_and_delete_data(self):
         p, s, sam = self.make_two()
-        self.assertEqual(self.call("POST", f"/api/users/{sam}/rename", {"name": "Paul"}, p)[0], 400)      # taken
+        self.assertEqual(self.call("POST", f"/api/users/{sam}/rename", {"name": "Alex"}, p)[0], 400)      # taken
         self.assertEqual(self.call("POST", f"/api/users/{sam}/rename", {"name": "Samantha"}, p)[0], 200)
         self.assertEqual(self.call("GET", "/api/state", cookie=s)[0], 200)                                # still signed in
         self.assertEqual(self.call("POST", f"/api/users/{sam}/limits", {"alerts": 0, "commutes": 1}, s)[0], 403)
@@ -525,7 +525,7 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/state")[0], 401)
 
     def test_watcher_runs_for_every_account(self):
-        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
         seen = []; m.for_each_account(lambda: seen.append(m.cur_uid()))
         self.assertEqual(len(seen), 2); self.assertEqual(len(set(seen)), 2); self.assertIsNone(m.cur_uid())
@@ -533,7 +533,7 @@ class Http(unittest.TestCase):
 
 
     def test_two_factor_sign_in_end_to_end(self):
-        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
         _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
         st, info, _, _ = self.call("POST", "/api/auth/2fa/begin", {}, s); self.assertEqual(st, 200)
@@ -550,8 +550,8 @@ class Http(unittest.TestCase):
         st, ok, tok, sc = self.call("POST", "/api/auth/login2fa", {"ticket": d["ticket"], "code": en["codes"][0]})
         self.assertEqual(st, 200); self.assertTrue(tok); self.assertEqual(ok["user"]["backup_left"], 9)
         self.assertEqual(self.call("GET", "/api/state", cookie=tok)[0], 200)
-        # Paul (no two-factor) is unchanged
-        self.assertTrue(self.call("POST", "/api/auth/login", {"name": "Paul", "password": "correct horse"})[2])
+        # Alex (no two-factor) is unchanged
+        self.assertTrue(self.call("POST", "/api/auth/login", {"name": "Alex", "password": "correct horse"})[2])
         # turning off needs the password and a code; an admin can reset
         self.assertEqual(self.call("POST", "/api/auth/2fa/disable", {"password": "another long one", "code": "000000"}, tok)[0], 400)
         sid = [u for u in self.call("GET", "/api/users", cookie=p)[1]["users"] if u["name"] == "Sam"][0]
@@ -566,7 +566,7 @@ class Http(unittest.TestCase):
         def fake_send(name, title, message, link, fields): sent.append((name, title, message, dict(fields))); return True, "sent"
         sam = lambda: next(u for u in m.accounts.users() if u["name"] == "Sam")
         with unittest.mock.patch.dict(os.environ, env), unittest.mock.patch.object(providers, "send", fake_send), unittest.mock.patch.object(providers, "_tg_call", return_value={"result": {"username": "bus_bot"}}):
-            _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+            _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
             self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
             _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
             v = self.call("GET", "/api/settings", cookie=s)[1]
@@ -576,7 +576,7 @@ class Http(unittest.TestCase):
             uid = providers.tg_claim(d["link"].split("=")[1]); self.assertEqual(uid, sam()["id"])
             m.tg_connected(uid, "4242", "Sam")
             v = self.call("GET", "/api/settings", cookie=s)[1]; self.assertTrue(v["set_up"]["telegram"]); self.assertEqual(v["extra"]["telegram"]["as"], "Sam")
-            self.assertFalse(self.call("GET", "/api/settings", cookie=p)[1]["set_up"]["telegram"])   # Paul's own settings are untouched
+            self.assertFalse(self.call("GET", "/api/settings", cookie=p)[1]["set_up"]["telegram"])   # Alex's own settings are untouched
             # Pushover: a bad key is refused, a good one kept (and never sent back)
             self.assertEqual(self.call("POST", "/api/notify/pushover", {"user": "bad"}, s)[0], 400)
             v = self.call("POST", "/api/notify/pushover", {"user": "u" * 30}, s)[1]; self.assertTrue(v["set_up"]["pushover"]); self.assertNotIn("u" * 30, json.dumps(v))
@@ -607,7 +607,7 @@ class Http(unittest.TestCase):
         with unittest.mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": ""}):
             keep = (providers.TOKENS.copy(), dict(m.KEY_ENV)); m.KEY_ENV["telegram"] = ""
             try:
-                _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Paul", "password": "correct horse"})
+                _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
                 self.assertFalse(providers.available("telegram")); self.assertFalse(self.call("GET", "/api/keys", cookie=p)[1]["telegram"]["set"])
                 self.assertEqual(self.call("POST", "/api/keys", {"telegram": "not a token"}, p)[0], 400)
                 st, v, _, _ = self.call("POST", "/api/keys", {"telegram": tok}, p); self.assertEqual(st, 200)

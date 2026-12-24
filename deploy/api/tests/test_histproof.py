@@ -62,21 +62,21 @@ class Proof(unittest.TestCase):
         self.assertFalse(histproof.verify(self.db)[0])
         good = "Rows were saved under this day after it was sealed: wrong date in the feed."
         for args in (("2026-12-21", good, "RESEAL 2026-12-21"), ("2026-12-20", "short", "RESEAL 2026-12-20"), ("2026-12-20", good, "reseal")):
-            with self.assertRaises(ValueError): histproof.reseal(*args, "paul", db=self.db)
+            with self.assertRaises(ValueError): histproof.reseal(*args, "alex", db=self.db)
         self.assertFalse(histproof.verify(self.db)[0])
-        r = histproof.reseal("2026-12-20", good, "RESEAL 2026-12-20", "paul", db=self.db)
+        r = histproof.reseal("2026-12-20", good, "RESEAL 2026-12-20", "alex", db=self.db)
         self.assertEqual((r["old_rows"], r["new_rows"], r["rechained"]), (3, 4, 1))
         self.assertTrue(histproof.verify(self.db)[0])
         st = histproof.status(self.db); e = st["reseals"][0]
         self.assertEqual((e["date"], e["old_rows"], e["new_rows"], e["old_hash"]), ("2026-12-20", 3, 4, before[0][0]))
-        with self.assertRaises(ValueError): histproof.reseal("2026-12-20", good, "RESEAL 2026-12-20", "paul", db=self.db)   # nothing left to re-seal
+        with self.assertRaises(ValueError): histproof.reseal("2026-12-20", good, "RESEAL 2026-12-20", "alex", db=self.db)   # nothing left to re-seal
 
     def test_the_reseal_runs_in_the_background_and_reports_when_done(self):
         self.st("2026-12-20", 3); histproof.nightly("2026-12-20", self.db)
         self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-20", "34", "FLDS", "O1", 5, "V9", 0, "B", 1, 2, 30, "passed")); self.db.commit()
-        with self.assertRaises(ValueError): histproof.reseal_start("2026-12-20", "short", "RESEAL 2026-12-20", "paul")
-        with self.assertRaises(ValueError): histproof.reseal_start("2026-12-20", "x" * 30, "no", "paul")
-        histproof.reseal_start("2026-12-20", "Rows were saved after the seal: wrong date.", "RESEAL 2026-12-20", "paul")
+        with self.assertRaises(ValueError): histproof.reseal_start("2026-12-20", "short", "RESEAL 2026-12-20", "alex")
+        with self.assertRaises(ValueError): histproof.reseal_start("2026-12-20", "x" * 30, "no", "alex")
+        histproof.reseal_start("2026-12-20", "Rows were saved after the seal: wrong date.", "RESEAL 2026-12-20", "alex")
         for _ in range(100):
             if histproof._JOB["state"] != "running": break
             time.sleep(0.05)
@@ -96,10 +96,10 @@ class Proof(unittest.TestCase):
         self.db.execute("INSERT INTO runs VALUES(?,?,?,?,?,?,?,?,?)", ("2026-12-20", "12", "NOCX", "O1", 20261220 * 10, "V1", 1000, 2000, 5)); self.db.commit()
         histproof.nightly("2026-12-20", self.db)
         self.db.execute("UPDATE runs SET samples=samples+1"); self.db.commit()
-        with self.assertRaises(ValueError): histproof.reseal_note("2026-12-20", "x" * 30, "paul", db=self.db)     # not re-sealed yet
-        histproof.reseal("2026-12-20", "A value changed after the seal.", "RESEAL 2026-12-20", "paul", db=self.db)
-        with self.assertRaises(ValueError): histproof.reseal_note("2026-12-20", "short", "paul", db=self.db)
-        histproof.reseal_note("2026-12-20", "Correction: the row count did not change.", "paul", db=self.db)
+        with self.assertRaises(ValueError): histproof.reseal_note("2026-12-20", "x" * 30, "alex", db=self.db)     # not re-sealed yet
+        histproof.reseal("2026-12-20", "A value changed after the seal.", "RESEAL 2026-12-20", "alex", db=self.db)
+        with self.assertRaises(ValueError): histproof.reseal_note("2026-12-20", "short", "alex", db=self.db)
+        histproof.reseal_note("2026-12-20", "Correction: the row count did not change.", "alex", db=self.db)
         e = histproof.status(self.db)["reseals"]
         self.assertEqual([x["kind"] for x in e], ["reseal", "note"]); self.assertEqual(e[0]["reason"], "A value changed after the seal.")
         self.assertTrue(histproof.verify(self.db)[0])
@@ -114,7 +114,7 @@ class Proof(unittest.TestCase):
         self.st("2026-12-20", 3); self.st("2026-12-21", 2); histproof.nightly("2026-12-21", self.db)
         self.db.execute("DELETE FROM stop_times WHERE service_date='2026-12-21' AND stop_idx=1")
         self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-20", "34", "FLDS", "O1", 5, "V9", 0, "B", 1, 2, 30, "passed")); self.db.commit()
-        with self.assertRaises(ValueError): histproof.reseal("2026-12-20", "x" * 30, "RESEAL 2026-12-20", "paul", db=self.db)
+        with self.assertRaises(ValueError): histproof.reseal("2026-12-20", "x" * 30, "RESEAL 2026-12-20", "alex", db=self.db)
         self.assertEqual(histproof.verify(self.db)[1], "2026-12-20"); self.assertEqual(histproof.status(self.db)["reseals"], [])
 
     def test_deleting_a_row_is_also_caught(self):
