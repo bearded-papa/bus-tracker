@@ -136,7 +136,14 @@ export function initArchive(dep){
           rs.append(el('small',null,'Seals '+p.chain.bad+' again with the rows it holds now, and chains the days after it on to the new hash. No row is changed. The old hash, the new hash and your reason go in the re-seal log below, kept for good and included in the proof file. Only the first broken day can be re-sealed, and only if every later day still matches.'));
           const ta=el('textarea','arcin');ta.rows=4;ta.value='Rows were saved under '+p.chain.bad+' after it was sealed: buses whose planned start carried the wrong date in the feed. Fixed in method v4. No row was removed.';ta.setAttribute('aria-label','Reason for re-sealing');rs.append(ta);
           const inp=el('input','arcin');inp.placeholder='Type '+p.reseal_phrase+' to confirm';inp.setAttribute('aria-label','Confirmation phrase');rs.append(inp);
-          const bt=el('button','jtool stbadb','Re-seal '+p.chain.bad);bt.onclick=async()=>{bt.disabled=true;try{const r=await api('POST','/history/reseal',{date:p.chain.bad,reason:ta.value,confirm:inp.value});toastMsg('Re-sealed '+r.date);drawArchivePage()}catch(e){toastMsg((e&&e.detail)||'Could not re-seal');bt.disabled=false}};rs.append(bt);c.append(rs)}}
+          const bt=el('button','jtool stbadb','Re-seal '+p.chain.bad);bt.onclick=async()=>{bt.disabled=true;try{await api('POST','/history/reseal',{date:p.chain.bad,reason:ta.value,confirm:inp.value})}catch(e){toastMsg((e&&e.detail)||'Could not start the re-seal: '+((e&&e.message)||e));bt.disabled=false;return}
+            // reading every day's rows takes a while on a big file, so the server works in the background and this asks until it says done or failed
+            bt.textContent='Re-sealing… this can take a few minutes';
+            for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,4000));if(!document.getElementById('parchive'))return;let h2=null;try{h2=await api('GET','/history',undefined,true)}catch(_){continue}
+              const j=h2&&h2.proof&&h2.proof.reseal_job;if(!j||j.state==='running')continue;
+              if(j.state==='done'){toastMsg('Re-sealed '+j.date);drawArchivePage();return}
+              toastMsg(j.error||'The re-seal failed');bt.textContent='Re-seal '+p.chain.bad;bt.disabled=false;rs.append(el('small','stbad',j.error||'The re-seal failed'));return}
+            toastMsg('Still working. Refresh this page in a few minutes.');};rs.append(bt);c.append(rs)}}
       if((p.reseals||[]).length){c.append(el('b',null,'Re-seal log'));p.reseals.forEach(x=>{const r=el('div','strow');r.append(el('span',null,x.date+' · sealed again '+when(x.at)));r.append(el('b',null,x.old_rows.toLocaleString('en-GB')+' → '+x.new_rows.toLocaleString('en-GB')+' rows'));c.append(r);c.append(el('small',null,'Why: '+x.reason+' · old hash '+x.old_hash.slice(0,12)+'… · new hash '+x.new_hash.slice(0,12)+'…'))})}
       rw('Periods with no data',String(p.gap_count||0));
       if((p.gap_kinds||[]).length)c.append(el('small',null,'By reason: '+p.gap_kinds.map(g=>g.n+' × '+g.why).join('; ')+'. The Gaps card on Bus history lists the latest with times.'));
