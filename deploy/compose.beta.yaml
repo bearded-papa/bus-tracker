@@ -111,12 +111,9 @@ services:
       RAIL_LDB_KEY: ${RAIL_LDB_KEY:-}   # Rail Data Marketplace Live Departure Board consumer key (or paste it in Settings, Keys)
       RAIL_ARR_KEY: ${RAIL_ARR_KEY:-}
       RAIL_SVC_KEY: ${RAIL_SVC_KEY:-}
-      # Optional: copy the bus archive to an external drive every night. Uncomment this line and the /backup volume below, and set the same volume on init-perms.
-      # ARCHIVE_COPY_DIR: /backup
     volumes:
       - api-data:/data
       - site-data:/site/data
-      # - /path/to/your/drive/folder:/backup
 
 volumes:
   api-data:
