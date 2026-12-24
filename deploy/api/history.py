@@ -527,6 +527,16 @@ def status():
                 sh = seen / n; cov["routes"] += 1; cov["green" if sh > .85 else "amber" if sh >= .5 else "red"] += 1
             cov["list"] = [{"route": r, "trips": n, "seen": k, "share": round(k / n, 3)} for r, n, k in sorted((x for x in rs if x[1] >= 3), key=lambda x: (x[2] / x[1], -x[1]))[:15]]
         out["coverage"] = cov
+        nf = {"routes": [], "trips": 0, "of": 0, "seen_share": None}      # routes whose name the live feed never uses (since the server started): their trips cannot be seen, so they are counted apart
+        if cl and ST["polls"] >= 20:
+            live_names = {x.lower() for v in ST["live"].values() for x in v}
+            allr = q("SELECT route, COALESCE(MIN(operator), ''), COUNT(*), SUM(status='seen'), SUM(status='partly') FROM trips WHERE service_date=? GROUP BY route", (cl,))
+            tot = sum(r[2] for r in allr); seen_all = sum(r[3] or 0 for r in allr)
+            gone = [r for r in allr if not (r[3] or 0) and not (r[4] or 0) and r[0].lower() not in live_names]
+            nf["of"] = tot; nf["trips"] = sum(r[2] for r in gone)
+            nf["routes"] = [{"route": r[0], "op": r[1], "trips": r[2]} for r in sorted(gone, key=lambda r: -r[2])[:40]]; nf["n"] = len(gone)
+            if tot - nf["trips"] > 0: nf["seen_share"] = round(seen_all / (tot - nf["trips"]), 3)
+        out["notfeed"] = nf
         lines = {x.lower() for v in ST["live"].values() for x in v}
         for r in out["routes"]:      # a route with no trip seen: is its name used by the live feed at all, and what does its company call its lines?
             if r["seen"] or r["partly"]: continue
@@ -563,6 +573,10 @@ def status():
         out["suspect_total"] = q("SELECT COUNT(*) FROM stop_times WHERE actual>=? AND NOT actual-planned BETWEEN ? AND ?", (wk, SUSPECT[0], SUSPECT[1]))[0][0]
         out["suspects"] = [{"route": r[0], "operator": r[1] or "?", "rows": r[2], "avg_late": round(r[3] / 60), "stop": names.get(r[4], r[4]), "buses": r[5]} for r in q(
             "SELECT route, operator, COUNT(*), AVG(actual-planned), MIN(stop), COUNT(DISTINCT vehicle) FROM stop_times WHERE actual>=? AND NOT actual-planned BETWEEN ? AND ? GROUP BY route, operator ORDER BY COUNT(*) DESC LIMIT 8", (wk, SUSPECT[0], SUSPECT[1]))]
+        if out["suspects"]:   # how much of each of those routes' times are suspect, to see which averages can be believed
+            rts = sorted({x["route"] for x in out["suspects"]}); tot = {r[0]: r[1] for r in q("SELECT route, COUNT(*) FROM stop_times WHERE actual>=? AND route IN (%s) GROUP BY route" % ",".join("?" * len(rts)), (wk, *rts))}
+            sus = {r[0]: r[1] for r in q("SELECT route, COUNT(*) FROM stop_times WHERE actual>=? AND route IN (%s) AND NOT actual-planned BETWEEN ? AND ? GROUP BY route" % ",".join("?" * len(rts)), (wk, *rts, SUSPECT[0], SUSPECT[1]))}
+            for x in out["suspects"]: x["share"] = round(sus.get(x["route"], 0) / tot[x["route"]], 3) if tot.get(x["route"]) else None
         db.close()
     except sqlite3.Error as e: out["error_db"] = repr(e)[:120]
     return out
