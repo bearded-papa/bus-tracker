@@ -6,6 +6,34 @@
 
 **What you need.** A computer that can run Docker (a Raspberry Pi 4 or newer, a mini PC, a NAS or a cheap server all do) and a free BODS key. No programming, and nothing to build.
 
+**Jump to:** [Features](#features) · [What you need](#requirements) · [Quick start](#quick-start) · [All documentation](#documentation)
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="deploy/docs/map.jpg" width="180" alt="The live map with buses and route numbers"><br><sub>Live map</sub></td>
+    <td align="center"><img src="deploy/docs/stop-board.jpg" width="180" alt="A stop board with scheduled and live times"><br><sub>Stop board</sub></td>
+    <td align="center"><img src="deploy/docs/weather.jpg" width="180" alt="The weather page with an hourly strip and five-day forecast"><br><sub>Weather</sub></td>
+    <td align="center"><img src="deploy/docs/settings.jpg" width="180" alt="The settings page grouped by what applies to all devices or this phone"><br><sub>Settings</sub></td>
+    <td align="center"><img src="deploy/docs/sign-in.jpg" width="180" alt="The sign-in screen"><br><sub>Sign in</sub></td>
+  </tr>
+</table>
+
+## Features
+
+- **Live map.** Buses from the Bus Open Data Service (BODS) SIRI-VM feed, drawn on a Leaflet map with street, grey and satellite styles.
+- **Stop boards.** Scheduled times for the rest of today and tomorrow, plus a live time when the feed identifies the trip.
+- **Journey planner.** Direct journeys and journeys with changes, sorted by earliest arrival, fewest changes or least walking. The boarding stop is chosen by arrival time first and walking distance second, and you can pick a different one.
+- **Follow mode.** Step-by-step guidance while you walk to the stop and ride, with the approaching bus on the map.
+- **Places of interest.** Optional map pins for stations, pubs, cafes, shops, doctors, post offices, parks and more, grouped in a panel under the saved places button. The place search finds them by name too.
+- **Alerts.** A notification shortly before a chosen bus, a daily alert for each saved repeat journey, and a disruptions page. Browser notifications work while the page is open. Gotify or ntfy reach the phone when it is closed.
+- **Real road lines.** Bus legs follow the shapes in the timetable feed; walks use street routes from OSRM, with openrouteservice as a fallback.
+- **Accounts.** Each person has their own places, alerts, settings and notification details. The first account created is the owner.
+- **Trains (optional).** With Rail Data Marketplace keys the map shows next trains at stations, and the planner can combine a bus with a train. Plans for tomorrow and later use a timetable file that can arrive by itself over SFTP. See [Trains](deploy/docs/trains.md).
+- **Beta notes.** Wrong-time reports with photos and permanent reference numbers.
+- **Manual.** A user guide in the site itself (`site/manual.html`).
+
 ## Requirements
 
 - Docker with Compose, on amd64 or arm64.
@@ -148,32 +176,6 @@ volumes:
 Stuck? See [Installing and updating](deploy/docs/install.md) for every step in detail and [Troubleshooting](deploy/docs/troubleshooting.md). Putting it on the internet behind HTTPS is covered in [Installing and updating](deploy/docs/install.md#behind-a-reverse-proxy).
 
 > **Note:** the install steps have not yet been tried end to end on a clean machine ([issue #1037](https://github.com/bearded-papa/bus-tracker/issues/1037)). If one fails for you, please say so.
-
-## Features
-
-- **Live map.** Buses from the Bus Open Data Service (BODS) SIRI-VM feed, drawn on a Leaflet map with street, grey and satellite styles.
-- **Stop boards.** Scheduled times for the rest of today and tomorrow, plus a live time when the feed identifies the trip.
-- **Journey planner.** Direct journeys and journeys with changes, sorted by earliest arrival, fewest changes or least walking. The boarding stop is chosen by arrival time first and walking distance second, and you can pick a different one.
-- **Follow mode.** Step-by-step guidance while you walk to the stop and ride, with the approaching bus on the map.
-- **Places of interest.** Optional map pins for stations, pubs, cafes, shops, doctors, post offices, parks and more, grouped in a panel under the saved places button. The place search finds them by name too.
-- **Alerts.** A notification shortly before a chosen bus, a daily alert for each saved repeat journey, and a disruptions page. Browser notifications work while the page is open. Gotify or ntfy reach the phone when it is closed.
-- **Real road lines.** Bus legs follow the shapes in the timetable feed; walks use street routes from OSRM, with openrouteservice as a fallback.
-- **Accounts.** Each person has their own places, alerts, settings and notification details. The first account created is the owner.
-- **Trains (optional).** With Rail Data Marketplace keys the map shows next trains at stations, and the planner can combine a bus with a train. Plans for tomorrow and later use a timetable file that can arrive by itself over SFTP. See [Trains](deploy/docs/trains.md).
-- **Beta notes.** Wrong-time reports with photos and permanent reference numbers.
-- **Manual.** A user guide in the site itself (`site/manual.html`).
-
-## Screenshots
-
-<table>
-  <tr>
-    <td align="center"><img src="deploy/docs/map.jpg" width="180" alt="The live map with buses and route numbers"><br><sub>Live map</sub></td>
-    <td align="center"><img src="deploy/docs/stop-board.jpg" width="180" alt="A stop board with scheduled and live times"><br><sub>Stop board</sub></td>
-    <td align="center"><img src="deploy/docs/weather.jpg" width="180" alt="The weather page with an hourly strip and five-day forecast"><br><sub>Weather</sub></td>
-    <td align="center"><img src="deploy/docs/settings.jpg" width="180" alt="The settings page grouped by what applies to all devices or this phone"><br><sub>Settings</sub></td>
-    <td align="center"><img src="deploy/docs/sign-in.jpg" width="180" alt="The sign-in screen"><br><sub>Sign in</sub></td>
-  </tr>
-</table>
 
 ## Status
 
