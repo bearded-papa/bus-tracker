@@ -4,7 +4,7 @@ Run from the repo folder (no installs, no network):
     python3 -m unittest discover -s deploy/api/tests -v
 
 Everything runs against a made-up timetable and a fake Gotify/ntfy server on 127.0.0.1.
-Passing here does not prove anything about the real timetable, the Pi or the phone.
+Passing here does not prove anything about the real timetable, the server or the phone.
 """
 import time, datetime
 import json
@@ -639,6 +639,11 @@ class SkipNote(unittest.TestCase):
         self.assertIn("week 2 of its 2-week pattern", m.skip_note(r, dt.date(2026, 12, 22)))   # Tuesday of the off week
         self.assertIn("no days", m.skip_note(r, dt.date(2026, 12, 22)))
         self.assertIn("(it runs Mon, Tue)", m.skip_note({"days": [0, 1]}, dt.date(2026, 11, 18)))
+
+
+def tearDownModule():
+    SRV.shutdown(); SRV.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

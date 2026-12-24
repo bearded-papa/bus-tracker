@@ -3,7 +3,7 @@
 Run from the repo folder (no installs, no network):
     python3 -m unittest discover -s deploy/api/tests -v
 
-Uses a temp folder and made-up notes. Passing here does not prove the real Pi or the phone.
+Uses a temp folder and made-up notes. Passing here does not prove the real server or the phone.
 """
 import os
 import sys

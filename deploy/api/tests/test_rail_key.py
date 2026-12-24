@@ -24,7 +24,7 @@ class Fake(BaseHTTPRequestHandler):
 
 class RailKey(unittest.TestCase):
     def setUp(self):
-        self.srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=self.srv.serve_forever, daemon=True).start(); self.addCleanup(self.srv.shutdown)
+        self.srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=self.srv.serve_forever, daemon=True).start(); self.addCleanup(self.srv.server_close); self.addCleanup(self.srv.shutdown)
         u = f"http://127.0.0.1:{self.srv.server_port}/"; p = mock.patch.dict(m.trains.BASES, {"dep": u + "dep/", "arr": u + "arr/", "svc": u + "svc/"}); p.start(); self.addCleanup(p.stop)
         self.keep = (m.KEYS_FILE, dict(m.KEY_ENV)); m.KEYS_FILE = os.path.join(tempfile.mkdtemp(), "keys.json")
         self.addCleanup(lambda: (setattr(m, "KEYS_FILE", self.keep[0]), m.KEY_ENV.update(self.keep[1])))

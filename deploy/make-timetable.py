@@ -3,7 +3,7 @@
 
 The page uses it for the stop boards: scheduled times, and live times worked out from the buses' positions.
 
-Usage (stdlib only, run on the Pi 4 in the repo folder):
+Usage (stdlib only, run on the server in the repo folder):
   python3 deploy/make-timetable.py --lat 53.639 --lon=-1.807 --radius-km 12
   python3 deploy/make-timetable.py --lat 53.639 --lon=-1.807 --zip yorkshire.zip      # a file you downloaded yourself
 

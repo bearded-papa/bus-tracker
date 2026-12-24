@@ -140,7 +140,7 @@ def installed_ids():
     return [a["id"] for a in all_areas() if os.path.exists(afile(a["id"]))]
 
 
-_META = {}   # path -> ((mtime, size), (made, date)): the Map data and set-up pages ask often, and parsing a large timetable file each time was slow on a Pi
+_META = {}   # path -> ((mtime, size), (made, date)): the Map data and set-up pages ask often, and parsing a large timetable file each time was slow on a small server
 
 
 def read_meta(path):

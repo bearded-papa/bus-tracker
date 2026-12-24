@@ -539,7 +539,7 @@ def for_each_account(fn):
 LOG_DIR = os.path.join(DATA, "logs")
 
 
-# Settings > Logs: which logs the Pi keeps, how many entries of each, and the choices offered (the default is what the Pi always did)
+# Settings > Logs: which logs the server keeps, how many entries of each, and the choices offered (the default is what the server always did)
 LOGS = {"commute": ("Daily alert log", 80, (30, 50, 80, 100)), "alerts": ("Alert log", 80, (30, 50, 80, 100)),
         "notify": ("Messages sent", 60, (30, 60, 100)), "timetable": ("Timetable loads", 30, (10, 30, 60))}
 
@@ -876,7 +876,7 @@ LEAD_CHOICES, EARLY_CHOICES, READY_CHOICES = (60, 120, 180, 300, 600), (0, 180, 
 
 
 def alert_cfg():
-    """Alerts settings with the defaults filled in (an untouched Pi behaves as it always did)."""
+    """Alerts settings with the defaults filled in (an untouched server behaves as it always did)."""
     a = (STATE.get("settings") or {}).get("alerts") or {}
     pr = a.get("prio") or {}
     return {"lead": a["lead"] if a.get("lead") in LEAD_CHOICES else (LEAD if LEAD else ALERT_DEFAULTS["lead"]),
