@@ -2167,6 +2167,12 @@
    "date": "2026-12-24",
    "title": "A picked spot on the map now lasts 4 hours",
    "text": "A spot you pick on the map as your location goes back to your device location after 4 hours, and while it is in use a chip at the bottom says so with a Use my location button. The 'Location set to Picked on the map' message now shows only when you pick, not on every start. A place you search for by name stays until you reset it. A picked spot saved by the older version is dropped at the first start. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.662",
+   "date": "2026-12-24",
+   "title": "Pinned card fits on a phone, disruption note on stops, gzip for the API",
+   "text": "On a phone the pinned stop card now puts the stop name on its own line and the Home and Last bus buttons under it, so the name is no longer cut to a few letters. A stop sheet that shows a disruption only because a bus line calling there has works elsewhere on its route now says so in one line. The server compresses its JSON answers (gzip) so the data sent through the tunnel is smaller; this needs the web container recreated. Checked only in a headless browser with made-up data."
   }
  ]
 }
