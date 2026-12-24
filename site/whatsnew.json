@@ -2167,6 +2167,12 @@
    "date": "2026-12-24",
    "title": "A picked spot on the map now lasts 4 hours",
    "text": "A spot you pick on the map as your location goes back to your device location after 4 hours, and while it is in use a chip at the bottom says so with a Use my location button. The 'Location set to Picked on the map' message now shows only when you pick, not on every start. A place you search for by name stays until you reset it. A picked spot saved by the older version is dropped at the first start. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.663",
+   "date": "2026-12-24",
+   "title": "Clear offline look: an Offline pill and a note on the times",
+   "text": "With no signal, a small amber Offline pill now shows in the header, and the stop board and the pinned stop card say the times are from the saved timetable, not live. When only the live bus feed is down, the cards say so but there is no pill. The old status line under the map is unchanged. Checked only in a headless browser with the network switched off; not tried on a real phone losing signal."
   }
  ]
 }
