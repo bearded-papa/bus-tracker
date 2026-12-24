@@ -8,6 +8,7 @@ Run as a script it builds areas in a separate process, so the API container gets
   python3 gtfs.py build ZIP DAY OUTDIR AREAS_JSON [DAY2 OUTDIR2 [DAY3 OUTDIR3 ...]]      (AREAS_JSON: [{"id":..,"lat":..,"lon":..,"radius_km":..}]; the later days are built from the same read of the feed)
 """
 import csv, datetime, io, json, math, os, re, sys, zipfile
+from pathlib import Path
 
 
 def rad(x): return x * math.pi / 180
@@ -432,13 +433,13 @@ if __name__ == "__main__":
         while os.path.basename(up) != "areas" and os.path.dirname(up) != up: up = os.path.dirname(up)     # DATA/areas is the folder of today's build; the shapes folder sits beside it
         sdir = os.path.join(os.path.dirname(up), "shapes")
         spath = os.path.join(sdir, (tag or "feed") + ".json")
-        try: old = json.load(open(spath)) if os.path.exists(spath) else {}
+        try: old = json.loads(Path(spath).read_text()) if os.path.exists(spath) else {}
         except Exception: old = {}
         old.update(shp_out); write_json(spath, old)
         print(f"wrote {len(shp_out)} shapes to {spath} ({len(old)} in the file)", flush=True)
     if rep:
         rpath = os.path.join(os.path.dirname(os.path.abspath(outdir)), "shape-report.json")
-        try: prev = json.load(open(rpath)).get("areas", {}) if os.path.exists(rpath) else {}
+        try: prev = json.loads(Path(rpath).read_text()).get("areas", {}) if os.path.exists(rpath) else {}
         except Exception: prev = {}
         prev.update(rep.get("areas", {})); rep["areas"] = prev      # keep other areas from earlier builds
         write_json(rpath, rep)

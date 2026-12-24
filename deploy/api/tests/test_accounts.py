@@ -1,4 +1,5 @@
 import base64, json, time
+from pathlib import Path
 import os, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -43,7 +44,7 @@ class Accounts(unittest.TestCase):
 
     def test_password_is_not_stored_and_login_works(self):
         a.create("Paul", "correct horse")
-        self.assertNotIn("correct horse", open(a._path("users.json")).read())
+        self.assertNotIn("correct horse", Path(a._path("users.json")).read_text())
         self.assertEqual(a.verify("PAUL", "correct horse")["name"], "Paul")
         self.assertIsNone(a.verify("Paul", "wrong one"))
         self.assertIsNone(a.verify("nobody", "wrong one"))
@@ -102,7 +103,7 @@ class Accounts(unittest.TestCase):
 
     def test_sessions(self):
         u = a.create("Paul", "correct horse"); t = a.new_session(u["id"])
-        self.assertEqual(a.user_for(t)["id"], u["id"]); self.assertNotIn(t, open(a._path("sessions.json")).read())
+        self.assertEqual(a.user_for(t)["id"], u["id"]); self.assertNotIn(t, Path(a._path("sessions.json")).read_text())
         a.end_session(t); self.assertIsNone(a.user_for(t)); self.assertIsNone(a.user_for("junk"))
 
     def test_change_password_and_remove(self):

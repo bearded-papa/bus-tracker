@@ -1,5 +1,6 @@
 """The bus record archive (histarchive.py): the nightly copy of raw positions, the clean-up that waits for it, checked snapshots and the status the Admin page shows. Made-up data only."""
 import datetime, os, sqlite3, sys, tempfile, time, unittest
+from pathlib import Path
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 TMP = tempfile.mkdtemp()
 for k, v in (("BODS_API_KEY", "x"), ("DATA_DIR", os.path.join(TMP, "data")), ("TIMETABLE", os.path.join(TMP, "t.json"))): os.environ.setdefault(k, v)
@@ -11,7 +12,7 @@ DAY = 86400
 
 class Archive(unittest.TestCase):
     def setUp(self):
-        history._db["c"] = None; history.STATE.clear()
+        (history._db["c"].close() if history._db["c"] else None); history._db["c"] = None; history.STATE.clear()
         history.ST["archive_told"] = ""; histarchive.RUN["running"] = False
         history.DEP.update(data=os.path.join(TMP, "a" + str(id(self))), key="x", log=lambda *a: None, boxes=lambda: [], tt=lambda: None, lib=server)
         self.told = []; self.old_tell = history.tell; history.tell = lambda t, x: self.told.append(t)
@@ -85,10 +86,10 @@ class Archive(unittest.TestCase):
         c = sqlite3.connect(histarchive.rpath("2026-12")); self.assertEqual(c.execute("SELECT COUNT(*) FROM days").fetchone()[0], 0); c.close()
 
     def test_the_proof_tables_and_the_timetable_are_kept_and_shown(self):
-        tt = os.path.join(TMP, "t.json"); open(tt, "w").write('{"date":"2026-12-23","stops":[],"trips":[]}')
+        tt = os.path.join(TMP, "t.json"); Path(tt).write_text('{"date":"2026-12-23","stops":[],"trips":[]}')
         server.TT_PATH = tt
         self.assertEqual(histarchive.keep_timetable(NOW), 1); self.assertEqual(histarchive.keep_timetable(NOW + 60), 0)    # same content: no second copy
-        open(tt, "w").write('{"date":"2026-12-24","stops":[],"trips":[]}')
+        Path(tt).write_text('{"date":"2026-12-24","stops":[],"trips":[]}')
         self.assertEqual(histarchive.keep_timetable(NOW + 120), 1)
         histarchive.export_proof(NOW)
         c = sqlite3.connect(histarchive.ppath()); self.assertEqual(c.execute("SELECT COUNT(*) FROM method_log").fetchone()[0] >= 0, True); c.close()
@@ -104,12 +105,12 @@ class Archive(unittest.TestCase):
         self.assertIsNone(histarchive.copy_to_drive(NOW)); self.assertFalse(histarchive.status(NOW)["drive"]["set"])
         d = os.path.join(TMP, "drive" + str(id(self))); os.makedirs(d); os.environ["ARCHIVE_COPY_DIR"] = d
         try:
-            os.makedirs(histarchive.adir(), exist_ok=True); open(os.path.join(histarchive.adir(), "positions-2026-12.sqlite"), "w").write("x" * 10)
+            os.makedirs(histarchive.adir(), exist_ok=True); Path(os.path.join(histarchive.adir(), "positions-2026-12.sqlite")).write_text("x" * 10)
             r = histarchive.copy_to_drive(NOW); self.assertFalse(r["ok"]); self.assertIn("not a mounted drive", r["error"])      # a plain folder is not a mount
             self.assertFalse(os.path.exists(os.path.join(d, "bus-tracker")))
             open(os.path.join(d, ".bus-tracker-ok"), "w").close()
             r = histarchive.copy_to_drive(NOW); self.assertTrue(r["ok"], r); self.assertEqual(r["files"], 1)
-            self.assertEqual(open(os.path.join(d, "bus-tracker", "archive", "positions-2026-12.sqlite")).read(), "x" * 10)
+            self.assertEqual(Path(os.path.join(d, "bus-tracker", "archive", "positions-2026-12.sqlite")).read_text(), "x" * 10)
             self.assertEqual(histarchive.copy_to_drive(NOW + 60)["files"], 0)                                                 # nothing new: nothing copied
             self.assertTrue(histarchive.status(NOW)["drive"]["set"])
         finally: del os.environ["ARCHIVE_COPY_DIR"]

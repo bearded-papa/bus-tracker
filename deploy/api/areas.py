@@ -269,7 +269,8 @@ def build_extra(z, sfile, log=_log):
 def remerge_extra():
     """One merged timetable per extra day, only when every installed area has a build for exactly that day and it is not obviously incomplete. Old days are removed."""
     ids = installed_ids(); keep = set(extra_dates())
-    try: today_trips = len(json.load(open(TT_PATH)).get("trips") or [])
+    try:
+        with open(TT_PATH) as f: today_trips = len(json.load(f).get("trips") or [])
     except Exception: today_trips = 0
     for d in sorted(keep):
         try:

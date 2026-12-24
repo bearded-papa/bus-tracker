@@ -1,5 +1,6 @@
 """Signing in over HTTP, each account's own data and settings, and the admin-only calls."""
 import time
+from pathlib import Path
 import http.client, json, os, tempfile, threading, unittest, unittest.mock
 from http.server import ThreadingHTTPServer
 
@@ -345,7 +346,7 @@ class Http(unittest.TestCase):
         p, s, sam = self.make_two()
         keep = os.environ.get("DATA_DIR"); os.environ["DATA_DIR"] = self.tmp
         try:
-            tix.make_zip(self.tmp + "/up.zip"); data = open(self.tmp + "/up.zip", "rb").read()
+            tix.make_zip(self.tmp + "/up.zip"); data = Path(self.tmp + "/up.zip").read_bytes()
             c = http.client.HTTPConnection("127.0.0.1", self.port); c.request("POST", "/api/trainfile", data, {"Cookie": "bt_sess=" + p, "Content-Type": "application/octet-stream"})
             r = c.getresponse(); r.read(); self.assertEqual(r.status, 200)
             for _ in range(200):
@@ -389,7 +390,7 @@ class Http(unittest.TestCase):
         try:
             st, d, _, _ = self.call("GET", "/api/trains/file", cookie=s)
             self.assertEqual((st, d["have"], d["old"], d["stale"]), (200, False, False, False))
-            os.makedirs(self.tmp + "/trains", exist_ok=True); open(self.tmp + "/trains/timetable.zip", "wb").write(b"x")
+            os.makedirs(self.tmp + "/trains", exist_ok=True); Path(self.tmp + "/trains/timetable.zip").write_bytes(b"x")
             os.utime(self.tmp + "/trains/timetable.zip", (time.time() - 40 * 86400,) * 2)
             st, d, _, _ = self.call("GET", "/api/trains/file", cookie=s)
             self.assertEqual((st, d["days"], d["old"], d["stale"]), (200, 40, True, True))
@@ -433,7 +434,7 @@ class Http(unittest.TestCase):
         self.assertEqual([u for u in v["users"] if u["id"] == sam][0]["limits"]["alerts"], 0)
         al = {"stop": "S1", "route": "363", "origin": "S0", "start": 36000, "label": "x", "date": "2026-12-10"}
         self.assertEqual(self.call("POST", "/api/alerts", al, s)[0], 400)                                 # Sam's cap is 0
-        d = os.path.join(m.DATA, "users", sam); os.makedirs(d, exist_ok=True); open(os.path.join(d, "state.json"), "w").write("{}")
+        d = os.path.join(m.DATA, "users", sam); os.makedirs(d, exist_ok=True); Path(os.path.join(d, "state.json")).write_text("{}")
         self.assertEqual(self.call("DELETE", f"/api/users/{sam}?data=1", None, p)[0], 200)
         self.assertFalse(os.path.exists(d))
         self.assertTrue(any("deleted their data" in x[2] for x in self.call("GET", "/api/users", cookie=p)[1]["audit"]))
