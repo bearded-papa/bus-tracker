@@ -308,14 +308,14 @@ def _copy_tree(src, dst, skip=()):
 
 def copy_to_drive(now=None):
     """Copies the archive folder (positions, records, proof, timetables) and the checked snapshots to ARCHIVE_COPY_DIR/bus-tracker. Only new or changed files are copied.
-    Refuses when the folder is not a real mount (an unmounted drive would fill the Dell's own disk) unless it holds a file called .bus-tracker-ok. None when not set up."""
+    Refuses when the folder is not a real mount (an unmounted drive would fill this server's own disk) unless it holds a file called .bus-tracker-ok. None when not set up."""
     root = copy_dir()
     if not root: return None
     now = int(now or time.time()); res = {"at": now, "ok": False, "files": 0, "bytes": 0, "error": "", "path": root}
     try:
         if not os.path.isdir(root): res["error"] = "the folder %s does not exist inside the container" % root; return res
         if not (os.path.ismount(root) or os.path.exists(os.path.join(root, ".bus-tracker-ok"))):
-            res["error"] = "%s is not a mounted drive (nothing copied, so the Dell's own disk is safe). Check the drive is mounted, or create an empty file called .bus-tracker-ok in it." % root; return res
+            res["error"] = "%s is not a mounted drive (nothing copied, so this server's own disk is safe). Check the drive is mounted, or create an empty file called .bus-tracker-ok in it." % root; return res
         dst = os.path.join(root, "bus-tracker")
         n1, b1 = _copy_tree(adir(), os.path.join(dst, "archive"), skip=(".fetched",))
         n2, b2 = _copy_tree(bdir(), os.path.join(dst, "backups"), skip=("checks.json",))
@@ -411,7 +411,7 @@ def status(now=None):
     try: fetched = int(os.path.getmtime(os.path.join(adir(), ".fetched")))
     except OSError: fetched = 0
     dr = (last or {}).get("drive") or {}
-    drive_at = int(dr.get("at") or 0) if dr.get("ok") else 0              # a good copy to the drive on the Dell counts as a copy too
+    drive_at = int(dr.get("at") or 0) if dr.get("ok") else 0              # a good copy to the drive on this server counts as a copy too
     copied = max(fetched, drive_at); by = "drive" if drive_at and drive_at >= fetched else "machine" if fetched else ""
     try:
         with open(os.path.join(adir(), "restore_test.json")) as f: tested = int(json.load(f).get("at") or 0)

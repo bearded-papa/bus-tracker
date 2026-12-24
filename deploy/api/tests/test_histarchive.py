@@ -68,7 +68,7 @@ class Archive(unittest.TestCase):
         self.add(NOW - 4 * DAY, n=3); histarchive.copy_positions(NOW)
         open(os.path.join(histarchive.adir(), ".fetched"), "w").close(); os.utime(os.path.join(histarchive.adir(), ".fetched"), (NOW - 6 * DAY, NOW - 6 * DAY))
         history.archive_watch(NOW); history.archive_watch(NOW)
-        self.assertEqual(self.told.count("Bus archive not copied off the Dell"), 1)
+        self.assertEqual(self.told.count("Bus archive not copied off this server"), 1)
         histarchive.status = (lambda real: lambda now=None: {**real(now), "growth": 10 ** 12})(histarchive.status)
         try: history.archive_watch(NOW)
         finally: import importlib; importlib.reload(histarchive)

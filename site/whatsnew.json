@@ -2040,7 +2040,7 @@
    "id": "2026-11-15.632",
    "date": "2026-12-23",
    "title": "Data archive: restore test fix and copy set-up guide",
-   "text": "The 'Test a restore now' button showed no result on a big history file because checking it takes longer than a web request may wait. It now runs in the background: the button says Testing…, the page updates itself, and the result (or why it failed) is shown with the snapshot and live counts, and a pass counts as the restore test. The Copy off the Dell card also has a collapsible guide to copying the archive to another machine with rsync over SSH, a ready script and a nightly cron line. Needs the API redeployed."
+   "text": "The 'Test a restore now' button showed no result on a big history file because checking it takes longer than a web request may wait. It now runs in the background: the button says Testing…, the page updates itself, and the result (or why it failed) is shown with the snapshot and live counts, and a pass counts as the restore test. The Copy off this server card also has a collapsible guide to copying the archive to another machine with rsync over SSH, a ready script and a nightly cron line. Needs the API redeployed."
   },
   {
    "id": "2026-11-15.633",
@@ -2058,13 +2058,13 @@
    "id": "2026-11-15.635",
    "date": "2026-12-23",
    "title": "Data archive: clearer copy-to-another-machine guide with Copy buttons",
-   "text": "The collapsible guide for copying the archive to another machine now has your login and the Dell folder as two boxes, so every command fills in with your own details (kept only on this device). Each command has a Copy button, there is a Copy all the commands button, and the steps now include setting up an SSH key, a check that the copy holds positions, records, proof and timetable files, and a short section on getting the data back if the Dell is lost. Site only."
+   "text": "The collapsible guide for copying the archive to another machine now has your login and the server folder as two boxes, so every command fills in with your own details (kept only on this device). Each command has a Copy button, there is a Copy all the commands button, and the steps now include setting up an SSH key, a check that the copy holds positions, records, proof and timetable files, and a short section on getting the data back if the server is lost. Site only."
   },
   {
    "id": "2026-11-15.637",
    "date": "2026-12-24",
-   "title": "Data archive: copy to a drive on the Dell, and the nightly export no longer slows the pages",
-   "text": "New optional copy to a drive attached to the Dell: set ARCHIVE_COPY_DIR on the API container (for example a mount of /mnt/data_drive/backups at /backup) and each night the archive, monthly records, proof file, timetable copies and the checked snapshots are copied there, only what is new or changed. It refuses to run if the folder is not a mounted drive, so it cannot fill the Dell's own disk. The Data archive page shows the last copy, any error and the free space, with the lines to add. The nightly export of stop times also now runs as a single database statement on its own connection, so Bus history and Data archive no longer slow down or time out while it runs. Needs the API redeployed."
+   "title": "Data archive: copy to a drive on this server, and the nightly export no longer slows the pages",
+   "text": "New optional copy to a drive attached to this server: set ARCHIVE_COPY_DIR on the API container (for example a mount of /mnt/backup-drive/backups at /backup) and each night the archive, monthly records, proof file, timetable copies and the checked snapshots are copied there, only what is new or changed. It refuses to run if the folder is not a mounted drive, so it cannot fill this server's own disk. The Data archive page shows the last copy, any error and the free space, with the lines to add. The nightly export of stop times also now runs as a single database statement on its own connection, so Bus history and Data archive no longer slow down or time out while it runs. Needs the API redeployed."
   },
   {
    "id": "2026-11-15.639",
@@ -2076,7 +2076,7 @@
    "id": "2026-11-15.641",
    "date": "2026-12-24",
    "title": "Data archive: a good copy to the drive counts as the copy",
-   "text": "The Copy off the Dell card and its warnings now go by the newest good copy, whether the nightly copy to a drive on the Dell made it or another machine fetched the files and touched the marker. You no longer get the amber and red 'other machine' warnings or the admin message when you only use the drive. The SSH guide is kept, collapsed and labelled optional. Needs the API redeployed."
+   "text": "The Copy off this server card and its warnings now go by the newest good copy, whether the nightly copy to a drive on this server made it or another machine fetched the files and touched the marker. You no longer get the amber and red 'other machine' warnings or the admin message when you only use the drive. The SSH guide is kept, collapsed and labelled optional. Needs the API redeployed."
   },
   {
    "id": "2026-11-15.643",
@@ -2215,6 +2215,12 @@
    "date": "2026-12-24",
    "title": "Stricter page security: no inline styles",
    "text": "The web server now refuses styles written into the page itself, which is the last thing that kept it from a fully strict content security policy. The stop dot on the map, the route-option numbers, the bus company legend, the weather page and the user manual now get their styles from files or set through the page script. Nothing should look different, so if a dot, legend swatch, weather card or the manual looks unstyled, tell me where. Checked only in a test browser with made-up data, not on your phone. This needs both containers recreated."
+  },
+  {
+   "id": "2026-11-15.671",
+   "date": "2026-12-24",
+   "title": "Bus history and Data archive wording no longer names a particular machine",
+   "text": "The Data archive page and its alert messages said 'the Dell' and showed one person's folder path. They now say 'this server' and use example paths (/path/to/bus-tracker/..., /mnt/backup-drive/backups), so the copy commands fit anyone's setup. Nothing works differently. Checked with the test suite only, not on your phone or server. This needs both containers recreated."
   }
  ]
 }
