@@ -246,6 +246,7 @@ Lead time and polling can be changed with `ALERT_LEAD_SECONDS` (default 180) and
 | `walk-cache.json` | Cached street routes. It can be rebuilt. |
 | `notes-img/` | Photos attached to beta notes. |
 | `logs/` | Alert and error logs. |
+| `trains/` | Train timetable files and the SFTP inbox, if you use trains. |
 
 **With the beta images** the data lives in Docker volumes, not a folder you can see. With the stack stopped, back up the API volume to a file in the current folder (the volume is named after the stack, `bus-tracker_api-data` with the compose files here):
 
@@ -344,6 +345,9 @@ Work is tracked with GitHub milestones: Beta testing (current), After beta: Dock
 | `WEATHER_URL` | Optional. Forecast service address (default Open-Meteo, no key); only changed for testing | Default used; if the service cannot be reached the page and alerts work without weather |
 | `OSM_SEARCH` | Optional. Set to `0` to turn off OpenStreetMap place search and the places of interest download | On by default |
 | `GITHUB_TOKEN`, `GITHUB_REPO`, `UPDATE_CHECK` | Optional. The app asks GitHub (every 6 hours) whether a newer release exists and shows an Update available link under the build number. A private repository needs a read-only `GITHUB_TOKEN` (Contents: read); `GITHUB_REPO` defaults to `bearded-papa/bus-tracker`; `UPDATE_CHECK=0` turns it off | No update notice; Status says why |
+| `TELEGRAM_BOT_TOKEN`, `PUSHOVER_APP_TOKEN`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional. The owner's tokens for the extra alert routes; each person then connects their own account on the Notifications page. They can also be typed into Settings, Keys | Those routes are not offered |
+| `RAIL_LDB_KEY`, `RAIL_ARR_KEY`, `RAIL_SVC_KEY` | Optional. Rail Data Marketplace consumer keys for next trains, arrivals and service details (or enter them in Settings, Keys) | No trains |
+| `EXTRA_DAYS` | Optional. Extra timetable days built after tomorrow, for the Shifts check (default 5, 0 turns it off) | 7 days in all |
 | `TRAIN_INBOX` | Optional. Folder where the SFTP receiver drops the train timetable zip (default `trains/inbox` inside `DATA_DIR`) | Only manual upload |
 | `PUBLIC_URL` | Alert notifications that open the planned journey (`#repeat=...`) | Alerts link to the map instead |
 | `GOTIFY_URL`, `GOTIFY_TOKEN` | Alerts with the page closed | Browser notifications only (page must be open) |
