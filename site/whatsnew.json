@@ -2221,6 +2221,12 @@
    "date": "2026-12-24",
    "title": "Bus history and Data archive wording no longer names a particular machine",
    "text": "The Data archive page and its alert messages said 'the Dell' and showed one person's folder path. They now say 'this server' and use example paths (/path/to/bus-tracker/..., /mnt/backup-drive/backups), so the copy commands fit anyone's setup. Nothing works differently. Checked with the test suite only, not on your phone or server. This needs both containers recreated."
+  },
+  {
+   "id": "2026-11-15.672",
+   "date": "2026-12-24",
+   "title": "Tidier code behind the scenes",
+   "text": "Wording that named one machine in code comments now says 'the server', the tests close their files, sockets and databases properly, and the tuning flush status page now closes its database after each check. Nothing should look or work differently. Checked with the test suite only, not on your phone or server. This needs the API container recreated."
   }
  ]
 }

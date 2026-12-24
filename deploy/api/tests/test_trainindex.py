@@ -51,7 +51,7 @@ class Index(unittest.TestCase):
 
     def build(self, keep=None):
         out = self.tmp + "/t.sqlite"; rep = ti.build(self.zip, out, keep)
-        import sqlite3; return rep, sqlite3.connect(out)
+        import sqlite3; db = sqlite3.connect(out); self.addCleanup(db.close); return rep, db
 
     def test_station_master(self):
         tip, names = ti.parse_msn(MSN)

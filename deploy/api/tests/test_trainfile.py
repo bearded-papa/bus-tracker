@@ -79,7 +79,8 @@ class TrainFile(unittest.TestCase):
             # growing file is left alone; a non-zip is set aside
             g = os.path.join(inbox, "next.zip"); Path(g).write_bytes(b"PK\x03\x04" + b"x" * 200)
             trainfile._SEEN.clear(); trainfile.inbox_scan()
-            open(g, "ab").write(b"more"); self.assertIsNone(trainfile.inbox_scan())
+            with open(g, "ab") as fh: fh.write(b"more")
+            self.assertIsNone(trainfile.inbox_scan())
             b = os.path.join(inbox, "bad.zip"); Path(b).write_bytes(b"not a zip at all " * 20)
             os.remove(g); trainfile._SEEN.clear(); trainfile.inbox_scan(); rec = trainfile.inbox_scan()
             self.assertFalse(rec["ok"]); self.assertTrue(os.path.exists(b + ".rejected")); self.assertTrue(trainfile.status()["have"])

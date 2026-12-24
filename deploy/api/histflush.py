@@ -191,9 +191,12 @@ def status_async():
     if not _BUSY["on"]:
         _BUSY["on"] = True
         def work():
-            try: status(sqlite3.connect(H.dbpath(), timeout=60), force=True)
+            db = None
+            try: db = sqlite3.connect(H.dbpath(), timeout=60); status(db, force=True)
             except Exception as e: H.DEP["log"]("flush status:", repr(e)[:120])
-            finally: _BUSY["on"] = False
+            finally:
+                if db is not None: db.close()
+                _BUSY["on"] = False
         threading.Thread(target=work, daemon=True).start()
     return _CACHE["v"] if _CACHE["v"] is not None else {"pending": True}
 

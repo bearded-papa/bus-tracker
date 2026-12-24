@@ -21,7 +21,7 @@ class Fake(BaseHTTPRequestHandler):
 
 class Spike(unittest.TestCase):
     def setUp(self):
-        self.srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=self.srv.serve_forever, daemon=True).start(); self.addCleanup(self.srv.shutdown)
+        self.srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=self.srv.serve_forever, daemon=True).start(); self.addCleanup(self.srv.server_close); self.addCleanup(self.srv.shutdown)
         u = f"http://127.0.0.1:{self.srv.server_port}/"; self.bases = {"dep": u + "dep/", "arr": u + "arr/", "svc": u + "svc/"}; SEEN.clear()
 
     def test_station_list_is_there_and_finds_stations_in_a_box(self):
@@ -45,7 +45,7 @@ class Spike(unittest.TestCase):
 
 class Station(unittest.TestCase):
     def setUp(self):
-        self.srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=self.srv.serve_forever, daemon=True).start(); self.addCleanup(self.srv.shutdown)
+        self.srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=self.srv.serve_forever, daemon=True).start(); self.addCleanup(self.srv.server_close); self.addCleanup(self.srv.shutdown)
         u = f"http://127.0.0.1:{self.srv.server_port}/"; self.bases = {"dep": u + "dep/", "arr": u + "arr/", "svc": u + "svc/"}; SEEN.clear()
         t._CACHE.clear(); t._CALLS.clear()
 

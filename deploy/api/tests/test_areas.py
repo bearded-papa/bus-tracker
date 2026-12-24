@@ -3,7 +3,7 @@
 Run from the repo folder (no installs, no network):
     python3 -m unittest discover -s deploy/api/tests -v
 
-Uses made-up timetable files in a temp folder. Passing here does not prove the real nightly build or the Pi.
+Uses made-up timetable files in a temp folder. Passing here does not prove the real nightly build or a real server.
 """
 import datetime
 import json

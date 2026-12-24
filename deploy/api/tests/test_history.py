@@ -1,5 +1,6 @@
 """The lateness recorder (history.py): tiles, matching, passing times, the end-of-day count, status. Made-up data only: proves nothing about the real timetable.
 Run: python3 -m unittest discover -s deploy/api/tests -v"""
+from pathlib import Path
 import os, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 TMP = tempfile.mkdtemp()
@@ -346,7 +347,7 @@ class BusRecordSwitch(unittest.TestCase):
         os.environ["BUS_RECORD"] = "1"; i = history.switch_info(self.d); self.assertTrue(i["on"]); self.assertEqual(i["source"], "env")
         self._record(); os.environ["BUS_RECORD"] = "off"; self.assertFalse(history.switch_info(self.d)["on"])
     def test_an_old_saved_file_is_ignored(self):
-        open(os.path.join(self.d, "bus-record.json"), "w").write('{"on": true}')
+        Path(os.path.join(self.d, "bus-record.json")).write_text('{"on": true}')
         self.assertFalse(history.switch_info(self.d)["on"])
     def test_brief_when_off(self):
         history.ENABLED = False

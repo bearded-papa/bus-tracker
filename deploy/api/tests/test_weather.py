@@ -109,5 +109,9 @@ class Fetch(unittest.TestCase):
         self.assertIsNone(d); self.assertIn("too many", err)
 
 
+def tearDownModule():
+    SRV.shutdown(); SRV.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()

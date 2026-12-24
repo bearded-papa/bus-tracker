@@ -1,4 +1,5 @@
 """A county keeps the stops inside its real border; radius 0 keeps every stop. Small made-up feed, says nothing about the real one."""
+from pathlib import Path
 import datetime, io, os, sys, unittest, zipfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import gtfs  # noqa: E402
@@ -19,7 +20,7 @@ def feed():
     }
     with zipfile.ZipFile(b, "w") as z:
         for k, v in files.items(): z.writestr(k, v)
-    p = os.path.join(os.environ.get("TMPDIR", "/tmp"), "county_border_test.zip"); open(p, "wb").write(b.getvalue()); return p
+    p = os.path.join(os.environ.get("TMPDIR", "/tmp"), "county_border_test.zip"); Path(p).write_bytes(b.getvalue()); return p
 
 
 class CountyBorder(unittest.TestCase):

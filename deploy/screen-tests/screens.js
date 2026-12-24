@@ -22,7 +22,17 @@ function serve() {
   });
 }
 
-const fails = [];
+// Accessibility: axe-core (installed next to playwright in CI; skipped with a note if it is not installed) lists WCAG A/AA problems on the open screen.
+let AXE = null; try { AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) {}
+async function axeIssues(p) {
+  if (!AXE) return null;
+  await p.evaluate(src => { if (!window.axe) (0, eval)(src); }, AXE);
+  const r = await p.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'], resultTypes: ['violations'] }));
+  return r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => v.id + ' x' + v.nodes.length + ' (' + v.impact + ')');
+}
+const fails = [], warns = [];
+// Accessibility problems are listed as warnings for now (there are known colour-contrast ones); set AXE_STRICT=1 to make them fail the run.
+const axeCheck = (list, msg) => { if (!list) return; if (!list.length) return check(true, msg + ': no serious accessibility problems'); const m = msg + ': ' + list.join(', '); console.log('warn ' + m); warns.push(m); if (process.env.AXE_STRICT) fails.push(m); };
 const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails.push(msg); };
 
 (async () => {
@@ -47,11 +57,13 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
     const tag = scheme + ' 393px: ';
     check(await p.evaluate(() => !!document.getElementById('map')), tag + 'map is there');
     check(await noSide(), tag + 'map: no sideways scroll');
+    axeCheck(await axeIssues(p), tag + 'map');
     for (const [k, needle] of [['journey', 'Place, postcode or stop name'], ['saved', 'Home to Work'], ['settings', 'Preferences']]) {
       await p.evaluate(k => openPage(k), k); await p.waitForTimeout(1200);
       const txt = await p.evaluate(() => (document.getElementById('page') || document.body).innerText + [...document.querySelectorAll('#page input')].map(i => i.placeholder).join(' '));
       check(txt.includes(needle), tag + k + ' page shows "' + needle + '"');
       check(await noSide(), tag + k + ' page: no sideways scroll');
+      axeCheck(await axeIssues(p), tag + k + ' page');
     }
     await p.evaluate(() => openPage('journey')); await p.waitForTimeout(800);
     const btns = await p.evaluate(() => [...document.querySelectorAll('#page button')].map(e => e.innerText));
@@ -61,5 +73,5 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
   }
   await b.close(); srv.close();
   if (fails.length) { console.log('\n' + fails.length + ' screen check(s) failed'); process.exit(1); }
-  console.log('\nAll screen checks passed');
+  console.log('\nAll screen checks passed' + (warns.length ? ' (' + warns.length + ' accessibility warning(s) above)' : ''));
 })();
