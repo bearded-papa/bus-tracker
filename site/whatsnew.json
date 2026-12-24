@@ -2169,7 +2169,31 @@
    "text": "A spot you pick on the map as your location goes back to your device location after 4 hours, and while it is in use a chip at the bottom says so with a Use my location button. The 'Location set to Picked on the map' message now shows only when you pick, not on every start. A place you search for by name stays until you reset it. A picked spot saved by the older version is dropped at the first start. Checked only in a headless browser with made-up data."
   },
   {
-   "id": "2026-11-15.662",
+   "id": "2026-11-15.663",
+   "date": "2026-12-24",
+   "title": "Clear offline look: an Offline pill and a note on the times",
+   "text": "With no signal, a small amber Offline pill now shows in the header, and the stop board and the pinned stop card say the times are from the saved timetable, not live. When only the live bus feed is down, the cards say so but there is no pill. The old status line under the map is unchanged. Checked only in a headless browser with the network switched off; not tried on a real phone losing signal."
+  },
+  {
+   "id": "2026-11-15.664",
+   "date": "2026-12-24",
+   "title": "Faster start: 30 update checks become 1",
+   "text": "The app used to ask the server about 30 of its own files, one by one, at every start, every 5 minutes and every time you came back to it, just to know if a new version was ready. It now asks once, using the version name in sw.js, which changes with every update. Two requests for the same live-bus box within a few seconds are also shared instead of sent twice. The 'new version' bar works as before. Checked only in a headless browser: 93 requests at start-up became 64."
+  },
+  {
+   "id": "2026-11-15.665",
+   "date": "2026-12-24",
+   "title": "Status: one clear answer on whether web and server match",
+   "text": "Status used to show the server's build label and, separately, the latest What's new entry as 'App version', which looked like two disagreeing versions. They are different things for the same build. Status now shows the web files' build label, the latest What's new entry, and one line saying whether the web files and the server are the same build. If they differ it says which is behind and which container to recreate, and Status turns to Needs a look. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.666",
+   "date": "2026-12-24",
+   "title": "Bigger tap areas for stops, and screen readers can find page titles and sheets",
+   "text": "Bus stop markers and your saved-stop markers now have a larger invisible tap area (at least 40 px) without changing how they look, so they are easier to hit on a phone; crowded stops can still be told apart by zooming in. Every page now has a proper top heading for screen readers, and the pages and the bus or stop panel are announced as dialogs with a name. Checked only in a headless browser with made-up data."
+  },
+  {
+   "id": "2026-11-15.667",
    "date": "2026-12-24",
    "title": "Pinned card fits on a phone, disruption note on stops, gzip for the API",
    "text": "On a phone the pinned stop card now puts the stop name on its own line and the Home and Last bus buttons under it, so the name is no longer cut to a few letters. A stop sheet that shows a disruption only because a bus line calling there has works elsewhere on its route now says so in one line. The server compresses its JSON answers (gzip) so the data sent through the tunnel is smaller; this needs the web container recreated. Checked only in a headless browser with made-up data."

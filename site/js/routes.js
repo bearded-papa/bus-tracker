@@ -114,7 +114,7 @@ function drawFavMarks(){
       const si=TT.stops.findIndex(x=>x[0]===id);if(si<0)continue;
       const st=TT.stops[si];
       const html=document.createElement('div');html.className='fm';html.append(icon);const sp=document.createElement('span');sp.textContent=' '+name;html.append(sp);
-      const m=L.marker([st[1],st[2]],{icon:L.divIcon({className:'',html:html.outerHTML,iconSize:null,iconAnchor:[8,8]}),title:'Saved stop '+st[3],alt:'Saved stop '+st[3]}).addTo(favLayer);
+      const m=L.marker([st[1],st[2]],{icon:L.divIcon({className:'',html:'<div class="fmw">'+html.outerHTML+'</div>',iconSize:null,iconAnchor:[20,20]}),title:'Saved stop '+st[3],alt:'Saved stop '+st[3]}).addTo(favLayer);
       sheetify(m,()=>renderBoard(si,null));
       m.on('popupopen',()=>{openStop={m,si};boardTick()});
       m.on('popupclose',()=>{if(openStop&&openStop.m===m)openStop=null});
@@ -602,7 +602,7 @@ lineBox.addEventListener('keydown',async e=>{
 });
 // ---- Service worker (lets the browser's own 'Install app' / 'Add to Home screen' menu option work) ----
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.addEventListener('offline',()=>{stOff='Offline · saved timetable';paintSt()});window.addEventListener('online',()=>load(true));
+window.addEventListener('offline',()=>{stOff='Offline · saved timetable';paintSt();try{drawPinned()}catch(e){}});window.addEventListener('online',()=>{paintOff();try{drawPinned()}catch(e){}load(true)});
 // "Follow in your pocket" (Android app only, off until switched on in Settings): while a bus is followed the app runs a "Following your trip" service,
 // which is what lets Android keep giving the page its position with the screen off. Android only starts it while the app is on screen.
 let trkOn=false,trkStopped=false;
@@ -959,6 +959,7 @@ function renderBoard(si,buses){
   const st=TT.stops[si],box=document.createElement('div');
   const h=document.createElement('b');h.className='bst';h.textContent=st[3]+scode(st);box.append(h);
   if(ttStale()){const w=document.createElement('div');w.className='jwarn';w.textContent=`The timetable is ${ttStale()} days old, so scheduled times may be wrong. Open Settings › Map data to update it.`;box.append(w)}
+  {const on=offNote();if(on)box.append(on)}
   {const lb=TT.date&&TT.date===ukToday()?lastBusFrom(si):null;if(lb){const n=document.createElement('div');n.className='jnote foot';n.textContent='Last bus today: '+lastBusText(lb).replace(/^Last /,'')+'.';box.append(n)}}
   const rows=rowsFor(si,buses);
   {const q=rows.find(r=>r.v&&r.v.time&&Date.now()-new Date(r.v.time)>STALEDASH*1000);if(q)box.append(quietKey('jnote foot',colour(q.v.operator)))}   // key only when a live bus here is dashed

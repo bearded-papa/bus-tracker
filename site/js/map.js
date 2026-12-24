@@ -110,7 +110,7 @@ scolB.onclick=toggleSheet;sgrabB.onclick=toggleSheet;
 function openSheet(m){
   const prev=sheetOwner;
   if(prev&&prev!==m){sheetOwner=null;prev.fire('popupclose');sheet.classList.remove('min')}
-  sheetOwner=m;m._needScroll=true;m._sc=0;sheet.hidden=false;
+  sheetOwner=m;m._needScroll=true;m._sc=0;sheet.hidden=false;sheet.setAttribute('aria-label',(m.options&&(m.options.title||m.options.alt))||'Details');
   setSheetContent(m._sheetFn());
   m.fire('popupopen');
   // Keep the tapped bus or stop above the panel.
@@ -321,6 +321,17 @@ setInterval(()=>{if(document.hidden)return;if(followed)followed.redraw()},100);
 setInterval(()=>{for(const m of markers.values())if(m._pos&&Date.now()-m._pos.t>110000)m.redraw()},30000);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const t=(n,tag)=>{const e=n.getElementsByTagName(tag)[0];return e?e.textContent:null};
+// The same live-bus box asked for twice within a few seconds (start-up, a map move, the planner) is fetched once and shared. A caller that stops waiting (its signal aborts) does not cancel the shared request.
+const BUSF=new Map();
+function busText(url,signal){
+  const now=Date.now();let e=BUSF.get(url);
+  if(!e||e.fail||now-e.t>4000){
+    e={t:now,fail:false,p:fetch(url,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Feed error '+r.status);return r.text()})};
+    e.p.catch(()=>{e.fail=true});BUSF.set(url,e);for(const [k,v] of BUSF)if(now-v.t>30000)BUSF.delete(k);
+  }
+  if(!signal)return e.p;
+  return new Promise((res,rej)=>{const ab=()=>rej(new DOMException('Aborted','AbortError'));if(signal.aborted)return ab();signal.addEventListener('abort',ab,{once:true});e.p.then(res,rej)});
+}
 async function fetchBuses(b,signal,lineRef){
   let q;
   if(lineRef)q='lineRef='+encodeURIComponent(lineRef);
@@ -332,8 +343,7 @@ async function fetchBuses(b,signal,lineRef){
   if(C.API_BASE)url=`${C.API_BASE}?${q}`;
   else if(C.API_KEY)url=`${BODS}?${q}&api_key=${encodeURIComponent(C.API_KEY)}`;
   else throw new Error('Set API_KEY or API_BASE in config.js');
-  const r=await fetch(url,{signal,cache:'no-store'});if(!r.ok)throw new Error('Feed error '+r.status);
-  const doc=new DOMParser().parseFromString(await r.text(),'application/xml');
+  const doc=new DOMParser().parseFromString(await busText(url,signal),'application/xml');
   return [...doc.getElementsByTagName('VehicleActivity')].map(va=>({
     id:t(va,'VehicleRef'),line:t(va,'PublishedLineName')||t(va,'LineRef'),dest:pretty(t(va,'DestinationName')),
     bearing:parseFloat(t(va,'Bearing')),operator:t(va,'OperatorRef'),lat:parseFloat(t(va,'Latitude')),lon:parseFloat(t(va,'Longitude')),time:t(va,'RecordedAtTime'),origin:t(va,'OriginRef'),aimed:t(va,'OriginAimedDepartureTime')
@@ -364,7 +374,12 @@ const parseF=x=>x.toLowerCase().split(/[\s,]+/).filter(Boolean);
 // user=true (pan, filter): cancel any request in flight. Timer ticks never pile up requests.
 // Status line with a live "Ns ago" counter for the newest bus data; any other status message replaces it.
 var stP='',stS='',stAt=0,stLast='',stOff='';   // stOff: set while the device is offline or the bus feed is down (the pill turns red)
+// Offline look (Paul's pick D, 24 Dec): a small header pill while there is no signal, and a one-line note on the stop board and pinned card.
+function offKind(){return !navigator.onLine||/^Offline/.test(stOff)?'off':stOff?'feed':''}
+function offNote(){const k=offKind();if(!k)return null;const n=document.createElement('div');n.className='offnote';n.textContent=k==='off'?'Offline: times are from the saved timetable, not live':'Live buses unavailable: times are from the saved timetable';return n}
+function paintOff(){const p=document.getElementById('offpill');if(p)p.hidden=offKind()!=='off'}
 function paintSt(){
+  paintOff();
   status.classList.toggle('off',!!stOff);
   if(stOff){status.textContent=stOff;stLast=stOff;return}
   const ago=stAt?Math.max(0,Math.round((Date.now()-stAt)/1000)):null;

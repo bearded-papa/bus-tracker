@@ -16,7 +16,9 @@ export function initStatus(dep){
   const row=(k,v,cls)=>{const r=document.createElement('div');r.className='strow';const a=document.createElement('span');a.textContent=k;const b=document.createElement('b');b.textContent=v;if(cls)b.className=cls;if(cls==='stbad')bad.push(k);r.append(a,b);cur.append(r);L.push(k+': '+v)};
   const tt=typeof TT!=='undefined'&&TT;
   const smDev=sec('This device');
-  row('App version',appVer());
+  let webImg='';try{webImg=String((await (await fetch('version.json',{cache:'no-store'})).json()).image||'')}catch(e){}   // the web container's own build label (written when the image is built)
+  row('Web files build',webImg||'unknown (an older image)');
+  row("Latest What's new entry",appVer());
   row('Timetable date',(tt&&tt.date)||'not loaded',ttStale()?'stbad':'');
   if(tt&&tt.trips)row('Trips and stops',tt.trips.length+' trips, '+tt.stops.length+' stops');
   row('Live buses in view',String(markers.size));
@@ -74,8 +76,10 @@ export function initStatus(dep){
       {const dc=s.data_check||[],bd=dc.filter(d=>!d.ok);   // can the app write to its folders? (a wrong owner shows up here, not only as a failed sign-in)
        for(const d of bd)row('Data folder '+d.path,'cannot be written ('+d.why+'). Run chown -R 1000:1000 on the folder behind it (docker inspect shows it under Mounts), then restart the API.','stbad');
        if(dc.length&&!bd.length)row('Data folders','writable','stok')}
-      try{const w=await (await fetch('version.json',{cache:'no-store'})).json();   // the web container's own label: a mismatch means one container was redeployed and the other was not
-        if(w&&w.image&&s.image){const same=w.image===s.image;row('Web image',w.image+(same?'':' (the API is '+s.image+': redeploy both containers together)'),same?'stok':'stbad')}}catch(e){}
+      if(webImg&&s.image){   // the web container's own label against the API's: a mismatch means one container was redeployed and the other was not
+        const same=webImg===s.image,bn=x=>{const m=/beta\.(\d+)(?:\+(\d+))?/.exec(x);return m?[+m[1],+(m[2]||0)]:null},a=bn(webImg),b=bn(s.image);
+        const older=a&&b&&(a[0]!==b[0]||a[1]!==b[1])?((a[0]<b[0]||(a[0]===b[0]&&a[1]<b[1]))?'web':'api'):'';
+        row(same?'Web and server':'Web and server differ',same?'same build: '+s.image:'web files are '+webImg+', server is '+s.image+(older==='api'?'. The server is behind: recreate the API container.':older==='web'?'. The web files are behind: recreate the web container.':'. Recreate both containers from the same image.'),same?'stok':'stbad')}
       row('Running for',s.uptime>86400?Math.floor(s.uptime/86400)+(Math.floor(s.uptime/86400)===1?' day':' days'):s.uptime>3600?Math.floor(s.uptime/3600)+(Math.floor(s.uptime/3600)===1?' hour':' hours'):Math.floor(s.uptime/60)+' min');
       row('Timetable built',when(s.timetable_built));row('Tomorrow built',when(s.tomorrow_built));
       row('Timetable date',(s.timetable_date||'unknown')+(s.today&&s.timetable_date&&s.timetable_date!==s.today?' (not today: daily alerts are skipped)':''),s.today&&s.timetable_date&&s.timetable_date!==s.today?'stbad':'');
