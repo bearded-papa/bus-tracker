@@ -2389,6 +2389,12 @@
    "date": "2026-12-25",
    "title": "Offline: map tiles you have looked at are kept",
    "text": "The map now keeps the tiles you have viewed (up to about 15 MB, oldest dropped first), so the places you look at most still draw with no signal. Tiles you never viewed stay empty offline. This also needs the web container recreated, because the page security rules now allow the phone to fetch tiles for saving."
+  },
+  {
+   "id": "2026-11-15.700",
+   "date": "2026-12-25",
+   "title": "Manual: fresh pictures of the menu, Settings and Admin",
+   "text": "The pictures of the main menu, My settings and Admin in the Manual now match the current app. The Manual's other pictures (Plan, Alerts, Weather and the map) are still the old ones until new phone screenshots are added."
   }
  ]
 }
