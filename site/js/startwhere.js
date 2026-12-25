@@ -41,6 +41,7 @@
     });
     const nn=add('Not now',()=>{try{sessionStorage.setItem('bt-startat-no','1')}catch(e){}close()});nn.className='swno';
     card.append(h,sm,row);document.body.append(card);
+    const q=card,w=setInterval(()=>{if(card!==q){clearInterval(w);return}if(where('home')){clearInterval(w);close();open('home',false)}},1500);   // Home saved while the card is up (the set-up wizard): open there, do not ask
   }
   function start(failed){
     let c=ls('bt-startat');

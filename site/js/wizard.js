@@ -34,9 +34,9 @@ const wizJob=()=>(wizAdmin()&&wizAreas&&wizAreas.job&&wizAreas.job.running)?wizA
 
 function wizPlan(all){
   if(srv.me&&srv.me.demo)return['look','you','tour'];   // the demo: only what stays on this device   // all: a re-run, so every key card shows even when its key is already saved
-  if(wizAdmin()&&!all)return['welcome',...(!wizKeySet('bods')?['bods']:[]),'areas','look','you','places','alerts','extras','tour'];   // first run: the essentials; phone alerts, extra keys and sharing are listed on the Extras card and live in Settings
+  if(wizAdmin()&&!all)return['welcome',...(!wizKeySet('bods')?['bods']:[]),'areas','look','you','places','extras','tour'];   // first run: the essentials; phone alerts, extra keys and sharing are listed on the Extras card and live in Settings
   if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!(wizKeySet('telegram')||wizKeySet('pushover')||wizKeySet('smtp_pass'))?['notify']:[]),...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),...(all||!wizKeySet('rail_ldb')?['trains']:[]),'extras','tour'];
-  return['welcome','look','you','places','alerts','extras','tour'];
+  return all?['welcome','look','you','places','alerts','extras','tour']:['welcome','look','you','places','extras','tour'];   // first run: phone alerts are in Settings, Notifications (the Extras card says where)
 }
 async function wizardMaybe(){
   if(!API||!srv.me||srv.me.pending||srv.me.disabled)return;
@@ -253,7 +253,7 @@ function wizPlaces(b){
     box.append(i,go,st,res);b.append(box);
   }
   const lm=wizEl('div','wmsg');
-  const lb=wizEl('button','wsec','Allow location (for Near me and Follow)');lb.type='button';
+  const lb=wizEl('button','wpri','Allow location (for Near me and Follow)');lb.type='button';
   lb.onclick=()=>{if(!navigator.geolocation){wizMsg(lm,'This browser cannot give a location.',false);return}wizMsg(lm,'Asking…',true);
     navigator.geolocation.getCurrentPosition(()=>{wizMsg(lm,'Location is on.',true);wizMark('location')},e=>wizMsg(lm,e.code===1?'Location was not allowed. You can change that in the browser settings.':'Could not get a location just now.',false),{timeout:15000})};
   b.append(lb,lm);
