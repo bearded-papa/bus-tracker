@@ -2299,6 +2299,12 @@
    "date": "2026-12-25",
    "title": "Safer archive download name",
    "text": "The Bus history archive download now builds its file name from the month's numbers only. Nothing looks different. This needs the API container recreated."
+  },
+  {
+   "id": "2026-11-15.685",
+   "date": "2026-12-25",
+   "title": "Smaller image",
+   "text": "The app image no longer carries pip, setuptools or wheel, which nothing uses once it is running. This also clears the last image scan finding. Nothing looks different. This needs both containers recreated."
   }
  ]
 }
