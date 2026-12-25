@@ -176,11 +176,28 @@ public class MainActivity extends BridgeActivity {
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame() && !request.getUrl().toString().startsWith(bridge.getLocalUrl())) {
+                WebSettings ws = view.getSettings();
+                if (ws.getCacheMode() != WebSettings.LOAD_CACHE_ELSE_NETWORK) {
+                    // No connection: try the copy of the page this browser saved on an earlier visit before giving up (the plain address, without the reload query or page link).
+                    ws.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+                    view.loadUrl(request.getUrl().toString().replaceAll("[?#].*$", ""));
+                    return;
+                }
+                ws.setCacheMode(WebSettings.LOAD_DEFAULT);
                 String why = "Could not open your server (" + error.getDescription() + ").";
                 view.loadUrl(bridge.getLocalUrl() + "/offline.html?why=" + Uri.encode(why));      // "Can't reach your server" with Try again and a link to change the address
                 return;
             }
             super.onReceivedError(view, request, error);
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            // The page is up (from the saved copy when offline): later loads go back to the normal rules so a live connection never serves stale files.
+            if (url != null && !url.startsWith(bridge.getLocalUrl()) && view.getSettings().getCacheMode() != WebSettings.LOAD_DEFAULT) {
+                view.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+            }
         }
     }
 }
