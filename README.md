@@ -207,6 +207,8 @@ Beta. Real-life testing began on 15 November 2026. Anything not yet checked agai
 
 This is a one-person hobby project. Support is **best effort**: issues are read, but there is no promised reply time, and a fix may take a while or not happen. Please look at [Troubleshooting](deploy/docs/troubleshooting.md) first, and say what you tried and on what device.
 
+If the project is useful to you, **starring the repository on GitHub** (the star at the top of the page) helps other people find it, and it is the only way the owner can tell it is being used.
+
 ## Licence and contributing
 
 GNU AGPL-3.0, see `LICENSE`. Security reports: `SECURITY.md`. How to contribute: `CONTRIBUTING.md`. Behaviour: `CODE_OF_CONDUCT.md`.
