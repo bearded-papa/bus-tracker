@@ -34,11 +34,11 @@
 <li><div><b>Add it to your phone</b><br><span class="small">Use HTTPS (a reverse proxy) for location and install-to-home-screen.</span></div></li></ol>
 <div><pre>services:
   bus-tracker:           # the website
-    image: ghcr.io/bearded-papa/bus-tracker:0.3.0-beta.54
+    image: ghcr.io/bearded-papa/bus-tracker:0.3.0-beta.55
     command: ["web"]
     ports: ["8080:80"]
   bus-tracker-api:       # the server
-    image: ghcr.io/bearded-papa/bus-tracker:0.3.0-beta.54
+    image: ghcr.io/bearded-papa/bus-tracker:0.3.0-beta.55
     command: ["api"]
     user: "1000:1000"
     ...                  # plus a storage helper</pre><a class="btn" href="docs.html#readme/quick-start">See the full file</a></div></div></div></section>
