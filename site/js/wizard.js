@@ -262,7 +262,14 @@ function wizPlaces(b){
   const lm=wizEl('div','wmsg');
   const lb=wizEl('button','wpri','Allow location (for Near me and Follow)');lb.type='button';
   lb.onclick=()=>{if(!navigator.geolocation){wizMsg(lm,'This browser cannot give a location.',false);return}wizMsg(lm,'Asking…',true);
-    navigator.geolocation.getCurrentPosition(()=>{wizMsg(lm,'Location is on.',true);wizMark('location')},e=>wizMsg(lm,e.code===1?'Location was not allowed. You can change that in the browser settings.':'Could not get a location just now.',false),{timeout:15000})};
+    const ok=()=>{wizMsg(lm,'Location is on.',true);wizMark('location')};
+    const bad=async e=>{
+      if(e.code===1){wizMsg(lm,'Location was not allowed. You can change that in the browser settings.',false);return}
+      let g='';try{g=(await navigator.permissions.query({name:'geolocation'})).state}catch(x){}
+      if(g==='granted'){wizMsg(lm,'Location is allowed. This device could not work out where it is just now, which is common on a computer with no GPS. It will be used when it can.',true);wizMark('location')}   // the permission is what matters here
+      else wizMsg(lm,'Could not get a location just now. Try again, or carry on: it can be turned on later in the map.',false)};
+    // A computer often has no quick fix, so try the quick way first, then the accurate way, before giving up.
+    navigator.geolocation.getCurrentPosition(ok,e=>{if(e.code===1){bad(e);return}navigator.geolocation.getCurrentPosition(ok,bad,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})},{timeout:8000,maximumAge:60000})};
   b.append(lb,lm);
 }
 function wizAlerts(b,o){

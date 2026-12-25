@@ -2353,6 +2353,12 @@
    "date": "2026-12-25",
    "title": "Download bars move, and the map opens on satellite",
    "text": "The map download bar (and the one in the set-up wizard) now moves even when the bus data file has no size: it follows how long the last similar update took, or shows a moving bar if there is none. The map opens on satellite until you pick a style, so a refused street map no longer leaves it blank in light mode, and the area map in Settings, Map data uses a grey Esri map instead of the street map."
+  },
+  {
+   "id": "2026-11-15.694",
+   "date": "2026-12-25",
+   "title": "Set-up wizard: Allow location copes with computers that cannot find you",
+   "text": "If the browser had allowed location but could not work out where the device is (common on a computer with no GPS), the wizard said it could not get a location. It now tries the quick way, then the accurate way, and if the permission is on it says so and carries on."
   }
  ]
 }
