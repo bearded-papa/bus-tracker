@@ -2305,6 +2305,12 @@
    "date": "2026-12-25",
    "title": "Smaller image",
    "text": "The app image no longer carries pip, setuptools or wheel, which nothing uses once it is running. This also clears the last image scan finding. Nothing looks different. This needs both containers recreated."
+  },
+  {
+   "id": "2026-11-15.686",
+   "date": "2026-12-25",
+   "title": "Clearer bus data key step",
+   "text": "In the set-up wizard, the Bus data key step now opens the sign-up page and lists the clicks to your key: My account, My account again, then Account Settings. Nothing else changes."
   }
  ]
 }

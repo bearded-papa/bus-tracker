@@ -3,8 +3,8 @@
 // Progress is kept on the account (srv.me.setup = {done, step, steps}) so it follows the person to any phone or laptop. Looks and clock are per device,
 // so a device that has never been through it gets a short two-card version. Replay it from the picture menu, Help, Set-up guide.
 const WIZKEYS={
-  bods:{name:'Bus data key',req:true,why:'Gives the live bus positions and the timetable. It is free.',url:'https://data.bus-data.dft.gov.uk/',go:'Open the Bus Open Data Service',
-    how:['Register for a free account on the Bus Open Data Service site.','Sign in and open Account Settings.','Copy your API key and paste it below.']},
+  bods:{name:'Bus data key',req:true,why:'Gives the live bus positions and the timetable. It is free.',url:'https://data.bus-data.dft.gov.uk/account/signup/',go:'Open the Bus Open Data Service sign-up',
+    how:['Register for a free account on the Bus Open Data Service site. Type N/A if you have no organisation.','Sign in, then open My account (top right), My account again in the menu, then Account Settings.','Copy your API key and paste it below.']},
   os:{name:'Place search key',req:false,why:'Lets the planner search for streets, places and postcodes. It is free. Without it, place search uses other free services.',url:'https://osdatahub.os.uk/',go:'Open OS Data Hub',
     how:['Sign up for a free OS Data Hub account.','Open the API Dashboard, then My Projects, then Create a new project.','Choose Add an API to this project and add OS Names API.','Copy the project API key and paste it below.']},
   ors:{name:'Walking routes key',req:false,why:'A backup for walking directions when the main walking service is down. It is free.',url:'https://openrouteservice.org/dev/#/signup',go:'Open openrouteservice',
