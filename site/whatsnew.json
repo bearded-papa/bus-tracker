@@ -2359,6 +2359,12 @@
    "date": "2026-12-25",
    "title": "Set-up wizard: Allow location copes with computers that cannot find you",
    "text": "If the browser had allowed location but could not work out where the device is (common on a computer with no GPS), the wizard said it could not get a location. It now tries the quick way, then the accurate way, and if the permission is on it says so and carries on."
+  },
+  {
+   "id": "2026-11-15.695",
+   "date": "2026-12-25",
+   "title": "Set-up wizard: Ask me if I am on a bus is its own step",
+   "text": "The on-a-bus question was tucked into the optional extras card. It now has its own step before the extras, with the same On and Off choice."
   }
  ]
 }

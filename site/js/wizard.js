@@ -34,9 +34,9 @@ const wizJob=()=>(wizAdmin()&&wizAreas&&wizAreas.job&&wizAreas.job.running)?wizA
 
 function wizPlan(all){
   if(srv.me&&srv.me.demo)return['look','you','tour'];   // the demo: only what stays on this device   // all: a re-run, so every key card shows even when its key is already saved
-  if(wizAdmin()&&!all)return['welcome',...(!wizKeySet('bods')?['bods']:[]),'areas','look','you','places','extras','tour'];   // first run: the essentials; phone alerts, extra keys and sharing are listed on the Extras card and live in Settings
-  if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!(wizKeySet('telegram')||wizKeySet('pushover')||wizKeySet('smtp_pass'))?['notify']:[]),...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),...(all||!wizKeySet('rail_ldb')?['trains']:[]),'extras','tour'];
-  return all?['welcome','look','you','places','alerts','extras','tour']:['welcome','look','you','places','extras','tour'];   // first run: phone alerts are in Settings, Notifications (the Extras card says where)
+  if(wizAdmin()&&!all)return['welcome',...(!wizKeySet('bods')?['bods']:[]),'areas','look','you','places','onbus','extras','tour'];   // first run: the essentials; phone alerts, extra keys and sharing are listed on the Extras card and live in Settings
+  if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!(wizKeySet('telegram')||wizKeySet('pushover')||wizKeySet('smtp_pass'))?['notify']:[]),...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),...(all||!wizKeySet('rail_ldb')?['trains']:[]),'onbus','extras','tour'];
+  return all?['welcome','look','you','places','alerts','onbus','extras','tour']:['welcome','look','you','places','onbus','extras','tour'];   // first run: phone alerts are in Settings, Notifications (the Extras card says where)
 }
 async function wizardMaybe(){
   if(!API||!srv.me||srv.me.pending||srv.me.disabled)return;
@@ -85,7 +85,7 @@ function wizDraw(){
   const t=wizBox();t.innerHTML='';const c=wizEl('div','tcard wiz');t.append(c);clearTimeout(wizTimer);
   const id=wizSteps[wizI],last=wizI===wizSteps.length-1;
   if(!wizDevice&&id&&wizSteps.length>2)wizSave({step:id});
-  c.append(wizEl('div','tic',{welcome:'👋',bods:'🔑',areas:'🗺️',share:'🔗',os:'🔎',ors:'🥾',notify:'📣',look:'🎨',you:'🚶',places:'📍',alerts:'🔔',trains:'🚆',extras:'✨',tour:'🧭'}[id]||'🚌'));
+  c.append(wizEl('div','tic',{welcome:'👋',bods:'🔑',areas:'🗺️',share:'🔗',os:'🔎',ors:'🥾',notify:'📣',look:'🎨',you:'🚶',places:'📍',onbus:'🚌',alerts:'🔔',trains:'🚆',extras:'✨',tour:'🧭'}[id]||'🚌'));
   const body=wizEl('div','wbody');c.append(body);
   const prog=wizEl('div','wprog');prog.append(wizEl('i'));prog.firstChild.style.width=Math.round(100*(wizI+1)/wizSteps.length)+'%';
   c.append(wizEl('div','wstepn','Step '+(wizI+1)+' of '+wizSteps.length),prog);
@@ -94,7 +94,7 @@ function wizDraw(){
   const next=wizEl('button','tnext',last?'Finish':'Next');next.type='button';
   const go=async()=>{if(last){await wizFinish();return}wizI++;wizSkipArm=false;wizDraw()};
   next.onclick=go;
-  const R={welcome:wizWelcome,bods:wizBods,areas:wizAreasStep,share:wizShare,os:wizOptKey,ors:wizOptKey,trains:wizTrains,extras:wizExtras,notify:wizNotifyAdmin,look:wizLook,you:wizYou,places:wizPlaces,alerts:wizAlerts,tour:wizTour}[id];
+  const R={welcome:wizWelcome,bods:wizBods,areas:wizAreasStep,share:wizShare,os:wizOptKey,ors:wizOptKey,trains:wizTrains,onbus:wizOnBus,extras:wizExtras,notify:wizNotifyAdmin,look:wizLook,you:wizYou,places:wizPlaces,alerts:wizAlerts,tour:wizTour}[id];
   R(body,{next,go,last,id});
   nav.append(wizEl('span'),back,next);c.append(nav);
   const sk=wizEl('button','wskipall',wizDevice?'Not now':'Skip set-up');sk.type='button';sk.onclick=wizSkipAll;c.append(sk);
@@ -322,13 +322,17 @@ function wizAlerts(b,o){
   o.next.textContent=wizSeen().has('alerts')?'Next':'Skip';
 }
 // Newer features that are worth knowing about: all optional, all changeable later in Settings.
-function wizExtras(b,o){
-  b.append(wizEl('h2','','All done. Extras are in Settings'),wizEl('p','','Nothing here is needed to use the app. Each one can be changed later in Settings.'));
+function wizOnBus(b,o){
+  b.append(wizEl('h2','','Are you on this bus?'));
   if(typeof window.obEnabled==='function'){
     const on=window.obEnabled();
     wizSeg(b,'Ask me if I am on a bus',[['on','On'],['off','Off']],on?'on':'off',v=>{window.obSetEnabled(v==='on');if(v==='on'){try{const q=window.obPrefs();delete q.until;window.obSave(q);window.obStart&&window.obStart()}catch(e){}}else{try{window.obStop&&window.obStop()}catch(e){}}});
     b.append(wizEl('small','','While the app is open and you are moving with a bus, it can ask which bus you are on, then follow it and offer a get-off alert. It uses this device only.'));
   }
+  if(typeof window.obEnabled!=='function')b.append(wizEl('p','','Nothing to set here on this device.'));
+}
+function wizExtras(b,o){
+  b.append(wizEl('h2','','All done. Extras are in Settings'),wizEl('p','','Nothing here is needed to use the app. Each one can be changed later in Settings.'));
   const where=[['Phone alerts','Settings, Notifications: Gotify, ntfy, Telegram, Pushover or email']];
   if(wizAdmin())where.push(['Place search key','Settings, Keys'],['Walking routes backup key','Settings, Keys'],['Live trains key','Settings, Keys, Trains'],['Public address and sign-ups','Settings, Admin']);
   where.push(['Two-factor sign-in','Settings, Account']);
