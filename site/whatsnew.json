@@ -2371,6 +2371,12 @@
    "date": "2026-12-25",
    "title": "Settings, Map data: the county map is dark in dark mode",
    "text": "The small county map was a pale grey that washed out the borders. It now uses the dark grey base map in dark mode and the light grey one in light mode."
+  },
+  {
+   "id": "2026-11-15.697",
+   "date": "2026-12-25",
+   "title": "Search: your saved Home, Work and pins come first",
+   "text": "Typing home or work (or part of a saved pin's name) in the top bar now lists your saved place first, with the house, case or star icon, before places from the map search. Tapping it opens the map there."
   }
  ]
 }
