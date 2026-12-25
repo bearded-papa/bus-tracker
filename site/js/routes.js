@@ -554,7 +554,13 @@ function placeQuery(go){
   if(!isPlaceText(q)){placesBox.hidden=true;placesBox.innerHTML='';return}
   plT=setTimeout(async()=>{
     try{
-      const ps=await placeSearch(q,go);if(my!==plSeq)return;
+      const ps0=await placeSearch(q,go);if(my!==plSeq)return;
+      // Your own saved places come first (Home, Work, pins whose name matches), so typing "home" finds your Home before any shop called that.
+      const ql=q.toLowerCase(),sv=[];
+      for(const k of ['home','work']){const w=k.includes(ql)||((myPlaces||[]).find(x=>x.role===k)||{label:''}).label.toLowerCase().includes(ql);let pt=null;try{pt=homeWorkPt(k)}catch(e){}
+        if(w&&pt){const lb=((myPlaces||[]).find(x=>x.role===k)||{}).label||(k==='home'?'Home':'Work');sv.push({name:lb,sub:k==='home'?'Home':'Work',lat:pt.lat,lon:pt.lon,saved:k})}}
+      for(const x of (myPlaces||[]))if(!x.role&&x.lat!=null&&String(x.label||'').toLowerCase().includes(ql))sv.push({name:x.label,sub:'Saved place',lat:x.lat,lon:x.lon,saved:'pin'});
+      const ps=ps0===null&&!sv.length?null:sv.concat(ps0||[]);
       if(ps===null){placesBox.innerHTML='';const h=document.createElement('div');h.className='plhd';h.textContent='Type a postcode to jump straight to it, or search by name.';placesBox.append(h,placeHint(q,()=>placeQuery(true)));placesBox.hidden=false;return}
       placesBox.innerHTML='';const hd=document.createElement('div');hd.className='plhd';hd.textContent=ps.length?'Places':'No places found. Try a postcode, or a bus route number.';placesBox.append(hd);
       // The first 5 show; the rest (up to 12) are behind "Show more results".
@@ -562,7 +568,7 @@ function placeQuery(go){
       for(const p of ps.slice(0,12)){
         const r=document.createElement('div');r.className='plrow';
         const g=document.createElement('button');g.className='plgo';g.innerHTML='<span class="plic"></span><span class="pltx"><b></b><small></small></span>';
-        const [ic,grp]=placeKind(p);g.children[0].textContent=ic;g.children[0].classList.add('pl'+grp);g.querySelector('b').textContent=p.name;g.querySelector('small').textContent=p.sub||'';
+        const [ic,grp]=p.saved?[p.saved==='home'?'🏠':p.saved==='work'?'💼':'⭐','t']:placeKind(p);g.children[0].textContent=ic;g.children[0].classList.add('pl'+grp);g.querySelector('b').textContent=p.name;g.querySelector('small').textContent=p.sub||'';
         g.onclick=()=>{setRoute('');map.setView([p.lat,p.lon],16)};
         const m=document.createElement('button');m.className='plme';m.textContent='⋯';m.setAttribute('aria-label','More for '+p.name);m.setAttribute('aria-expanded','false');
         const mn=document.createElement('div');mn.className='plmenu';mn.hidden=true;
