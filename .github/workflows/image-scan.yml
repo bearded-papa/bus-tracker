@@ -35,13 +35,20 @@ jobs:
             --format sarif --output /out/trivy.sarif \
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 \
             "ghcr.io/${{ github.repository_owner }}/bus-tracker:beta"
-      - name: List the findings in the log (same filters), so each one can be read without the Security tab
+      - name: List the findings in the log, with the file each one is in
         run: |
-          docker run --rm \
+          docker run --rm -v "$PWD":/out \
             -e TRIVY_USERNAME="${{ github.actor }}" -e TRIVY_PASSWORD="${{ secrets.GITHUB_TOKEN }}" \
             ghcr.io/aquasecurity/trivy:latest image \
-            --format table --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 \
+            --format json --output /out/trivy.json \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 \
             "ghcr.io/${{ github.repository_owner }}/bus-tracker:beta"
+          python3 - <<'PY'
+          import json
+          for r in json.load(open("trivy.json")).get("Results", []):
+              for v in r.get("Vulnerabilities") or []:
+                  print(v["PkgName"], v["InstalledVersion"], "->", v.get("FixedVersion"), v["VulnerabilityID"], "in", v.get("PkgPath") or r.get("Target"))
+          PY
       - name: Show the findings in Security > Code scanning
         uses: github/codeql-action/upload-sarif@v4
         with:
