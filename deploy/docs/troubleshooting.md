@@ -4,6 +4,7 @@ The Status page (menu, then Settings, then Status) shows the server's health, th
 
 | Symptom | What to check |
 |---|---|
+| Street map tiles say "Access blocked" (403) | OpenStreetMap refuses some shared development hosts, for example a GitHub Codespace address. The Light grey, Dark grey and Satellite styles come from another provider and still work. On your own server or home network this should not happen; if it does, check the address you use is not on a block list. |
 | Grey map with no tiles | The browser cannot reach the tile servers. Check the connection and any content blocker. |
 | "Live buses unavailable" | The BODS key is missing or wrong (Settings, Keys, or `BODS_API_KEY`), or the BODS feed is down. Status shows which. |
 | Stop boards warn the timetable is not from today | The nightly build failed or the API was down. Open Map data and press Update now, then read `docker logs bus-tracker-api`. |

@@ -170,7 +170,7 @@ volumes:
    No stack manager? Save the text above as `compose.yaml` in an empty folder on the machine, then run `docker compose up -d` in that folder.
 
 2. **Open `http://<that machine>:8080`** and create the first account. It becomes the owner. (Plain `http://` is fine on your home network, but browsers only allow your location, installing it as an app and push notifications on **HTTPS**. For daily use put it behind a reverse proxy that serves HTTPS: see [Installing and updating](deploy/docs/install.md#behind-a-reverse-proxy).)
-3. **Follow the set-up wizard.** It asks for your free BODS key (register at [data.bus-data.dft.gov.uk](https://data.bus-data.dft.gov.uk/), then copy the key from Account Settings), lets you choose your towns, and downloads their timetables (about ten minutes the first time). Nothing else is needed.
+3. **Follow the set-up wizard.** It asks for your free BODS key ([register here](https://data.bus-data.dft.gov.uk/account/signup/); the form asks for your name, an organisation (type N/A if you have none) and what you will use the data for. Then sign in, open **My account** at the top right, **My account** again in the menu, then **Account Settings**, and copy the key), lets you choose your towns, and downloads their timetables (about ten minutes the first time, with nothing on screen to show progress; a whole region takes longest, so pick only the towns you need). Nothing else is needed.
 4. **Put it on your phone.** In the phone's browser menu choose **Add to home screen**.
 
 **Want train times too?** That is optional and needs a free Rail Data Marketplace account and, for automatic timetable delivery, one extra container (a fourth, with its block ready to paste): see [Trains](deploy/docs/trains.md).
