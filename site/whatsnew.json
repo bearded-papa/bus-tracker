@@ -2331,6 +2331,12 @@
    "text": "When you have saved a Home and you have not chosen where the map should open, it now opens on Home instead of asking. If you have chosen a place or allowed your location, that still wins. You can still pick another place from the Where should the map open card, which appears when no Home is saved."
   },
   {
+   "id": "2026-11-15.690",
+   "date": "2026-12-25",
+   "title": "Cancel when picking where the map opens",
+   "text": "After choosing Pick on map in the Where should the map open card, the Tap the map bar now has a Cancel button, and Escape also cancels. Before, it stayed on screen until you tapped the map."
+  },
+  {
    "id": "2026-11-15.691",
    "date": "2026-12-25",
    "title": "Check report: a table for the current recorder version",
