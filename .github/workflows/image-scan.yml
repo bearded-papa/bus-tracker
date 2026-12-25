@@ -49,6 +49,10 @@ jobs:
               for v in r.get("Vulnerabilities") or []:
                   print(v["PkgName"], v["InstalledVersion"], "->", v.get("FixedVersion"), v["VulnerabilityID"], "in", v.get("PkgPath") or r.get("Target"))
           PY
+      - name: Find where setuptools files sit in the image (for the one remaining finding)
+        run: |
+          docker run --rm --entrypoint sh "ghcr.io/${{ github.repository_owner }}/bus-tracker:beta" -c \
+            "find / -xdev \( -iname '*setuptools*' -o -iname 'pkg_resources' \) -not -path '/proc/*' 2>/dev/null | head -40"
       - name: Show the findings in Security > Code scanning
         uses: github/codeql-action/upload-sarif@v4
         with:
