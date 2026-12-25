@@ -27,15 +27,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Scan the image
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ghcr.io/${{ github.repository_owner }}/bus-tracker:beta
-          format: sarif
-          output: trivy.sarif
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          limit-severities-for-sarif: true
-          exit-code: '0'
+        # Trivy's own image is used directly (an action's version could not be looked up when this was written).
+        run: |
+          docker run --rm -v "$PWD":/out \
+            -e TRIVY_USERNAME="${{ github.actor }}" -e TRIVY_PASSWORD="${{ secrets.GITHUB_TOKEN }}" \
+            ghcr.io/aquasecurity/trivy:latest image \
+            --format sarif --output /out/trivy.sarif \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 \
+            "ghcr.io/${{ github.repository_owner }}/bus-tracker:beta"
       - name: Show the findings in Security > Code scanning
         uses: github/codeql-action/upload-sarif@v4
         with:
