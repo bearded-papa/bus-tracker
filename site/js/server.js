@@ -221,9 +221,16 @@ const authDone=()=>document.documentElement.classList.remove('authwait');   // t
 const whoP=api('GET','/auth/status',undefined,true);   // asked at the same time as the state, not after it: one less wait on every start
 whoP.catch(()=>{});api('GET','/state').then(s=>{authDone();document.documentElement.classList.remove('starting');try{sessionStorage.removeItem('bt-wait')}catch(e){}API=true;whoP.then(j=>{srv.me=j.user||null;srv.image=j.image||'';srv.update=j.update||null;drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe();setTimeout(()=>{if(typeof trainAgeMaybe==='function')trainAgeMaybe()},2500)}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(loginUp)return;const h=document.documentElement;if(!h.classList.contains('starting')){authDone();return}
   // The server is not answering (a redeploy, a restart): wait on the Starting up screen and ask again, rather than showing the old signed-out layout.
-  const t=setTimeout(()=>location.reload(),4000),b=document.getElementById('stuse');let t0=0;
+  const off=navigator.onLine===false,t=off?0:setTimeout(()=>location.reload(),4000),b=document.getElementById('stuse'),rt=document.getElementById('stretry'),mg=document.getElementById('stmsg');let t0=0;
   try{t0=+sessionStorage.getItem('bt-wait')||0;if(!t0){t0=Date.now();sessionStorage.setItem('bt-wait',String(t0))}}catch(e){t0=Date.now()}   // survives the reloads, so the button appears after 60 s in total
-  if(b){setTimeout(()=>{b.hidden=false},Math.max(0,60000-(Date.now()-t0)));b.onclick=()=>{clearTimeout(t);try{sessionStorage.removeItem('bt-wait')}catch(e){}h.classList.remove('starting');authDone()}}   // no signal at all: let the saved timetable open
+  const openSaved=()=>{clearTimeout(t);try{sessionStorage.removeItem('bt-wait')}catch(e){}h.classList.remove('starting');authDone()};
+  if(b){b.onclick=openSaved;if(off)b.hidden=false;else setTimeout(()=>{b.hidden=false},Math.max(0,60000-(Date.now()-t0)))}   // no signal at all: let the saved timetable open
+  if(off){   // the phone says it has no connection: say so at once instead of waiting on a server that cannot answer, and come back by itself when it is online
+    {const d=document.querySelector('#startup .stdots');if(d)d.hidden=true}
+    if(mg){mg.textContent='No connection. You can open the saved copy, or it will start by itself when you are back online.';mg.hidden=false}
+    if(rt){rt.hidden=false;rt.onclick=()=>location.reload()}
+    addEventListener('online',()=>location.reload(),{once:true});
+  }
 });
 setInterval(()=>{if(API)loadDis()},300000);
 setInterval(()=>{if(API&&(srv.alerts.length||!document.getElementById('alerts').hidden))api('GET','/state').then(s=>applySrv(s,false)).catch(()=>{})},20000);

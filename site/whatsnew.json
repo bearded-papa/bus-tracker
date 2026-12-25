@@ -2389,6 +2389,12 @@
    "date": "2026-12-25",
    "title": "Offline: map tiles you have looked at are kept",
    "text": "The map now keeps the tiles you have viewed (up to about 15 MB, oldest dropped first), so the places you look at most still draw with no signal. Tiles you never viewed stay empty offline. This also needs the web container recreated, because the page security rules now allow the phone to fetch tiles for saving."
+  },
+  {
+   "id": "2026-11-15.701",
+   "date": "2026-12-25",
+   "title": "No signal at start: say so and offer the saved copy",
+   "text": "With no connection the Starting up screen used to spin for a minute before offering the saved timetable. Now, when the phone reports no connection, it says so at once, offers Use the saved timetable and Try again, and starts by itself when you are back online. Not yet tested on a real phone in airplane mode."
   }
  ]
 }

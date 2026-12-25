@@ -758,6 +758,7 @@ html.starting #startup{display:flex;visibility:visible!important;position:fixed;
 #startup .stdots i:nth-child(2){animation-delay:.2s}#startup .stdots i:nth-child(3){animation-delay:.4s}
 @keyframes string{0%{transform:scale(.6);opacity:.7}100%{transform:scale(2.2);opacity:0}}
 @keyframes stdot{0%,100%{opacity:.2}50%{opacity:1}}
+#startup #stmsg{margin:0;max-width:320px;line-height:1.4}#startup button{font:600 16px system-ui;padding:12px 18px;border-radius:12px;border:1px solid #fff;background:transparent;color:#fff;min-width:200px}#startup #stretry{background:#fff;color:#174ea6}#startup [hidden]{display:none}
 @media (prefers-reduced-motion:reduce){#startup .stlg i,#startup .stdots i{animation:none}#startup .stdots i{opacity:.7}}
 #startup button{margin-top:12px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#fff;color:#174ea6;font:600 15px system-ui}
 
