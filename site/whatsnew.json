@@ -2329,6 +2329,12 @@
    "date": "2026-12-25",
    "title": "Map opens on Home",
    "text": "When you have saved a Home and you have not chosen where the map should open, it now opens on Home instead of asking. If you have chosen a place or allowed your location, that still wins. You can still pick another place from the Where should the map open card, which appears when no Home is saved."
+  },
+  {
+   "id": "2026-11-15.691",
+   "date": "2026-12-25",
+   "title": "Check report: a table for the current recorder version",
+   "text": "The Check report now has a second by-route table that counts only runs first seen since the newest recorder version began, so the effect of a fix shows within a day instead of being mixed with rows saved under older rules. This needs the API container recreated."
   }
  ]
 }

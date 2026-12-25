@@ -576,6 +576,10 @@ def check_report(h, now=None):
         L.append("- %s: %s of %s (%s)%s" % (x["date"], x["suspect"], x["rows"], ("%.2f%%" % (x["share"] * 100)) if x["share"] is not None else "n/a", "  worst: " + ", ".join("%s %s" % (w["route"], pct(w["share"])) for w in x["worst"]) if x["worst"] else ""))
     L.append("By route, last 7 days:")
     for x in (h.get("suspects") or [])[:12]: L.append("- route %s (%s): %s times, %s buses, %+d min on average, %s of its times suspect" % (x["route"], x["operator"], x["rows"], x["buses"], x["avg_late"], pct(x.get("share"))))
+    if h.get("version_start"):
+        L.append("By route, only runs first seen since the newest recorder version began (%s): %s of %s times suspect" % (stamp(h["version_start"]), h.get("suspects_now_total"), h.get("rows_now")))
+        for x in (h.get("suspects_now") or [])[:12]: L.append("- route %s (%s): %s times, %s buses, %+d min on average, %s of its times suspect" % (x["route"], x["operator"], x["rows"], x["buses"], x["avg_late"], pct(x.get("share"))))
+        if not h.get("suspects_now"): L.append("- none")
     L += ["", "TIMES RECORDING STOPPED (latest first)"]
     for g in (h.get("gaps") or [])[:10]: L.append("- %s to %s: %s" % (stamp(g["from"]), stamp(g["to"]), g["why"]))
     if not h.get("gaps"): L.append("- none")
@@ -672,6 +676,19 @@ def status():
             rts = sorted({x["route"] for x in out["suspects"]}); tot = {r[0]: r[1] for r in q("SELECT route, COUNT(*) FROM stop_times WHERE actual>=? AND route IN (%s) GROUP BY route" % ",".join("?" * len(rts)), (wk, *rts))}
             sus = {r[0]: r[1] for r in q("SELECT route, COUNT(*) FROM stop_times WHERE actual>=? AND route IN (%s) AND NOT actual-planned BETWEEN ? AND ? GROUP BY route" % ",".join("?" * len(rts)), (wk, *rts, SUSPECT[0], SUSPECT[1]))}
             for x in out["suspects"]: x["share"] = round(sus.get(x["route"], 0) / tot[x["route"]], 3) if tot.get(x["route"]) else None
+        # The same table counting only runs first seen since the newest recorder version began, so the effect of a fix shows within a day instead of being
+        # mixed with rows saved under older rules (those are never rewritten).
+        try:
+            vs = q("SELECT MAX(at) FROM method_log WHERE version NOT LIKE 'shift %' AND version != 'unlogged'")[0][0]   # rule versions only: a learned company shift does not restart the count
+        except sqlite3.Error: vs = None
+        out["version_start"] = vs
+        if vs:
+            j = "FROM stop_times s JOIN runs r ON r.aimed=s.aimed AND r.route=s.route AND r.origin=s.origin AND r.vehicle=s.vehicle WHERE s.actual>=? AND r.first_seen>=?"
+            out["suspects_now_total"] = q("SELECT COUNT(*) " + j + " AND NOT s.actual-s.planned BETWEEN ? AND ?", (wk, vs, SUSPECT[0], SUSPECT[1]))[0][0]
+            out["rows_now"] = q("SELECT COUNT(*) " + j, (wk, vs))[0][0]
+            tot = {r[0]: r[1] for r in q("SELECT s.route, COUNT(*) " + j + " GROUP BY s.route", (wk, vs))}
+            out["suspects_now"] = [{"route": r[0], "operator": r[1] or "?", "rows": r[2], "avg_late": round(r[3] / 60), "buses": r[4], "share": round(r[2] / tot[r[0]], 3) if tot.get(r[0]) else None} for r in q(
+                "SELECT s.route, s.operator, COUNT(*), AVG(s.actual-s.planned), COUNT(DISTINCT s.vehicle) " + j + " AND NOT s.actual-s.planned BETWEEN ? AND ? GROUP BY s.route, s.operator ORDER BY COUNT(*) DESC LIMIT 8", (wk, vs, SUSPECT[0], SUSPECT[1]))]
         db.close()
     except sqlite3.Error as e: out["error_db"] = repr(e)[:120]
     return out
