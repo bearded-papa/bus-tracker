@@ -2317,6 +2317,12 @@
    "date": "2026-12-25",
    "title": "Plainer timetable warning",
    "text": "If the timetable is missing or old, the message sent to admins now says where to fix it (Settings, Admin, Map data, Update now) instead of naming a system service that Docker installs do not have. This needs the API container recreated."
+  },
+  {
+   "id": "2026-11-15.688",
+   "date": "2026-12-25",
+   "title": "Shorter first-run set-up, and a download bar",
+   "text": "The set-up wizard for a new admin is shorter: phone alerts, the extra keys and the public address are no longer separate steps. The last card lists where each one lives in Settings. While an area downloads, the card shows a progress bar, and a bar along the top of the map shows the same until it says Map data ready. The full list of steps is still there under Help, Set-up guide."
   }
  ]
 }

@@ -34,6 +34,7 @@ const wizJob=()=>(wizAdmin()&&wizAreas&&wizAreas.job&&wizAreas.job.running)?wizA
 
 function wizPlan(all){
   if(srv.me&&srv.me.demo)return['look','you','tour'];   // the demo: only what stays on this device   // all: a re-run, so every key card shows even when its key is already saved
+  if(wizAdmin()&&!all)return['welcome',...(!wizKeySet('bods')?['bods']:[]),'areas','look','you','places','alerts','extras','tour'];   // first run: the essentials; phone alerts, extra keys and sharing are listed on the Extras card and live in Settings
   if(wizAdmin())return['welcome',...(all||!wizKeySet('bods')?['bods']:[]),'areas','share','look','you','places','alerts',...(all||!(wizKeySet('telegram')||wizKeySet('pushover')||wizKeySet('smtp_pass'))?['notify']:[]),...(all||!wizKeySet('os')?['os']:[]),...(all||!wizKeySet('ors')?['ors']:[]),...(all||!wizKeySet('rail_ldb')?['trains']:[]),'extras','tour'];
   return['welcome','look','you','places','alerts','extras','tour'];
 }
@@ -50,15 +51,29 @@ async function wizardMaybe(){
 }
 // Loads the area list (and, for admins, the keys) without making anyone wait; redraws the card or bar that needs them.
 async function wizBg(force){
-  if(wizBusy||(!force&&Date.now()-wizBgAt<60000))return;wizBusy=true;wizBgAt=Date.now();
+  if(wizBusy||(!force&&Date.now()-wizBgAt<60000))return;wizBusy=true;wizBgAt=Date.now();const wasJob=!!wizJob();
   try{wizAreas=await api('GET','/areas',undefined,true);wizAreasErr=false}catch(e){wizAreasErr=!wizAreas}
+  if(wasJob&&!wizJob()&&!(wizAreas&&wizAreas.job&&wizAreas.job.error))wizDlFinished();
   if(wizAdmin()){try{wizKeys=await api('GET','/keys',undefined,true)}catch(e){}}
   wizBusy=false;
   const t=document.getElementById('tour');
   if(t&&!t.hidden&&t.dataset.w&&['welcome','areas'].includes(wizSteps[wizI]))wizDraw();
-  wizList();
+  wizList();wizDlBar();
   clearTimeout(wizPoll);if(wizJob())wizPoll=setTimeout(()=>wizBg(true),5000);   // while a timetable builds, keep the bar's percentage fresh
 }
+// A bar along the top of the map while an area downloads, so it is obvious something is happening whatever page the admin is on.
+let wizDlDone=0;
+function wizDlBar(){
+  let c=document.getElementById('dlbar');const job=wizJob();
+  if(!job){if(!wizDlDone&&c)c.hidden=true;return}   // a finished download leaves "Map data ready" up for a few seconds
+  wizDlDone=0;
+  if(!c){c=wizEl('div');c.id='dlbar';c.setAttribute('role','status');document.body.append(c)}
+  c.hidden=false;c.innerHTML='';
+  if(job){const pc=job.total?Math.round(100*job.done/job.total):0;c.dataset.s='run';
+    const bar=wizEl('div','wdlbar'),f=wizEl('i');f.style.width=(job.total?pc:8)+'%';bar.append(f);
+    c.append(wizEl('b','','Downloading map data'+(job.total?' · '+pc+'%':'')),wizEl('small','',(job.stage||job.phase||'Working')+'. A few minutes the first time.'),bar)}
+}
+function wizDlFinished(){wizDlDone=1;const c=document.getElementById('dlbar');if(c){c.dataset.s='done';c.innerHTML='';c.append(wizEl('b','','Map data ready'))}setTimeout(()=>{wizDlDone=0;wizDlBar()},6000)}
 function wizDraw(){
   const t=wizBox();t.innerHTML='';const c=wizEl('div','tcard wiz');t.append(c);clearTimeout(wizTimer);
   const id=wizSteps[wizI],last=wizI===wizSteps.length-1;
@@ -162,7 +177,10 @@ function wizAreasStep(b,o){
   if(inst.length){const w=wizEl('div','wchips');for(const a of inst)w.append(wizEl('span','wchip',a.name));b.append(wizEl('small','','Added so far'),w)}
   if(!wizAreas.key&&!wizKeySet('bods'))b.append(wizEl('div','wwarn','Downloads need the bus data key. Go back and add it first.'));
   if(busy){
-    const pc=job.total?Math.round(100*job.done/job.total):0;b.append(wizEl('div','wmsg ok','Working: '+(job.stage||job.phase||'downloading')+(job.total?' ('+pc+'%)':'…')+' This can take several minutes. You can carry on with the next steps; the bar at the top shows progress.'));
+    const pc=job.total?Math.round(100*job.done/job.total):0;
+    b.append(wizEl('h2','','Downloading map data'),wizEl('p','','This takes a few minutes the first time. You can carry on to the next step; the bar at the top of the map keeps showing progress.'));
+    const bar=wizEl('div','wdlbar');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');if(job.total)bar.setAttribute('aria-valuenow',String(pc));const fill=wizEl('i');fill.style.width=(job.total?pc:8)+'%';bar.append(fill);
+    b.append(bar,wizEl('p','wdlnow',(job.stage||job.phase||'Working')+(job.total?' · '+pc+'%':'…')));
     wizTimer=setTimeout(async()=>{try{wizAreas=await api('GET','/areas',undefined,true)}catch(e){}const t=document.getElementById('tour');if(t&&!t.hidden&&wizSteps[wizI]==='areas')wizDraw()},3000);
     return;
   }
@@ -291,15 +309,17 @@ function wizAlerts(b,o){
 }
 // Newer features that are worth knowing about: all optional, all changeable later in Settings.
 function wizExtras(b,o){
-  b.append(wizEl('h2','','A few extras'),wizEl('p','','Nothing here is needed. Each one can be changed later in Settings.'));
+  b.append(wizEl('h2','','All done. Extras are in Settings'),wizEl('p','','Nothing here is needed to use the app. Each one can be changed later in Settings.'));
   if(typeof window.obEnabled==='function'){
     const on=window.obEnabled();
     wizSeg(b,'Ask me if I am on a bus',[['on','On'],['off','Off']],on?'on':'off',v=>{window.obSetEnabled(v==='on');if(v==='on'){try{const q=window.obPrefs();delete q.until;window.obSave(q);window.obStart&&window.obStart()}catch(e){}}else{try{window.obStop&&window.obStop()}catch(e){}}});
     b.append(wizEl('small','','While the app is open and you are moving with a bus, it can ask which bus you are on, then follow it and offer a get-off alert. It uses this device only.'));
   }
-  b.append(wizEl('small','wlab','Nearest stop card'),wizEl('p','','Near a stop, a card shows the nearest stop, how long it takes to walk and the next buses, with the stop across the road too. The bus-stop button on the map brings it back if you close it.'));
-  b.append(wizEl('small','wlab','Trains'),wizEl('p','','If your admin has added the train keys, stations show a train marker with the next trains, and plans can use a train where it saves time. Train times come from a timetable file and are scheduled times, so check a live board for changes.'));
-  b.append(wizEl('small','wlab','Two-factor sign-in'),wizEl('p','','An authenticator app code on top of your password. It is off until you turn it on.'));
+  const where=[['Phone alerts','Settings, Notifications: Gotify, ntfy, Telegram, Pushover or email']];
+  if(wizAdmin())where.push(['Place search key','Settings, Keys'],['Walking routes backup key','Settings, Keys'],['Live trains key','Settings, Keys, Trains'],['Public address and sign-ups','Settings, Admin']);
+  where.push(['Two-factor sign-in','Settings, Account']);
+  const ls=wizEl('div','wwhere');for(const [t,w] of where){const d=wizEl('div');d.append(wizEl('b','',t),wizEl('small','',w));ls.append(d)}
+  b.append(ls);
   const tf=wizEl('button','wsec','Set up two-factor sign-in');tf.type='button';
   tf.onclick=async()=>{await wizMark('extras');await wizFinish();try{if(window.drawSettingsPage&&drawSettingsPage.reset)drawSettingsPage.reset();if(window.drawSettingsPage&&drawSettingsPage.open)drawSettingsPage.open('account');openPage('settings')}catch(e){}};
   b.append(tf);
