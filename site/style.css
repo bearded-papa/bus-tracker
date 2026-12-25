@@ -1090,3 +1090,5 @@ html.dark .leaflet-control-attribution a{color:#aecbfa}
 #tour .wdlnow{text-align:center;font-weight:700}
 #tour .wwhere{display:flex;flex-direction:column;gap:6px;margin:8px 0}#tour .wwhere div{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:7px 10px}#tour .wwhere b{display:block;font-size:14px}#tour .wwhere small{font-size:12px;opacity:.75}
 html.dark #dlbar{background:#252a36;color:#e8eaed;border-color:#464d5d}html.dark #dlbar[data-s=done]{color:#6fd08a;border-color:#6fd08a}html.dark .wdlbar i{background:#6aa6ff}
+
+.wdlbar i.dind{width:35%!important;animation:dind 1.4s ease-in-out infinite alternate}

@@ -61,6 +61,13 @@ async function wizBg(force){
   wizList();wizDlBar();
   clearTimeout(wizPoll);if(wizJob())wizPoll=setTimeout(()=>wizBg(true),5000);   // while a timetable builds, keep the bar's percentage fresh
 }
+// Progress for the download bars. The bus data file often has no size, and the build stages have no bytes, so use the time the last similar update took (the same estimate Settings, Map data uses); with none, a moving bar.
+function wizProg(job){
+  const now=(wizAreas&&wizAreas.now)||Date.now()/1000,sec=job.started?Math.max(0,now-job.started):0;
+  if(job.expect_total)return{pc:Math.min(95,Math.round(100*sec/job.expect_total)),t:'About '};
+  if(job.phase==='downloading'&&job.total)return{pc:Math.round(100*job.done/job.total),t:''};
+  return{pc:0,t:'',ind:1};
+}
 // A bar along the top of the map while an area downloads, so it is obvious something is happening whatever page the admin is on.
 let wizDlDone=0;
 function wizDlBar(){
@@ -69,9 +76,9 @@ function wizDlBar(){
   wizDlDone=0;
   if(!c){c=wizEl('div');c.id='dlbar';c.setAttribute('role','status');document.body.append(c)}
   c.hidden=false;c.innerHTML='';
-  if(job){const pc=job.total?Math.round(100*job.done/job.total):0;c.dataset.s='run';
-    const bar=wizEl('div','wdlbar'),f=wizEl('i');f.style.width=(job.total?pc:8)+'%';bar.append(f);
-    c.append(wizEl('b','','Downloading map data'+(job.total?' · '+pc+'%':'')),wizEl('small','',(job.stage||job.phase||'Working')+'. A few minutes the first time.'),bar)}
+  if(job){const g=wizProg(job);c.dataset.s='run';
+    const bar=wizEl('div','wdlbar'),f=wizEl('i');if(g.ind)f.className='dind';else f.style.width=g.pc+'%';bar.append(f);
+    c.append(wizEl('b','','Downloading map data'+(g.ind?'':' · '+g.t.toLowerCase()+g.pc+'%')),wizEl('small','',(job.stage||job.phase||'Working')+'. A few minutes the first time.'),bar)}
 }
 function wizDlFinished(){wizDlDone=1;const c=document.getElementById('dlbar');if(c){c.dataset.s='done';c.innerHTML='';c.append(wizEl('b','','Map data ready'))}setTimeout(()=>{wizDlDone=0;wizDlBar()},6000)}
 function wizDraw(){
@@ -177,10 +184,10 @@ function wizAreasStep(b,o){
   if(inst.length){const w=wizEl('div','wchips');for(const a of inst)w.append(wizEl('span','wchip',a.name));b.append(wizEl('small','','Added so far'),w)}
   if(!wizAreas.key&&!wizKeySet('bods'))b.append(wizEl('div','wwarn','Downloads need the bus data key. Go back and add it first.'));
   if(busy){
-    const pc=job.total?Math.round(100*job.done/job.total):0;
+    const g=wizProg(job);
     b.append(wizEl('h2','','Downloading map data'),wizEl('p','','This takes a few minutes the first time. You can carry on to the next step; the bar at the top of the map keeps showing progress.'));
-    const bar=wizEl('div','wdlbar');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');if(job.total)bar.setAttribute('aria-valuenow',String(pc));const fill=wizEl('i');fill.style.width=(job.total?pc:8)+'%';bar.append(fill);
-    b.append(bar,wizEl('p','wdlnow',(job.stage||job.phase||'Working')+(job.total?' · '+pc+'%':'…')));
+    const bar=wizEl('div','wdlbar');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');if(!g.ind)bar.setAttribute('aria-valuenow',String(g.pc));const fill=wizEl('i');if(g.ind)fill.className='dind';else fill.style.width=g.pc+'%';bar.append(fill);
+    b.append(bar,wizEl('p','wdlnow',(job.stage||job.phase||'Working')+(g.ind?'…':' · '+g.t.toLowerCase()+g.pc+'%')));
     wizTimer=setTimeout(async()=>{try{wizAreas=await api('GET','/areas',undefined,true)}catch(e){}const t=document.getElementById('tour');if(t&&!t.hidden&&wizSteps[wizI]==='areas')wizDraw()},3000);
     return;
   }
