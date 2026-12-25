@@ -14,3 +14,4 @@ Short records of choices that shape the project. Newest last. Each says what was
 - **The bus record is built to be checkable.** Saving rules are written in a method log, days are sealed with chained hashes, corrections are logged and never edited, and the tuning period has a one-way lock.
 - **Declined:** moving the server host (the owner prefers to keep it where it is) and server-side map tile caching (not worth it at family-sized use).
 - **Licence: AGPL-3.0** (24 Dec 2026). It is a hosted web service, and AGPL keeps modified hosted copies open too. Anyone may self-host it freely.
+- **No tracking of who uses the app** (25 Dec 2026). The app and website send nothing back to the owner, so use is only seen in what GitHub already shows (page views, image pulls, stars). Chosen because a ping from a self-hosted server carries an IP address, because self-hosters expect none, and because it would need another internet-facing service to run.
