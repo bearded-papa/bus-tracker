@@ -10,6 +10,8 @@
 
 **Find it useful? Please star this repository** (the Star button at the top of the page). It helps other people find it.
 
+**Using it?** Say hello in [Who is using this?](https://github.com/bearded-papa/bus-tracker/discussions/1097). The app does no tracking, so that is the only way to know. It is optional.
+
 **Jump to:** [Features](#features) · [What you need](#requirements) · [Quick start](#quick-start) · [All documentation](#documentation)
 
 ## Screenshots
