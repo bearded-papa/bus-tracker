@@ -2293,6 +2293,12 @@
    "date": "2026-12-25",
    "title": "The map opens on your own area",
    "text": "On a first visit, once a timetable area has been downloaded under Map data, the map opens in the middle of that area instead of Huddersfield. The weather page uses the same point until you have a location, Home or Work. If you have already moved the map, nothing changes."
+  },
+  {
+   "id": "2026-11-15.684",
+   "date": "2026-12-25",
+   "title": "Safer archive download name",
+   "text": "The Bus history archive download now builds its file name from the month's numbers only. Nothing looks different. This needs the API container recreated."
   }
  ]
 }
