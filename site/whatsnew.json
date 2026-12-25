@@ -2395,6 +2395,12 @@
    "date": "2026-12-25",
    "title": "No signal at start: say so and offer the saved copy",
    "text": "With no connection the Starting up screen used to spin for a minute before offering the saved timetable. Now, when the phone reports no connection, it says so at once, offers Use the saved timetable and Try again, and starts by itself when you are back online. Not yet tested on a real phone in airplane mode."
+  },
+  {
+   "id": "2026-11-15.702",
+   "date": "2026-12-25",
+   "title": "Manual: fresh pictures of the menu, Settings and Admin",
+   "text": "The pictures of the main menu, My settings and Admin in the Manual now match the current app. The Manual's other pictures (Plan, Alerts, Weather and the map) are still the old ones until new phone screenshots are added."
   }
  ]
 }
