@@ -20,8 +20,10 @@ RUN apk upgrade --no-cache \
 WORKDIR /app
 # Apprise sends the Telegram, Pushover and email alerts (deploy/api/providers.py) and pywebpush sends web push (deploy/api/webpush.py); they are the API's only outside packages, and each is imported only when used.
 COPY deploy/api/requirements.txt /tmp/requirements.txt
-# Newer pip and setuptools than the base image ships (the image scan flags old setuptools).
-RUN pip install --no-cache-dir --upgrade pip setuptools && pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
+# Install the API's packages, then remove pip, setuptools and wheel: nothing at run time uses them. This also removes the copy of
+# pkg_resources that pip carries inside itself (it is setuptools 70.3.0, which the image scan reports for CVE-2025-47273).
+RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt \
+ && pip uninstall -y pip setuptools wheel
 COPY deploy/api/ /app/
 COPY site/ /usr/share/nginx/html/
 COPY deploy/default.conf.template /etc/nginx/http.d/default.conf
