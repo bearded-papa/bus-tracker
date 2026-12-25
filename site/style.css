@@ -1082,3 +1082,11 @@ html.dark .leaflet-control-attribution a{color:#aecbfa}
 .sdrow{display:grid;grid-template-columns:58px 1fr 60px;gap:8px;align-items:center;margin:6px 0;font-size:14px}.sdrow b{text-align:right}
 .sdbar{display:block;height:12px;border-radius:6px;background:rgba(128,128,128,.22);overflow:hidden}.sdbar i{display:block;height:100%;background:#c25e00}html.dark .sdbar i{background:#ffa94d}
 .sdworst{display:block;margin:-2px 0 6px 66px}.sdprompt{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:12px;line-height:1.45;max-height:260px;overflow:auto;border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:8px;margin:8px 0}
+
+/* Download progress: along the top of the map while an area downloads (wizard.js wizDlBar), and the same bar inside the wizard card */
+#dlbar{position:fixed;top:100px;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 24px));z-index:2900;background:#fff;color:#202124;border:1px solid #dadce0;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.3);padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:14px}
+#dlbar[hidden]{display:none}#dlbar small{font-size:12px;opacity:.75}#dlbar[data-s=done]{border-color:#1e7e34;color:#1e7e34;font-weight:700}
+.wdlbar{height:10px;border-radius:99px;background:rgba(128,128,128,.28);overflow:hidden;margin:6px 0}.wdlbar i{display:block;height:100%;background:#1a73e8;border-radius:99px;transition:width .6s}
+#tour .wdlnow{text-align:center;font-weight:700}
+#tour .wwhere{display:flex;flex-direction:column;gap:6px;margin:8px 0}#tour .wwhere div{border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:7px 10px}#tour .wwhere b{display:block;font-size:14px}#tour .wwhere small{font-size:12px;opacity:.75}
+html.dark #dlbar{background:#252a36;color:#e8eaed;border-color:#464d5d}html.dark #dlbar[data-s=done]{color:#6fd08a;border-color:#6fd08a}html.dark .wdlbar i{background:#6aa6ff}
