@@ -1,0 +1,43 @@
+# Scans the published image (:beta) for known vulnerabilities in its packages, using Trivy (free, no account needed).
+# It reports to Security > Code scanning and never blocks a merge or a release: a person reads the findings.
+# Only problems with a fix available are listed (HIGH and CRITICAL), so each one is something that can be acted on.
+name: Image scan
+on:
+  workflow_run:
+    workflows: ["Docker beta images"]    # after each main image build (the name: line in docker-beta.yml)
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 5 * * 1'          # Mondays: new advisories appear for an image that did not change
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trivy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/${{ github.repository_owner }}/bus-tracker:beta
+          format: sarif
+          output: trivy.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          exit-code: '0'
+      - name: Show the findings in Security > Code scanning
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-image
