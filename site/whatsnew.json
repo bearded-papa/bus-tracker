@@ -2323,6 +2323,12 @@
    "date": "2026-12-25",
    "title": "Shorter first-run set-up, and a download bar",
    "text": "The set-up wizard for a new admin is shorter: phone alerts, the extra keys and the public address are no longer separate steps. The last card lists where each one lives in Settings. While an area downloads, the card shows a progress bar, and a bar along the top of the map shows the same until it says Map data ready. The full list of steps is still there under Help, Set-up guide."
+  },
+  {
+   "id": "2026-11-15.689",
+   "date": "2026-12-25",
+   "title": "Map opens on Home",
+   "text": "When you have saved a Home and you have not chosen where the map should open, it now opens on Home instead of asking. If you have chosen a place or allowed your location, that still wins. You can still pick another place from the Where should the map open card, which appears when no Home is saved."
   }
  ]
 }

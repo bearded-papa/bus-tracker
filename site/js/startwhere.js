@@ -2,7 +2,8 @@
    cannot happen (location not allowed yet, switched off, no signal, a laptop) a small card asks once where to look: your location, Home,
    Work, another saved place, or a spot you tap on the map. The choice is remembered on this device (bt-startat) and used at the next start.
    Not used when the page was opened from a link, when "Open the site on" is not Map, or in the Android app (it asks for location itself).
-   Nothing is chosen for you: with no answer the map stays where it was. */
+   With a saved Home and no remembered choice, the map opens on Home and nothing is asked. Otherwise nothing is chosen for you: with no answer
+   the map stays where it was. */
 (function(){
   if(typeof fromLink==='undefined'||fromLink||C.START_ON_ME===false||/BTCode\/\d+/.test(navigator.userAgent))return;
   const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return''}};
@@ -41,6 +42,7 @@
     let c=ls('bt-startat');
     if(c==='me'){if(!failed){locate();return}ls('bt-startat',null);c=''}   // chose "my location": ask for it; if that failed, ask again where to look
     if(c&&open(c,false))return;                         // a remembered place: open there (a location fix, if it comes, still moves the map to you)
+    if(!c&&where('home')&&open('home',false))return;     // no choice remembered but Home is saved: open on Home (not remembered, so changing Home moves it)
     if(!c)ask();
   }
   const perm=navigator.permissions&&navigator.permissions.query?navigator.permissions.query({name:'geolocation'}):null;
