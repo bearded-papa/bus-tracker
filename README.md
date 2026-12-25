@@ -8,6 +8,8 @@
 
 **Website and docs:** [bearded-papa.github.io/bus-tracker](https://bearded-papa.github.io/bus-tracker/)
 
+**Find it useful? Please star this repository** (the Star button at the top of the page). It helps other people find it.
+
 **Jump to:** [Features](#features) · [What you need](#requirements) · [Quick start](#quick-start) · [All documentation](#documentation)
 
 ## Screenshots
