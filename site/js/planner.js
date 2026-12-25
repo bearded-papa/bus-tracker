@@ -533,7 +533,15 @@ async function jRun(quiet){
   const res=document.getElementById('jres');if(!res||!TT)return;
   const my=++jseq;setJMarks();JT={t0:performance.now()};
   if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Buses between them will appear here.');return}
-  if(jny.from===jny.to){res.innerHTML='';pempty(res,'🤔','Same stop','Pick a different stop to get to.');return}
+  if(jny.from===jny.to){
+    // Two different places can share their nearest stop (a small timetable, a quiet day). Then use the next nearest stop for the far end; only say "same stop" when they really are the same place.
+    const f=jny.fromOpts,t=jny.toOpts;
+    if(f&&t&&distM(f.lat,f.lon,t.lat,t.lon)>=150){
+      const alt=(t.list||[]).find(x=>x.i!==jny.from);
+      if(alt){jny.to=alt.i}
+      else{res.innerHTML='';pempty(res,'🚶','Very close together','These two places are about '+Math.round(distM(f.lat,f.lon,t.lat,t.lon))+' m apart and share their nearest bus stop. No bus needed, or pick a stop further along.');return}
+    }else{res.innerHTML='';pempty(res,'🤔','Same stop','Both ends are '+stopName(jny.from)+(f&&t?' (the two places are '+Math.round(distM(f.lat,f.lon,t.lat,t.lon))+' m apart)':'')+'. Pick a different stop to get to.');return}
+  }
   if(!jny.go){res.innerHTML='';pempty(res,'🔍','Ready when you are','Tap Find buses and the best ways to get there from places within a mile will appear, planned for your time and direction.');return}
   if(!quiet)skelInto(res,3);
   const sw0=performance.now();
