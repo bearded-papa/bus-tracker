@@ -8,6 +8,8 @@
 
 **Website and docs:** [bearded-papa.github.io/bus-tracker](https://bearded-papa.github.io/bus-tracker/)
 
+**Built with an AI coder, in the open.** [How this was built](deploy/docs/how-this-was-built.md) says what is checked, how, and what is still unverified.
+
 **Find it useful? Please star this repository** (the Star button at the top of the page). It helps other people find it.
 
 **Using it?** Say hello in [Who is using this?](https://github.com/bearded-papa/bus-tracker/discussions/1097). The app does no tracking, so that is the only way to know. It is optional.
