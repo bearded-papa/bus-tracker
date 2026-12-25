@@ -32,8 +32,12 @@
     for(const k of ['home','work'])if(where(k))add((k==='home'?'🏠 Home':'💼 Work'),()=>{open(k,true);close()});
     try{for(const p of (myPlaces||[]).filter(x=>!x.role).slice(0,3))add('📌 '+String(p.label||'Saved place').slice(0,18),()=>{open('pin:'+p.lat+','+p.lon,true);close()})}catch(e){}
     add('🗺 Pick on map',()=>{
-      close();const bar=document.createElement('div');bar.id='startwhere';bar.textContent='Tap the map where it should open';card=bar;document.body.append(bar);
-      map.once('click',e=>{ls('bt-startat','pin:'+e.latlng.lat.toFixed(5)+','+e.latlng.lng.toFixed(5));close();if(typeof toastMsg==='function')toastMsg('The map will open here next time')});
+      close();const bar=document.createElement('div');bar.id='startwhere';bar.textContent='Tap the map where it should open ';card=bar;document.body.append(bar);
+      const pick=e=>{document.removeEventListener('keydown',esc);ls('bt-startat','pin:'+e.latlng.lat.toFixed(5)+','+e.latlng.lng.toFixed(5));close();if(typeof toastMsg==='function')toastMsg('The map will open here next time')};
+      const stop=()=>{map.off('click',pick);document.removeEventListener('keydown',esc);try{sessionStorage.setItem('bt-startat-no','1')}catch(e){}close()};   // cancel: nothing chosen, and no more asking this visit
+      const esc=e=>{if(e.key==='Escape')stop()};
+      const cx=document.createElement('button');cx.type='button';cx.className='swno';cx.textContent='Cancel';cx.onclick=stop;bar.append(cx);
+      document.addEventListener('keydown',esc);map.once('click',pick);
     });
     const nn=add('Not now',()=>{try{sessionStorage.setItem('bt-startat-no','1')}catch(e){}close()});nn.className='swno';
     card.append(h,sm,row);document.body.append(card);
