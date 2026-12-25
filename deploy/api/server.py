@@ -2322,8 +2322,9 @@ class H(BaseHTTPRequestHandler):
             route = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("route", [""])[0][:30]
             return self.send(200, history.example(route) if route else {"error": "no route"})
         if self.path.startswith("/api/history/archive/") and self.path.endswith(".csv"):   # one archive month as a CSV, streamed (admin only: checked in guarded())
-            month = self.path[len("/api/history/archive/"):-4]
-            gen = history.histarchive.month_csv(month) if re.fullmatch(r"[0-9]{4}-[0-9]{2}", month) else None   # a month is YYYY-MM and nothing else (also keeps odd characters out of the file name header)
+            mm = re.fullmatch(r"([0-9]{4})-([0-9]{2})", self.path[len("/api/history/archive/"):-4])
+            month = "%04d-%02d" % (int(mm.group(1)), int(mm.group(2))) if mm else ""   # rebuilt from two numbers, so only digits and a dash can reach the file name header
+            gen = history.histarchive.month_csv(month) if mm else None
             if gen is None: return self.send(404, {"error": "that month is not archived"})
             self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Disposition", 'attachment; filename="bus-positions-%s.csv"' % month); self.send_header("Connection", "close"); self.end_headers()

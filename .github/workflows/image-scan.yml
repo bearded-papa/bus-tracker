@@ -35,6 +35,13 @@ jobs:
             --format sarif --output /out/trivy.sarif \
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 \
             "ghcr.io/${{ github.repository_owner }}/bus-tracker:beta"
+      - name: List the findings in the log (same filters), so each one can be read without the Security tab
+        run: |
+          docker run --rm \
+            -e TRIVY_USERNAME="${{ github.actor }}" -e TRIVY_PASSWORD="${{ secrets.GITHUB_TOKEN }}" \
+            ghcr.io/aquasecurity/trivy:latest image \
+            --format table --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 \
+            "ghcr.io/${{ github.repository_owner }}/bus-tracker:beta"
       - name: Show the findings in Security > Code scanning
         uses: github/codeql-action/upload-sarif@v4
         with:
