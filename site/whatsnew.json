@@ -2341,6 +2341,12 @@
    "date": "2026-12-25",
    "title": "Check report: a table for the current recorder version",
    "text": "The Check report now has a second by-route table that counts only runs first seen since the newest recorder version began, so the effect of a fix shows within a day instead of being mixed with rows saved under older rules. This needs the API container recreated."
+  },
+  {
+   "id": "2026-11-15.692",
+   "date": "2026-12-25",
+   "title": "Set-up wizard: clearer location button, no phone-alerts step, map opens on the Home you just saved",
+   "text": "The Allow location button in the set-up wizard is now the blue main button. The first-run wizard no longer has the phone alerts step (Settings, Notifications has it, and the last card says so). If the map was asking where to open while you saved a Home in the wizard, it now closes and opens on Home instead."
   }
  ]
 }
