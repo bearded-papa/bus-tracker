@@ -157,6 +157,22 @@ class Recorder(unittest.TestCase):
         self.assertEqual(s["suspect_total"], 40)
         self.assertEqual((s["suspects"][0]["route"], s["suspects"][0]["avg_late"], s["suspects"][0]["buses"]), ("36", 90, 1))
 
+    def test_the_current_version_table_counts_only_runs_first_seen_since_the_version_began(self):
+        import time as _t
+        now = int(_t.time())
+        self.db.execute("CREATE TABLE IF NOT EXISTS method_log(version TEXT, at INTEGER, fp TEXT, what TEXT, why TEXT)")
+        self.db.execute("INSERT INTO method_log VALUES('4', ?, 'f', 'w', 'y')", (now - 3600,))
+        self.db.execute("INSERT INTO method_log VALUES('shift ABCD', ?, 'f', 'w', 'y')", (now - 60,))   # a learned shift must not restart the count
+        for veh, seen in (("OLD", now - 7200), ("NEW", now - 1800)):   # one run saved before the version began, one after; both far too late
+            self.db.execute("INSERT INTO runs VALUES(?,?,?,?,?,?,?,?,?)", ("2026-12-22", "34", "X", "O1", 1, veh, seen, seen, 5))
+            for i in range(10):
+                self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "34", "X", "O1", 1, veh, i, "B", now - 5400, now, 30, "passed"))
+        self.db.commit(); s = history.status()
+        self.assertEqual(s["suspect_total"], 20)                                  # the 7-day table mixes both
+        self.assertEqual((s["rows_now"], s["suspects_now_total"]), (10, 10))      # the new table has only the newer run
+        self.assertEqual((s["suspects_now"][0]["route"], s["suspects_now"][0]["rows"], s["suspects_now"][0]["share"]), ("34", 10, 1.0))
+        self.assertIn("since the newest recorder version began", history.check_report(s))
+
     def test_a_route_with_nothing_seen_says_what_the_feed_calls_its_lines(self):
         history.ST["live"] = {"NOCX": {"X1": 5, "7": 2}}
         self.db.execute("INSERT INTO trips VALUES(?,?,?,?,?,?,?)", ("2026-12-22", "Yellow Line", "NOCX", "O1", 1000, 5, "none"))

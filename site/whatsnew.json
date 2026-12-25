@@ -2335,6 +2335,12 @@
    "date": "2026-12-25",
    "title": "Cancel when picking where the map opens",
    "text": "After choosing Pick on map in the Where should the map open card, the Tap the map bar now has a Cancel button, and Escape also cancels. Before, it stayed on screen until you tapped the map."
+  },
+  {
+   "id": "2026-11-15.691",
+   "date": "2026-12-25",
+   "title": "Check report: a table for the current recorder version",
+   "text": "The Check report now has a second by-route table that counts only runs first seen since the newest recorder version began, so the effect of a fix shows within a day instead of being mixed with rows saved under older rules. This needs the API container recreated."
   }
  ]
 }
