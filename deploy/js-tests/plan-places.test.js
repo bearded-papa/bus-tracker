@@ -26,7 +26,7 @@ test('a 501 switches the server search off for good and nothing else is asked', 
 });
 
 test('a postcode goes to postcodes.io', async () => {
-  const t = make(u => u.includes('postcodes.io') ? { status: 200, body: { result: [{ postcode: 'HD4 5BH', admin_ward: 'Lindley', admin_district: 'Kirklees', latitude: 53.64, longitude: -1.82 }] } } : { status: 500 });
+  const t = make(u => new URL(u).hostname === 'api.postcodes.io' ? { status: 200, body: { result: [{ postcode: 'HD4 5BH', admin_ward: 'Lindley', admin_district: 'Kirklees', latitude: 53.64, longitude: -1.82 }] } } : { status: 500 });
   const r = await t.placeSearch('HD4 5BH', false);
   assert.equal(r[0].name, 'HD4 5BH'); assert.equal(r[0].sub, 'Lindley, Kirklees'); assert.match(t.calls[0], /postcodes\.io\/postcodes\?limit=5&q=HD4%205BH/);
 });

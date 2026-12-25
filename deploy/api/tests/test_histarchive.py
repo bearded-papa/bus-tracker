@@ -203,4 +203,14 @@ class Archive(unittest.TestCase):
         finally: histarchive.start = real
 
 
+class PathGuards(unittest.TestCase):
+    def test_archive_and_area_paths_stay_inside_their_folders(self):
+        import areas
+        self.assertTrue(histarchive.apath("2026-12").startswith(histarchive.adir() + os.sep))
+        with self.assertRaises(ValueError): histarchive.apath("x/../../..")
+        self.assertIsNone(histarchive.month_csv("../../x"))
+        self.assertTrue(areas.afile("c1234abcd").startswith(areas.adir() + os.sep))
+        with self.assertRaises(ValueError): areas.afile("../secret")
+
+
 if __name__ == "__main__": unittest.main()

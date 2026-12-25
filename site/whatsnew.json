@@ -2281,6 +2281,12 @@
    "date": "2026-12-24",
    "title": "Lighter on the server and the phone",
    "text": "Saving the walking-route cache no longer makes other requests wait, and it saves at most every few seconds. Building a timetable fills in missing stop times faster. On the map, buses that are off screen no longer have their forecast position worked out, and finding the stops near a tapped point does one pass instead of two. Nothing looks different. This needs the API container recreated."
+  },
+  {
+   "id": "2026-11-15.682",
+   "date": "2026-12-25",
+   "title": "Tighter file checks and image updates",
+   "text": "Behind the scenes: every place the server opens or deletes a file now also checks the path stays inside its own folder, the archive download link is encoded, and the app image installs the latest system and Python packaging updates. Nothing looks different. This needs the API and web containers recreated."
   }
  ]
 }

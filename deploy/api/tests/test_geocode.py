@@ -1,5 +1,5 @@
 """Place search ranking (no network: the OS reply is made up)."""
-import json, os, sys, tempfile, unittest
+import json, os, sys, tempfile, unittest, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 if "server" not in sys.modules:   # another test file may have imported it already, with its own made-up folders: leave those alone
@@ -54,7 +54,7 @@ class Geocode(unittest.TestCase):
         st, body = m.geocode("Leeds Train Station", 53.7, -1.75)
         self.assertEqual(st, 200)
         self.assertEqual(body["items"][0]["name"], "Leeds")
-        self.assertTrue(any("railway+station" in u.lower() for u in self.urls if "os.uk" in u))
+        self.assertTrue(any("railway+station" in u.lower() for u in self.urls if urllib.parse.urlparse(u).hostname == "api.os.uk"))
 
     def test_railway_station_typed_in_full_still_finds_it(self):
         self.osm = [{"lat": "53.7950", "lon": "-1.5480", "name": "Leeds Railway Station", "type": "station", "address": {"city": "Leeds", "county": "West Yorkshire"}}]

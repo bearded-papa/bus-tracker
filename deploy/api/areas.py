@@ -121,7 +121,10 @@ def init(data_dir, tt_path, key, log):
 
 
 def adir(): return os.path.join(DATA, "areas")
-def afile(i): return os.path.join(adir(), i + ".json")
+def afile(i):
+    p = os.path.normpath(os.path.join(adir(), i + ".json"))
+    if not p.startswith(os.path.normpath(adir()) + os.sep): raise ValueError("bad area id")   # ids are made here or fixed; this keeps a file inside the areas folder whatever is passed
+    return p
 def cfile(): return os.path.join(adir(), "custom.json")
 
 

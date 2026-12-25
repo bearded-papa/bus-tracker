@@ -349,7 +349,7 @@ export function initArchive(dep){
     const dl=el('div','wncard');dl.append(el('b',null,'Download'));
     if((a.files||[]).length){
       const sel=el('select','arcsel');sel.setAttribute('aria-label','Month to download');(a.files).slice().reverse().forEach(f=>{const o=el('option',null,f.month+' · '+size(f.bytes));o.value=f.month;sel.append(o)});
-      const go=el('button','jtool','Download month (CSV)');go.onclick=()=>{const l=document.createElement('a');l.href='api/history/archive/'+sel.value+'.csv';l.setAttribute('download','');document.body.append(l);l.click();l.remove()};
+      const go=el('button','jtool','Download month (CSV)');go.onclick=()=>{const l=document.createElement('a');l.href='api/history/archive/'+encodeURIComponent(sel.value)+'.csv';l.setAttribute('download','');document.body.append(l);l.click();l.remove()};
       const row=el('div','ntbar');row.append(sel,go);dl.append(row);
       dl.append(el('small',null,'Raw positions, one row each. A big month can take a minute to start.'));
     }else dl.append(el('small',null,'Nothing archived yet: the first month file appears after the first nightly run.'));

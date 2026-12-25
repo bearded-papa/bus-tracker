@@ -443,7 +443,7 @@ function drawDataPage(){
     }
   }
   if(dmapPend.size){   // what is ticked, with Download and Clear. Sticks to the bottom of the screen while the list scrolls.
-    const ids=[...dmapPend],nm=ids.map(id=>(st.areas.find(a=>a.id===id)||{name:id}).name.replace(/ \(whole region\)/,' (whole region)')),
+    const ids=[...dmapPend],nm=ids.map(id=>(st.areas.find(a=>a.id===id)||{name:id}).name),
       regs=[...new Set(ids.map(id=>(st.areas.find(a=>a.id===id)||{}).region))],sz=regs.every(g=>dl[g]&&dl[g].download)?regs.reduce((t,g)=>t+dl[g].download,0):0;
     const pb=el('div','dpbar');
     el('b',null,ids.length+' selected',pb);el('span',null,nm.slice(0,3).join(', ')+(nm.length>3?' and '+(nm.length-3)+' more':'')+(sz?' · bus data to fetch: '+fmtB(sz):''),pb);
