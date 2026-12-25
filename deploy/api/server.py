@@ -1812,7 +1812,8 @@ def check_timetable_age():
     if age is None or age > STALE_AFTER:
         _last_stale_note = now
         what = "is missing" if age is None else f"is {int(age // 3600)} hours old"
-        notify("Bus tracker", f"The timetable {what}, so stop boards may be out of date. Check bus-tracker-timetable.service.", None, 8, 3)
+        fix = "Open Settings, Admin, Map data and press Update now." if age is None else "Open Settings, Admin, Map data and press Update now, or look at the Status page."
+        notify("Bus tracker", f"The timetable {what}, so stop boards may be out of date. {fix}", None, 8, 3)
 
 
 def train_inbox_loop():
