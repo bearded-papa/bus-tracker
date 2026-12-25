@@ -2,7 +2,7 @@
 
 **A private, self-hosted bus tracker and journey planner.** See buses moving on a map, check stop boards, plan a journey, and get a notification a few minutes before your bus leaves. It runs on a small computer at home and works in any phone or desktop browser.
 
-**Who it is for.** One household, or a few friends, who want live buses for their own area without ads or accounts with a big company. It works for any area in England covered by the Bus Open Data Service (BODS).
+**Who it is for.** One household, or a few friends, who want live buses for their own area without ads or accounts with a big company. It is built for any area in England covered by the Bus Open Data Service (BODS), but it has only been built and tested in West Yorkshire; other regions should work and are untested. The map opens on the area you download under Map data.
 
 **What you need.** A computer that can run Docker (a Raspberry Pi 4 or newer, a mini PC, a NAS or a cheap server all do) and a free BODS key. No programming, and nothing to build.
 

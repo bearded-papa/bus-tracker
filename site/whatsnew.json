@@ -2287,6 +2287,12 @@
    "date": "2026-12-25",
    "title": "Tighter file checks and image updates",
    "text": "Behind the scenes: every place the server opens or deletes a file now also checks the path stays inside its own folder, the archive download link is encoded, and the app image installs the latest system and Python packaging updates. Nothing looks different. This needs the API and web containers recreated."
+  },
+  {
+   "id": "2026-11-15.683",
+   "date": "2026-12-25",
+   "title": "The map opens on your own area",
+   "text": "On a first visit, once a timetable area has been downloaded under Map data, the map opens in the middle of that area instead of Huddersfield. The weather page uses the same point until you have a location, Home or Work. If you have already moved the map, nothing changes."
   }
  ]
 }

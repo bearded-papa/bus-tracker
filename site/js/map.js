@@ -6,6 +6,7 @@ const okView=v=>v&&Number.isFinite(v.z)&&Number.isFinite(v.lat)&&Number.isFinite
 let start=hv.length===3?{z:hv[0],lat:hv[1],lon:hv[2]}:null;
 const fromLink=okView(start);
 if(!fromLink){start=null;try{const sv=JSON.parse(localStorage.getItem('bt-view')||'null');if(okView(sv))start=sv}catch(e){}}
+let freshStart=!start;   // nothing saved on this device and no link: the map may move to the area the owner downloaded once the timetable arrives (areaStart)
 if(!start)start={z:C.ZOOM,lat:C.LAT,lon:C.LON};
 const map=L.map('map',{renderer:L.canvas({tolerance:8}),zoomControl:false}).setView([start.lat,start.lon],start.z),markers=new Map(),hidden=new Set();
 // Buses get their own canvas above the stop markers (the marker pane is 600), so a bus at a stop is not hidden by the stop's red dot.

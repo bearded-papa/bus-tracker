@@ -31,14 +31,15 @@ export function initWeather(cx) {
     return d;
   }
 
-  // Where each chip points. 'here' falls back to Home, then Work, then the centre of Huddersfield.
+  // Where each chip points. 'here' falls back to Home, then Work, then the centre of the downloaded area (Huddersfield if none yet).
   function spots() {
-    const pl = cx.places() || [], home = pl.find(p => p.key === 'home'), work = pl.find(p => p.key === 'work'), here = cx.here();
+    const pl = cx.places() || [], home = pl.find(p => p.key === 'home'), work = pl.find(p => p.key === 'work'), here = cx.here(), area = cx.area && cx.area();
     const out = {};
     if (picked) out.pick = { ...picked };
     out.here = here ? { lat: here.lat, lon: here.lon, name: here.name || 'Your location', real: true }
       : home ? { lat: home.lat, lon: home.lon, name: home.label || 'Home', fallback: 'Home' }
-      : work ? { lat: work.lat, lon: work.lon, name: work.label || 'Work', fallback: 'Work' } : { ...FALLBACK, fallback: 'Huddersfield' };
+      : work ? { lat: work.lat, lon: work.lon, name: work.label || 'Work', fallback: 'Work' }
+      : area ? { lat: area.lat, lon: area.lon, name: 'Your area', fallback: 'Your area' } : { ...FALLBACK, fallback: 'Huddersfield' };
     return out;
   }
 

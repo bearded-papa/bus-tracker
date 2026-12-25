@@ -27,6 +27,7 @@ window.drawArchivePage=initArchive({api:(...a)=>api(...a),hero:(...a)=>hero(...a
 window.drawStatusPage=initStatus({api:(...a)=>api(...a),appVer:()=>appVer(),hero:(...a)=>hero(...a),reportDialog:(...a)=>reportDialog(...a),toastMsg:(...a)=>toastMsg(...a),ttStale:()=>ttStale(),API:()=>API,ERRL:()=>ERRL,SRCH:()=>SRCH,WALKSPD:()=>WALKSPD,TT:()=>TT,clearErrors:()=>{ERRL=[];try{localStorage.removeItem('bt-errs')}catch(e){}}});
 window.WX=initWeather({
   api:(m,p)=>api(m,p),
+  area:()=>TT&&Array.isArray(TT.centre)?{lat:+TT.centre[0],lon:+TT.centre[1]}:null,   // the middle of the downloaded timetable area
   places:()=>['home','work'].map(k=>{const p=homeWorkPt(k);return p?{key:k,label:(myPlaces.find(x=>x.role===k)||{}).label||(k==='home'?'Home':'Work'),lat:p.lat,lon:p.lon}:null}).filter(Boolean),
   here:()=>{const g=manualLoc?{lat:manualLoc.lat,lon:manualLoc.lon,name:manualLoc.name}:lastMe?{lat:lastMe.lat,lon:lastMe.lng,name:''}:null;
     if(g&&!g.name){try{if(TT){const n=nearestStopTo(g.lat,g.lon);if(n.i>=0)g.name='Near '+stopName(n.i).replace(/\s*\([a-z0-9]{6,10}\)\s*$/i,'')}}catch(e){}}return g},
