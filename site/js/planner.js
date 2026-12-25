@@ -170,7 +170,7 @@ async function drawJourney(){
   const wd=document.createElement('div');wd.className='jwhen';S[2].append(wd);
   const tw=document.createElement('div');tw.className='jwhen';S[3].append(tw);
   const todayB=pbtn(wd,'📅 Today',()=>setDay(0),'jtool'),tomB=pbtn(wd,'🌅 Tomorrow',()=>setDay(1),'jtool');
-  const ready=()=>jny.from>=0&&jny.to>=0&&jny.from!==jny.to;
+  const ready=()=>jny.from>=0&&jny.to>=0&&(jny.from!==jny.to||!!(jny.fromOpts&&jny.toOpts&&distM(jny.fromOpts.lat,jny.fromOpts.lon,jny.toOpts.lat,jny.toOpts.lon)>=150));   // two places that share today's nearest stop can still be planned (tomorrow's stops may differ)
   const nowB=pbtn(tw,'🕒 Now',()=>{jny.when=null;jny.arrive=false;jny.go=ready();jwSave();paint();jRun()},'jtool');
   const leaveB=pbtn(tw,'🚌 Leave at',()=>setKind(false),'jtool'),arB=pbtn(tw,'🎯 Arrive by',()=>setKind(true),'jtool');
   const ti=document.createElement('input');ti.type='time';ti.className='jtime';ti.setAttribute('aria-label','Time');tw.append(ti);
@@ -528,23 +528,25 @@ function runWith(b,fn){
   const sv=[TT,tripsAt,stopGrid];TT=b.TT;tripsAt=b.tripsAt;stopGrid=b.stopGrid;
   try{return fn()}finally{TT=sv[0];tripsAt=sv[1];stopGrid=sv[2]}
 }
+// Two ends that resolve to the same stop. Two different places can share their nearest stop (a small timetable, a quiet day such as Christmas Day):
+// then the far end uses its next nearest stop; only when they really are the same place is it "Same stop". Returns {to} to carry on, or null once a message is shown.
+function sameStopHelp(res,from,f,t,nm){
+  const name=nm||stopName;res.innerHTML='';
+  if(f&&t){const dd=Math.round(distM(f.lat,f.lon,t.lat,t.lon));
+    if(dd>=150){
+      const alt=(t.list||[]).find(x=>x.i!==from);if(alt)return{to:alt.i};
+      if(dd<1000)pempty(res,'🚶','Very close together','These two places are about '+dd+' m apart and share their nearest bus stop. No bus needed, or pick a stop further along.');
+      else pempty(res,'🚏','Only one stop near both','The places are about '+(dd/1000).toFixed(1)+' km apart but the timetable for this day has no other stop near either of them ('+name(from)+'). On a day with few buses, like Christmas Day, only some stops are listed. Try another day, or pick stops yourself.');
+      return null}
+    pempty(res,'🤔','Same stop','Both ends are '+name(from)+' (the two places are '+dd+' m apart). Pick a different stop to get to.');return null}
+  pempty(res,'🤔','Same stop','Pick a different stop to get to.');return null;
+}
 var JT={};   // timings of the search in progress (read by logSrch)
 async function jRun(quiet){
   const res=document.getElementById('jres');if(!res||!TT)return;
   const my=++jseq;setJMarks();JT={t0:performance.now()};
   if(jny.from<0||jny.to<0){res.innerHTML='';pempty(res,'🧭','Choose two stops','Buses between them will appear here.');return}
-  if(jny.from===jny.to){
-    // Two different places can share their nearest stop (a small timetable, a quiet day). Then use the next nearest stop for the far end; only say "same stop" when they really are the same place.
-    const f=jny.fromOpts,t=jny.toOpts;
-    if(f&&t&&distM(f.lat,f.lon,t.lat,t.lon)>=150){
-      const alt=(t.list||[]).find(x=>x.i!==jny.from);
-      if(alt){jny.to=alt.i}
-      else{res.innerHTML='';{const dd=Math.round(distM(f.lat,f.lon,t.lat,t.lon));
-        if(dd<1000)pempty(res,'🚶','Very close together','These two places are about '+dd+' m apart and share their nearest bus stop. No bus needed, or pick a stop further along.');
-        else pempty(res,'🚏','Only one stop near both','The places are about '+(dd/1000).toFixed(1)+' km apart but the timetable for this day has no other stop near either of them ('+stopName(jny.from)+'). On a day with few buses, like Christmas Day, only some stops are listed. Try another day, or pick stops yourself.');
-        return}}
-    }else{res.innerHTML='';pempty(res,'🤔','Same stop','Both ends are '+stopName(jny.from)+(f&&t?' (the two places are '+Math.round(distM(f.lat,f.lon,t.lat,t.lon))+' m apart)':'')+'. Pick a different stop to get to.');return}
-  }
+  if(jny.from===jny.to&&!jny.day){const h=sameStopHelp(res,jny.from,jny.fromOpts,jny.toOpts);if(!h)return;jny.to=h.to}   // a day-ahead search checks this against tomorrow's own stops below
   if(!jny.go){res.innerHTML='';pempty(res,'🔍','Ready when you are','Tap Find buses and the best ways to get there from places within a mile will appear, planned for your time and direction.');return}
   if(!quiet)skelInto(res,3);
   const sw0=performance.now();
@@ -553,17 +555,20 @@ async function jRun(quiet){
     const tb=await loadTomorrow();
     if(my!==jseq||pageOpen!=='journey')return;
     if(tb&&tb.TT.date===ukTomorrow()){
-      const a=tb.idx.get(TT.stops[jny.from][0]),b=tb.idx.get(TT.stops[jny.to][0]);
+      // Tomorrow's own nearby stops decide the ends: today's timetable can be much smaller (Christmas Day), and two places that share today's nearest stop usually do not share tomorrow's.
+      const mo=k=>{const o=jny[k+'Opts'];return o?{...o,list:runWith(tb,()=>stopsNear(o.lat,o.lon))}:null};
+      const fo=mo('from'),to=mo('to');
+      let a=fo&&fo.list.length?fo.list[0].i:tb.idx.get(TT.stops[jny.from][0]),b=to&&to.list.length?to.list[0].i:tb.idx.get(TT.stops[jny.to][0]);
+      if(a!=null&&a===b){const h=sameStopHelp(res,a,fo,to,i=>runWith(tb,()=>stopName(i)));if(!h)return;b=h.to}
       if(a!=null&&b!=null){
         const sv=[jny.from,jny.to];
-        // The nearby-stop lists hold today's stop numbers; give jBody the same stops under tomorrow's numbers (o keeps the original).
-        const mo=k=>{const o=jny[k+'Opts'];return o?{...o,list:o.list.map(x=>({...x,o:x.i,i:tb.idx.get(TT.stops[x.i][0])})).filter(x=>x.i!=null)}:null};
-        TOMO={from:mo('from'),to:mo('to'),f0:sv[0],t0:sv[1]};
+        TOMO={from:fo,to:to,f0:sv[0],t0:sv[1]};
         try{jny.from=a;jny.to=b;runWith(tb,()=>jBody(my,res,tb))}finally{jny.from=sv[0];jny.to=sv[1];TOMO=null}
         return;
       }
     }
   }
+  if(jny.from===jny.to){const h=sameStopHelp(res,jny.from,jny.fromOpts,jny.toOpts);if(!h)return;jny.to=h.to}
   const jt=JT;await jBody(my,res,null);if(my===jseq&&jt.search!=null)logSrch({k:'plan',ms:Math.round(performance.now()-jt.t0),live:jt.live,search:jt.search,draw:jt.draw,stops:TT.stops.length,quiet:!!quiet});
 }
 // The planner itself. With tb set it runs on tomorrow's timetable (jny.from/to are then indexes into it); it must not await in that case.
