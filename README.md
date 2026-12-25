@@ -63,7 +63,7 @@ name: bus-tracker
 services:
   # 1. The website. This is the part you open in your browser (port 8080). It serves the pages and passes requests on to the server below.
   bus-tracker:
-    image: ghcr.io/bearded-papa/bus-tracker:0.3.0-beta.52
+    image: ghcr.io/bearded-papa/bus-tracker:0.3.0-beta.53
     container_name: bus-tracker
     command: ["web"]
     healthcheck:
@@ -126,7 +126,7 @@ services:
   # 3. The server. It keeps the accounts, saved places, alerts and timetables, and talks to the bus data. Put your BODS key here if you want, or leave it empty and
   #    enter it in the set-up wizard. PUBLIC_URL is the address people use to reach the app (only used for links in alerts); leave it empty at first.
   bus-tracker-api:
-    image: ghcr.io/bearded-papa/bus-tracker:0.3.0-beta.52
+    image: ghcr.io/bearded-papa/bus-tracker:0.3.0-beta.53
     container_name: bus-tracker-api
     command: ["api"]
     user: "1000:1000"
@@ -178,7 +178,7 @@ volumes:
 **Looking after it**
 
 - **Update:** pull the image again and redeploy the stack (in a stack manager: pull and recreate; on the command line `docker compose pull && docker compose up -d`). Recreate **both** containers.
-- **Versions:** the example uses a fixed release (`0.3.0-beta.52`), so a new install is the same for everyone. For the newest build on every update, change it to `:beta`, which moves with each build. See [the image and its versions](deploy/docs/install.md#the-image-and-its-versions).
+- **Versions:** the example uses a fixed release (`0.3.0-beta.53`), so a new install is the same for everyone. For the newest build on every update, change it to `:beta`, which moves with each build. See [the image and its versions](deploy/docs/install.md#the-image-and-its-versions).
 - **Back up:** your data lives in the two volumes `api-data` and `site-data`. See [Backup and restore](deploy/docs/backup-restore.md) before big changes.
 
 Stuck? See [Installing and updating](deploy/docs/install.md) for every step in detail and [Troubleshooting](deploy/docs/troubleshooting.md). Putting it on the internet behind HTTPS is covered in [Installing and updating](deploy/docs/install.md#behind-a-reverse-proxy).
