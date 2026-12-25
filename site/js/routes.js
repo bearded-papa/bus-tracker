@@ -671,7 +671,7 @@ const loadTT=()=>ttP||(ttP=(async()=>{
     tripsAt=pcTripsAt(j.trips,j.stops.length);
     j.trips.forEach((tr,ti)=>{const r0=String(tr[0]).toLowerCase();push(byKey,r0+'|'+tr[3],ti);push(byRoute,r0,ti)});
     j.trips.forEach(tr=>{if(tr[1])tr[1]=pretty(tr[1])});
-    TT=j;SEGC.clear();logSrch({k:'load',fetch:Math.round(m1-m0),body:Math.round(m1b-m1),parse:Math.round(m2-m1b),index:Math.round(performance.now()-m2),stops:j.stops.length,mb:Math.round(txt.length/1e5)/10});return j;
+    TT=j;try{areaStart(j)}catch(e){}SEGC.clear();logSrch({k:'load',fetch:Math.round(m1-m0),body:Math.round(m1b-m1),parse:Math.round(m2-m1b),index:Math.round(performance.now()-m2),stops:j.stops.length,mb:Math.round(txt.length/1e5)/10});return j;
   }catch(e){return null}
 })());
 const segFrac=(v,a,b)=>{const c=Math.cos(rad(a[1])),ax=a[2]*c,bx=b[2]*c,dx=bx-ax,dy=b[1]-a[1],q=dx*dx+dy*dy;if(!q)return 0;return Math.max(0,Math.min(1,((v.lon*c-ax)*dx+(v.lat-a[1])*dy)/q))};

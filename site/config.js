@@ -2,7 +2,7 @@ window.BUS_CONFIG = {
   // Same-origin proxy (see deploy/default.conf.template). The BODS key never reaches the browser.
   API_BASE: "/bods",
   API_KEY: "",
-  // Map start position and refresh rate. Edit LAT/LON for your area. Huddersfield town centre.
+  // Map start position and refresh rate. LAT/LON are used only until a timetable area has been downloaded (then the map opens on that area) or you have moved the map. Huddersfield town centre.
   LAT: 53.6458, LON: -1.7850, ZOOM: 13,
   REFRESH_SECONDS: 10,
   // Largest map span (degrees) that will fetch buses. Smaller = much less data and a faster map.

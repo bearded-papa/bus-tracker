@@ -251,11 +251,19 @@ let persistTimer=null;
 function persist(){clearTimeout(persistTimer);persistTimer=setTimeout(persistNow,600)}
 function persistNow(){
   const c=map.getCenter(),z=map.getZoom();let r=lineBox.value.trim();if(!r.split(/[\s,]+/).every(t=>/^[A-Za-z0-9]{1,5}$/.test(t)))r='';
-  try{localStorage.setItem('bt-view',JSON.stringify({z,lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5)}))}catch(e){}
+  if(!freshStart){try{localStorage.setItem('bt-view',JSON.stringify({z,lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5)}))}catch(e){}}   // a first visit that has not moved the map saves nothing, so the downloaded area can still set the start
   // The address bar no longer holds the map position (a link shared by accident would give your area away); only a route filter stays. "Copy link to this view" builds a full link on purpose.
   try{history.replaceState(null,'',location.pathname+location.search+(r?'#route='+encodeURIComponent(r):''))}catch(e){}
 }
 map.on('moveend',persist);lineBox.addEventListener('input',persist);
+// First visit, map not touched yet: start in the middle of the downloaded timetable area instead of the built-in default (Huddersfield).
+let areaMoving=false;
+map.on('dragstart zoomstart',()=>{if(!areaMoving)freshStart=false});
+function areaStart(j){
+  if(!freshStart||!j||!Array.isArray(j.centre))return;
+  const la=+j.centre[0],lo=+j.centre[1];if(!okView({z:C.ZOOM,lat:la,lon:lo}))return;
+  freshStart=false;areaMoving=true;map.setView([la,lo],C.ZOOM,{animate:false});areaMoving=false;persistNow();
+}
 // The copy-link button now lives in the map style menu (one fewer button on the side bar).
 async function copyViewLink(){
   persistNow();
