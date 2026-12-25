@@ -43,7 +43,7 @@ const STYLES={
   dark:{name:'Dark grey',layer:esriGrey('World_Dark_Gray_Base')},
   sat:{name:'Satellite',layer:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,updateWhenZooming:false,attribution:'Tiles © Esri'})}
 };
-let styleKey='street';try{const k=localStorage.getItem('bt-style');if(STYLES[k])styleKey=k;else if(localStorage.getItem('bt-sat')==='1')styleKey='sat'}catch(e){}
+let styleKey='sat';try{const k=localStorage.getItem('bt-style');if(STYLES[k])styleKey=k;else if(localStorage.getItem('bt-sat')==='1')styleKey='sat'}catch(e){}
 STYLES[styleKey].layer.addTo(map);
 const laymenu=document.createElement('div');laymenu.id='laymenu';laymenu.hidden=true;document.body.append(laymenu);
 let layTab='over';   // which tab of the Layers panel is showing: 'over' (saved places, places of interest) or 'style'
@@ -71,14 +71,14 @@ function setTheme(v){themePref=v;try{localStorage.setItem('bt-theme',v)}catch(e)
 document.getElementById('lay').onclick=e=>{e.stopPropagation();drawLayMenu();laymenu.hidden=!laymenu.hidden};
 map.on('click',()=>{laymenu.hidden=true;if(menuOpen){menuOpen=false;drawChips()}if(legOpen){legOpen=false;drawLegend(legOps)}
   if(pageOpen&&!pickKey){pageFromMenu=false;pageFromAvatar=false;closePage();drawChips()}});   // a tap on the map also folds the operator key and closes an open page (on a wide screen the page is a side panel and the map stays tappable); not while picking a point on the map
-// Theme: follows the phone (auto) or is forced light/dark. The map style follows too, unless you picked a style yourself.
+// Theme: follows the phone (auto) or is forced light/dark. The map is satellite until a style is picked from the layer menu or Settings (street tiles can be refused on shared hosts).
 let themePref='auto',styleChosen=false;try{themePref=localStorage.getItem('bt-theme')||'auto';styleChosen=!!localStorage.getItem('bt-style')}catch(e){}
 const darkMQ=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):{matches:false};
 function applyTheme(){
   const dk=themePref==='dark'||(themePref==='auto'&&darkMQ.matches);
   if(document.documentElement&&document.documentElement.classList)document.documentElement.classList.toggle('dark',dk);
   const m=document.querySelector&&document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#1b1f29':'#3a404f';
-  if(!styleChosen){const want=dk?'dark':'street';if(want!==styleKey){map.removeLayer(STYLES[styleKey].layer);styleKey=want;STYLES[want].layer.addTo(map)}}
+  if(!styleChosen){const want='sat';if(want!==styleKey){map.removeLayer(STYLES[styleKey].layer);styleKey=want;STYLES[want].layer.addTo(map)}}
 }
 function cycleTheme(){themePref=themePref==='auto'?'dark':themePref==='dark'?'light':'auto';try{localStorage.setItem('bt-theme',themePref)}catch(e){}applyTheme();menuOpen=true}
 if(darkMQ.addEventListener)darkMQ.addEventListener('change',applyTheme);
