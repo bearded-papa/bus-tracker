@@ -22,7 +22,10 @@ UTC = datetime.timezone.utc
 
 def adir(): return os.path.join(H.hdir(), "archive")
 def bdir(): return os.path.join(H.hdir(), "backups")
-def apath(month): return os.path.join(adir(), "positions-" + month + ".sqlite")
+def apath(month):
+    p = os.path.normpath(os.path.join(adir(), "positions-" + month + ".sqlite"))
+    if not p.startswith(os.path.normpath(adir()) + os.sep): raise ValueError("bad month")   # months are YYYY-MM; this keeps the file inside the archive folder
+    return p
 def month_of(ts): return datetime.datetime.fromtimestamp(ts, UTC).strftime("%Y-%m")
 
 

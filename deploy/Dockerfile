@@ -9,7 +9,8 @@ ENV PYTHONUNBUFFERED=1 DATA_DIR=/data TIMETABLE=/site/data/timetable.json PORT=8
 # nginx starts as root but the web container drops all capabilities except CHOWN, SETUID, SETGID and NET_BIND_SERVICE (no DAC_OVERRIDE), so root can only write
 # where it owns the folder. Alpine's nginx package gives its log and temp folders to the nginx user, which made nginx fail with "Permission denied" there,
 # so they are given to root first (nginx hands its worker temp folders to the nginx user itself), and only then are the log files pointed at the console.
-RUN apk add --no-cache tzdata nginx \
+RUN apk upgrade --no-cache \
+ && apk add --no-cache tzdata nginx \
  && rm -f /etc/nginx/http.d/default.conf \
  && mkdir -p /data /site/data /usr/share/nginx/html/data /run/nginx \
  && chown 1000:1000 /data /site/data /usr/share/nginx/html/data \
@@ -19,7 +20,8 @@ RUN apk add --no-cache tzdata nginx \
 WORKDIR /app
 # Apprise sends the Telegram, Pushover and email alerts (deploy/api/providers.py) and pywebpush sends web push (deploy/api/webpush.py); they are the API's only outside packages, and each is imported only when used.
 COPY deploy/api/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
+# Newer pip and setuptools than the base image ships (the image scan flags old setuptools).
+RUN pip install --no-cache-dir --upgrade pip setuptools && pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
 COPY deploy/api/ /app/
 COPY site/ /usr/share/nginx/html/
 COPY deploy/default.conf.template /etc/nginx/http.d/default.conf

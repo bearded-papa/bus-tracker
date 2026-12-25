@@ -536,7 +536,8 @@ def wipe_account_data(uid):
     if not re.fullmatch(r"[0-9a-f]{10}", uid or "") or accounts.get(uid): return   # only a removed account, and only a real id
     with LOCK:
         _USTATES.pop(uid, None); _USECRETS.pop(uid, None)
-        shutil.rmtree(_udir(uid), ignore_errors=True)
+        d = os.path.normpath(_udir(uid)); base = os.path.normpath(os.path.join(DATA, "users")) + os.sep
+        if d.startswith(base): shutil.rmtree(d, ignore_errors=True)   # the id is already a 10-character hex id; this keeps the delete inside the users folder whatever happens
     with OUT_LOCK: OUTBOX[:] = [x for x in OUTBOX if x.get("u") != uid]
 
 
@@ -596,8 +597,10 @@ def del_note_img(nid, name):
         note = next((x for x in STATE["notes"] if x["id"] == nid), None)
         if not note: return 404, {"error": "note not found"}
         if name not in note.get("imgs", []): return 404, {"error": "photo not found"}
-        try: os.remove(os.path.join(IMG_DIR, os.path.basename(name)))
-        except OSError: pass
+        fp = os.path.normpath(os.path.join(IMG_DIR, os.path.basename(name)))
+        if fp.startswith(os.path.normpath(IMG_DIR) + os.sep):
+            try: os.remove(fp)
+            except OSError: pass
         note["imgs"] = [x for x in note["imgs"] if x != name]
         save_state(STATE)
         return 200, {"items": list(STATE["notes"])}
@@ -2166,7 +2169,9 @@ class H(BaseHTTPRequestHandler):
                 tg, _, _ = sid.partition(":")
                 if not re.fullmatch(r"[A-Za-z0-9_-]{1,24}", tg or "feed"): continue
                 try:
-                    fp = os.path.join(DATA, "shapes", (tg or "feed") + ".json"); mt = os.path.getmtime(fp)
+                    fp = os.path.normpath(os.path.join(DATA, "shapes", (tg or "feed") + ".json"))
+                    if not fp.startswith(os.path.normpath(os.path.join(DATA, "shapes")) + os.sep): continue
+                    mt = os.path.getmtime(fp)
                     if tg not in SHAPES or SHAPES[tg][0] != mt:      # reload after the nightly build rewrites the file
                         with open(fp) as f: SHAPES[tg] = (mt, json.load(f))
                 except (OSError, ValueError): continue
@@ -2300,7 +2305,9 @@ class H(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/notes/img/([A-Za-z0-9_-]{1,40}-[0-9]\.jpg)", self.path)
         if m:
             try:
-                with open(os.path.join(IMG_DIR, m.group(1)), "rb") as f: data = f.read()
+                fp = os.path.normpath(os.path.join(IMG_DIR, m.group(1)))
+                if not fp.startswith(os.path.normpath(IMG_DIR) + os.sep): return self.send(404, {"error": "not found"})
+                with open(fp, "rb") as f: data = f.read()
             except OSError: return self.send(404, {"error": "not found"})
             return self.send_file(200, data, "image/jpeg")
         if self.path.split("?")[0] == "/api/notes":
@@ -2316,7 +2323,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, history.example(route) if route else {"error": "no route"})
         if self.path.startswith("/api/history/archive/") and self.path.endswith(".csv"):   # one archive month as a CSV, streamed (admin only: checked in guarded())
             month = self.path[len("/api/history/archive/"):-4]
-            gen = history.histarchive.month_csv(month)
+            gen = history.histarchive.month_csv(month) if re.fullmatch(r"[0-9]{4}-[0-9]{2}", month) else None   # a month is YYYY-MM and nothing else (also keeps odd characters out of the file name header)
             if gen is None: return self.send(404, {"error": "that month is not archived"})
             self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Disposition", 'attachment; filename="bus-positions-%s.csv"' % month); self.send_header("Connection", "close"); self.end_headers()
@@ -2325,7 +2332,7 @@ class H(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError): pass
             self.close_connection = True; return
         if self.path in ("/api/history/stop_times.csv", "/api/history/gaps.csv", "/api/history/hashes.csv"):   # the open data: every stop time, the gaps and the daily hashes (admin only: checked in guarded())
-            name = self.path.rsplit("/", 1)[1]
+            name = {"/api/history/stop_times.csv": "stop_times.csv", "/api/history/gaps.csv": "gaps.csv", "/api/history/hashes.csv": "hashes.csv"}[self.path]   # a fixed name, never the request text
             body = history.histproof.stop_times_all() if name == "stop_times.csv" else [history.histproof.gaps_csv() if name == "gaps.csv" else history.histproof.hashes_csv()]
             self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Disposition", 'attachment; filename="bus-record-%s"' % name); self.send_header("Connection", "close"); self.end_headers()
