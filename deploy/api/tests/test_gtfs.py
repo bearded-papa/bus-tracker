@@ -95,6 +95,19 @@ class SpecialDayTests(unittest.TestCase):
         self.assertIsNone(gtfs.special_day(z, datetime.date(2026, 12, 29)))
 
 
+class FillTimes(unittest.TestCase):
+    def test_interpolates_and_edges(self):
+        self.assertEqual(gtfs.fill_times([100, None, None, 400]), [100, 200, 300, 400])
+        self.assertEqual(gtfs.fill_times([None, 100, None, 300, None]), [100, 100, 200, 300, 300])   # ends copy the nearest known time
+        self.assertEqual(gtfs.fill_times([5, 9]), [5, 9])
+        self.assertIsNone(gtfs.fill_times([None, None]))
+
+    def test_long_trip_with_many_gaps_is_fast(self):
+        ts = [0] + [None] * 20000 + [20001]
+        out = gtfs.fill_times(ts)
+        self.assertEqual(out[10000], 10000); self.assertEqual(len(out), 20002)
+
+
 if __name__ == "__main__":
     unittest.main()
 

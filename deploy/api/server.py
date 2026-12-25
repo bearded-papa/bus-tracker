@@ -170,6 +170,25 @@ WALK_CACHE = {k: v for k, v in WALK_CACHE.items() if k.startswith("v3:")}
 START_T = time.time()
 WALK_STATS = {n: {"ok": 0, "fail": 0, "last_ok": 0, "last_err": "", "last_err_t": 0} for n in ("osrm", "openrouteservice")}
 
+# Saving the walk cache: done outside LOCK (so other requests never wait for the file write) and at most once every
+# WALK_SAVE_EVERY seconds. A miss inside that gap schedules one later save, so the newest entries are not left unsaved.
+WALK_SAVE_EVERY, _WALK_SAVE = 5.0, {"last": 0.0, "timer": None, "lock": threading.Lock()}
+def _walk_save_now():
+    with _WALK_SAVE["lock"]:
+        _WALK_SAVE["timer"] = None; _WALK_SAVE["last"] = time.time()
+        with LOCK: snap = dict(WALK_CACHE)          # copy only; the slow part happens after the lock is released
+        try:
+            tmp = WALK_FILE + ".tmp"
+            with open(tmp, "w") as f: json.dump(snap, f)
+            os.replace(tmp, WALK_FILE)
+        except OSError as e: log("walk cache not saved:", e)
+def _walk_save_soon():
+    with _WALK_SAVE["lock"]:
+        if _WALK_SAVE["timer"] is not None: return   # a save is already scheduled and will include this entry
+        wait = _WALK_SAVE["last"] + WALK_SAVE_EVERY - time.time()
+        if wait <= 0: wait = 0
+        t = threading.Timer(wait, _walk_save_now); t.daemon = True; _WALK_SAVE["timer"] = t; t.start()
+
 def _walk_note(name, ok, err=""):
     st = WALK_STATS[name]
     if ok: st["ok"] += 1; st["last_ok"] = int(time.time())
@@ -239,11 +258,7 @@ def walk_route(a, b, c, d):
         if len(WALK_CACHE) >= 3000:
             for old in list(WALK_CACHE)[:500]: del WALK_CACHE[old]
         WALK_CACHE[k] = out
-        try:
-            tmp = WALK_FILE + ".tmp"
-            with open(tmp, "w") as f: json.dump(WALK_CACHE, f)
-            os.replace(tmp, WALK_FILE)
-        except OSError as e: log("walk cache not saved:", e)
+    _walk_save_soon()
     return 200, out
 
 

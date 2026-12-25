@@ -48,10 +48,9 @@ const jMarks=L.layerGroup().addTo(map);
 // Stops within a mile of a place you chose, so you can pick the one that suits (the nearest is chosen to start with).
 const walkMin=d=>Math.max(1,Math.round(d/(WALKSPD*60)));
 function stopsNear(lat,lon){
-  const all=[];TT.stops.forEach((x,i)=>{const d=distM(lat,lon,x[1],x[2]);if(d<=MILE)all.push({i,d})});
-  all.sort((a,b)=>a.d-b.d);
-  if(all.length)return all.slice(0,30);
-  const far=[];TT.stops.forEach((x,i)=>{const d=distM(lat,lon,x[1],x[2]);if(d<=3000)far.push({i,d})});
+  const all=[],far=[];   // one pass over the stops: within a mile, and the wider 3 km fallback
+  TT.stops.forEach((x,i)=>{const d=distM(lat,lon,x[1],x[2]);if(d<=MILE)all.push({i,d});else if(d<=3000)far.push({i,d})});
+  if(all.length)return all.sort((a,b)=>a.d-b.d).slice(0,30);
   return far.sort((a,b)=>a.d-b.d).slice(0,5);
 }
 // Starts a plan from or to a place or stop (key 'from' or 'to'); si picks that exact stop when it is one of the stops near the point.
