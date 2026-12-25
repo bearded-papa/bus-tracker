@@ -2382,7 +2382,7 @@
    "id": "2026-11-15.698",
    "date": "2026-12-25",
    "title": "Planner: two places that share a nearest stop no longer say Same stop",
-   "text": "If Home and Work (or any two places at least 150 m apart) had the same nearest bus stop, the planner said Same stop. It now uses the next nearest stop for the far end, or says the places are very close if there is none. When it does still say Same stop, it names the stop and how far apart the two places are."
+   "text": "If Home and Work (or any two places at least 150 m apart) had the same nearest bus stop, the planner said Same stop. It now uses the next nearest stop for the far end. If there is none it says the places are very close, or, for places over a km apart (a small day's timetable such as Christmas Day), that only one stop is near both. When it does still say Same stop, it names the stop and how far apart the two places are."
   }
  ]
 }
