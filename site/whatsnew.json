@@ -2365,6 +2365,12 @@
    "date": "2026-12-25",
    "title": "Set-up wizard: Ask me if I am on a bus is its own step",
    "text": "The on-a-bus question was tucked into the optional extras card. It now has its own step before the extras, with the same On and Off choice."
+  },
+  {
+   "id": "2026-11-15.696",
+   "date": "2026-12-25",
+   "title": "Settings, Map data: the county map is dark in dark mode",
+   "text": "The small county map was a pale grey that washed out the borders. It now uses the dark grey base map in dark mode and the light grey one in light mode."
   }
  ]
 }

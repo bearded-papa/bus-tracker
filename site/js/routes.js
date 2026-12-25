@@ -274,7 +274,7 @@ function clippedRoutes(){
 // Overview map of what is downloaded. It only draws and cannot be tapped: downloads are picked in the list underneath.
 // Solid blue = downloaded, amber = downloading now, dashed = ticked but not downloaded yet (press Download). Counties are on their real borders.
 // The Leaflet map is kept between redraws (the page redraws while a build runs) and only moved into the new card.
-let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapFitKey=null,dmapPts=[],dmapUser=false,dmapAuto=false,dmapRO=null,dmapCty=null,dmapCtyTry=false;
+let dmapEl=null,dmap=null,dmapLayer=null,dmapCov=null,dmapCovFor=null,dmapFitKey=null,dmapPts=[],dmapUser=false,dmapAuto=false,dmapRO=null,dmapTile=null,dmapDark=null,dmapCty=null,dmapCtyTry=false;
 const dmapPend=new Set();   // ids ticked in the list but not downloaded yet: counties, or a whole region (r_<region>)
 // County borders (ONS, simplified more than the server's copy): {id:[ring,...]} with each ring a list of [lat,lon]. The server keeps the stops inside the real, finer border.
 function dmapLoadCty(){if(dmapCtyTry)return;dmapCtyTry=true;fetch('assets/counties.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){dmapCty=j;dmapFitKey=null;if(pageOpen==='data')drawDataPage()}}).catch(()=>{})}
@@ -312,8 +312,11 @@ function areaMapBox(parent,st,busy){
   if(!dmapEl){dmapEl=document.createElement('div');dmapEl.className='dmap';dmapEl.setAttribute('role','img');dmapEl.setAttribute('aria-label','Map of England showing which counties are downloaded')}
   w.append(dmapEl);
   if(!dmap){dmap=L.map(dmapEl,{attributionControl:false}).setView([52.9,-1.6],6);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:15}).addTo(dmap);const at=L.control.attribution({prefix:false}).addTo(dmap);at.addAttribution('Tiles © Esri');at.addAttribution('Borders: ONS, OS © Crown copyright 2024');dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('zoomend',()=>dmapEl.classList.toggle('dmz',dmap.getZoom()>=8));dmap.on('movestart',()=>{if(!dmapAuto)dmapUser=true});   // dmapUser: he moved or zoomed it himself, so stop re-fitting
-    if(window.ResizeObserver){dmapRO=new ResizeObserver(()=>{if(!dmapUser)dmapFit()});dmapRO.observe(dmapEl)}}   // the card is narrow while the page slides in, so fit again once its size settles
+    const at=L.control.attribution({prefix:false}).addTo(dmap);at.addAttribution('Tiles © Esri');at.addAttribution('Borders: ONS, OS © Crown copyright 2024');dmapCov=L.layerGroup().addTo(dmap);dmapLayer=L.layerGroup().addTo(dmap);dmap.on('zoomend',()=>dmapEl.classList.toggle('dmz',dmap.getZoom()>=8));dmap.on('movestart',()=>{if(!dmapAuto)dmapUser=true});   // dmapUser: he moved or zoomed it himself, so stop re-fitting
+  }
+  {const dk=document.documentElement.classList.contains('dark');   // grey base map, dark in dark mode so the county borders stand out; swapped if the theme changes
+    if(dmapDark!==dk){if(dmapTile)dmap.removeLayer(dmapTile);dmapTile=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/'+(dk?'World_Dark_Gray_Base':'World_Light_Gray_Base')+'/MapServer/tile/{z}/{y}/{x}',{maxZoom:15});dmapTile.addTo(dmap).bringToBack();dmapDark=dk}}
+  if(!dmapRO&&window.ResizeObserver){dmapRO=new ResizeObserver(()=>{if(!dmapUser)dmapFit()});dmapRO.observe(dmapEl)}   // the card is narrow while the page slides in, so fit again once its size settles
   // Real coverage: a faint teal blob around every stop in the loaded timetable, so holes show as holes. Built once per timetable.
   const hasTT=typeof TT!=='undefined'&&TT&&TT.stops&&TT.stops.length>0;
   if(hasTT&&dmapCovFor!==TT){dmapCovFor=TT;dmapCov.clearLayers();const rend=L.canvas({padding:.5});
