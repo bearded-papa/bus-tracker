@@ -134,6 +134,7 @@ def snapshot(now):
         old = prev.get(name)
         if ok and old and old.get("counts") and name == (old.get("name")) and not _flushed_since(old.get("at") or 0):      # a logged flush explains rows going down
             for t, n in counts.items():
+                if t == "positions": continue          # raw positions are deleted on purpose once the nightly copy has confirmed them (history.prune), so a fall is normal
                 was = (old["counts"] or {}).get(t, 0)
                 if was > 1000 and n < was * 0.95: ok = False; why = "%s rows fell from %d to %d" % (t, was, n)
         if ok and not big: ok = False; why = "the copy is empty"
