@@ -2419,6 +2419,12 @@
    "date": "2026-12-26",
    "title": "Starting up screen: always a way out",
    "text": "If the Starting up screen is still showing after 8 seconds, it now offers Use the saved timetable and Try again, whatever the cause, including a phone that wrongly reports it is online while it has no signal."
+  },
+  {
+     "id": "2026-11-15.707",
+     "date": "2026-12-26",
+     "title": "Search shows 'searching…' and your places at once",
+     "text": "Typing a place in the search bar now shows \"Places · searching…\" and any of your saved places that match straight away, instead of nothing until the street search answers. Also, a page that is open now has the only top-level heading for screen readers (the map's \"Bus tracker\" drops to level 2 meanwhile)."
   }
  ]
 }
