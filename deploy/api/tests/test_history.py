@@ -404,5 +404,10 @@ class OddCompanyAlert(unittest.TestCase):
         self.assertFalse(history.odd_company(5000, 200, 30))
 
 
+def tearDownModule():
+    if history._db["c"]: history._db["c"].close()      # the last test's history file handle
+    history._db["c"] = None
+
+
 if __name__ == "__main__":
     unittest.main()

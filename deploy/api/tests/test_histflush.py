@@ -117,4 +117,9 @@ class Flush(unittest.TestCase):
         self.assertTrue(all(s["ok"] for s in histarchive.snapshot(int(time.time()))))
 
 
+def tearDownModule():
+    if history._db["c"]: history._db["c"].close()      # the last test's history file handle
+    history._db["c"] = None
+
+
 if __name__ == "__main__": unittest.main()

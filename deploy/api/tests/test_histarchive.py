@@ -213,4 +213,9 @@ class PathGuards(unittest.TestCase):
         with self.assertRaises(ValueError): areas.afile("../secret")
 
 
+def tearDownModule():
+    if history._db["c"]: history._db["c"].close()      # the last test's history file handle
+    history._db["c"] = None
+
+
 if __name__ == "__main__": unittest.main()

@@ -109,6 +109,7 @@ class Proof(unittest.TestCase):
         c.executescript("CREATE TABLE day_hashes(date TEXT PRIMARY KEY, hash TEXT, prev TEXT, rows INTEGER, at INTEGER); CREATE TABLE reseal_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, who TEXT, date TEXT, reason TEXT, old_hash TEXT, old_rows INTEGER, new_hash TEXT, new_rows INTEGER, rechained INTEGER, prev TEXT, hash TEXT);")
         histproof.schema(c)
         self.assertTrue({"st", "rn"} <= {r[1] for r in c.execute("PRAGMA table_info(day_hashes)")}); self.assertIn("kind", {r[1] for r in c.execute("PRAGMA table_info(reseal_log)")})
+        c.close()
 
     def test_a_second_broken_day_blocks_the_reseal(self):
         self.st("2026-12-20", 3); self.st("2026-12-21", 2); histproof.nightly("2026-12-21", self.db)
@@ -147,6 +148,11 @@ class Proof(unittest.TestCase):
         self.assertTrue(history.export_csv(1).splitlines()[0].endswith("method"))
         self.db.execute("INSERT INTO gaps VALUES(1,2,'feed down')"); self.db.commit()
         self.assertIn("feed down", histproof.gaps_csv())
+
+
+def tearDownModule():
+    if history._db["c"]: history._db["c"].close()      # the last test's history file handle
+    history._db["c"] = None
 
 
 if __name__ == "__main__": unittest.main()

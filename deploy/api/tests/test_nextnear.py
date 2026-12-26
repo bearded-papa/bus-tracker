@@ -136,6 +136,12 @@ class NextNear(unittest.TestCase):
         finally: server.disruptions.view = old
 
 
+def tearDownModule():
+    import history
+    if history._db["c"]: history._db["c"].close()      # opened by the next-bus lateness lookup
+    history._db["c"] = None
+
+
 if __name__ == "__main__": unittest.main()
 
 
