@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of 24 December 2026. This is a plan, not a promise. Open issues carry the detail.
+Status as of 26 December 2026. This is a plan, not a promise. Open issues carry the detail.
 
 ## Built, in beta (real-phone testing still going)
 - Live map, stop boards, journey planner with changes, saved places and repeats, daily alerts, weather, accounts with optional two-factor sign-in.
@@ -17,7 +17,10 @@ Status as of 24 December 2026. This is a plan, not a promise. Open issues carry 
 
 ## Later
 - Live train delays inside planned journeys; trains outside the installed areas.
+- Journey references for the recorder: the recorder already keeps the feed's journey and block references for each run, but the timetable does not carry trip ids yet, so they cannot be used for matching. Once it does, match on them first (a few routes still match the wrong trip).
 - Tuning period end for the bus record and a public before/after record site (waits until the data is reliable).
 
 ## Parked or declined
+- Live train positions and fares (an idea): no public feed gives real train positions, only estimates, and the fares file holds walk-up prices only with an unchecked licence.
+- Planning bus schedules weeks or months ahead (an idea): the downloaded timetable data only reaches about a day ahead, so this waits until longer timetables are available.
 - Geofence and alarm-style alerts (parked), moving the server host (declined), server-side map tile caching (declined, family-sized use).
