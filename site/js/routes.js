@@ -617,6 +617,9 @@ lineBox.addEventListener('keydown',async e=>{
 // ---- Service worker (lets the browser's own 'Install app' / 'Add to Home screen' menu option work) ----
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.addEventListener('offline',()=>{stOff='Offline · saved timetable';paintSt();try{drawPinned()}catch(e){}});window.addEventListener('online',()=>{paintOff();try{drawPinned()}catch(e){}load(true)});
+// Some web views never send the online and offline events: also look again when the connection type changes and when the app comes back on screen.
+try{if(navigator.connection)navigator.connection.addEventListener('change',()=>setTimeout(()=>load(true),600))}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
 // "Follow in your pocket" (Android app only, off until switched on in Settings): while a bus is followed the app runs a "Following your trip" service,
 // which is what lets Android keep giving the page its position with the screen off. Android only starts it while the app is on screen.
 let trkOn=false,trkStopped=false;
