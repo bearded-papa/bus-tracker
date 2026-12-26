@@ -2405,8 +2405,8 @@
   {
    "id": "2026-11-15.703",
    "date": "2026-12-26",
-   "title": "Manual: new map, Plan and Weather pictures",
-   "text": "The Manual's map and Plan results pictures are new, and the Weather section now has a picture. The Alerts, Plan time, journey sheet, Saved repeats and notification pictures are still the old ones."
+   "title": "Manual: current pictures only",
+   "text": "The Manual's map and Plan results pictures are new and the Weather section now has a picture. Seven out-of-date pictures (Alerts, Plan time step, journey sheet, Saved repeats and three notification pop-ups) were removed; the pictures left all match the current app."
   }
  ]
 }
