@@ -2425,6 +2425,12 @@
      "date": "2026-12-26",
      "title": "Search shows 'searching…' and your places at once",
      "text": "Typing a place in the search bar now shows \"Places · searching…\" and any of your saved places that match straight away, instead of nothing until the street search answers. Also, a page that is open now has the only top-level heading for screen readers (the map's \"Bus tracker\" drops to level 2 meanwhile)."
+  },
+  {
+   "id": "2026-11-15.708",
+   "date": "2026-12-26",
+   "title": "Starting up screen: stops reloading once the buttons show",
+   "text": "Once the Starting up screen offers Use the saved timetable and Try again, the page no longer reloads itself every few seconds, so the buttons stay on screen for you to tap. It still starts by itself when the phone is back online."
   }
  ]
 }
