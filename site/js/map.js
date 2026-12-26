@@ -45,6 +45,7 @@ const STYLES={
 };
 let styleKey='sat';try{const k=localStorage.getItem('bt-style');if(STYLES[k])styleKey=k;else if(localStorage.getItem('bt-sat')==='1')styleKey='sat'}catch(e){}
 STYLES[styleKey].layer.addTo(map);
+function reTile(){try{STYLES[styleKey].layer.redraw()}catch(e){}}   // asks again for every tile on screen (tiles that failed with no signal stay blank otherwise)
 const laymenu=document.createElement('div');laymenu.id='laymenu';laymenu.hidden=true;document.body.append(laymenu);
 let layTab='over';   // which tab of the Layers panel is showing: 'over' (saved places, places of interest) or 'style'
 function drawLayMenu(){
@@ -482,7 +483,7 @@ async function load(user){
     relabel();raiseBuses();tryFollow();if(routeM)drawRoute();
     const fol=!seen.size&&followed&&followed._pos;   // a followed bus still on the map but not in this refresh (it is kept for a while)
     if(f.size&&!seen.size&&!fol)status.textContent=`No ${[...f].join(', ')} buses in this view. Press Enter to search everywhere, or tap ✕ to clear.`;
-    else{stP=seen.size?`${seen.size} ${seen.size===1?'bus':'buses'}`:fol?'Following 1 bus':'No buses in view';stS=`${routeNote?' · '+routeNote:''}`;stAt=newest?+newest:fol?followed._pos.t:0;stOff='';paintSt()}
+    else{stP=seen.size?`${seen.size} ${seen.size===1?'bus':'buses'}`:fol?'Following 1 bus':'No buses in view';stS=`${routeNote?' · '+routeNote:''}`;stAt=newest?+newest:fol?followed._pos.t:0;if(stOff)reTile();stOff='';paintSt()}
   }catch(e){if(e.name==='AbortError')return;if(e instanceof TypeError||/^Feed error/.test(e.message)){stOff=navigator.onLine?'Live buses unavailable · saved timetable':'Offline · saved timetable';paintSt()}else{stOff='';status.classList.remove('off');status.textContent=e.message}}
   finally{if(ctl===mine)ctl=null}
 }
