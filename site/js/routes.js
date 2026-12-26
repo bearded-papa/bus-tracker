@@ -175,6 +175,7 @@ function renderPage(){
   navMark();
   paintBack();
   document.getElementById('page').hidden=!pageOpen;
+  document.getElementById('title').setAttribute('aria-level',pageOpen?'2':'1');   // one top heading at a time: the page's own title takes level 1 while a page is open
   for(const k in PAGES)document.getElementById(PAGES[k][1]).hidden=k!==pageOpen;
   if(pageOpen==='stops')drawStopsPage();else if(pageOpen==='routes')drawRoutesPage();else if(pageOpen==='alerts')drawAlerts();else if(pageOpen==='messages')drawMsgPage();else if(pageOpen==='data')drawDataPage();else if(pageOpen==='journey')drawJourney();else if(pageOpen==='saved'||pageOpen==='trips')drawSavedPage();else if(pageOpen==='shifts')drawShiftsPage();else if(pageOpen==='whatsnew')drawWnPage();else if(pageOpen==='notes')drawNotesPage();else if(pageOpen==='where')drawWherePage();else if(pageOpen==='weather'&&window.WX){const wel=document.getElementById('pweather');window.WX.draw(wel);if(!TT)loadTT().then(()=>{if(pageOpen==='weather')window.WX.draw(wel)}).catch(()=>{})}else if(pageOpen==='status')drawStatusPage();else if(pageOpen==='history')drawHistoryPage();else if(pageOpen==='archive')drawArchivePage();else if((pageOpen==='settings'||pageOpen==='admin')&&window.drawSettingsPage){drawSettingsPage.mode=pageOpen;drawSettingsPage()}
 }
@@ -554,15 +555,13 @@ function placeQuery(go){
   if(!isPlaceText(q)){placesBox.hidden=true;placesBox.innerHTML='';return}
   plT=setTimeout(async()=>{
     try{
-      const ps0=await placeSearch(q,go);if(my!==plSeq)return;
       // Your own saved places come first (Home, Work, pins whose name matches), so typing "home" finds your Home before any shop called that.
       const ql=q.toLowerCase(),sv=[];
       for(const k of ['home','work']){const w=k.includes(ql)||((myPlaces||[]).find(x=>x.role===k)||{label:''}).label.toLowerCase().includes(ql);let pt=null;try{pt=homeWorkPt(k)}catch(e){}
         if(w&&pt){const lb=((myPlaces||[]).find(x=>x.role===k)||{}).label||(k==='home'?'Home':'Work');sv.push({name:lb,sub:k==='home'?'Home':'Work',lat:pt.lat,lon:pt.lon,saved:k})}}
       for(const x of (myPlaces||[]))if(!x.role&&x.lat!=null&&String(x.label||'').toLowerCase().includes(ql))sv.push({name:x.label,sub:'Saved place',lat:x.lat,lon:x.lon,saved:'pin'});
-      const ps=ps0===null&&!sv.length?null:sv.concat(ps0||[]);
-      if(ps===null){placesBox.innerHTML='';const h=document.createElement('div');h.className='plhd';h.textContent='Type a postcode to jump straight to it, or search by name.';placesBox.append(h,placeHint(q,()=>placeQuery(true)));placesBox.hidden=false;return}
-      placesBox.innerHTML='';const hd=document.createElement('div');hd.className='plhd';hd.textContent=ps.length?'Places':'No places found. Try a postcode, or a bus route number.';placesBox.append(hd);
+      const paint=(ps,wait)=>{
+      placesBox.innerHTML='';const hd=document.createElement('div');hd.className='plhd';hd.textContent=wait?'Places · searching…':ps.length?'Places':'No places found. Try a postcode, or a bus route number.';placesBox.append(hd);
       // The first 5 show; the rest (up to 12) are behind "Show more results".
       const extra=document.createElement('div');extra.hidden=true;let shown=0;
       for(const p of ps.slice(0,12)){
@@ -582,7 +581,13 @@ function placeQuery(go){
         more.onclick=()=>{extra.hidden=!extra.hidden;more.textContent=extra.hidden?'Show '+n+' more result'+(n>1?'s':''):'Show fewer results'};
         placesBox.append(more,extra);
       }
-      placesBox.hidden=false;
+        placesBox.hidden=false;
+      };
+      paint(sv,true);      // "searching…" and your own matching places show at once while the search runs
+      const ps0=await placeSearch(q,go);if(my!==plSeq)return;
+      const ps=ps0===null&&!sv.length?null:sv.concat(ps0||[]);
+      if(ps===null){placesBox.innerHTML='';const h=document.createElement('div');h.className='plhd';h.textContent='Type a postcode to jump straight to it, or search by name.';placesBox.append(h,placeHint(q,()=>placeQuery(true)));placesBox.hidden=false;return}
+      paint(ps,false);
     }catch(e){placesBox.hidden=true}
   },500);
 }
