@@ -675,7 +675,8 @@ class WalkCacheSave(unittest.TestCase):
         with unittest.mock.patch.object(m.json, "dump", spy):
             m._walk_save_now()
         self.assertEqual(seen, [False])   # the file was written with the lock released
-        self.assertEqual(json.load(open(m.WALK_FILE))["v3:test"], {"dist": 1})
+        with open(m.WALK_FILE) as f:
+            self.assertEqual(json.load(f)["v3:test"], {"dist": 1})
 
     def test_a_burst_of_misses_schedules_one_save(self):
         m.WALK_SAVE_EVERY = 60.0; m._WALK_SAVE["last"] = time.time()

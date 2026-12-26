@@ -596,6 +596,7 @@ def status():
     except OSError: size = 0
     out["file_bytes"] = size
     if not size: out.update(rows=0, runs=0, days=[], routes=[], hours=[], gaps=[], matched_share=None); return out
+    db = None
     try:
         db = sqlite3.connect(dbpath(), timeout=10)
         q = lambda s, a=(): db.execute(s, a).fetchall()
@@ -689,8 +690,9 @@ def status():
             tot = {r[0]: r[1] for r in q("SELECT s.route, COUNT(*) " + j + " GROUP BY s.route", (wk, vs))}
             out["suspects_now"] = [{"route": r[0], "operator": r[1] or "?", "rows": r[2], "avg_late": round(r[3] / 60), "buses": r[4], "share": round(r[2] / tot[r[0]], 3) if tot.get(r[0]) else None} for r in q(
                 "SELECT s.route, s.operator, COUNT(*), AVG(s.actual-s.planned), COUNT(DISTINCT s.vehicle) " + j + " AND NOT s.actual-s.planned BETWEEN ? AND ? GROUP BY s.route, s.operator ORDER BY COUNT(*) DESC LIMIT 8", (wk, vs, SUSPECT[0], SUSPECT[1]))]
-        db.close()
     except sqlite3.Error as e: out["error_db"] = repr(e)[:120]
+    finally:
+        if db is not None: db.close()   # also closed when a query fails part-way
     return out
 
 
