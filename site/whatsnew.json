@@ -2401,6 +2401,12 @@
    "date": "2026-12-25",
    "title": "Manual: fresh pictures of the menu, Settings and Admin",
    "text": "The pictures of the main menu, My settings and Admin in the Manual now match the current app. The Manual's other pictures (Plan, Alerts, Weather and the map) are still the old ones until new phone screenshots are added."
+  },
+  {
+   "id": "2026-11-15.703",
+   "date": "2026-12-26",
+   "title": "Manual: current pictures only",
+   "text": "The Manual's map and Plan results pictures are new and the Weather section now has a picture. Seven out-of-date pictures (Alerts, Plan time step, journey sheet, Saved repeats and three notification pop-ups) were removed; the pictures left all match the current app."
   }
  ]
 }
