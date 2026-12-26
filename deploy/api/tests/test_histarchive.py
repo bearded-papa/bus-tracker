@@ -39,6 +39,16 @@ class Archive(unittest.TestCase):
         for i in range(n): self.db.execute("INSERT INTO stop_times VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ("2026-12-22", "12", "N", "O", i, "V", 0, "B", 1, 2, 30, "passed"))
         self.db.commit()
 
+    def test_a_fall_in_raw_positions_after_the_nightly_prune_is_not_a_failed_snapshot_but_a_fall_in_stop_times_is(self):
+        self.stop(2000)
+        self.db.executemany("INSERT INTO positions(ts, vehicle, route, lat, lon, rec) VALUES(?,?,?,?,?,?)", [(NOW - 5 * DAY + i, "V", "12", 53.0, -1.0, NOW) for i in range(2000)]); self.db.commit()
+        self.assertTrue(all(s["ok"] for s in histarchive.snapshot(NOW - 1200)))
+        self.db.execute("DELETE FROM positions WHERE ts<?", (NOW - 5 * DAY + 1500,)); self.db.commit()          # what history.prune does once rows are archived
+        self.assertTrue(all(s["ok"] for s in histarchive.snapshot(NOW - 900)))
+        self.db.execute("DELETE FROM stop_times WHERE aimed<1500"); self.db.commit()
+        bad = [s for s in histarchive.snapshot(NOW - 600) if s["name"] == "history"][0]
+        self.assertFalse(bad["ok"]); self.assertIn("stop_times rows fell", bad["check"])
+
     def test_the_restore_check_opens_the_newest_snapshot_and_records_a_pass(self):
         self.assertFalse(histarchive.restore_check(NOW)["ok"])                       # no snapshot yet
         self.stop(50); histarchive.snapshot(NOW - 600)

@@ -2407,6 +2407,12 @@
    "date": "2026-12-26",
    "title": "Manual: current pictures only",
    "text": "The Manual's map and Plan results pictures are new and the Weather section now has a picture. Seven out-of-date pictures (Alerts, Plan time step, journey sheet, Saved repeats and three notification pop-ups) were removed; the pictures left all match the current app."
+  },
+  {
+   "id": "2026-11-15.704",
+   "date": "2026-12-26",
+   "title": "Data archive: no false alarm when old positions are cleared",
+   "text": "The nightly snapshot check flagged a fall in raw bus positions as a failure, although the server deletes positions older than 48 hours on purpose once they are safely archived. The check now ignores positions and still flags any fall in stop times, runs or trips. Needs the API container recreated."
   }
  ]
 }
