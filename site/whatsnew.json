@@ -2413,6 +2413,12 @@
    "date": "2026-12-26",
    "title": "Data archive: no false alarm when old positions are cleared",
    "text": "The nightly snapshot check flagged a fall in raw bus positions as a failure, although the server deletes positions older than 48 hours on purpose once they are safely archived. The check now ignores positions and still flags any fall in stop times, runs or trips. Needs the API container recreated."
+  },
+  {
+   "id": "2026-11-15.706",
+   "date": "2026-12-26",
+   "title": "Starting up screen: always a way out",
+   "text": "If the Starting up screen is still showing after 8 seconds, it now offers Use the saved timetable and Try again, whatever the cause, including a phone that wrongly reports it is online while it has no signal."
   }
  ]
 }

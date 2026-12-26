@@ -1,7 +1,7 @@
 // Keeps the app and the last timetable on the phone so it opens instantly and still opens with no signal.
 // Pages and the timetable are fetched fresh first and the saved copy is only used when the network fails.
 // Live buses and the API are never cached here. Map tiles you have looked at are kept (up to about 15 MB) so the map still draws offline.
-const CACHE='bt-v273';
+const CACHE='bt-v275';
 const SHELL=['./','style.css','manual.css','js/boot.js','js/main.js','js/map.js','js/routes.js','js/alerts.js','js/notes.js','js/plan-core.js','js/shift-core.js','js/appupdate.js','js/specialday.js','js/plan-worker.js','js/plan-util.js','js/plan-shapes.js','js/plan-walk.js','js/plan-places.js','js/planner.js','js/plan-follow.js','js/saved.js','js/pinned.js','js/trainage.js','js/onbus.js','js/train-calc.js','js/trains.js','js/pois.js','js/server.js','js/wizard.js','js/start.js','pages/weather.js','pages/status.js','pages/history.js','pages/archive.js','pages/shifts-page.js','pages/settings-page.js','pages/notify-extra.js','pages/betanotes.js','pages/alerts-page.js','pages/saved-page.js','pages/qr.js','config.js','vendor/leaflet/leaflet.js','vendor/leaflet/leaflet.css','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png','manifest.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable-192.png','assets/icon-maskable-512.png','js/startwhere.js','js/backup.js'];
 const TILES=/^https:\/\/(tile\.openstreetmap\.org|server\.arcgisonline\.com)\//,TCACHE='bt-tiles-v1',TMAX=600;   // about 25 kB a tile, so about 15 MB
 let tPuts=0;
