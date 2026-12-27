@@ -659,13 +659,16 @@ class Http(unittest.TestCase):
 
     def bods_stub(self):
         """A fake BODS and a key, so the live-bus route can be called through the real guard; returns how many real calls were made."""
-        calls = []
+        calls = []; reads = []; body = [b"<xml/>"]; self.reads, self.body = reads, body
         class R:
             def __enter__(s): return s
             def __exit__(s, *a): return False
-            def read(s): return b"<xml/>"
-        def fake(req, timeout=0): calls.append(req.full_url); return R()
-        for obj, name, val in ((m, "KEY", "testkey"), (m.urllib.request, "urlopen", fake), (m, "BODS_CACHE_MAX", m.BODS_CACHE_MAX), (m, "BODS_CALLS_MAX", m.BODS_CALLS_MAX), (m, "BODS_USER_MAX", m.BODS_USER_MAX)):
+            def read(s, n=-1): reads.append(n); b = body[0]; return b if n < 0 else b[:n]
+        def fake(req, timeout=0):
+            calls.append(req.full_url)
+            if body[0] is None: raise OSError("down")
+            return R()
+        for obj, name, val in ((m, "KEY", "testkey"), (m.urllib.request, "urlopen", fake), (m, "BODS_CACHE_MAX", m.BODS_CACHE_MAX), (m, "BODS_CALLS_MAX", m.BODS_CALLS_MAX), (m, "BODS_USER_MAX", m.BODS_USER_MAX), (m, "BODS_READ_MAX", m.BODS_READ_MAX), (m, "BODS_SLOTS", m.BODS_SLOTS)):
             patcher = unittest.mock.patch.object(obj, name, val); patcher.start(); self.addCleanup(patcher.stop)
         m.BODS_CACHE.clear(); m.BODS_CALLS.clear(); m._DEMO_USED.clear()
         self.addCleanup(m.BODS_CACHE.clear); self.addCleanup(m.BODS_CALLS.clear); self.addCleanup(m._DEMO_USED.clear)
@@ -718,6 +721,27 @@ class Http(unittest.TestCase):
         with unittest.mock.patch.object(m, "BODS_BODY_MAX", 3):                               # a very large answer is passed on but not kept
             self.assertEqual(m.bods_feed({"lineRef": "BIG"}, "sam"), (200, b"<xml/>")); self.assertNotIn(("", "BIG"), m.BODS_CACHE)
         m.BODS_USER_CALLS.clear()
+
+    def test_bods_answer_read_is_bounded_and_calls_in_flight_are_limited(self):
+        calls = self.bods_stub(); m.BODS_READ_MAX = 10; m.BODS_SLOTS = threading.BoundedSemaphore(2)
+        self.body[0] = b"x" * 50
+        self.assertEqual(m.bods_feed({"lineRef": "BIG"}, "a")[0], 502)                       # an oversized answer is refused ...
+        self.assertEqual(self.reads, [11])                                                    # ... after reading at most one byte past the limit, never all of it
+        m.BODS_CACHE[("", "BIG")] = (time.time() - 30, b"<old/>")
+        self.assertEqual(m.bods_feed({"lineRef": "BIG"}, "a"), (200, b"<old/>"))             # a recent answer is served instead of an error
+        self.body[0] = b"<ok/>"; self.assertEqual(m.bods_feed({"lineRef": "OK"}, "a"), (200, b"<ok/>"))
+        for _ in range(2): self.assertTrue(m.BODS_SLOTS.acquire(blocking=False))             # the slots are free again after success and after refusal
+        for _ in range(2): m.BODS_SLOTS.release()
+        self.body[0] = None; self.assertEqual(m.bods_feed({"lineRef": "DOWN"}, "a")[0], 502)   # ... and after a failed call
+        for _ in range(2): self.assertTrue(m.BODS_SLOTS.acquire(blocking=False))
+        n = len(calls)                                                                        # both slots busy: no new call, a recent answer or 429
+        self.assertEqual(m.bods_feed({"lineRef": "NEW"}, "a")[0], 429)
+        m.BODS_CACHE[("", "NEW")] = (time.time() - 30, b"<recent/>")
+        self.assertEqual(m.bods_feed({"lineRef": "NEW"}, "a"), (200, b"<recent/>")); self.assertEqual(len(calls), n)
+        for _ in range(2): m.BODS_SLOTS.release()
+        self.assertEqual(m.bods_feed({"lineRef": "L2"}, "a", charge=lambda: False)[0], 429)   # a demo share that is spent also gives the slot back
+        for _ in range(2): self.assertTrue(m.BODS_SLOTS.acquire(blocking=False))
+        for _ in range(2): m.BODS_SLOTS.release()
 
 
 class WalkCacheSave(unittest.TestCase):
