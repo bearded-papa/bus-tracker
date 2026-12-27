@@ -18,10 +18,21 @@ def _ip(addr):
     return ip.ipv4_mapped if getattr(ip, "ipv4_mapped", None) else ip
 
 
+def _inner(ip):
+    """The IPv4 address hidden inside an IPv6 one (6to4 or NAT64), or None."""
+    if ip.version != 6: return None
+    if ip.sixtofour: return ip.sixtofour
+    if ip in ipaddress.ip_network("64:ff9b::/96"): return ipaddress.ip_address(int(ip) & 0xFFFFFFFF)
+    return None
+
+
 def classify(addr, allow_private):
     """None if the address may be used, else why not."""
     ip = _ip(addr)
-    if ip.is_link_local or ip.is_unspecified or ip.is_multicast or (ip.is_reserved and not ip.is_loopback):
+    inner = _inner(ip)
+    if inner is not None:
+        return classify(str(inner), allow_private)   # an address wrapped in a 6to4 or NAT64 prefix is judged by what is inside
+    if ip.is_link_local or ip.is_unspecified or ip.is_multicast or getattr(ip, "is_site_local", False) or (ip.is_reserved and not ip.is_loopback):
         return "that address is not usable for notifications"
     if not allow_private and not ip.is_global:
         return "only an admin can use an address on a private network"
@@ -62,7 +73,7 @@ class _SConn(http.client.HTTPSConnection):
     def __init__(self, *a, allow_private=False, **kw): super().__init__(*a, **kw); self._ap = allow_private
     def connect(self):
         raw = _connect(self.host, self.port, self.timeout, self._ap)
-        self.sock = self._context.wrap_socket(raw, server_hostname=self.host)   # the certificate is still checked against the name that was typed
+        self.sock = self._context.wrap_socket(raw, server_hostname=self.host.rstrip("."))   # the certificate is still checked against the name that was typed
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

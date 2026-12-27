@@ -119,7 +119,7 @@ def conn(name):
 
 
 def conn_src(name): return "page" if SECRETS.get(name) else "stack" if conn(name) else "none"   # "stack": the first account only
-def private_ok(): return bool(getattr(_CTX, "admin", True)) if cur_uid() else True   # admins (and the stack variables) may use an address on the home network; other accounts public ones only
+def private_ok(): return bool(getattr(_CTX, "admin", False)) if cur_uid() else True   # admins (and the stack variables) may use an address on the home network; other accounts public ones only
 def gurl(): return conn("gotify_url").rstrip("/")
 def gtok(): return conn("gotify_token")
 def nurl(): return conn("ntfy_url").rstrip("/")

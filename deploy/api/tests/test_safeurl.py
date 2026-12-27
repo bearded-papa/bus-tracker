@@ -24,6 +24,10 @@ class Classify(unittest.TestCase):
         for a in ("127.0.0.1", "10.1.2.3", "192.168.1.1", "172.16.0.1", "100.64.0.1", "::1", "fc00::1", "::ffff:10.0.0.1", "::ffff:127.0.0.1"):
             self.assertIsNotNone(safeurl.classify(a, False), a)      # private, loopback, shared (Tailscale) and mapped forms: refused for ordinary accounts
             self.assertIsNone(safeurl.classify(a, True), a)          # ... and fine for an admin
+        for a in ("fec0::1", "2002:0a00:0001::", "64:ff9b::a00:1"):        # old site-local, and a private address wrapped in a 6to4 or NAT64 prefix
+            self.assertIsNotNone(safeurl.classify(a, False), a)
+        self.assertIsNone(safeurl.classify("2002:0101:0101::", False)); self.assertIsNone(safeurl.classify("64:ff9b::101:101", False))   # ... a public one inside is fine
+        for a in ("2002:a9fe:a9fe::", "64:ff9b::a9fe:a9fe"): self.assertIsNotNone(safeurl.classify(a, True), a)                          # the metadata address wrapped: never
         for a in ("169.254.169.254", "fe80::1", "0.0.0.0", "::", "224.0.0.1", "ff02::1", "240.0.0.1", "::ffff:169.254.169.254"):
             self.assertIsNotNone(safeurl.classify(a, True), a)       # never, not even for an admin: metadata address, link-local, multicast, reserved
 
@@ -31,6 +35,8 @@ class Classify(unittest.TestCase):
         with self.assertRaises(safeurl.Blocked): safeurl.check_url("http://localhost:9/", False)
         safeurl.check_url("http://localhost:9/", True)
         with self.assertRaises(safeurl.Blocked): safeurl.check_url("http://169.254.169.254/latest", True)
+        for odd in ("http://2130706433/", "http://0x7f.1/", "http://0177.0.0.1/", "http://[::ffff:127.0.0.1]/", "http://[::1]:9/", "http://127.1/"):
+            with self.assertRaises(safeurl.Blocked, msg=odd): safeurl.check_url(odd, False)         # every way of writing the loopback address
         safeurl.check_url("http://1.1.1.1/", False)
         for bad in ("ftp://1.1.1.1/", "http://user:pw@1.1.1.1/", "http:///x", "file:///etc/passwd"):
             with self.assertRaises(safeurl.Blocked): safeurl.check_url(bad, True)
