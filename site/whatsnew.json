@@ -2442,7 +2442,7 @@
    "id": "2026-11-15.710",
    "date": "2026-12-27",
    "title": "Live buses: tighter limits behind the map",
-   "text": "The live-bus feed now follows the demo account's rules and hourly share like everything else, keeps a fixed number of recent answers, limits how many real calls it makes to the bus data service each minute, and only accepts a sensible map area inside Great Britain (no wider or taller than 0.5 degrees). Normal use looks the same."
+   "text": "The live-bus feed now follows the demo account's rules and hourly share like everything else, keeps a fixed number of recent answers, limits how many real calls it makes to the bus data service each minute (overall and per account), and only accepts a sensible map area inside Great Britain (no wider or taller than 0.5 degrees). Normal use looks the same."
   }
  ]
 }

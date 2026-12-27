@@ -665,7 +665,7 @@ class Http(unittest.TestCase):
             def __exit__(s, *a): return False
             def read(s): return b"<xml/>"
         def fake(req, timeout=0): calls.append(req.full_url); return R()
-        for obj, name, val in ((m, "KEY", "testkey"), (m.urllib.request, "urlopen", fake), (m, "BODS_CACHE_MAX", m.BODS_CACHE_MAX), (m, "BODS_CALLS_MAX", m.BODS_CALLS_MAX)):
+        for obj, name, val in ((m, "KEY", "testkey"), (m.urllib.request, "urlopen", fake), (m, "BODS_CACHE_MAX", m.BODS_CACHE_MAX), (m, "BODS_CALLS_MAX", m.BODS_CALLS_MAX), (m, "BODS_USER_MAX", m.BODS_USER_MAX)):
             patcher = unittest.mock.patch.object(obj, name, val); patcher.start(); self.addCleanup(patcher.stop)
         m.BODS_CACHE.clear(); m.BODS_CALLS.clear(); m._DEMO_USED.clear()
         self.addCleanup(m.BODS_CACHE.clear); self.addCleanup(m.BODS_CALLS.clear); self.addCleanup(m._DEMO_USED.clear)
@@ -687,28 +687,37 @@ class Http(unittest.TestCase):
         self.assertEqual(self.raw_get(box, s)[0], 200)                                      # an ordinary account
         self.assertEqual(self.raw_get("/bods?boundingBox=-1.8,53.0,-1.7,54.0", s)[0], 400)   # too big an area
         self.call("POST", "/api/users/config", {"demo": True}, p); tok = self.call("POST", "/api/auth/demo", {})[2]
+        m.BODS_CACHE.clear()
         self.assertEqual(self.raw_get(box, tok)[0], 200)                                    # the demo may see live buses ...
-        self.assertTrue(len(m._DEMO_USED.get("/bods", [])) >= 1)                            # ... and it counts against the demo's hourly share
-        m._DEMO_USED["/bods"] = [time.time()] * m.DEMO_CAP["/bods"]
-        self.assertEqual(self.raw_get(box, tok)[0], 429)                                    # used up: refused before any BODS call
-        n = len(calls); self.assertEqual(self.raw_get(box, tok)[0], 429); self.assertEqual(len(calls), n)
+        self.assertEqual(len(m._DEMO_USED.get("/bods", [])), 1)                             # ... and the real call counts against the demo's hourly share
+        self.assertEqual(self.raw_get(box, tok)[0], 200); self.assertEqual(len(m._DEMO_USED["/bods"]), 1)   # a cached answer costs nothing
+        self.assertEqual(self.raw_get("/bods?boundingBox=-1.8,53.0,-1.7,54.0", tok)[0], 400); self.assertEqual(len(m._DEMO_USED["/bods"]), 1)   # nor does a refused request
+        m._DEMO_USED["/bods"] = [time.time()] * m.DEMO_CAP["/bods"]; m.BODS_CACHE.clear()
+        n = len(calls); self.assertEqual(self.raw_get(box, tok)[0], 429); self.assertEqual(len(calls), n)   # used up: refused before any BODS call
         self.assertEqual(self.raw_get(box, s)[0], 200)                                      # other accounts are not held back by the demo's limit
         m.DEMO_GET = tuple(x for x in m.DEMO_GET if x != "/bods"); m._DEMO_USED.clear()
         try: self.assertEqual(self.raw_get(box, tok)[0], 403)                               # the allow-list is what decides, through the real guard
         finally: m.DEMO_GET = ("/bods",) + m.DEMO_GET
 
     def test_bods_cache_has_a_hard_cap_and_calls_are_rate_limited(self):
-        calls = self.bods_stub(); m.BODS_CACHE_MAX = 5; m.BODS_CALLS_MAX = 1000
+        calls = self.bods_stub(); m.BODS_CACHE_MAX = 5; m.BODS_CALLS_MAX = 1000; m.BODS_USER_MAX = 1000
         for i in range(40):                                                                  # 40 different areas, all fresh: the cache must not grow past its cap
             lat = 53.0 + i * 0.01; self.assertEqual(m.bods_feed({"boundingBox": "-1.8,%.2f,-1.7,%.2f" % (lat, lat + 0.1)})[0], 200)
         self.assertLessEqual(len(m.BODS_CACHE), 5); self.assertEqual(len(calls), 40)
-        m.BODS_CACHE.clear(); m.BODS_CALLS.clear(); calls.clear(); m.BODS_CALLS_MAX = 3
+        m.BODS_CACHE.clear(); m.BODS_CALLS.clear(); m.BODS_USER_CALLS.clear(); calls.clear(); m.BODS_CALLS_MAX = 3
         for i in range(3): self.assertEqual(m.bods_feed({"lineRef": "L%d" % i})[0], 200)
         self.assertEqual(m.bods_feed({"lineRef": "L9"})[0], 429)                             # a fourth real call within the minute is refused ...
         self.assertEqual(len(calls), 3)
         m.BODS_CACHE[("", "L0")] = (time.time() - 30, b"<old/>")                              # ... unless an answer under two minutes old exists
         self.assertEqual(m.bods_feed({"lineRef": "L0"}), (200, b"<old/>"))
         self.assertEqual(len(calls), 3)
+        m.BODS_CACHE.clear(); m.BODS_CALLS.clear(); m.BODS_USER_CALLS.clear(); calls.clear(); m.BODS_CALLS_MAX = 1000; m.BODS_USER_MAX = 2
+        for i in range(2): self.assertEqual(m.bods_feed({"lineRef": "U%d" % i}, "alex")[0], 200)
+        self.assertEqual(m.bods_feed({"lineRef": "U9"}, "alex")[0], 429)                      # one account cannot use up everyone's share ...
+        self.assertEqual(m.bods_feed({"lineRef": "U9"}, "sam")[0], 200)                       # ... another still gets through
+        with unittest.mock.patch.object(m, "BODS_BODY_MAX", 3):                               # a very large answer is passed on but not kept
+            self.assertEqual(m.bods_feed({"lineRef": "BIG"}, "sam"), (200, b"<xml/>")); self.assertNotIn(("", "BIG"), m.BODS_CACHE)
+        m.BODS_USER_CALLS.clear()
 
 
 class WalkCacheSave(unittest.TestCase):

@@ -723,6 +723,8 @@ def keys_test(k, val=""):
 BODS_CACHE = {}
 BODS_CACHE_MAX = 200                  # hard cap on kept answers, whatever is asked for
 BODS_CALLS, BODS_CALLS_MAX = [], 120  # at most this many real calls to BODS in any 60 seconds, all users together
+BODS_USER_CALLS, BODS_USER_MAX = {}, 40  # ... and at most this many for one account, so one account cannot use up everyone's share
+BODS_BODY_MAX = 512 * 1024            # answers bigger than this are passed on but not kept
 BODS_BOX_MAX = 0.5                    # degrees: widest and tallest area one request may ask for (the map asks for 0.3 or less)
 BODS_BOUNDS = (-9.0, 49.5, 2.5, 61.0)  # west, south, east, north: Great Britain and a margin
 
@@ -739,7 +741,7 @@ def bods_box(text):
     return "%.4f,%.4f,%.4f,%.4f" % (w, so, e, n)
 
 
-def bods_feed(args):
+def bods_feed(args, who="", charge=None):
     box, line = args.get("boundingBox", ""), args.get("lineRef", "")
     if not (box or line) or not re.fullmatch(r"[A-Za-z0-9-]{0,8}", line) or "api_key" in args: return 400, b"bad request"
     if box:
@@ -751,10 +753,14 @@ def bods_feed(args):
         hit = BODS_CACHE.get(ck)
         if hit and now - hit[0] < 8: return 200, hit[1]
         BODS_CALLS[:] = [t for t in BODS_CALLS if now - t < 60]
-        if len(BODS_CALLS) >= BODS_CALLS_MAX:   # too many real calls this minute: an answer up to two minutes old is better than none
+        mine = BODS_USER_CALLS[who] = [t for t in BODS_USER_CALLS.get(who, []) if now - t < 60]
+        if len(BODS_USER_CALLS) > 500:
+            for k in [k for k, v in BODS_USER_CALLS.items() if not v or now - v[-1] >= 60]: BODS_USER_CALLS.pop(k, None)
+        if len(BODS_CALLS) >= BODS_CALLS_MAX or len(mine) >= BODS_USER_MAX:   # too many real calls this minute: an answer up to two minutes old is better than none
             if hit and now - hit[0] < 120: return 200, hit[1]
             return 429, b"busy, try again shortly"
-        BODS_CALLS.append(now)
+        if charge and not charge(): return 429, b"busy, try again shortly"   # the demo's hourly share is spent only when a real call is made
+        BODS_CALLS.append(now); mine.append(now)
     q = {"api_key": KEY}
     if box: q["boundingBox"] = box
     if line: q["lineRef"] = line
@@ -763,6 +769,7 @@ def bods_feed(args):
     except Exception as e:
         if hit and now - hit[0] < 120: return 200, hit[1]
         log("BODS feed failed:", e); return 502, b"feed unavailable"
+    if len(data) > BODS_BODY_MAX: return 200, data
     with LOCK:
         BODS_CACHE[ck] = (now, data)
         if len(BODS_CACHE) > BODS_CACHE_MAX:
@@ -2157,8 +2164,7 @@ class H(BaseHTTPRequestHandler):
             me = accounts.user_for(self.cookie_token())
             if not me: return self.send_auth(401, {"error": "login"})
             if me.get("demo") and not demo_allowed(method, path): return self.send_auth(403, {"error": "Not available in the demo"})
-            if me.get("demo") and not demo_budget(path): return self.send_auth(429, {"error": "The demo has used its share of that for this hour. Try again later."})
-            code, data = bods_feed(dict(urllib.parse.parse_qsl(self.path.partition("?")[2])))
+            code, data = bods_feed(dict(urllib.parse.parse_qsl(self.path.partition("?")[2])), me.get("id", ""), (lambda: demo_budget("/bods")) if me.get("demo") else None)
             self.send_response(code); self.send_header("Content-Type", "application/xml" if code == 200 else "text/plain"); self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data); return
         if not path.startswith("/api/") or (path == "/api/health" and method == "GET"): return getattr(self, "_do_" + method)()   # health needs no sign-in (the container healthcheck has none)
