@@ -2443,6 +2443,12 @@
    "date": "2026-12-27",
    "title": "Live buses: tighter limits behind the map",
    "text": "The live-bus feed now follows the demo account's rules and hourly share like everything else, keeps a fixed number of recent answers, limits how many real calls it makes to the bus data service each minute (overall and per account), and only accepts a sensible map area inside Great Britain (no wider or taller than 0.5 degrees). Normal use looks the same."
+  },
+  {
+   "id": "2026-11-15.711",
+   "date": "2026-12-27",
+   "title": "Live buses: answers are read with a limit",
+   "text": "The server now reads at most a set amount from the bus data service for one live-bus answer, and only lets a few of those calls run at the same moment. If it is busy it shows the last recent answer, or asks the app to try again shortly. Normal use looks the same."
   }
  ]
 }

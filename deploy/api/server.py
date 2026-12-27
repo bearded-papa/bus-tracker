@@ -725,6 +725,8 @@ BODS_CACHE_MAX = 200                  # hard cap on kept answers, whatever is as
 BODS_CALLS, BODS_CALLS_MAX = [], 120  # at most this many real calls to BODS in any 60 seconds, all users together
 BODS_USER_CALLS, BODS_USER_MAX = {}, 40  # ... and at most this many for one account, so one account cannot use up everyone's share
 BODS_BODY_MAX = 512 * 1024            # answers bigger than this are passed on but not kept
+BODS_READ_MAX = 8 * 1024 * 1024       # an answer bigger than this is refused (502): never read without a bound
+BODS_SLOTS = threading.BoundedSemaphore(8)   # real calls to BODS running at the same moment
 BODS_BOX_MAX = 0.5                    # degrees: widest and tallest area one request may ask for (the map asks for 0.3 or less)
 BODS_BOUNDS = (-9.0, 49.5, 2.5, 61.0)  # west, south, east, north: Great Britain and a margin
 
@@ -759,16 +761,23 @@ def bods_feed(args, who="", charge=None):
         if len(BODS_CALLS) >= BODS_CALLS_MAX or len(mine) >= BODS_USER_MAX:   # too many real calls this minute: an answer up to two minutes old is better than none
             if hit and now - hit[0] < 120: return 200, hit[1]
             return 429, b"busy, try again shortly"
-        if charge and not charge(): return 429, b"busy, try again shortly"   # the demo's hourly share is spent only when a real call is made
+        if not BODS_SLOTS.acquire(blocking=False):   # too many calls already in flight: never queue up behind a slow feed
+            if hit and now - hit[0] < 120: return 200, hit[1]
+            return 429, b"busy, try again shortly"
+        if charge and not charge():                  # the demo's hourly share is spent only when a real call is made
+            BODS_SLOTS.release(); return 429, b"busy, try again shortly"
         BODS_CALLS.append(now); mine.append(now)
     q = {"api_key": KEY}
     if box: q["boundingBox"] = box
     if line: q["lineRef"] = line
     try:
-        with urllib.request.urlopen(urllib.request.Request(BODS + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "bus-tracker-api/1.0"}), timeout=25) as r: data = r.read()
+        with urllib.request.urlopen(urllib.request.Request(BODS + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "bus-tracker-api/1.0"}), timeout=25) as r: data = r.read(BODS_READ_MAX + 1)
+        if len(data) > BODS_READ_MAX: raise ValueError("answer too large")
     except Exception as e:
         if hit and now - hit[0] < 120: return 200, hit[1]
         log("BODS feed failed:", e); return 502, b"feed unavailable"
+    finally:
+        BODS_SLOTS.release()
     if len(data) > BODS_BODY_MAX: return 200, data
     with LOCK:
         BODS_CACHE[ck] = (now, data)
