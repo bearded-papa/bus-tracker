@@ -2449,6 +2449,12 @@
    "date": "2026-12-27",
    "title": "Live buses: answers are read with a limit",
    "text": "The server now reads at most a set amount from the bus data service for one live-bus answer, and only lets a few of those calls run at the same moment. If it is busy it shows the last recent answer, or asks the app to try again shortly. Normal use looks the same."
+  },
+  {
+   "id": "2026-11-15.712",
+   "date": "2026-12-28",
+   "title": "Notification servers: private addresses are for admins",
+   "text": "The Gotify and ntfy addresses you type in Settings are now checked. Only an admin account can use an address on a private network, such as a Gotify on your own home network; other accounts must use a public address. Redirects are no longer followed, and the connection goes to the address that was checked. An admin's own setup keeps working as before."
   }
  ]
 }
