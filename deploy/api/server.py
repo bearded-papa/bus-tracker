@@ -721,14 +721,40 @@ def keys_test(k, val=""):
 
 # The map's live buses come through here (nginx /bods proxies to it) so the key lives in the app, not in nginx.
 BODS_CACHE = {}
+BODS_CACHE_MAX = 200                  # hard cap on kept answers, whatever is asked for
+BODS_CALLS, BODS_CALLS_MAX = [], 120  # at most this many real calls to BODS in any 60 seconds, all users together
+BODS_BOX_MAX = 0.5                    # degrees: widest and tallest area one request may ask for (the map asks for 0.3 or less)
+BODS_BOUNDS = (-9.0, 49.5, 2.5, 61.0)  # west, south, east, north: Great Britain and a margin
+
+
+def bods_box(text):
+    """Turns "west,south,east,north" into a tidy string (4 decimals), or None if it is not a sensible area inside Great Britain."""
+    if not re.fullmatch(r"[0-9.,+-]{0,80}", text): return None
+    try:
+        w, so, e, n = [float(x) for x in text.split(",")]
+    except ValueError: return None
+    if not all(math.isfinite(v) for v in (w, so, e, n)): return None
+    bw, bs, be, bn = BODS_BOUNDS
+    if not (bw <= w < e <= be and bs <= so < n <= bn) or e - w > BODS_BOX_MAX or n - so > BODS_BOX_MAX: return None
+    return "%.4f,%.4f,%.4f,%.4f" % (w, so, e, n)
 
 
 def bods_feed(args):
     box, line = args.get("boundingBox", ""), args.get("lineRef", "")
-    if not (box or line) or not re.fullmatch(r"[A-Za-z0-9-]{0,8}", line) or not re.fullmatch(r"[0-9.,+-]{0,80}", box) or "api_key" in args: return 400, b"bad request"
+    if not (box or line) or not re.fullmatch(r"[A-Za-z0-9-]{0,8}", line) or "api_key" in args: return 400, b"bad request"
+    if box:
+        box = bods_box(box)
+        if not box: return 400, b"bad request"
     if not KEY: return 503, b"no BODS key set"
-    ck = (box, line); now = time.time(); hit = BODS_CACHE.get(ck)
-    if hit and now - hit[0] < 8: return 200, hit[1]
+    ck = (box, line); now = time.time()
+    with LOCK:
+        hit = BODS_CACHE.get(ck)
+        if hit and now - hit[0] < 8: return 200, hit[1]
+        BODS_CALLS[:] = [t for t in BODS_CALLS if now - t < 60]
+        if len(BODS_CALLS) >= BODS_CALLS_MAX:   # too many real calls this minute: an answer up to two minutes old is better than none
+            if hit and now - hit[0] < 120: return 200, hit[1]
+            return 429, b"busy, try again shortly"
+        BODS_CALLS.append(now)
     q = {"api_key": KEY}
     if box: q["boundingBox"] = box
     if line: q["lineRef"] = line
@@ -737,9 +763,11 @@ def bods_feed(args):
     except Exception as e:
         if hit and now - hit[0] < 120: return 200, hit[1]
         log("BODS feed failed:", e); return 502, b"feed unavailable"
-    BODS_CACHE[ck] = (now, data)
-    if len(BODS_CACHE) > 60:
-        for k in [k for k, v in BODS_CACHE.items() if now - v[0] > 120]: BODS_CACHE.pop(k, None)
+    with LOCK:
+        BODS_CACHE[ck] = (now, data)
+        if len(BODS_CACHE) > BODS_CACHE_MAX:
+            for k in [k for k, v in BODS_CACHE.items() if now - v[0] > 120]: BODS_CACHE.pop(k, None)
+            for k in sorted(BODS_CACHE, key=lambda k: BODS_CACHE[k][0])[:max(0, len(BODS_CACHE) - BODS_CACHE_MAX)]: BODS_CACHE.pop(k, None)
     return 200, data
 
 
@@ -2126,7 +2154,10 @@ class H(BaseHTTPRequestHandler):
     def guarded(self, method):
         path = self.path.split("?")[0]
         if path == "/bods" and method == "GET":
-            if not accounts.user_for(self.cookie_token()): return self.send_auth(401, {"error": "login"})
+            me = accounts.user_for(self.cookie_token())
+            if not me: return self.send_auth(401, {"error": "login"})
+            if me.get("demo") and not demo_allowed(method, path): return self.send_auth(403, {"error": "Not available in the demo"})
+            if me.get("demo") and not demo_budget(path): return self.send_auth(429, {"error": "The demo has used its share of that for this hour. Try again later."})
             code, data = bods_feed(dict(urllib.parse.parse_qsl(self.path.partition("?")[2])))
             self.send_response(code); self.send_header("Content-Type", "application/xml" if code == 200 else "text/plain"); self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data); return
@@ -2752,11 +2783,11 @@ class H(BaseHTTPRequestHandler):
 
 # ----- the demo account: read-only apart from its own saved places, trips and stops; wiped every 24 hours -----
 PREF_KEYS = ("bt-theme", "bt-style", "bt-pace", "bt-clock", "bt-start", "bt-text", "bt-pinshw", "bt-awake", "bt-read", "bt-autoupd", "jstart", "bt-shmode", "bt-backup-last", "bt-backup-snooze")
-DEMO_GET = ("/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/pois", "/api/walk", "/api/shifts", "/api/timetable/days")
+DEMO_GET = ("/bods", "/api/state", "/api/areas", "/api/shapes", "/api/outbox", "/api/disruptions", "/api/weather", "/api/geocode", "/api/pois", "/api/walk", "/api/shifts", "/api/timetable/days")
 DEMO_PUT = ("/api/places", "/api/journeys", "/api/favs", "/api/shifts")
 
 
-DEMO_CAP = {"/api/geocode": 40, "/api/walk": 80, "/api/weather": 40}   # all demo visitors together, per hour: place search, walking routes and weather use the stack's keys and services
+DEMO_CAP = {"/bods": 1500, "/api/geocode": 40, "/api/walk": 80, "/api/weather": 40}   # all demo visitors together, per hour: place search, walking routes and weather use the stack's keys and services
 _DEMO_USED = {}
 
 

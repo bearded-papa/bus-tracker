@@ -653,6 +653,63 @@ class Http(unittest.TestCase):
             finally:
                 providers.TOKENS.clear(); providers.TOKENS.update(keep[0]); m.KEY_ENV.update(keep[1])
 
+    def raw_get(self, path, cookie=""):
+        c = http.client.HTTPConnection("127.0.0.1", self.port); c.request("GET", path, headers={"Cookie": "bt_sess=" + cookie} if cookie else {})
+        r = c.getresponse(); return r.status, r.read()
+
+    def bods_stub(self):
+        """A fake BODS and a key, so the live-bus route can be called through the real guard; returns how many real calls were made."""
+        calls = []
+        class R:
+            def __enter__(s): return s
+            def __exit__(s, *a): return False
+            def read(s): return b"<xml/>"
+        def fake(req, timeout=0): calls.append(req.full_url); return R()
+        for obj, name, val in ((m, "KEY", "testkey"), (m.urllib.request, "urlopen", fake), (m, "BODS_CACHE_MAX", m.BODS_CACHE_MAX), (m, "BODS_CALLS_MAX", m.BODS_CALLS_MAX)):
+            patcher = unittest.mock.patch.object(obj, name, val); patcher.start(); self.addCleanup(patcher.stop)
+        m.BODS_CACHE.clear(); m.BODS_CALLS.clear(); m._DEMO_USED.clear()
+        self.addCleanup(m.BODS_CACHE.clear); self.addCleanup(m.BODS_CALLS.clear); self.addCleanup(m._DEMO_USED.clear)
+        return calls
+
+    def test_bods_box_must_be_a_sensible_area(self):
+        self.assertEqual(m.bods_box("-1.80000,53.60000,-1.70000,53.70000"), "-1.8000,53.6000,-1.7000,53.7000")
+        for bad in ("", "1,2,3", "a,b,c,d", "-1.8,53.7,-1.7,53.6", "-1.7,53.6,-1.8,53.7", "-1.8,53.6,-1.8,53.7",            # empty, wrong count, not numbers, upside down, no width
+                    "-1.8,53.6,-1.2,53.7", "-1.8,53.0,-1.7,54.0",                                                           # wider or taller than 0.5 degrees
+                    "10,53.6,10.1,53.7", "-1.8,10,-1.7,10.1", "-1.8,-53.7,-1.7,-53.6",                                       # outside Great Britain
+                    "nan,53.6,-1.7,53.7", "inf,53.6,-1.7,53.7", "-1.8,53.6,-1.7,53.7,9", "1e3,53.6,-1.7,53.7"):
+            self.assertIsNone(m.bods_box(bad), bad)
+        self.assertEqual(m.bods_feed({"boundingBox": "-1.8,53.0,-1.7,54.0"})[0], 400)
+
+    def test_bods_goes_through_the_demo_rules_and_has_hard_limits(self):
+        calls = self.bods_stub(); p, s, sam = self.make_two()
+        box = "/bods?boundingBox=-1.80000,53.60000,-1.70000,53.70000"
+        self.assertEqual(self.raw_get(box)[0], 401)                                         # not signed in
+        self.assertEqual(self.raw_get(box, s)[0], 200)                                      # an ordinary account
+        self.assertEqual(self.raw_get("/bods?boundingBox=-1.8,53.0,-1.7,54.0", s)[0], 400)   # too big an area
+        self.call("POST", "/api/users/config", {"demo": True}, p); tok = self.call("POST", "/api/auth/demo", {})[2]
+        self.assertEqual(self.raw_get(box, tok)[0], 200)                                    # the demo may see live buses ...
+        self.assertTrue(len(m._DEMO_USED.get("/bods", [])) >= 1)                            # ... and it counts against the demo's hourly share
+        m._DEMO_USED["/bods"] = [time.time()] * m.DEMO_CAP["/bods"]
+        self.assertEqual(self.raw_get(box, tok)[0], 429)                                    # used up: refused before any BODS call
+        n = len(calls); self.assertEqual(self.raw_get(box, tok)[0], 429); self.assertEqual(len(calls), n)
+        self.assertEqual(self.raw_get(box, s)[0], 200)                                      # other accounts are not held back by the demo's limit
+        m.DEMO_GET = tuple(x for x in m.DEMO_GET if x != "/bods"); m._DEMO_USED.clear()
+        try: self.assertEqual(self.raw_get(box, tok)[0], 403)                               # the allow-list is what decides, through the real guard
+        finally: m.DEMO_GET = ("/bods",) + m.DEMO_GET
+
+    def test_bods_cache_has_a_hard_cap_and_calls_are_rate_limited(self):
+        calls = self.bods_stub(); m.BODS_CACHE_MAX = 5; m.BODS_CALLS_MAX = 1000
+        for i in range(40):                                                                  # 40 different areas, all fresh: the cache must not grow past its cap
+            lat = 53.0 + i * 0.01; self.assertEqual(m.bods_feed({"boundingBox": "-1.8,%.2f,-1.7,%.2f" % (lat, lat + 0.1)})[0], 200)
+        self.assertLessEqual(len(m.BODS_CACHE), 5); self.assertEqual(len(calls), 40)
+        m.BODS_CACHE.clear(); m.BODS_CALLS.clear(); calls.clear(); m.BODS_CALLS_MAX = 3
+        for i in range(3): self.assertEqual(m.bods_feed({"lineRef": "L%d" % i})[0], 200)
+        self.assertEqual(m.bods_feed({"lineRef": "L9"})[0], 429)                             # a fourth real call within the minute is refused ...
+        self.assertEqual(len(calls), 3)
+        m.BODS_CACHE[("", "L0")] = (time.time() - 30, b"<old/>")                              # ... unless an answer under two minutes old exists
+        self.assertEqual(m.bods_feed({"lineRef": "L0"}), (200, b"<old/>"))
+        self.assertEqual(len(calls), 3)
+
 
 class WalkCacheSave(unittest.TestCase):
     """The walk cache is saved outside the shared lock and not more often than every few seconds."""
