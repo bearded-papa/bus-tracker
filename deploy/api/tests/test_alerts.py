@@ -277,13 +277,13 @@ class Switches(Base):
 
     def setUp(self):
         super().setUp()
-        self.urls = []; self.keep = (m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.urllib.request.urlopen, m.notify, m.STATE.get("settings"))
+        self.urls = []; self.keep = (m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.safeurl.open_url, m.notify, m.STATE.get("settings"))
         m.GURL, m.GTOK, m.NURL, m.NTOPIC = "http://g", "t", "http://n", "topic"
-        m.urllib.request.urlopen = lambda req, timeout=0: self.urls.append(req.full_url) or self.R()
+        m.safeurl.open_url = lambda req, timeout=0, allow_private=False: self.urls.append(req.full_url) or self.R()
         m.notify = REAL_NOTIFY; m.STATE["settings"] = {}
 
     def tearDown(self):
-        m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.urllib.request.urlopen, m.notify, st = self.keep
+        m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.safeurl.open_url, m.notify, st = self.keep
         m.STATE["settings"] = st or {}
         m.NOTIFY_LOG.clear(); m.jlog_save("notify", m.NOTIFY_LOG)   # the log file is shared with the fresh-import tests, which look for sends made this second
 
@@ -300,11 +300,11 @@ class Switches(Base):
 
     def test_first_choice_falls_back_to_the_other_when_it_fails(self):
         m.STATE["settings"] = {"mode": "ntfy"}
-        def fake(req, timeout=0):
+        def fake(req, timeout=0, allow_private=False):
             self.urls.append(req.full_url)
             if req.full_url == "http://n": raise OSError("down")
             return self.R()
-        m.urllib.request.urlopen = fake
+        m.safeurl.open_url = fake
         self.assertTrue(m.notify("t", "x")); self.assertEqual(self.urls, ["http://n", "http://g/message"])
 
     def test_first_choice_can_be_a_newer_route_and_backups_follow_in_order(self):
@@ -345,8 +345,8 @@ class Switches(Base):
 
     def test_gotify_off_and_ntfy_failing_is_a_failure_to_retry(self):
         m.STATE["settings"] = {"send": {"gotify": False}}
-        def boom(req, timeout=0): raise OSError("down")
-        m.urllib.request.urlopen = boom
+        def boom(req, timeout=0, allow_private=False): raise OSError("down")
+        m.safeurl.open_url = boom
         self.assertFalse(m.notify("t", "x"))
 
     def test_the_test_message_says_which_is_switched_off(self):
@@ -360,12 +360,12 @@ class ConnDetails(Base):
     def setUp(self):
         super().setUp()
         import tempfile
-        self.keep = (m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.NTOK, m.SECRETS_FILE, dict(m.SECRETS), m.urllib.request.urlopen, m.DATA)
+        self.keep = (m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.NTOK, m.SECRETS_FILE, dict(m.SECRETS), m.safeurl.open_url, m.DATA)
         self.tmp = tempfile.mkdtemp(); m.DATA = self.tmp; m.SECRETS_FILE = self.tmp + "/secrets.json"; m.SECRETS.clear()
         m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.NTOK = "http://stack-g", "stackt", "", "", ""
 
     def tearDown(self):
-        m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.NTOK, m.SECRETS_FILE, sec, m.urllib.request.urlopen, m.DATA = self.keep
+        m.GURL, m.GTOK, m.NURL, m.NTOPIC, m.NTOK, m.SECRETS_FILE, sec, m.safeurl.open_url, m.DATA = self.keep
         m.SECRETS.clear(); m.SECRETS.update(sec)
         m.NOTIFY_LOG.clear(); m.jlog_save("notify", m.NOTIFY_LOG)
 
@@ -402,7 +402,7 @@ class ConnDetails(Base):
             status = 200
             def __enter__(s): return s
             def __exit__(s, *a): pass
-        m.urllib.request.urlopen = lambda req, timeout=0: calls.append(req.full_url) or R()
+        m.safeurl.open_url = lambda req, timeout=0, allow_private=False: calls.append(req.full_url) or R()
         m.STATE["settings"] = {"send": {"ntfy": False}}
         m.SECRETS.update({"ntfy_url": "http://n", "ntfy_topic": "t"})
         try:

@@ -743,6 +743,26 @@ class Http(unittest.TestCase):
         for _ in range(2): self.assertTrue(m.BODS_SLOTS.acquire(blocking=False))
         for _ in range(2): m.BODS_SLOTS.release()
 
+    def test_notification_addresses_on_a_private_network_are_for_admins_only(self):
+        import test_safeurl
+        p, s, sam = self.make_two(); srv = test_safeurl.serve(); self.addCleanup(srv.server_close); self.addCleanup(srv.shutdown)
+        priv = "http://127.0.0.1:%d" % srv.server_address[1]
+        for ch, body in (("gotify", {"url": priv}), ("ntfy", {"url": "http://169.254.169.254/x"})):
+            st, v, _, _ = self.call("POST", "/api/settings", {"conn": {ch: body}}, s)
+            self.assertEqual(st, 400, ch); self.assertIn("private network" if ch == "gotify" else "not usable", v["error"])   # an ordinary account is told why
+        self.assertEqual(self.call("POST", "/api/settings", {"conn": {"gotify": {"url": "http://1.1.1.1:8080"}}}, s)[0], 200)   # a public address is fine
+        self.assertEqual(self.call("POST", "/api/settings", {"conn": {"gotify": {"url": priv, "token": "tok"}}}, p)[0], 200)      # an admin may use the home network ...
+        self.assertEqual(self.call("POST", "/api/settings", {"conn": {"ntfy": {"url": "http://169.254.169.254/x"}}}, p)[0], 400)  # ... but never the metadata address
+        users = {u["name"]: u for u in m.accounts.users()}
+        with m.as_user(users["Sam"]):                                                      # an address stored before this rule, or by another route, is still refused when sending
+            m.SECRETS["gotify_url"] = priv; m.SECRETS["gotify_token"] = "t"
+            self.assertFalse(m.gotify_send("t", "x", None, 5))
+        self.assertEqual(srv.hits, []); self.assertIn("private network", m.NOTIFY_LOG[-1][4])
+        with m.as_user(users["Alex"]):
+            m.SECRETS["gotify_url"] = priv; m.SECRETS["gotify_token"] = "t"
+            self.assertTrue(m.gotify_send("t", "x", None, 5))
+        self.assertEqual(srv.hits, ["/message"])
+
 
 class WalkCacheSave(unittest.TestCase):
     """The walk cache is saved outside the shared lock and not more often than every few seconds."""
