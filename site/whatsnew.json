@@ -2473,6 +2473,12 @@
    "date": "2026-12-28",
    "title": "Saved places and notes: private files",
    "text": "Each account's saved places, alerts and notes are now stored in files only the server itself can read, and older ones are tightened the next time they are saved. Nothing changes in how the app looks or works."
+  },
+  {
+   "id": "2026-11-15.716",
+   "date": "2026-12-28",
+   "title": "Settings sync: room for a long list of read messages",
+   "text": "The web server in front of the app now lets settings and shift lists be up to about 30 kB, as the app itself already allowed, instead of stopping them at 16 kB. Everything else keeps the smaller limit."
   }
  ]
 }
