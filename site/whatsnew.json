@@ -2449,6 +2449,12 @@
    "date": "2026-12-27",
    "title": "Live buses: answers are read with a limit",
    "text": "The server now reads at most a set amount from the bus data service for one live-bus answer, and only lets a few of those calls run at the same moment. If it is busy it shows the last recent answer, or asks the app to try again shortly. Normal use looks the same."
+  },
+  {
+   "id": "2026-11-15.714",
+   "date": "2026-12-28",
+   "title": "Train timetable upload: real size and time limits",
+   "text": "When the train timetable zip is read, the server now counts what really comes out of it and stops if it unpacks to far more than expected or takes too long. Normal timetable files are read as before."
   }
  ]
 }
