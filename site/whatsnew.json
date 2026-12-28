@@ -2515,6 +2515,12 @@
    "date": "2026-12-28",
    "title": "Leave by opens the exact route",
    "text": "Leave by items now say which saved repeat or one-off trip they are, so the home-screen app can open that route on the map instead of the Saved page. A link ending #trip=ID opens a saved one-off trip. Not tried on a phone yet."
+  },
+  {
+   "id": "2026-11-15.723",
+   "date": "2026-12-28",
+   "title": "Leave by opens a new one-off trip",
+   "text": "Opening a saved trip from the home-screen app's Leave by went to a bare map when the trip was made on another device or the page reloaded as it started. It now waits for your saved trips to arrive and keeps the request through a reload. Not tried on a phone yet."
   }
  ]
 }

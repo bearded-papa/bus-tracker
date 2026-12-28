@@ -219,7 +219,7 @@ function applySrv(s,first){
 }
 const authDone=()=>document.documentElement.classList.remove('authwait');   // the page stays hidden until we know whether to show the sign-in screen
 const whoP=api('GET','/auth/status',undefined,true);   // asked at the same time as the state, not after it: one less wait on every start
-whoP.catch(()=>{});api('GET','/state').then(s=>{authDone();document.documentElement.classList.remove('starting');try{sessionStorage.removeItem('bt-wait')}catch(e){}API=true;whoP.then(j=>{srv.me=j.user||null;srv.image=j.image||'';srv.update=j.update||null;drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe();setTimeout(()=>{if(typeof trainAgeMaybe==='function')trainAgeMaybe()},2500)}).catch(()=>{});applySrv(s,true);loadDis();loadInbox();notesSync()}).catch(()=>{if(loginUp)return;const h=document.documentElement;if(!h.classList.contains('starting')){authDone();return}
+whoP.catch(()=>{});api('GET','/state').then(s=>{authDone();document.documentElement.classList.remove('starting');try{sessionStorage.removeItem('bt-wait')}catch(e){}API=true;whoP.then(j=>{srv.me=j.user||null;srv.image=j.image||'';srv.update=j.update||null;drawChips();if(srv.me&&typeof wizardMaybe==='function')wizardMaybe();setTimeout(()=>{if(typeof trainAgeMaybe==='function')trainAgeMaybe()},2500)}).catch(()=>{});applySrv(s,true);setTimeout(()=>openPendingId(),700);loadDis();loadInbox();notesSync()}).catch(()=>{if(loginUp)return;const h=document.documentElement;if(!h.classList.contains('starting')){authDone();return}
   // The server is not answering (a redeploy, a restart): wait on the Starting up screen and ask again, rather than showing the old signed-out layout.
   const off=navigator.onLine===false,t=off?0:setTimeout(()=>{if(!h.classList.contains('stwait'))location.reload()},4000),b=document.getElementById('stuse'),rt=document.getElementById('stretry'),mg=document.getElementById('stmsg');let t0=0;
   try{t0=+sessionStorage.getItem('bt-wait')||0;if(!t0){t0=Date.now();sessionStorage.setItem('bt-wait',String(t0))}}catch(e){t0=Date.now()}   // survives the reloads, so the button appears after 60 s in total
@@ -359,7 +359,14 @@ map.on('locationfound',e=>{
 });
 map.on('locationerror',e=>{say('Location unavailable: '+e.message);locbar.firstChild.textContent="Couldn't find you.";locbar.hidden=false});
 if(manualLoc&&!fromLink)setTimeout(()=>locate(),0);
-{const rp=new URLSearchParams(location.hash.slice(1));if(rp.get('repeat'))setTimeout(()=>openRepeatAndStart(rp.get('repeat'),rp.get('route')),600);else if(rp.get('trip'))setTimeout(()=>openTripById(rp.get('trip')),600);else if(rp.get('route')&&(rp.get('follow')||rp.get('plan')))setTimeout(()=>reopenKeptPlan(rp.get('route')),900);if(rp.get('open'))setTimeout(openFromHash,600)}
+{const rp=new URLSearchParams(location.hash.slice(1));if(rp.get('repeat')||rp.get('trip')){try{sessionStorage.setItem('bt-openid',JSON.stringify({repeat:rp.get('repeat'),trip:rp.get('trip'),route:rp.get('route')}))}catch(e){}setTimeout(()=>openPendingId(),6000)}else if(rp.get('route')&&(rp.get('follow')||rp.get('plan')))setTimeout(()=>reopenKeptPlan(rp.get('route')),900);if(rp.get('open'))setTimeout(openFromHash,600)}
+// A Leave by link (#trip=ID or #repeat=ID) is kept in sessionStorage because the address is cleaned and the page can reload at start. It runs once the saved trips and repeats have come from the server (a trip made on another device is not in this one's copy before that), or after 6 s on the local copy.
+function openPendingId(){
+  let o=null;try{o=JSON.parse(sessionStorage.getItem('bt-openid')||'null')}catch(e){}
+  if(!o)return;
+  try{sessionStorage.removeItem('bt-openid')}catch(e){}
+  if(o.trip)openTripById(o.trip);else if(o.repeat)openRepeatAndStart(o.repeat,o.route);
+}
 // Home-screen shortcuts (long-press the app icon) open a page through #open=plan|near|saved|alerts. The word is removed from the address afterwards so a reload does not open it again.
 function openFromHash(){
   const p=new URLSearchParams(location.hash.slice(1)),k=p.get('open');if(!k)return;
