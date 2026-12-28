@@ -1509,7 +1509,7 @@ def leave_list(n, now, nowdt):
 
 
 # What an API key may read (GET only). Each is a plain read of the key owner's own data or of bus times; nothing that changes, sends or spends anything.
-KEY_PATHS = ("/api/next", "/api/next/near", "/api/next/leave", "/api/next/all", "/api/state", "/api/shifts")
+KEY_PATHS = ("/api/next", "/api/next/near", "/api/next/leave", "/api/next/all", "/api/state", "/api/shifts", "/api/stops", "/api/stops/saved")
 
 
 def next_near(la, lo, n, now, side=0):
@@ -2301,6 +2301,14 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, trainfile.age_info())
         if self.path.split("?")[0] == "/api/shifts":   # the work-shift rota (Shifts tab): null until it has been saved
             with LOCK: return self.send(200, {"shifts": STATE.get("shifts")})
+        if self.path.split("?")[0] == "/api/stops/saved":   # the person's Home, Work and starred stops, with where they are
+            with LOCK: pl = dict(STATE.get("places") or {})
+            return self.send(200, {"items": nextbus.saved_stops(timetable(), pl)})
+        if self.path.split("?")[0] == "/api/stops":   # stops by name (?q=, at least 3 letters; &lat=&lon= puts the nearest first)
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try: la, lo = float((qs.get("lat") or [""])[0]), float((qs.get("lon") or [""])[0])
+            except ValueError: la = lo = None
+            return self.send(200, {"items": nextbus.search_stops(timetable(), (qs.get("q") or [""])[0][:80], la, lo)})
         if self.path.split("?")[0] == "/api/next/near":   # the nearest-only widget (?lat=&lon= from the phone): stop, walk, buses with live / scheduled, late, warnings
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: n = max(1, min(5, int((qs.get("n") or ["3"])[0])))

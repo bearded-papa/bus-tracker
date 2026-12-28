@@ -51,7 +51,7 @@ class Http(unittest.TestCase):
         self.assertEqual(code, 200); key = made["key"]; kid = made["keys"][0]["id"]
         self.assertTrue(key.startswith("btk_")); self.assertNotIn("hash", made["keys"][0])
         with open(self.tmp + "/users.json") as f: self.assertNotIn(key, f.read())
-        for path in ("/api/state", "/api/shifts"): self.assertEqual(self.bearer("GET", path, key), 200, path)
+        for path in ("/api/state", "/api/shifts", "/api/stops?q=church", "/api/stops/saved"): self.assertEqual(self.bearer("GET", path, key), 200, path)
         self.assertTrue(self.call("GET", "/api/auth/api-keys", cookie=tok)[1]["keys"][0]["used"])
         # reading only: no changes, no account pages, no admin pages, no calls that send or spend
         for method, path in (("POST", "/api/state"), ("GET", "/api/auth/api-keys"), ("POST", "/api/auth/api-keys"), ("GET", "/api/users"), ("GET", "/api/keys"), ("GET", "/api/status"), ("GET", "/api/commutes/test"), ("GET", "/bods")):

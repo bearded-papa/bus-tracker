@@ -40,6 +40,40 @@ def _dist(la1, lo1, la2, lo2):
     return math.hypot(dx, dy)
 
 
+def search_stops(d, q, lat=None, lon=None, limit=12):
+    """Stops whose name holds every word of q, nearest first when a point is given, else by name. A pair of the same name
+    within 200 m (the two sides of a road) comes once. Each is {code, name, lat, lon}, with metres when a point is given."""
+    words = str(q or "").lower().split()
+    if not d or not d.get("stops") or len("".join(words)) < 3: return []
+    near = lat is not None and lon is not None
+    found = []
+    for s in d["stops"]:
+        name = str(s[3] or "")
+        low = name.lower()
+        if all(w in low for w in words):
+            found.append((_dist(lat, lon, s[1], s[2]) if near else 0, low, str(s[0]), name, s[1], s[2]))
+    found.sort()
+    out, seen = [], {}
+    for dist, low, code, name, la, lo in found:
+        if any(_dist(la, lo, a, b) <= 200 for a, b in seen.get(low, [])): continue
+        seen.setdefault(low, []).append((la, lo))
+        item = {"code": code, "name": name, "lat": la, "lon": lo}
+        if near: item["metres"] = int(round(dist))
+        out.append(item)
+        if len(out) >= limit: break
+    return out
+
+
+def saved_stops(d, places):
+    """The person's saved stops (Home, Work, then the starred ones) with where each is: [{code, name, lat, lon}]."""
+    if not d or not d.get("stops"): return []
+    p = places or {}
+    codes = [p.get("home"), p.get("work")] + [x.get("id") for x in p.get("stops") or [] if isinstance(x, dict)]
+    codes = list(dict.fromkeys(str(c) for c in codes if c))
+    by = {str(s[0]): s for s in d["stops"] if str(s[0]) in codes}
+    return [{"code": c, "name": str(by[c][3] or ""), "lat": by[c][1], "lon": by[c][2]} for c in codes if c in by]
+
+
 def pin_buses(d, pins, n, now, maxm=900):
     """Next buses at the stop nearest the Home map pin before midday (the Work pin after it, else the other one): the first of the five nearest stops within maxm that has a bus
     left today. None when there is no usable pin or no stop near it."""
