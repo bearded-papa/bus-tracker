@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""bus-tracker API: keeps your saved routes and bus alerts on the server, and sends alerts through Gotify.
+"""bus-tracker API: keeps each account's saved routes, alerts and notes on the server, and sends alerts through Gotify, ntfy and web push.
 
-Standard library only. Reached only through nginx (/api/), which sits behind Pangolin's login, so there is
-no login code here. Single user: everyone who gets through the login shares one state.
+Standard library only. Reached only through nginx (/api/). It has its own accounts (accounts.py): sign-in with an optional authenticator code,
+admin and ordinary accounts, a read-only demo account, per-account limits and an audit log. Every request is handled as one account (as_user), and
+saved places, alerts, notes and notification details are kept per account under DATA_DIR/users/<id>/. Anything that sits in front, such as a
+login page from a reverse proxy, is an extra layer and not something this code relies on.
 
 Environment:
   BODS_API_KEY     key for the live bus feed (same variable the nginx container uses)
@@ -13,7 +15,7 @@ Environment:
   NTFY_URL         optional, e.g. https://ntfy.example.com   (a test: every alert is also sent here)
   NTFY_TOPIC       the ntfy topic to publish to, e.g. bus-tracker
   NTFY_TOKEN       optional ntfy access token, if the server needs one
-  DATA_DIR         where state.json lives (default /data)
+  DATA_DIR         where the saved data lives: accounts, each account's folder under users/, history and areas (default /data)
   TIMETABLE        path to timetable.json made by make-timetable.py (default /site/data/timetable.json)
                    (the Map data page also writes it, so mount that folder read-write; areas live in DATA_DIR/areas)
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
