@@ -1449,11 +1449,28 @@ def rule_runs(r, day):
     return day.weekday() in r["days"]
 
 
+_FEEDS, _FEEDS_LOCK = {}, threading.Lock()
+FEED_AGE = 15      # seconds a live answer is shared between widgets
+
+
+def live_feed(lat, lon):
+    """fetch_buses for the widgets: the two sides of a road, and several screens, share one call to the live feed for a few seconds.
+    The point is rounded (about a kilometre; the box is much wider), so stops next to each other ask for the same box."""
+    key = (fetch_buses, round(lat, 2), round(lon, 2))
+    with _FEEDS_LOCK:
+        for k in [k for k, v in _FEEDS.items() if v[1] is not None and time.time() - v[1] >= FEED_AGE and not v[0].locked()]: _FEEDS.pop(k)
+        slot = _FEEDS.setdefault(key, [threading.Lock(), None, None])   # lock, when fetched, buses
+    with slot[0]:                                                       # a second caller waits for the first one's answer
+        if slot[1] is None or time.time() - slot[1] >= FEED_AGE:
+            slot[2] = fetch_buses(key[1], key[2]); slot[1] = time.time()
+        return slot[2]
+
+
 def live_enrich(d, buses, idx, now):
     """Marks each bus {live, away} and moves its time to the live estimate when the BODS feed has that vehicle (never at the cost of the answer).
     Uses the same matching as the alerts: `ti` is the trip, `k` the stop's place in it."""
     st = d["stops"][idx]
-    try: feed = fetch_buses(st[1], st[2])
+    try: feed = live_feed(st[1], st[2])
     except Exception as e:
         log("next live skipped:", e); nextbus.STATS.update(err="live: " + repr(e)[:80], err_t=int(time.time())); return
     for b in buses:
@@ -1512,7 +1529,7 @@ def leave_list(n, now, nowdt):
 KEY_PATHS = ("/api/next", "/api/next/near", "/api/next/leave", "/api/next/all", "/api/state", "/api/shifts", "/api/stops", "/api/stops/saved")
 
 
-def next_near(la, lo, n, now, side=0):
+def next_near(la, lo, n, now, side=0, live=True):
     """The nearest-only widget: the stop nearest the phone (within 900 m, else the Home or Work stop for the time of day) with its next buses, the walk there,
     live or scheduled on each bus, whether it can still be caught, and the few warnings worth a line (leave-in, rain, last bus). Disruptions are no longer shown here (the owner, 23 Dec)."""
     d = timetable()
@@ -1550,9 +1567,9 @@ def next_near(la, lo, n, now, side=0):
         label = "Other side" if known else "Other side of the road"
     r["label"] = label
     r["other"] = other is not None
-    next_extras(r, now)
+    if live: next_extras(r, now)
     if idx is not None and r.get("buses"):
-        live_enrich(d, r["buses"], idx, now)
+        if live: live_enrich(d, r["buses"], idx, now)
         if here:
             m = nextbus.walk_mins(nextbus._dist(la, lo, d["stops"][idx][1], d["stops"][idx][2])); r["walk"] = m
             for b in r["buses"]: b["soon"] = b["mins"] < m
@@ -2315,7 +2332,7 @@ class H(BaseHTTPRequestHandler):
             except ValueError: n = 3
             try: la, lo = float((qs.get("lat") or [""])[0]), float((qs.get("lon") or [""])[0])
             except ValueError: la = lo = None
-            return self.send(200, next_near(la, lo, n, uk_secs(datetime.datetime.now(datetime.timezone.utc)), 1 if (qs.get("side") or [""])[0] == "1" else 0))
+            return self.send(200, next_near(la, lo, n, uk_secs(datetime.datetime.now(datetime.timezone.utc)), 1 if (qs.get("side") or [""])[0] == "1" else 0, (qs.get("live") or [""])[0] != "0"))
         if self.path.split("?")[0] == "/api/next/leave":   # the leave-by widget: when to set off for the next repeats and planned trips (&n= items, default 2)
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: n = max(1, min(4, int((qs.get("n") or ["2"])[0])))

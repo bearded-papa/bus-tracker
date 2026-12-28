@@ -56,6 +56,29 @@ class YourSide(unittest.TestCase):
         self.assertEqual([nextbus.walk_mins(m) for m in (10, 105, 232)], [1, 2, 4])   # straight-line metres, detour 1.25, 75 m a minute
 
 
+class Quicker(unittest.TestCase):
+    """live=0 answers from the timetable alone, and close stops share one live call."""
+    def test_timetable_only_asks_nothing_outside(self):
+        def never(*a): raise AssertionError("asked")
+        old = (server.timetable, server.fetch_buses, server.weather.forecast, server.STATE.get("settings"))
+        try:
+            server.timetable = lambda: D3; server.fetch_buses = never; server.weather.forecast = never; server.STATE["settings"] = {}
+            r = server.next_near(53.0001, -0.9996, 3, 25000, 0, False)
+            self.assertTrue(r["buses"])
+            self.assertFalse(any(b.get("live") for b in r["buses"]))
+        finally:
+            server.timetable, server.fetch_buses, server.weather.forecast, server.STATE["settings"] = old
+
+    def test_one_live_call_for_stops_side_by_side(self):
+        asked, old = [], server.fetch_buses
+        try:
+            server.fetch_buses = lambda la, lo: asked.append((la, lo)) or []
+            server.live_feed(53.0001, -1.0001); server.live_feed(53.0007, -0.9997)
+            self.assertEqual(asked, [(53.0, -1.0)])
+        finally:
+            server.fetch_buses = old
+
+
 class OtherSide(unittest.TestCase):
     def test_partner_is_the_opposite_direction_stop_nearby(self):
         self.assertEqual(nextbus.partner_stop(D2, 0), 1)
