@@ -1504,14 +1504,30 @@ def leave_live(d, it, trip, idx, now):
     except Exception as ex: log("leave list: live time skipped:", repr(ex)[:80])
 
 
+def leave_trip(d, t, now):
+    """A saved one-off trip as a leave-by item. The bus and stop come from the timetable when its first leg is found there."""
+    leave = int(t["leave"]); first = t["legs"][0]
+    it = {"name": str(t.get("title") or "")[:40], "leave": leave, "line": str(first["r"])[:12], "bus": None, "stop": "", "kind": "planned"}
+    if d:
+        for tr in d["trips"]:
+            if tr[0] != first["r"] or tr[3] != first["o"] or tr[4] != first["s"]: continue
+            k = next((k for k, si in enumerate(tr[5]) if d["stops"][si][0] == first["a"]), None)
+            if k is None: continue
+            it.update(bus=int(tr[6][k]), stop=d["stops"][tr[5][k]][3])
+            if -600 <= it["bus"] - now <= 3600: leave_live(d, it, tr, tr[5][k], now)
+            break
+    return it
+
+
 def leave_list(n, now, nowdt):
-    """The leave-by widget: the next `n` things to leave for today, soonest first: each daily repeat that runs today and each one-off Last bus reminder.
+    """The leave-by widget: the next `n` things to leave for today, soonest first: each daily repeat that runs today, each saved one-off trip for today and each one-off Last bus reminder.
     {"name", "leave" (second of the day), "mins", "line", "bus" (second of the day the bus is at the stop) and "stop"} plus "live" and "late" (minutes) when the bus is within the hour and on the live feed, with "bus" and "leave" already moved by it,
     and "kind": "usual" (a repeat more than an hour away: the bus is
-    the one it would normally catch, the exact one is only worked out about an hour ahead), "set" (inside that hour) or "planned" (a Last bus reminder). The bus is left out when none is found."""
+    the one it would normally catch, the exact one is only worked out about an hour ahead), "set" (inside that hour) or "planned" (a one-off trip or a Last bus reminder). The bus is left out when none is found."""
     d = timetable()
     with LOCK:
         rules = [dict(r) for r in STATE.get("commutes") or []]; rems = [dict(r) for r in STATE.get("reminders") or []]
+        trips = [dict(x) for x in (STATE.get("journeys") or {}).get("items") or [] if x.get("kind") == "trip"]
     today = nowdt.date(); out = []
     for r in rules:
         try:
@@ -1533,6 +1549,13 @@ def leave_list(n, now, nowdt):
             if it["leave"] < now - 120: continue
             out.append(it)
         except (KeyError, TypeError, ValueError) as e: log("leave list: repeat skipped:", repr(e)[:80])
+    day = today.strftime("%Y-%m-%d")
+    for t in trips:
+        try:
+            if t.get("date") != day: continue
+            it = leave_trip(d if d and d.get("date") == day else None, t, now)
+            if it["leave"] >= now - 120: out.append(it)
+        except (KeyError, IndexError, TypeError, ValueError) as e: log("leave list: trip skipped:", repr(e)[:80])
     epoch = time.time()
     for r in rems:
         try:

@@ -233,3 +233,18 @@ class LeaveList(unittest.TestCase):
         import time as _t
         out = self.run_leave([], [{"kind": "lastbus", "leave": _t.time() + 600, "dest": "Home", "stop": "Market St", "line": "360", "bus": _t.time() + 1500}])
         self.assertEqual((out["items"][0]["kind"], out["items"][0]["name"], out["items"][0]["line"]), ("planned", "Last bus to Home", "360"))
+
+    def test_a_saved_one_off_today_comes_before_a_later_repeat(self):
+        import time as _t
+        trip = lambda day, leave: {"kind": "trip", "id": "t", "title": "Home → Town", "date": day, "leave": leave,
+                                   "legs": [{"r": "328", "o": "O", "s": 25000, "a": "H1", "b": "H2"}], "expires": _t.time() * 1000 + 3600000}
+        old = server.STATE.get("journeys")
+        server.STATE["journeys"] = {"items": [trip("2026-12-23", 8 * 3600), trip("2026-12-24", 7 * 3600)]}
+        try: out = self.run_leave([self.rule("Work", 9 * 3600)], [])
+        finally: server.STATE["journeys"] = old
+        self.assertEqual([(i["name"], i["leave"], i["kind"]) for i in out["items"]], [("Home → Town", 8 * 3600, "planned"), ("Work", 9 * 3600, "usual")])
+
+    def test_a_one_off_gets_its_bus_and_stop_from_the_timetable(self):
+        d = {"stops": [["H1", 53.0, -1.0, "Chestnut Centre", "h"]], "trips": [["328", "Town", "X", "O", 25000, [0], [25140], 0]]}
+        it = server.leave_trip(d, {"title": "Home → Town", "leave": 8 * 3600, "legs": [{"r": "328", "o": "O", "s": 25000, "a": "H1"}]}, 0)
+        self.assertEqual((it["bus"], it["stop"], it["line"]), (25140, "Chestnut Centre", "328"))
