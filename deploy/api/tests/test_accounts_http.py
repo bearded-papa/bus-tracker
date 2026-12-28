@@ -766,6 +766,22 @@ class Http(unittest.TestCase):
         self.assertEqual(srv.hits, ["/message"])
 
 
+    def test_each_accounts_saved_files_are_private_to_the_server_user(self):
+        _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
+        self.assertEqual(self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)[0], 200)
+        st, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"}); self.assertEqual(st, 200)
+        sam = [u for u in m.accounts.users() if u["name"] == "Sam"][0]["id"]; d = os.path.join(m.DATA, "users", sam)
+        os.makedirs(d, mode=0o755, exist_ok=True); os.chmod(d, 0o755); os.chmod(os.path.join(m.DATA, "users"), 0o755)   # as an older version left them
+        with open(os.path.join(d, "state.json"), "w") as f: f.write("{}")
+        os.chmod(os.path.join(d, "state.json"), 0o644)
+        self.assertEqual(self.call("POST", "/api/settings", {"send": {"gotify": False}}, s)[0], 200)
+        self.call("PUT", "/api/favs", {"favs": []}, s)
+        mode = lambda x: os.stat(x).st_mode & 0o777
+        self.assertEqual(mode(d), 0o700); self.assertEqual(mode(os.path.join(m.DATA, "users")), 0o700)
+        for f in os.listdir(d): self.assertEqual(mode(os.path.join(d, f)), 0o600, f)
+        self.assertIn("state.json", os.listdir(d))
+
+
 class WalkCacheSave(unittest.TestCase):
     """The walk cache is saved outside the shared lock and not more often than every few seconds."""
     def setUp(self):
