@@ -1093,3 +1093,5 @@ html.dark .leaflet-control-attribution a{color:#aecbfa}
 html.dark #dlbar{background:#252a36;color:#e8eaed;border-color:#464d5d}html.dark #dlbar[data-s=done]{color:#6fd08a;border-color:#6fd08a}html.dark .wdlbar i{background:#6aa6ff}
 
 .wdlbar i.dind{width:35%!important;animation:dind 1.4s ease-in-out infinite alternate}
+
+#pbody .psec{margin:14px 4px 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5f6b7a;display:flex;justify-content:space-between;font-weight:700}#pbody .psec small{text-transform:none;letter-spacing:0;font-weight:400}html.dark #pbody .psec{color:#8fa3b8}
