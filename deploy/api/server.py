@@ -19,7 +19,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, history, places, providers, trainfile, trainindex, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, history, places, providers, safeurl, trainfile, trainindex, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -129,6 +129,7 @@ def conn(name):
 
 
 def conn_src(name): return "page" if SECRETS.get(name) else "stack" if conn(name) else "none"   # "stack": the first account only
+def private_ok(): return bool(getattr(_CTX, "admin", False)) if cur_uid() else True   # admins (and the stack variables) may use an address on the home network; other accounts public ones only
 def gurl(): return conn("gotify_url").rstrip("/")
 def gtok(): return conn("gotify_token")
 def nurl(): return conn("ntfy_url").rstrip("/")
@@ -1110,7 +1111,7 @@ def ntfy_send(title, message, link, nprio, force=False):
     if ntok(): hdr["Authorization"] = "Bearer " + ntok()
     try:
         req = urllib.request.Request(nurl(), method="POST", data=json.dumps(body).encode(), headers=hdr)
-        with urllib.request.urlopen(req, timeout=10) as r: log("ntfy test sent:", r.status); return _sent("ntfy", 200 <= r.status < 300, title, f"HTTP {r.status}")
+        with safeurl.open_url(req, 10, private_ok()) as r: log("ntfy test sent:", r.status); return _sent("ntfy", 200 <= r.status < 300, title, f"HTTP {r.status}")
     except Exception as e:
         log("ntfy test failed:", e); return _sent("ntfy", False, title, e)
 
@@ -1156,7 +1157,7 @@ def gotify_send(title, message, link, priority):
                                  data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json", "X-Gotify-Key": gtok()})
     try:
-        with urllib.request.urlopen(req, timeout=15) as r: return _sent("gotify", 200 <= r.status < 300, title, f"HTTP {r.status}")
+        with safeurl.open_url(req, 15, private_ok()) as r: return _sent("gotify", 200 <= r.status < 300, title, f"HTTP {r.status}")
     except Exception as e:
         log("Gotify failed:", e); return _sent("gotify", False, title, e)
 
@@ -2104,7 +2105,7 @@ class H(BaseHTTPRequestHandler):
                 if path.startswith("/api/auth/2fa/") and method == "POST":   # two-factor set-up for your own account: begin, enable, disable, codes
                     b = self.body(); act = path.rsplit("/", 1)[-1]; ip = self.client_ip()
                     try:
-                        if act == "begin": out = accounts.tfa_begin(me["id"])
+                        if act == "begin": out = accounts.tfa_begin(me["id"], str(b.get("password", "")), ip)
                         elif act == "enable": out = {"codes": accounts.tfa_enable(me["id"], str(b.get("code", "")))}; accounts.audit(me["name"], "turned two-factor sign-in on")
                         elif act == "disable": accounts.tfa_disable(me["id"], str(b.get("password", "")), str(b.get("code", "")), ip); out = {}; accounts.audit(me["name"], "turned two-factor sign-in off")
                         elif act == "codes": out = {"codes": accounts.tfa_new_codes(me["id"], str(b.get("password", "")), str(b.get("code", "")), ip)}; accounts.audit(me["name"], "made new backup codes")
@@ -2617,8 +2618,10 @@ class H(BaseHTTPRequestHandler):
                         for f, v in fields.items():
                             key = ch + "_" + str(f)
                             if key not in CONN_KEYS: return self.send(400, {"error": "unknown field " + str(f)[:20]})
-                            try: new[key] = clean_conn(key, v)
-                            except ValueError as e: return self.send(400, {"error": f"{ch} {f}: {e}"})
+                            try:
+                                new[key] = clean_conn(key, v)
+                                if new[key] and key.endswith("_url"): safeurl.check_url(new[key], private_ok())
+                            except (ValueError, safeurl.Blocked) as e: return self.send(400, {"error": f"{ch} {f}: {e}"})
                     with LOCK:
                         for k, v in new.items():
                             if v: SECRETS[k] = v

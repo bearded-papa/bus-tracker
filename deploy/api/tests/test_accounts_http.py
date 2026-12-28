@@ -553,7 +553,9 @@ class Http(unittest.TestCase):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
         _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
-        st, info, _, _ = self.call("POST", "/api/auth/2fa/begin", {}, s); self.assertEqual(st, 200)
+        self.assertEqual(self.call("POST", "/api/auth/2fa/begin", {}, s)[0], 400)                                    # no password: refused
+        self.assertEqual(self.call("POST", "/api/auth/2fa/begin", {"password": "not it"}, s)[0], 400)
+        st, info, _, _ = self.call("POST", "/api/auth/2fa/begin", {"password": "another long one"}, s); self.assertEqual(st, 200)
         code = lambda: m.accounts.totp_at(info["secret"], int(time.time() // 30))
         self.assertEqual(self.call("POST", "/api/auth/2fa/enable", {"code": "000000"}, s)[0], 400)
         st, en, _, _ = self.call("POST", "/api/auth/2fa/enable", {"code": code()}, s)
@@ -742,6 +744,26 @@ class Http(unittest.TestCase):
         self.assertEqual(m.bods_feed({"lineRef": "L2"}, "a", charge=lambda: False)[0], 429)   # a demo share that is spent also gives the slot back
         for _ in range(2): self.assertTrue(m.BODS_SLOTS.acquire(blocking=False))
         for _ in range(2): m.BODS_SLOTS.release()
+
+    def test_notification_addresses_on_a_private_network_are_for_admins_only(self):
+        import test_safeurl
+        p, s, sam = self.make_two(); srv = test_safeurl.serve(); self.addCleanup(srv.server_close); self.addCleanup(srv.shutdown)
+        priv = "http://127.0.0.1:%d" % srv.server_address[1]
+        for ch, body in (("gotify", {"url": priv}), ("ntfy", {"url": "http://169.254.169.254/x"})):
+            st, v, _, _ = self.call("POST", "/api/settings", {"conn": {ch: body}}, s)
+            self.assertEqual(st, 400, ch); self.assertIn("private network" if ch == "gotify" else "not usable", v["error"])   # an ordinary account is told why
+        self.assertEqual(self.call("POST", "/api/settings", {"conn": {"gotify": {"url": "http://1.1.1.1:8080"}}}, s)[0], 200)   # a public address is fine
+        self.assertEqual(self.call("POST", "/api/settings", {"conn": {"gotify": {"url": priv, "token": "tok"}}}, p)[0], 200)      # an admin may use the home network ...
+        self.assertEqual(self.call("POST", "/api/settings", {"conn": {"ntfy": {"url": "http://169.254.169.254/x"}}}, p)[0], 400)  # ... but never the metadata address
+        users = {u["name"]: u for u in m.accounts.users()}
+        with m.as_user(users["Sam"]):                                                      # an address stored before this rule, or by another route, is still refused when sending
+            m.SECRETS["gotify_url"] = priv; m.SECRETS["gotify_token"] = "t"
+            self.assertFalse(m.gotify_send("t", "x", None, 5))
+        self.assertEqual(srv.hits, []); self.assertIn("private network", m.NOTIFY_LOG[-1][4])
+        with m.as_user(users["Alex"]):
+            m.SECRETS["gotify_url"] = priv; m.SECRETS["gotify_token"] = "t"
+            self.assertTrue(m.gotify_send("t", "x", None, 5))
+        self.assertEqual(srv.hits, ["/message"])
 
 
     def test_each_accounts_saved_files_are_private_to_the_server_user(self):
