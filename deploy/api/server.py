@@ -2092,7 +2092,7 @@ class H(BaseHTTPRequestHandler):
                 if path.startswith("/api/auth/2fa/") and method == "POST":   # two-factor set-up for your own account: begin, enable, disable, codes
                     b = self.body(); act = path.rsplit("/", 1)[-1]; ip = self.client_ip()
                     try:
-                        if act == "begin": out = accounts.tfa_begin(me["id"])
+                        if act == "begin": out = accounts.tfa_begin(me["id"], str(b.get("password", "")), ip)
                         elif act == "enable": out = {"codes": accounts.tfa_enable(me["id"], str(b.get("code", "")))}; accounts.audit(me["name"], "turned two-factor sign-in on")
                         elif act == "disable": accounts.tfa_disable(me["id"], str(b.get("password", "")), str(b.get("code", "")), ip); out = {}; accounts.audit(me["name"], "turned two-factor sign-in off")
                         elif act == "codes": out = {"codes": accounts.tfa_new_codes(me["id"], str(b.get("password", "")), str(b.get("code", "")), ip)}; accounts.audit(me["name"], "made new backup codes")

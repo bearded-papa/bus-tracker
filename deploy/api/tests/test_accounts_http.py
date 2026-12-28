@@ -553,7 +553,9 @@ class Http(unittest.TestCase):
         _, _, p, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
         self.call("POST", "/api/users", {"name": "Sam", "password": "another long one"}, p)
         _, _, s, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "another long one"})
-        st, info, _, _ = self.call("POST", "/api/auth/2fa/begin", {}, s); self.assertEqual(st, 200)
+        self.assertEqual(self.call("POST", "/api/auth/2fa/begin", {}, s)[0], 400)                                    # no password: refused
+        self.assertEqual(self.call("POST", "/api/auth/2fa/begin", {"password": "not it"}, s)[0], 400)
+        st, info, _, _ = self.call("POST", "/api/auth/2fa/begin", {"password": "another long one"}, s); self.assertEqual(st, 200)
         code = lambda: m.accounts.totp_at(info["secret"], int(time.time() // 30))
         self.assertEqual(self.call("POST", "/api/auth/2fa/enable", {"code": "000000"}, s)[0], 400)
         st, en, _, _ = self.call("POST", "/api/auth/2fa/enable", {"code": code()}, s)
