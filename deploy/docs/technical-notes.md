@@ -40,6 +40,7 @@ The page draws a bus leg along the road when a shape is found and both stops are
 ## API keys for your own apps
 
 `/api/next/leave` marks a bus due within the hour with `live` and `late` (minutes) and moves its bus and leave times by that much once it is two minutes or more out.
+It also lists each saved one-off trip dated today, with its own leave time, alongside the repeats (`"kind": "planned"`).
 
 `/api/next/near` takes `&live=0` to answer from the timetable alone, without waiting for the live feed or the weather.
 
