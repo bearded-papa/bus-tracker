@@ -2451,6 +2451,18 @@
    "text": "The server now reads at most a set amount from the bus data service for one live-bus answer, and only lets a few of those calls run at the same moment. If it is busy it shows the last recent answer, or asks the app to try again shortly. Normal use looks the same."
   },
   {
+   "id": "2026-11-15.712",
+   "date": "2026-12-28",
+   "title": "Notification servers: private addresses are for admins",
+   "text": "The Gotify and ntfy addresses you type in Settings are now checked. Only an admin account can use an address on a private network, such as a Gotify on your own home network; other accounts must use a public address. Redirects are no longer followed, and the connection goes to the address that was checked. An admin's own setup keeps working as before."
+  },
+  {
+   "id": "2026-11-15.713",
+   "date": "2026-12-28",
+   "title": "Two-factor sign-in: your password to start",
+   "text": "Setting up two-factor sign-in now asks for your password first, so someone using a phone you left signed in cannot switch it on for you. Turning it off and making new backup codes already needed your password and a code."
+  },
+  {
    "id": "2026-11-15.714",
    "date": "2026-12-28",
    "title": "Train timetable upload: real size and time limits",
