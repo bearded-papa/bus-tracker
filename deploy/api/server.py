@@ -1488,9 +1488,26 @@ def live_enrich(d, buses, idx, now):
         if loc and loc[0] <= 300: b["away"] = max(0, j - int(loc[1] + 0.02))
 
 
+def leave_live(d, it, trip, idx, now):
+    """A bus due within the hour that the live feed has: marks the item {live, late} and moves the bus and leave times by how late (or early) it runs."""
+    try:
+        st = d["stops"][idx]
+        bus = match_bus(live_feed(st[1], st[2]), trip[0], trip[3], trip[4])
+        if not bus: return
+        e = estimate(d, trip, bus, trip[5].index(idx))
+        if e is None or e == "passed": return
+        e = max(e, -alert_cfg()["early"])
+        it["live"] = True
+        it["late"] = int(e / 60)            # whole minutes, negative when early
+        if abs(e) >= 120:                    # less than two minutes is on time
+            it["bus"] += int(e); it["leave"] += int(e)
+    except Exception as ex: log("leave list: live time skipped:", repr(ex)[:80])
+
+
 def leave_list(n, now, nowdt):
     """The leave-by widget: the next `n` things to leave for today, soonest first: each daily repeat that runs today and each one-off Last bus reminder.
-    {"name", "leave" (second of the day), "mins", "line", "bus" (second of the day the bus is at the stop) and "stop"} plus "kind": "usual" (a repeat more than an hour away: the bus is
+    {"name", "leave" (second of the day), "mins", "line", "bus" (second of the day the bus is at the stop) and "stop"} plus "live" and "late" (minutes) when the bus is within the hour and on the live feed, with "bus" and "leave" already moved by it,
+    and "kind": "usual" (a repeat more than an hour away: the bus is
     the one it would normally catch, the exact one is only worked out about an hour ahead), "set" (inside that hour) or "planned" (a Last bus reminder). The bus is left out when none is found."""
     d = timetable()
     with LOCK:
@@ -1509,6 +1526,9 @@ def leave_list(n, now, nowdt):
                 ts, tr, arr, ai, bi = best
                 it.update(line=str(tr[0])[:12], bus=int(ts), stop=d["stops"][bi][3])
                 if mode != "depart": it["leave"] = int(ts - rule_walk(r) - 60); it["kind"] = "usual" if now < it["leave"] - 3600 else "set"
+                if -600 <= ts - now <= 3600:
+                    leave_live(d, it, tr, bi, now)
+                    if it.get("late") and mode == "depart": it["kind"] = "usual" if now < it["leave"] - 3600 else "set"
             elif mode != "depart": continue      # an arrive-by repeat has no leave time without its bus
             if it["leave"] < now - 120: continue
             out.append(it)
