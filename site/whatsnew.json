@@ -2509,6 +2509,12 @@
    "date": "2026-12-28",
    "title": "Saved places and bus stops in two sections",
    "text": "On the Saved page, the Places tab now has a Places section (Home, Work and pinned places) and a Bus stops section (your Home and Work stops and saved stops) instead of one mixed list."
+  },
+  {
+   "id": "2026-11-15.722",
+   "date": "2026-12-28",
+   "title": "Leave by opens the exact route",
+   "text": "Leave by items now say which saved repeat or one-off trip they are, so the home-screen app can open that route on the map instead of the Saved page. A link ending #trip=ID opens a saved one-off trip. Not tried on a phone yet."
   }
  ]
 }

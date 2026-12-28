@@ -153,6 +153,11 @@ public class MainActivity extends BridgeActivity {
         if (ACTION_OPEN.equals(act)) {
             String k = intent.getStringExtra("open");
             if ("plan".equals(k) || "near".equals(k) || "saved".equals(k) || "alerts".equals(k)) return "#open=" + k;
+            if ("trip".equals(k) || "repeat".equals(k)) {   // a Leave by row: that saved trip or repeat on the map; its list page when there is no id
+                String id = intent.getStringExtra("id");
+                if (id == null || id.isEmpty()) return "#open=saved";
+                return "#" + k + "=" + Uri.encode(id);
+            }
             if ("bus".equals(k)) {      // a bus tapped in the widget: that vehicle followed on the map when it is live, else just its route
                 String route = intent.getStringExtra("route"), veh = intent.getStringExtra("follow");
                 if (route == null || route.isEmpty()) return null;

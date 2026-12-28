@@ -1507,7 +1507,7 @@ def leave_live(d, it, trip, idx, now):
 def leave_trip(d, t, now):
     """A saved one-off trip as a leave-by item. The bus and stop come from the timetable when its first leg is found there."""
     leave = int(t["leave"]); first = t["legs"][0]
-    it = {"name": str(t.get("title") or "")[:40], "leave": leave, "line": str(first["r"])[:12], "bus": None, "stop": "", "kind": "planned"}
+    it = {"name": str(t.get("title") or "")[:40], "leave": leave, "line": str(first["r"])[:12], "bus": None, "stop": "", "kind": "planned", "type": "trip", "id": str(t.get("id") or "")[:40]}
     if d:
         for tr in d["trips"]:
             if tr[0] != first["r"] or tr[3] != first["o"] or tr[4] != first["s"]: continue
@@ -1522,6 +1522,7 @@ def leave_trip(d, t, now):
 def leave_list(n, now, nowdt):
     """The leave-by widget: the next `n` things to leave for today, soonest first: each daily repeat that runs today, each saved one-off trip for today and each one-off Last bus reminder.
     {"name", "leave" (second of the day), "mins", "line", "bus" (second of the day the bus is at the stop) and "stop"} plus "live" and "late" (minutes) when the bus is within the hour and on the live feed, with "bus" and "leave" already moved by it,
+    "type" ("repeat", "trip" or "reminder") and "id" (the saved repeat's or saved trip's id on the site, which #repeat=ID / #trip=ID open; "" when there is none, as for a reminder or a repeat saved before ids were kept),
     and "kind": "usual" (a repeat more than an hour away: the bus is
     the one it would normally catch, the exact one is only worked out about an hour ahead), "set" (inside that hour) or "planned" (a one-off trip or a Last bus reminder). The bus is left out when none is found."""
     d = timetable()
@@ -1533,7 +1534,7 @@ def leave_list(n, now, nowdt):
         try:
             if not r.get("on", True) or not rule_runs(r, today): continue
             t = int(r["time"]); mode = r.get("mode", "depart")
-            it = {"name": str(r.get("name") or "")[:30], "leave": t, "line": "", "bus": None, "stop": "", "kind": "usual" if now < t - 3600 else "set"}
+            it = {"name": str(r.get("name") or "")[:30], "leave": t, "line": "", "bus": None, "stop": "", "kind": "usual" if now < t - 3600 else "set", "type": "repeat", "id": str(r.get("jid") or "")[:40]}
             best = None
             if d and d.get("date") == today.strftime("%Y-%m-%d"):
                 try: best = _commute_find(r, d, now)[0]
@@ -1562,7 +1563,7 @@ def leave_list(n, now, nowdt):
             if r.get("kind") != "lastbus" or not epoch - 120 <= float(r["leave"]) <= epoch + 18 * 3600: continue
             lv = uk_secs(datetime.datetime.fromtimestamp(float(r["leave"]), datetime.timezone.utc)); bus = r.get("bus")
             out.append({"name": ("Last bus to " + str(r.get("dest") or "")).strip()[:30], "leave": lv, "line": str(r.get("line") or "")[:12],
-                        "bus": uk_secs(datetime.datetime.fromtimestamp(float(bus), datetime.timezone.utc)) if bus else None, "stop": str(r.get("stop") or "")[:50], "kind": "planned"})
+                        "bus": uk_secs(datetime.datetime.fromtimestamp(float(bus), datetime.timezone.utc)) if bus else None, "stop": str(r.get("stop") or "")[:50], "kind": "planned", "type": "reminder", "id": ""})
         except (KeyError, TypeError, ValueError) as e: log("leave list: reminder skipped:", repr(e)[:80])
     out.sort(key=lambda x: x["leave"])
     for x in out: x["mins"] = max(0, (x["leave"] - now + 59) // 60)
