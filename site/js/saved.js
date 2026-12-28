@@ -253,6 +253,10 @@ async function rideLive(sv){
 async function openRepeatAndStart(id,route){
   try{const rsv=savedJ.find(x=>x.kind==='route'&&x.id===id);if(rsv&&await rideLive(rsv))return;const before=jLegs;await openRepeatJourney(id,route,true);if(jLegs&&jLegs!==before&&followLegs(jLegs,true)&&jMini)jMini(true)}catch(e){logErr('repeat start',e&&e.message||e)}
 }
+// #trip=ID (from the home-screen app's Leave by): a saved one-off trip opened on the map, and followed when it is today's.
+async function openTripById(id){
+  try{const sv=savedJ.find(x=>x.kind==='trip'&&x.id===id);if(!sv){toastMsg('That saved trip is not on this device.');openPage('trips');return}await followSaved(sv)}catch(e){logErr('open trip',e&&e.message||e)}
+}
 async function followSaved(sv){
   try{
     if(sv.kind!=='trip'&&await rideLive(sv))return;

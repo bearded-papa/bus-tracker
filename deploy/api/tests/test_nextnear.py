@@ -210,6 +210,10 @@ class LeaveList(unittest.TestCase):
         a = out["items"][0]
         self.assertEqual((a["leave"], a["line"], a["bus"], a["stop"], a["mins"]), (6 * 3600 + 3360, "328", 25140, "Chestnut Centre", 56))
 
+    def test_items_carry_the_type_and_saved_id(self):
+        out = self.run_leave([self.rule("Work", 6 * 3600 + 1200, jid="abc")], [])
+        self.assertEqual((out["items"][0]["type"], out["items"][0]["id"]), ("repeat", "abc"))
+
     def test_a_late_bus_moves_the_bus_and_leave_times(self):
         tr = ["328", "Work", "X", "O", 23400, [0], [23400], 0]
         def one(late): return self.run_leave([self.rule("Work", 6 * 3600 + 1200)], [], found=(23400, tr, None, None, 0), late=late)["items"][0]
