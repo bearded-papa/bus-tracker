@@ -64,6 +64,16 @@ def search_stops(d, q, lat=None, lon=None, limit=12):
     return out
 
 
+def saved_stops(d, places):
+    """The person's saved stops (Home, Work, then the starred ones) with where each is: [{code, name, lat, lon}]."""
+    if not d or not d.get("stops"): return []
+    p = places or {}
+    codes = [p.get("home"), p.get("work")] + [x.get("id") for x in p.get("stops") or [] if isinstance(x, dict)]
+    codes = list(dict.fromkeys(str(c) for c in codes if c))
+    by = {str(s[0]): s for s in d["stops"] if str(s[0]) in codes}
+    return [{"code": c, "name": str(by[c][3] or ""), "lat": by[c][1], "lon": by[c][2]} for c in codes if c in by]
+
+
 def pin_buses(d, pins, n, now, maxm=900):
     """Next buses at the stop nearest the Home map pin before midday (the Work pin after it, else the other one): the first of the five nearest stops within maxm that has a bus
     left today. None when there is no usable pin or no stop near it."""
