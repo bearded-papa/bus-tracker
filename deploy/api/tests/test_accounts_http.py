@@ -40,6 +40,47 @@ class Http(unittest.TestCase):
         c = http.client.HTTPConnection("127.0.0.1", self.port); h = {"Content-Type": "application/json"}; h.update(headers)
         c.request(method, path, json.dumps(body), h); r = c.getresponse(); r.read(); return r.status
 
+    def bearer(self, method, path, key):
+        return self.call_h(method, path, None, {"Authorization": "Bearer " + key})
+
+    def test_api_keys_read_only_and_revocable(self):
+        _, _, tok, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
+        self.assertEqual(self.call("POST", "/api/auth/api-keys", {"name": " "}, cookie=tok)[0], 400)
+        self.assertEqual(self.call("POST", "/api/auth/api-keys", {"name": "x"})[0], 401)   # not signed in
+        code, made, _, _ = self.call("POST", "/api/auth/api-keys", {"name": "Home screen"}, cookie=tok)
+        self.assertEqual(code, 200); key = made["key"]; kid = made["keys"][0]["id"]
+        self.assertTrue(key.startswith("btk_")); self.assertNotIn("hash", made["keys"][0])
+        with open(self.tmp + "/users.json") as f: self.assertNotIn(key, f.read())
+        for path in ("/api/state", "/api/shifts"): self.assertEqual(self.bearer("GET", path, key), 200, path)
+        self.assertTrue(self.call("GET", "/api/auth/api-keys", cookie=tok)[1]["keys"][0]["used"])
+        # reading only: no changes, no account pages, no admin pages, no calls that send or spend
+        for method, path in (("POST", "/api/state"), ("GET", "/api/auth/api-keys"), ("POST", "/api/auth/api-keys"), ("GET", "/api/users"), ("GET", "/api/keys"), ("GET", "/api/status"), ("GET", "/api/commutes/test"), ("GET", "/bods")):
+            self.assertIn(self.bearer(method, path, key), (401, 403), method + " " + path)
+        self.assertEqual(self.bearer("GET", "/api/state", key + "x"), 401)
+        self.assertEqual(self.bearer("GET", "/api/state", "someone-elses-proxy-token"), 401)   # not ours: falls back to the sign-in cookie
+        self.assertEqual(self.call("DELETE", "/api/auth/api-keys/" + kid, cookie=tok)[1]["keys"], [])
+        self.assertEqual(self.bearer("GET", "/api/state", key), 401)
+
+    def test_api_keys_follow_the_account(self):
+        _, _, admin, _ = self.call("POST", "/api/auth/setup", {"name": "Alex", "password": "correct horse"})
+        self.call("POST", "/api/users", {"name": "Sam", "password": "battery staple"}, cookie=admin)
+        _, _, sam, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "battery staple"})
+        uid = next(u["id"] for u in m.accounts.users() if u["name"] == "Sam")
+        make = lambda: self.call("POST", "/api/auth/api-keys", {"name": "a"}, cookie=sam)[1]["key"]
+        key = make()
+        self.call("POST", "/api/auth/password", {"old": "battery staple", "new": "battery staple two"}, cookie=sam)
+        self.assertEqual(self.bearer("GET", "/api/state", key), 200)    # your own password change keeps them
+        self.call("POST", f"/api/users/{uid}/disabled", {"disabled": True}, cookie=admin)
+        self.assertEqual(self.bearer("GET", "/api/state", key), 401)
+        self.call("POST", f"/api/users/{uid}/disabled", {"disabled": False}, cookie=admin)
+        self.assertEqual(self.bearer("GET", "/api/state", key), 401)    # switching off removed it for good
+        _, _, sam, _ = self.call("POST", "/api/auth/login", {"name": "Sam", "password": "battery staple two"})
+        key = make()
+        self.call("POST", "/api/users/signout-all", {}, cookie=admin)
+        self.assertEqual(self.bearer("GET", "/api/state", key), 401)
+        for _ in range(m.accounts.MAX_API_KEYS): m.accounts.new_api_key(uid, "k")
+        self.assertRaises(ValueError, m.accounts.new_api_key, uid, "one too many")
+
     def test_bus_record_switch(self):
         """While the bus record is switched off its calls answer 404 (admin only otherwise), and the admin flag tells the page to hide its rows."""
         h = m.history; keep = h.ENABLED

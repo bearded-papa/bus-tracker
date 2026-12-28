@@ -37,6 +37,10 @@ The page draws a bus leg along the road when a shape is found and both stops are
 
 `/api/alerts`, `/api/commutes` (daily alerts for saved repeats), `/api/journeys`, `/api/notes` (beta notes), `/api/walk` (street routes, cached in `walk-cache.json`, about 1500 a day and 30 a minute, UK only, up to 3 km), `/api/weather?lat=&lon=` (forecast from Open-Meteo, UK only, kept 15 minutes, optional `&at=2026-11-18T07:02` for the weather on a walk; code in `deploy/api/weather.py`, page code in `site/weather.js`), `/api/status` (health and counts for the app's Status page: uptime, timetable build times, walk calls today, OSRM and ORS success and failure counts, yes/no flags for which keys are set; no keys or personal data), `/api/notify-test`.
 
+## API keys for your own apps
+
+My settings, API keys makes a key (`btk_...`) for one account. Send it as `Authorization: Bearer <key>`. A key only works with `GET` on `/api/next`, `/api/next/near`, `/api/next/leave`, `/api/next/all`, `/api/state` and `/api/shifts`, so it can change nothing. It stops working when it is removed, when the account is switched off or its password is reset by an admin, or when everyone is signed out. If a sign-in page sits in front of the site (for example Pangolin single sign-on), it has to let these paths through, or the request never reaches the site.
+
 ## Maintenance
 
 - The page checks its own ETag every 5 minutes and shows "A new version is ready"; to test it, `touch site/index.html` on the host.
