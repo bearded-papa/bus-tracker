@@ -66,6 +66,24 @@ server {
         add_header Strict-Transport-Security "max-age=31536000" always;
     }
 
+    # Device settings and shift lists: the API accepts a body of up to 30 000 bytes here (the read-message list alone may be 20 000 characters), more than the 16k that /api/
+    # allows. A limit of its own for just these two, so the 16k stays for everything else; a regex location beats the /api/ prefix below.
+    location ~ ^/api/(prefs|shifts)$ {
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://api.postcodes.io https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        resolver 127.0.0.11 valid=10s;
+        set $api http://bus-tracker-api:8000;
+        proxy_pass $api;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 20s;
+        client_max_body_size 32k;
+        proxy_hide_header Cache-Control;   # the API sends its own no-store: without this the header is doubled
+        add_header Cache-Control "no-store";
+    }
+
     # Sign in, sign up and demo: at most 10 a minute per address (a burst of 10 first), on top of the API's own lock-out and sign-up limit.
     location ~ ^/api/auth/(login|login2fa|signup|demo)$ {
         limit_req zone=bt_auth burst=10 nodelay;
