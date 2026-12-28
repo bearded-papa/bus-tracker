@@ -2461,6 +2461,12 @@
    "date": "2026-12-28",
    "title": "Two-factor sign-in: your password to start",
    "text": "Setting up two-factor sign-in now asks for your password first, so someone using a phone you left signed in cannot switch it on for you. Turning it off and making new backup codes already needed your password and a code."
+  },
+  {
+   "id": "2026-11-15.714",
+   "date": "2026-12-28",
+   "title": "Train timetable upload: real size and time limits",
+   "text": "When the train timetable zip is read, the server now counts what really comes out of it and stops if it unpacks to far more than expected or takes too long. Normal timetable files are read as before."
   }
  ]
 }

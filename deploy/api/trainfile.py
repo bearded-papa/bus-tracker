@@ -2,6 +2,7 @@
 and reports what is inside (file names, record counts, date range). Nothing is extracted to disk and nothing else
 reads the file yet."""
 import gzip, io, json, os, re, threading, time, zipfile
+import ziplimit
 
 MAX_BYTES = 300 * 1024 * 1024
 MAX_READ = 2048 * 1024 * 1024     # most uncompressed bytes the inspection will scan (zip-bomb guard)
@@ -64,7 +65,7 @@ def inspect():
             infos = z.infolist()
             rep["members"] = [{"name": i.filename, "bytes": i.file_size, "packed": i.compress_size} for i in infos[:40]]
             rep["member_count"] = len(infos)
-            total = 0
+            total, left = 0, [MAX_READ]   # `left` counts the bytes that really come out, not what the zip claims
             for i in infos:
                 total += i.file_size
                 if total > MAX_READ: rep["note"] = "Too large to scan fully; looked at the first files only"; break
@@ -79,13 +80,13 @@ def inspect():
                     rep["kind"] = "CIF"
                     with z.open(i) as raw2:
                         fh2 = gzip.GzipFile(fileobj=raw2) if i.filename.lower().endswith(".gz") else raw2
-                        _cif(fh2, rep)
+                        _cif(ziplimit.Capped(fh2, MAX_READ, t0 + MAX_SECONDS, left), rep)
                 elif n.endswith(".xml") or head.lstrip()[:5] == b"<?xml":
                     rep.setdefault("kind", "XML")
                     cnt = 0
                     with z.open(i) as raw2:
                         fh2 = gzip.GzipFile(fileobj=raw2) if i.filename.lower().endswith(".gz") else raw2
-                        for ln in fh2: cnt += len(re.findall(rb"<(?:\w+:)?Journey[ >]", ln))
+                        for ln in ziplimit.Capped(fh2, MAX_READ, t0 + MAX_SECONDS, left): cnt += len(re.findall(rb"<(?:\w+:)?Journey[ >]", ln))
                     rep.setdefault("journeys", 0); rep["journeys"] += cnt
                     rep.setdefault("first_bytes", head[:200].decode("latin-1"))
                 else:

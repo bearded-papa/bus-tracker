@@ -82,6 +82,23 @@ class Index(unittest.TestCase):
         self.assertEqual(rep["stp"], {"P": 2, "O": 1, "C": 1})
         self.assertEqual(db.execute("SELECT count(*) FROM sched WHERE uid='C00003'").fetchone()[0], 0)
 
+    def test_a_zip_that_unpacks_to_more_than_allowed_is_stopped_and_leaves_nothing(self):
+        import ziplimit
+        out = self.tmp + "/big.sqlite"
+        old = ti.BUILD_MAX_BYTES
+        try:
+            ti.BUILD_MAX_BYTES = 500          # the real files unpack to more than this, whatever the zip's own sizes say
+            with self.assertRaises(ziplimit.Limit): ti.build(self.zip, out)
+        finally: ti.BUILD_MAX_BYTES = old
+        self.assertEqual([f for f in os.listdir(self.tmp) if f.startswith("big")], [])
+        old = ti.BUILD_MAX_SECONDS
+        try:
+            ti.BUILD_MAX_SECONDS = -1          # already past the deadline
+            with self.assertRaises(ziplimit.Limit): ti.build(self.zip, out)
+        finally: ti.BUILD_MAX_SECONDS = old
+        self.assertEqual([f for f in os.listdir(self.tmp) if f.startswith("big")], [])
+        self.assertEqual(ti.build(self.zip, out)["schedules"], 5)     # and the normal build still works
+
     def test_rdm_file_names_with_txt_extension(self):
         z0 = zipfile.ZipFile(self.zip); msn_t, mca_t = z0.read("RJTTF1.MSN"), z0.read("RJTTF1.MCA"); z0.close()
         zp = self.tmp + "/rdm.zip"
