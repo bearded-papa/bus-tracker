@@ -223,12 +223,9 @@ function drawStopsPage(){
     const c=document.createElement('span');c.className='pch';c.textContent='›';b.append(t,x,c);r.append(b);
     if(rename)pbtn(r,'✎',rename,'pi');if(remove)pbtn(r,'✕',remove,'pi x');d.append(r);
   };
-  for(const [kind,icon] of [['home','🏠'],['work','💼']])if(places[kind])row(icon,nameOf(places[kind]),kind==='home'?'Home stop':'Work stop',places[kind],()=>{delete places[kind];savePlaces();drawChips()});
-  for(const f of favStops())row('⭐',f.name,'Saved stop',f.id,()=>{places.stops=favStops().filter(x=>x.id!==f.id);savePlaces();drawChips()},()=>{
-    // Give a saved stop your own name, e.g. "Work - front gate". Empty puts the stop's own name back.
-    const v=prompt('Name for this stop',f.name);if(v===null)return;
-    const x=TT&&TT.stops.find(q=>q[0]===f.id);f.name=v.trim().slice(0,60)||(x?x[3]+scode(x):f.id);savePlaces();drawChips();
-  });
+  const sec=(t,n)=>{const h=document.createElement('h4');h.className='psec';h.textContent=t;if(n!=null){const m=document.createElement('small');m.textContent=n;h.append(m)}d.append(h)};
+  const nSt=favStops().length+(places.home?1:0)+(places.work?1:0);
+  if(myPlaces.length){sec('Places');
   for(const pl of myPlaces){
     const r=document.createElement('div');r.className='prow';
     const b=document.createElement('button');b.className='pmain';b.onclick=()=>{closePage();map.setView([pl.lat,pl.lon],Math.max(map.getZoom(),16));pinLayer.eachLayer(m=>{const ll=m.getLatLng();if(Math.abs(ll.lat-pl.lat)<1e-6&&Math.abs(ll.lng-pl.lon)<1e-6)m.openPopup()})};
@@ -238,7 +235,16 @@ function drawStopsPage(){
     pbtn(r,'✎',()=>{const v=prompt('Name for this place',pl.label);if(v===null||!v.trim())return;pl.label=v.trim().slice(0,60);saveJ()},'pi');
     pbtn(r,'✕',()=>{myPlaces=myPlaces.filter(y=>y!==pl);saveJ()},'pi x');d.append(r);
   }
-  if(d.children.length<2)pempty(d,'⭐','No favourite stops yet','Zoom in, tap a stop on the map, then tap ⭐ Save. To pin a place that is not a stop, press and hold the map.');
+  }
+  if(nSt){sec('Bus stops',nSt+(favStops().length?' of 20 saved':''));
+  for(const [kind,icon] of [['home','🏠'],['work','💼']])if(places[kind])row(icon,nameOf(places[kind]),kind==='home'?'Home stop':'Work stop',places[kind],()=>{delete places[kind];savePlaces();drawChips()});
+  for(const f of favStops())row('⭐',f.name,'Saved stop',f.id,()=>{places.stops=favStops().filter(x=>x.id!==f.id);savePlaces();drawChips()},()=>{
+    // Give a saved stop your own name, e.g. "Work - front gate". Empty puts the stop's own name back.
+    const v=prompt('Name for this stop',f.name);if(v===null)return;
+    const x=TT&&TT.stops.find(q=>q[0]===f.id);f.name=v.trim().slice(0,60)||(x?x[3]+scode(x):f.id);savePlaces();drawChips();
+  });
+  }
+  if(!nSt&&!myPlaces.length)pempty(d,'⭐','No saved places or stops yet','Zoom in, tap a stop on the map, then tap ⭐ Save. To pin a place that is not a stop, press and hold the map.');
 }
 // Map data page: which timetable areas are downloaded (tick to download, untick to delete), sizes, progress.
 function durT(t){return t>=60?Math.floor(t/60)+' min '+String(Math.round(t%60)).padStart(2,'0')+' s':Math.round(t)+' s'}   // a function, not a const: the Map data page can draw before this line has run

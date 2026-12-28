@@ -2503,6 +2503,12 @@
     "date": "2026-12-28",
     "title": "API keys for your own apps",
     "text": "My settings now has an API keys page. A key lets another app or a script read your next buses, leave times, saved places and shifts without your password. It cannot change anything. Give each thing its own key and remove any you no longer use. Not tried on a phone yet."
+  },
+  {
+   "id": "2026-11-15.721",
+   "date": "2026-12-28",
+   "title": "Saved places and bus stops in two sections",
+   "text": "On the Saved page, the Places tab now has a Places section (Home, Work and pinned places) and a Bus stops section (your Home and Work stops and saved stops) instead of one mixed list."
   }
  ]
 }
