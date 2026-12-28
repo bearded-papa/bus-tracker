@@ -39,7 +39,7 @@ The page draws a bus leg along the road when a shape is found and both stops are
 
 ## API keys for your own apps
 
-My settings, API keys makes a key (`btk_...`) for one account. Send it as `Authorization: Bearer <key>`. A key only works with `GET` on `/api/next`, `/api/next/near`, `/api/next/leave`, `/api/next/all`, `/api/state` and `/api/shifts`, so it can change nothing. It stops working when it is removed, when the account is switched off or its password is reset by an admin, or when everyone is signed out. If a sign-in page sits in front of the site (for example Pangolin single sign-on), it has to let these paths through, or the request never reaches the site.
+My settings, API keys makes a key (`btk_...`) for one account. Send it as `Authorization: Bearer <key>`. A key only works with `GET` on `/api/next`, `/api/next/near`, `/api/next/leave`, `/api/next/all`, `/api/state`, `/api/shifts` and `/api/stops` (`?q=` part of a stop name, `&lat=&lon=` to put the nearest first), so it can change nothing. It stops working when it is removed, when the account is switched off or its password is reset by an admin, or when everyone is signed out. If a sign-in page sits in front of the site (for example Pangolin single sign-on), it has to let these paths through, or the request never reaches the site.
 
 ## Maintenance
 
