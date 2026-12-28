@@ -15,6 +15,7 @@ EVERY = int(os.environ.get("CANCELLATIONS_SECONDS", "300"))
 KEEP_DAYS = 8
 MAX_TRIPS_PER_DAY = 20000
 SAMPLE_BYTES = 200_000
+SAMPLE_V = 2     # raise when the parser changes so the saved sample is made again
 DATA = {"made": None, "error": None, "records": 0, "flagged": 0, "fields": {}, "dir": None, "ids": None, "seen": None}
 LOCK = threading.Lock()
 KEY = ""
@@ -80,6 +81,7 @@ def parse(xml_bytes):
             for j in js or [s]:
                 f = dict(sf)
                 if js: f.update(flat(j))
+                f["FirstStopRef"] = first_stop(j)
                 recs.append(_rec(f, not js, sf))
     else:
         for tag in ("EstimatedVehicleJourney", "DatedVehicleJourney", "VehicleActivity", "MonitoredVehicleJourney"):
@@ -87,6 +89,18 @@ def parse(xml_bytes):
             if els:
                 recs = [_rec(flat(x), False, {}) for x in els]; break
     return recs, dict(names.most_common(80))
+
+
+def first_stop(j):
+    """The feed leaves Origins empty; the journey's first stop is the call with the lowest Order."""
+    best = None
+    for c in j.iter():
+        if local(c) != "Call": continue
+        cf = flat(c)
+        try: o = int(cf.get("Order", ""))
+        except ValueError: o = 10**6
+        if cf.get("StopPointRef") and (best is None or o < best[0]): best = (o, cf["StopPointRef"])
+    return best[1] if best else ""
 
 
 def _rec(f, whole_situation, sit):
@@ -175,12 +189,16 @@ def _load_days():
 
 def _save_sample(raw_list, recs, fields):
     d = DATA["dir"]
-    if not d or os.path.exists(os.path.join(d, "sample.json")) or not recs: return
+    if not d or not recs: return
+    try:
+        with open(os.path.join(d, "sample.json")) as f:
+            if json.load(f).get("v") == SAMPLE_V: return
+    except (OSError, ValueError): pass
     try:
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "sample.xml"), "wb") as f: f.write(raw_list[0][:SAMPLE_BYTES])
         with open(os.path.join(d, "sample.json"), "w") as f:
-            json.dump({"saved": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "fields": fields, "records": recs[:10],
+            json.dump({"v": SAMPLE_V, "saved": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "fields": fields, "records": recs[:10],
                        "xml_bytes_kept": min(len(raw_list[0]), SAMPLE_BYTES), "xml_bytes_total": len(raw_list[0])}, f, indent=1)
     except OSError as e: _log("cancellations sample save failed:", e)
 

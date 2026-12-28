@@ -2491,6 +2491,12 @@
    "date": "2026-12-28",
    "title": "Status page: check of the bus cancellations feed",
    "text": "The server now reads the national bus cancellations feed every few minutes and the Status page (admin) shows what it carries: how many trips are listed as cancelled this week, by operator, and how many start inside your downloaded areas. It also checks each cancelled trip against the bus record and flags any that the recorder saw running. This is a test only: nothing is sent and no alert changes."
+  },
+  {
+   "id": "2026-11-15.719",
+   "date": "2026-12-28",
+   "title": "Cancellations check: first stop read, sample can be copied",
+   "text": "The cancellations feed gives a trip's first stop inside its list of stops, so the Status check now reads it from there and can tell which cancelled trips start inside your areas. The saved sample also has a Copy button."
   }
  ]
 }
