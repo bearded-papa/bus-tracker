@@ -1458,8 +1458,9 @@ def live_feed(lat, lon):
     The point is rounded (about a kilometre; the box is much wider), so stops next to each other ask for the same box."""
     key = (fetch_buses, round(lat, 2), round(lon, 2))
     with _FEEDS_LOCK:
-        for k in [k for k, v in _FEEDS.items() if v[1] is not None and time.time() - v[1] >= FEED_AGE and not v[0].locked()]: _FEEDS.pop(k)
-        slot = _FEEDS.setdefault(key, [threading.Lock(), None, None])   # lock, when fetched, buses
+        now = time.time()   # a slot that never got an answer (the live feed failed) is dropped by its creation time, so failures cannot pile up
+        for k in [k for k, v in _FEEDS.items() if now - (v[1] if v[1] is not None else v[3]) >= FEED_AGE and not v[0].locked()]: _FEEDS.pop(k)
+        slot = _FEEDS.setdefault(key, [threading.Lock(), None, None, now])   # lock, when fetched, buses, when made
     with slot[0]:                                                       # a second caller waits for the first one's answer
         if slot[1] is None or time.time() - slot[1] >= FEED_AGE:
             slot[2] = fetch_buses(key[1], key[2]); slot[1] = time.time()

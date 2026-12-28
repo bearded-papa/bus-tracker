@@ -1,5 +1,5 @@
 """The nearest-only widget answer (server.next_near): stop choice, walk, can-I-catch-it, live times and the last-bus warning. Made-up timetable and feed."""
-import os, sys, tempfile, unittest
+import os, sys, tempfile, time, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 TMP = tempfile.mkdtemp()
 for k, v in (("BODS_API_KEY", "x"), ("DATA_DIR", os.path.join(TMP, "data")), ("TIMETABLE", os.path.join(TMP, "t.json"))): os.environ.setdefault(k, v)
@@ -77,6 +77,22 @@ class Quicker(unittest.TestCase):
             self.assertEqual(asked, [(53.0, -1.0)])
         finally:
             server.fetch_buses = old
+
+
+class FeedCache(unittest.TestCase):
+    def test_failed_live_calls_do_not_pile_up(self):
+        old, olda = server.fetch_buses, server.FEED_AGE
+        def boom(la, lo): raise OSError("down")
+        try:
+            server.fetch_buses = boom; server.FEED_AGE = 0.05; server._FEEDS.clear()
+            for k in range(30):
+                with self.assertRaises(OSError): server.live_feed(50.0 + k * 0.1, -1.0)
+            self.assertEqual(len(server._FEEDS), 30)
+            time.sleep(0.1)
+            with self.assertRaises(OSError): server.live_feed(60.0, -1.0)
+            self.assertEqual(len(server._FEEDS), 1)           # the old empty ones went when the next call came
+        finally:
+            server.fetch_buses, server.FEED_AGE = old, olda; server._FEEDS.clear()
 
 
 class OtherSide(unittest.TestCase):
