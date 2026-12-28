@@ -261,11 +261,17 @@ def _set_user(uid, fn):
         fn(u); _write("users.json", {"users": us}); return u
 
 
-def tfa_begin(uid):
-    """Start setting up: a new secret to scan or type. Nothing is switched on until a code from it has been checked."""
+def tfa_begin(uid, pw, ip=""):
+    """Start setting up: a new secret to scan or type. Needs the account's password (a signed-in session alone is not enough), and wrong ones count against the same lock as the other two-factor changes. Nothing is switched on until a code from the new secret has been checked."""
     u = get(uid)
     if not u or u.get("demo"): raise ValueError("Not available for this account")
     if tfa_on(u): raise ValueError("Two-factor sign-in is already on")
+    now = time.time()
+    with LOCK:
+        _tfa_guard(u, ip, now)
+        if not hmac.compare_digest(_hash(pw or "", u["salt"]), u["hash"]):
+            _tfa_wrong(u, ip, now)
+            raise ValueError("Your password is wrong")
     secret = base64.b32encode(secrets.token_bytes(20)).decode()
     _set_user(uid, lambda x: x.__setitem__("tfa_setup", {"secret": secret, "exp": int(time.time()) + 900, "fails": 0}))
     label = urllib.parse.quote("Bus tracker:" + u["name"], safe=":")

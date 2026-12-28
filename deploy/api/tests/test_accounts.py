@@ -124,7 +124,7 @@ class TwoFactor(unittest.TestCase):
         self.u = a.create("Alex", "correct horse"); self.uid = self.u["id"]
 
     def on(self):
-        s = a.tfa_begin(self.uid)["secret"]; self.secret = s
+        s = a.tfa_begin(self.uid, "correct horse")["secret"]; self.secret = s
         self.codes = a.tfa_enable(self.uid, a.totp_at(s, int(time.time() // 30)))
         return a.get(self.uid)
 
@@ -142,14 +142,17 @@ class TwoFactor(unittest.TestCase):
         self.assertEqual(a.totp_check(sec, " 081 804 ", 0, now), now // 30)
 
     def test_setup_needs_a_right_code_before_it_turns_on(self):
-        info = a.tfa_begin(self.uid)
+        with self.assertRaises(ValueError): a.tfa_begin(self.uid, "wrong")            # a signed-in session alone cannot start it
+        with self.assertRaises(ValueError): a.tfa_begin(self.uid, "")
+        self.assertNotIn("tfa_setup", a.get(self.uid))
+        info = a.tfa_begin(self.uid, "correct horse")
         self.assertIn("otpauth://totp/", info["uri"]); self.assertIn("secret=" + info["secret"], info["uri"])
         self.assertFalse(a.tfa_on(a.get(self.uid)))
         with self.assertRaises(ValueError): a.tfa_enable(self.uid, "000000")
         self.assertFalse(a.tfa_on(a.get(self.uid)))
         codes = a.tfa_enable(self.uid, a.totp_at(info["secret"], int(time.time() // 30)))
         self.assertEqual(len(codes), 10); self.assertTrue(a.tfa_on(a.get(self.uid)))
-        with self.assertRaises(ValueError): a.tfa_begin(self.uid)                   # already on
+        with self.assertRaises(ValueError): a.tfa_begin(self.uid, "correct horse")                   # already on
 
     def test_backup_codes_are_stored_hashed_and_each_works_once(self):
         u = self.on()

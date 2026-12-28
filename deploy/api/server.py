@@ -21,7 +21,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, history, places, providers, trainfile, trainindex, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, disruptions, history, places, providers, safeurl, trainfile, trainindex, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -63,6 +63,15 @@ _USTATES, _USECRETS = {}, {}
 
 
 def _udir(uid): return os.path.join(DATA, "users", uid)
+
+
+def _private_dir(d):
+    """Make an account's own folder (and the folder of all accounts) readable by the server's user only, also when it was made earlier with looser modes."""
+    users = os.path.join(DATA, "users")
+    for x in ((users, d) if os.path.normpath(os.path.dirname(d)) == os.path.normpath(users) else (d,)):
+        os.makedirs(x, mode=0o700, exist_ok=True)
+        try: os.chmod(x, 0o700)
+        except OSError: pass   # not ours to change (for example a mounted folder); the files inside are still 0600
 def cur_uid(): return getattr(_CTX, "uid", None)
 def lim(kind): return (getattr(_CTX, "limits", None) or accounts.DEFAULT_LIMITS)[kind]   # this account's cap on saved alerts / commutes / notes
 def cur_owner(): return getattr(_CTX, "owner", True)   # no account: the stack variables apply, as before
@@ -107,7 +116,8 @@ SECRETS = _Proxy(_secrets_dict)
 
 def _save_secrets():
     uid = cur_uid(); path = SECRETS_FILE if uid is None else os.path.join(_udir(uid), "secrets.json")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if uid is None: os.makedirs(os.path.dirname(path), exist_ok=True)
+    else: _private_dir(_udir(uid))
     tmp = path + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f: json.dump(dict(SECRETS.items()), f)
@@ -121,6 +131,7 @@ def conn(name):
 
 
 def conn_src(name): return "page" if SECRETS.get(name) else "stack" if conn(name) else "none"   # "stack": the first account only
+def private_ok(): return bool(getattr(_CTX, "admin", False)) if cur_uid() else True   # admins (and the stack variables) may use an address on the home network; other accounts public ones only
 def gurl(): return conn("gotify_url").rstrip("/")
 def gtok(): return conn("gotify_token")
 def nurl(): return conn("ntfy_url").rstrip("/")
@@ -500,9 +511,11 @@ def load_state(path=None):
 def save_state(s):
     uid = cur_uid(); path = STATE_FILE if uid is None else os.path.join(_udir(uid), "state.json")
     if isinstance(s, _Proxy): s = s._get()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if uid is None: os.makedirs(os.path.dirname(path), exist_ok=True)
+    else: _private_dir(_udir(uid))
     tmp = path + ".tmp"
-    with open(tmp, "w") as f: json.dump(s, f)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)   # saved places, notes and alerts are personal: owner only
+    with os.fdopen(fd, "w") as f: json.dump(s, f)
     os.replace(tmp, path)
 
 
@@ -522,9 +535,10 @@ STATE = _Proxy(_state_dict)
 
 def adopt_old_data(uid):
     """The first account takes over everything saved before accounts existed (places, alerts, notes, settings and the typed notification details)."""
-    os.makedirs(_udir(uid), exist_ok=True)
+    _private_dir(_udir(uid))
     with LOCK:
-        with open(os.path.join(_udir(uid), "state.json"), "w") as f: json.dump(_DEFAULT_STATE, f)
+        fd0 = os.open(os.path.join(_udir(uid), "state.json"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd0, "w") as f: json.dump(_DEFAULT_STATE, f)
         if os.path.exists(SECRETS_FILE):
             with open(SECRETS_FILE) as f: raw = f.read()
             fd = os.open(os.path.join(_udir(uid), "secrets.json"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -1099,7 +1113,7 @@ def ntfy_send(title, message, link, nprio, force=False):
     if ntok(): hdr["Authorization"] = "Bearer " + ntok()
     try:
         req = urllib.request.Request(nurl(), method="POST", data=json.dumps(body).encode(), headers=hdr)
-        with urllib.request.urlopen(req, timeout=10) as r: log("ntfy test sent:", r.status); return _sent("ntfy", 200 <= r.status < 300, title, f"HTTP {r.status}")
+        with safeurl.open_url(req, 10, private_ok()) as r: log("ntfy test sent:", r.status); return _sent("ntfy", 200 <= r.status < 300, title, f"HTTP {r.status}")
     except Exception as e:
         log("ntfy test failed:", e); return _sent("ntfy", False, title, e)
 
@@ -1145,7 +1159,7 @@ def gotify_send(title, message, link, priority):
                                  data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json", "X-Gotify-Key": gtok()})
     try:
-        with urllib.request.urlopen(req, timeout=15) as r: return _sent("gotify", 200 <= r.status < 300, title, f"HTTP {r.status}")
+        with safeurl.open_url(req, 15, private_ok()) as r: return _sent("gotify", 200 <= r.status < 300, title, f"HTTP {r.status}")
     except Exception as e:
         log("Gotify failed:", e); return _sent("gotify", False, title, e)
 
@@ -2093,7 +2107,7 @@ class H(BaseHTTPRequestHandler):
                 if path.startswith("/api/auth/2fa/") and method == "POST":   # two-factor set-up for your own account: begin, enable, disable, codes
                     b = self.body(); act = path.rsplit("/", 1)[-1]; ip = self.client_ip()
                     try:
-                        if act == "begin": out = accounts.tfa_begin(me["id"])
+                        if act == "begin": out = accounts.tfa_begin(me["id"], str(b.get("password", "")), ip)
                         elif act == "enable": out = {"codes": accounts.tfa_enable(me["id"], str(b.get("code", "")))}; accounts.audit(me["name"], "turned two-factor sign-in on")
                         elif act == "disable": accounts.tfa_disable(me["id"], str(b.get("password", "")), str(b.get("code", "")), ip); out = {}; accounts.audit(me["name"], "turned two-factor sign-in off")
                         elif act == "codes": out = {"codes": accounts.tfa_new_codes(me["id"], str(b.get("password", "")), str(b.get("code", "")), ip)}; accounts.audit(me["name"], "made new backup codes")
@@ -2606,8 +2620,10 @@ class H(BaseHTTPRequestHandler):
                         for f, v in fields.items():
                             key = ch + "_" + str(f)
                             if key not in CONN_KEYS: return self.send(400, {"error": "unknown field " + str(f)[:20]})
-                            try: new[key] = clean_conn(key, v)
-                            except ValueError as e: return self.send(400, {"error": f"{ch} {f}: {e}"})
+                            try:
+                                new[key] = clean_conn(key, v)
+                                if new[key] and key.endswith("_url"): safeurl.check_url(new[key], private_ok())
+                            except (ValueError, safeurl.Blocked) as e: return self.send(400, {"error": f"{ch} {f}: {e}"})
                     with LOCK:
                         for k, v in new.items():
                             if v: SECRETS[k] = v
