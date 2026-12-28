@@ -2449,6 +2449,12 @@
    "date": "2026-12-27",
    "title": "Live buses: answers are read with a limit",
    "text": "The server now reads at most a set amount from the bus data service for one live-bus answer, and only lets a few of those calls run at the same moment. If it is busy it shows the last recent answer, or asks the app to try again shortly. Normal use looks the same."
+  },
+  {
+   "id": "2026-11-15.715",
+   "date": "2026-12-28",
+   "title": "Saved places and notes: private files",
+   "text": "Each account's saved places, alerts and notes are now stored in files only the server itself can read, and older ones are tightened the next time they are saved. Nothing changes in how the app looks or works."
   }
  ]
 }
