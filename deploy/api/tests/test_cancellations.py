@@ -3,11 +3,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import cancellations as C
 
 SX = b"""<Siri xmlns="http://www.siri.org.uk/siri"><ServiceDelivery><SituationExchangeDelivery><Situations>
-<PtSituationElement><SituationNumber>1</SituationNumber><Progress>open</Progress><Summary>Cancelled</Summary>
+<PtSituationElement><SituationNumber>1</SituationNumber><Progress>open</Progress><Consequences><Consequence><Condition>cancelled</Condition></Consequence></Consequences>
  <Affects><Operators><AffectedOperator><OperatorRef>AAA</OperatorRef></AffectedOperator></Operators>
  <VehicleJourneys>
-  <AffectedVehicleJourney><LineRef>10</LineRef><OriginRef>S1</OriginRef><OriginAimedDepartureTime>2026-12-28T07:10:00Z</OriginAimedDepartureTime></AffectedVehicleJourney>
-  <AffectedVehicleJourney><LineRef>11</LineRef><OriginRef>S9</OriginRef><OriginAimedDepartureTime>2026-12-28T08:00:00Z</OriginAimedDepartureTime></AffectedVehicleJourney>
+  <AffectedVehicleJourney><LineRef>10</LineRef><Origins></Origins><Calls><Call><StopPointRef>S2</StopPointRef><Order>2</Order></Call><Call><StopPointRef>S1</StopPointRef><Order>1</Order></Call></Calls><OriginAimedDepartureTime>2026-12-28T07:10:00Z</OriginAimedDepartureTime></AffectedVehicleJourney>
+  <AffectedVehicleJourney><LineRef>11</LineRef><Calls><Call><StopPointRef>S9</StopPointRef><Order>1</Order></Call></Calls><OriginAimedDepartureTime>2026-12-28T08:00:00Z</OriginAimedDepartureTime></AffectedVehicleJourney>
  </VehicleJourneys></Affects></PtSituationElement>
 </Situations></SituationExchangeDelivery></ServiceDelivery></Siri>"""
 
