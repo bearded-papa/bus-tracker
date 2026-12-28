@@ -2449,6 +2449,12 @@
    "date": "2026-12-27",
    "title": "Live buses: answers are read with a limit",
    "text": "The server now reads at most a set amount from the bus data service for one live-bus answer, and only lets a few of those calls run at the same moment. If it is busy it shows the last recent answer, or asks the app to try again shortly. Normal use looks the same."
+  },
+  {
+   "id": "2026-11-15.713",
+   "date": "2026-12-28",
+   "title": "Two-factor sign-in: your password to start",
+   "text": "Setting up two-factor sign-in now asks for your password first, so someone using a phone you left signed in cannot switch it on for you. Turning it off and making new backup codes already needed your password and a code."
   }
  ]
 }

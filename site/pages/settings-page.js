@@ -321,10 +321,12 @@ export function initSettings(dep){
       }
       tc.append(mk('small','setnote','Adds a second step when you sign in: a 6-digit code from an authenticator app such as Google Authenticator or Aegis. Off until you turn it on, and you get backup codes in case you lose your phone.'));tc.lastChild.style.display='block';
       const bar=mk('div','setbar'),on=mk('button','jmain','Set up…');on.type='button';bar.append(on);tc.append(bar);
-      on.onclick=async()=>{
-        on.disabled=true;
+      on.onclick=()=>{
+        tc.replaceChildren(mk('b','','Set up two-factor sign-in'),mk('small','setnote','Type your password to start.'));tc.lastChild.style.display='block';
+        const pw0=cin('Password','password'),b0=mk('div','setbar'),go0=mk('button','jmain','Continue'),no0=mk('button','','Cancel');go0.type=no0.type='button';b0.append(go0,no0);tc.append(pw0,b0);no0.onclick=drawTfa;
+        go0.onclick=async()=>{go0.disabled=true;
         try{
-          const [info,qr]=await Promise.all([api('POST','/auth/2fa/begin',{}),import('./qr.js')]);
+          const [info,qr]=await Promise.all([api('POST','/auth/2fa/begin',{password:pw0.value}),import('./qr.js')]);
           tc.replaceChildren(mk('b','','Set up two-factor sign-in'));
           tc.append(mk('small','setnote','1. In your authenticator app choose to add an account and scan this code.'));tc.lastChild.style.display='block';
           const qb=mk('div','tfaqr');qb.innerHTML=qr.qrSvg(info.uri,220);tc.append(qb);
@@ -333,7 +335,7 @@ export function initSettings(dep){
           tc.append(mk('small','setnote','2. Type the 6-digit code the app shows now, to check it works.'));tc.lastChild.style.display='block';
           const cd=cin('6-digit code');cd.inputMode='numeric';cd.maxLength=7;const b2=mk('div','setbar'),ok=mk('button','jmain','Turn on'),no=mk('button','','Cancel');ok.type=no.type='button';b2.append(ok,no);tc.append(cd,b2);
           no.onclick=drawTfa;ok.onclick=async()=>{ok.disabled=true;try{const r=await api('POST','/auth/2fa/enable',{code:cd.value});me.tfa=true;me.backup_left=r.user.backup_left;showCodes(r.codes,()=>{show('Two-factor sign-in is on.',true);drawTfa()})}catch(e){tmsg(tc,apiErr(e));ok.disabled=false}};
-        }catch(e){show(apiErr(e),false);on.disabled=false}
+        }catch(e){tmsg(tc,apiErr(e));go0.disabled=false}};
       };
     };
     drawTfa();
