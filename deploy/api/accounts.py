@@ -410,6 +410,8 @@ def end_session(token):
 
 
 def end_all(uid, keep=None):
+    """Sign an account out everywhere except the session in keep. With no session to keep (an admin's reset, switching the account off) its API keys go too."""
+    if keep is None: drop_api_keys(uid)
     with LOCK:
         s = _read("sessions.json", {})
         s = {k: v for k, v in s.items() if v["uid"] != uid or k == _tok(keep or "")}
@@ -467,6 +469,9 @@ def end_everyone(keep=None):
     with LOCK:
         k = _tok(keep or "")
         _write("sessions.json", {t: v for t, v in _read("sessions.json", {}).items() if t == k})
+        us = users()
+        held = [u.pop("api_keys") for u in us if "api_keys" in u]
+        if held: _write("users.json", {"users": us})
 
 
 def set_limits(uid, new):
@@ -534,3 +539,56 @@ def rename(uid, name):
     with LOCK:
         if any(u["name"].lower() == name.lower() and u["id"] != uid for u in users()): raise ValueError("That user name is taken")
         return _update(uid, name=name)
+
+
+# ----- API keys: read-only access for other apps and scripts, without the account password. Only a hash of each key is stored. -----
+KEY_PREFIX = "btk_"
+MAX_API_KEYS = 10
+
+
+def api_keys(uid):
+    """The account's keys as the Settings page lists them: never the key itself, nor its hash."""
+    return [{"id": k["id"], "name": k["name"], "made": k["made"], "used": k.get("used", 0)} for k in (get(uid) or {}).get("api_keys") or []]
+
+
+def new_api_key(uid, name):
+    """Make a key and return it. This is the only time it can be read."""
+    name = " ".join(str(name or "").split())[:40]
+    if not name: raise ValueError("Give the key a name, so you know what uses it")
+    key = KEY_PREFIX + secrets.token_urlsafe(32)
+
+    def add(u):
+        if u.get("demo"): raise ValueError("Not available for this account")
+        have = u.get("api_keys") or []
+        if len(have) >= MAX_API_KEYS: raise ValueError(f"An account can have {MAX_API_KEYS} keys. Remove one first.")
+        u["api_keys"] = have + [{"id": secrets.token_hex(4), "name": name, "hash": _tok(key), "made": int(time.time())}]
+    _set_user(uid, add)
+    return key
+
+
+def drop_api_key(uid, kid):
+    _set_user(uid, lambda u: u.__setitem__("api_keys", [k for k in u.get("api_keys") or [] if k["id"] != kid]))
+
+
+def drop_api_keys(uid):
+    with LOCK:
+        if (get(uid) or {}).get("api_keys"): _set_user(uid, lambda u: u.pop("api_keys", None))
+
+
+def user_for_api_key(key):
+    """The account a key belongs to, or None. Notes the day it was last used."""
+    if not str(key or "").startswith(KEY_PREFIX): return None
+    h = _tok(key)
+    for u in users():
+        for k in u.get("api_keys") or []:
+            if not hmac.compare_digest(k["hash"], h): continue
+            if u.get("disabled") or u.get("pending") or u.get("demo"): return None
+            now = int(time.time())
+            if now - k.get("used", 0) >= 86400:
+                def note(x):
+                    for y in x.get("api_keys") or []:
+                        if y["id"] == k["id"]: y["used"] = now
+                try: _set_user(u["id"], note)
+                except (DataFolderError, ValueError): pass
+            return u
+    return None

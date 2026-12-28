@@ -54,6 +54,7 @@ export function initSettings(dep){
     all('🔔','t-green','Notifications','Gotify, ntfy, Telegram, Pushover, email and how to send',()=>goto('notifications'));
     all('⏱','t-amber','Alert settings','Timing, quiet hours, priorities and defaults',()=>goto('alerts'));
     all('📱','t-purple','Preferences','Theme, walking pace, clock and text size',()=>goto('device'));
+    if(signedIn)all('🔑','t-teal','API keys','Let your own apps read your bus times',()=>goto('apikeys'));
     all('💾','t-rose','Data and backup','Back up, restore and data health',()=>goto('data'));
     const more=group(d,'Elsewhere in the app');
     more('🧭','t-green','Set-up guide','Run the first-time set-up again',()=>{if(typeof closePage==='function')closePage();if(typeof wizReplay==='function')wizReplay()});
@@ -65,6 +66,7 @@ export function initSettings(dep){
     if(adminMode()){if(!isAdmin()){note(d,'Only admins can see this page.');return}
       if(sub==='people')return drawPeople(d);if(sub==='keys')return drawKeys(d);if(sub==='logs')return drawLogsSettings(d);return drawAdminHub(d)}
     if(sub==='account')return drawAccount(d);
+    if(sub==='apikeys')return drawApiKeys(d);
     if(sub==='notifications')return drawNotifications(d);
     if(sub==='alerts')return drawAlertsSettings(d);
     if(sub==='device')return drawDeviceSettings(d);
@@ -340,6 +342,37 @@ export function initSettings(dep){
     };
     drawTfa();
     d.append(res);
+  }
+
+  // Settings > API keys: lets another app or a script read your bus times and saved places without your password. Read-only.
+  async function drawApiKeys(d){
+    hero(d,'🔑','API keys','Let your other apps and scripts read your bus times, without your password.','t-teal');scope(d,'srv','Kept on the server for your account.');
+    if(!dep.API()){note(d,'The server cannot be reached right now.');return}
+    let me=dep.me&&dep.me();
+    if(!me){try{me=(await api('GET','/auth/status')).user}catch(e){}}
+    if(!me){note(d,'Sign in to make a key.');return}
+    if(me.demo){note(d,'Not available in the demo.');return}
+    const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+    const res=mk('div','setres');res.hidden=true;const show=(t,ok)=>{res.hidden=false;res.textContent=t;res.className='setres '+(ok?'stok':'stbad')};
+    const kc=mk('div','wncard tfa');d.append(kc,res);
+    const small=t=>{const e=mk('small','setnote',t);e.style.display='block';return e};
+    const drawKeys=(keys,fresh)=>{
+      kc.replaceChildren(mk('b','','Your keys'),small('A key lets another app or a script read your next buses, leave times, saved places and shifts without your password. It cannot change anything. Give each thing its own key, so you can remove one and keep the others.'));
+      if(fresh){
+        kc.append(mk('div','tfawarn','Copy your new key now. It is shown only once.'),mk('div','tfakey',fresh));
+        const bar=mk('div','setbar'),cp=mk('button','jmain','Copy key');cp.type='button';cp.onclick=async()=>{try{await navigator.clipboard.writeText(fresh);cp.textContent='Copied'}catch(e){cp.textContent='Select and copy it by hand'}};bar.append(cp);kc.append(bar);
+        kc.append(small('Send it as the header “Authorization: Bearer” followed by the key.'));
+      }
+      const day=t=>new Date(t*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+      keys.forEach(k=>{const r=mk('div','setbar');r.style.alignItems='center';const t=mk('span','',k.name);t.style.flex='1';t.append(small('Made '+day(k.made)+(k.used?' · last used '+day(k.used):' · not used yet')));
+        const rm=mk('button','','Remove');rm.type='button';rm.setAttribute('aria-label','Remove the key '+k.name);
+        rm.onclick=async()=>{if(rm.textContent==='Remove'){rm.textContent='Tap again to remove';return}rm.disabled=true;try{drawKeys((await api('DELETE','/auth/api-keys/'+k.id)).keys)}catch(e){show(String(e&&(e.detail||e.message)||e),false);rm.disabled=false}};
+        r.append(t,rm);kc.append(r)});
+      const nm=mk('input','jin');nm.placeholder='What will use it, e.g. Home screen';nm.setAttribute('aria-label','Name for the new key');nm.maxLength=40;nm.style.marginTop='8px';
+      const add=mk('button','jmain','Make a key');add.type='button';const bar=mk('div','setbar');bar.append(add);kc.append(nm,bar);
+      add.onclick=async()=>{add.disabled=true;try{const r=await api('POST','/auth/api-keys',{name:nm.value});drawKeys(r.keys,r.key)}catch(e){show(String(e&&(e.detail||e.message)||e),false);add.disabled=false}};
+    };
+    drawKeys([]);api('GET','/auth/api-keys').then(r=>drawKeys(r.keys)).catch(e=>show(String(e&&(e.detail||e.message)||e),false));
   }
 
   // Settings > Alerts: when alerts fire and how loudly. Every setting shows its default; Reset section and Reset all put them back.

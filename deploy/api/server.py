@@ -1508,6 +1508,10 @@ def leave_list(n, now, nowdt):
     return {"items": out[:n], "now": now}
 
 
+# What an API key may read (GET only). Each is a plain read of the key owner's own data or of bus times; nothing that changes, sends or spends anything.
+KEY_PATHS = ("/api/next", "/api/next/near", "/api/next/leave", "/api/next/all", "/api/state", "/api/shifts")
+
+
 def next_near(la, lo, n, now, side=0):
     """The nearest-only widget: the stop nearest the phone (within 900 m, else the Home or Work stop for the time of day) with its next buses, the walk there,
     live or scheduled on each bus, whether it can still be caught, and the few warnings worth a line (leave-in, rain, last bus). Disruptions are no longer shown here (the owner, 23 Dec)."""
@@ -2043,6 +2047,12 @@ class H(BaseHTTPRequestHandler):
             if k == "bt_sess": return v
         return ""
 
+    def api_key(self):
+        """The key in "Authorization: Bearer btk_...", else "". Any other Authorization header (a proxy's own, say) is ignored."""
+        kind, _, v = (self.headers.get("Authorization") or "").strip().partition(" ")
+        v = v.strip()
+        return v if kind.lower() == "bearer" and v.startswith(accounts.KEY_PREFIX) else ""
+
     def set_cookie(self, token, clear=False, remember=True):
         secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
         age = "; Max-Age=0" if clear else f"; Max-Age={accounts.SESSION_DAYS * 86400}" if remember else ""   # not remembered: a browser-session cookie
@@ -2114,6 +2124,13 @@ class H(BaseHTTPRequestHandler):
             if not me: self.send_auth(401, {"error": "login"}); return True
             if me.get("demo") and path not in ("/api/auth/setup-progress",): self.send_auth(403, {"error": "Not available in the demo"}); return True
             try:
+                if path == "/api/auth/api-keys" and method == "GET": self.send_auth(200, {"keys": accounts.api_keys(me["id"])}); return True
+                if path == "/api/auth/api-keys" and method == "POST":
+                    name = str(self.body().get("name", "")); key = accounts.new_api_key(me["id"], name)
+                    accounts.audit(me["name"], "made an API key"); self.send_auth(200, {"key": key, "keys": accounts.api_keys(me["id"])}); return True
+                if path.startswith("/api/auth/api-keys/") and method == "DELETE":
+                    accounts.drop_api_key(me["id"], path.rsplit("/", 1)[-1]); accounts.audit(me["name"], "removed an API key")
+                    self.send_auth(200, {"keys": accounts.api_keys(me["id"])}); return True
                 if path == "/api/auth/password" and method == "POST":
                     b = self.body(); u = accounts.verify(me["name"], str(b.get("old", "")), self.client_ip())
                     if not u: self.send_auth(400, {"error": "Your current password is wrong"}); return True
@@ -2207,6 +2224,12 @@ class H(BaseHTTPRequestHandler):
             self.send_response(code); self.send_header("Content-Type", "application/xml" if code == 200 else "text/plain"); self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data); return
         if not path.startswith("/api/") or (path == "/api/health" and method == "GET"): return getattr(self, "_do_" + method)()   # health needs no sign-in (the container healthcheck has none)
+        given = self.api_key()
+        if given:   # an API key stands in for a signed-in person, for the few reading calls below and nothing else
+            if method != "GET" or path not in KEY_PATHS: return self.send_auth(403, {"error": "An API key can only read. This call is not open to it."})
+            me = accounts.user_for_api_key(given)
+            if not me: return self.send_auth(401, {"error": "That API key is not valid"})
+            with as_user(me): return self._do_GET()
         if self.cross_site(method): return self.send_auth(403, {"error": "Blocked: this request came from another site"})
         if self.auth_call(method): return
         me = accounts.user_for(self.cookie_token())
