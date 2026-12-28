@@ -2479,6 +2479,12 @@
    "date": "2026-12-28",
    "title": "Settings sync: room for a long list of read messages",
    "text": "The web server in front of the app now lets settings and shift lists be up to about 30 kB, as the app itself already allowed, instead of stopping them at 16 kB. Everything else keeps the smaller limit."
+  },
+  {
+   "id": "2026-11-15.717",
+   "date": "2026-12-28",
+   "title": "Train timetable upload: too many files is refused",
+   "text": "A timetable zip that holds thousands of tiny files is now refused straight away, before the server looks through it, and the time limit also covers finding the right files. A normal timetable zip is read as before, and a refused one leaves the timetable already in use untouched."
   }
  ]
 }

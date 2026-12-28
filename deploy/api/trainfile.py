@@ -61,6 +61,7 @@ def inspect():
     t0 = time.time(); rep = {"at": int(t0), "size": 0, "members": []}
     try:
         p = _path(); rep["size"] = os.path.getsize(p)
+        ziplimit.check_members(p)       # too many entries: refused before the zip is opened
         with zipfile.ZipFile(p) as z:
             infos = z.infolist()
             rep["members"] = [{"name": i.filename, "bytes": i.file_size, "packed": i.compress_size} for i in infos[:40]]

@@ -99,6 +99,33 @@ class Index(unittest.TestCase):
         self.assertEqual([f for f in os.listdir(self.tmp) if f.startswith("big")], [])
         self.assertEqual(ti.build(self.zip, out)["schedules"], 5)     # and the normal build still works
 
+    def test_a_zip_of_thousands_of_tiny_files_is_refused_before_it_is_scanned_and_the_old_index_stays(self):
+        import ziplimit
+        out = self.tmp + "/keep.sqlite"; ti.build(self.zip, out); before = open(out, "rb").read()
+        many = self.tmp + "/many.zip"
+        with zipfile.ZipFile(many, "w") as z:
+            for k in range(ziplimit.MAX_MEMBERS + 50): z.writestr("f%d.txt" % k, "")
+        self.assertGreater(ziplimit.entry_count(many), ziplimit.MAX_MEMBERS)
+        with self.assertRaises(ziplimit.Limit): ti.build(many, out)
+        self.assertEqual(open(out, "rb").read(), before)                  # the index already in use is untouched
+        self.assertEqual([f for f in os.listdir(self.tmp) if f.endswith(".part")], [])
+        zz = zipfile.ZipFile(many)                                         # and a caller that already has the zip open is stopped in discovery too
+        with self.assertRaises(ziplimit.Limit): ti.find_files(zz)
+        with self.assertRaises(ziplimit.Limit): ti.find_files(zipfile.ZipFile(self.zip), time.time() - 1)
+        self.assertEqual(ti.build(self.zip, out)["schedules"], 5)         # a normal zip still builds
+
+    def test_a_failed_background_build_keeps_the_old_index_and_says_why(self):
+        import ziplimit
+        os.environ["DATA_DIR"] = self.tmp;
+        out = ti.db_path(); os.makedirs(os.path.dirname(out), exist_ok=True)
+        ti.build(self.zip, out); before = open(out, "rb").read()
+        many = self.tmp + "/many2.zip"
+        with zipfile.ZipFile(many, "w") as z:
+            for k in range(ziplimit.MAX_MEMBERS + 5): z.writestr("g%d" % k, "")
+        ti._run(many, None)
+        self.assertEqual(open(out, "rb").read(), before)
+        self.assertIn("too many files", ti.status()["report"]["error"])
+
     def test_rdm_file_names_with_txt_extension(self):
         z0 = zipfile.ZipFile(self.zip); msn_t, mca_t = z0.read("RJTTF1.MSN"), z0.read("RJTTF1.MCA"); z0.close()
         zp = self.tmp + "/rdm.zip"
