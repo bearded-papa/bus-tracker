@@ -112,12 +112,14 @@ BUILD_MAX_BYTES = 6 * 1024 ** 3     # most bytes that may really unpack from an 
 BUILD_MAX_SECONDS = 3600            # and the longest the build may run
 
 
-def find_files(z):
+def find_files(z, deadline=None):
     """{'MSN': info, 'MCA': info}. The RDM zip names its files like RJTTF053MSN.txt, older ones RJTTF053.MSN: match the name's last letters
     before any extension, then fall back to looking inside (the station file says 'msnf' in its header, the schedule file starts with HD)."""
     out = {}
     infos = [i for i in z.infolist() if not i.filename.endswith("/")]
+    if len(infos) > ziplimit.MAX_MEMBERS: raise ziplimit.Limit("The zip holds too many files (%d; at most %d are allowed)" % (len(infos), ziplimit.MAX_MEMBERS))
     for i in infos:
+        if deadline and time.time() > deadline: raise ziplimit.Limit("Looking through the zip took too long, so it was stopped")
         base = i.filename.rsplit("/", 1)[-1].upper()
         stem, _, ext = base.rpartition(".")
         for k in ("MSN", "MCA"):
@@ -125,6 +127,7 @@ def find_files(z):
     for i in infos:
         if len(out) == 2: break
         if i in out.values() or i.file_size < 1000: continue
+        if deadline and time.time() > deadline: raise ziplimit.Limit("Looking through the zip took too long, so it was stopped")
         with z.open(i) as f: head = f.read(2000)
         if "MSN" not in out and b"msnf" in head.lower(): out["MSN"] = i
         elif "MCA" not in out and head[:2] == b"HD" and b"\nBS" in head + b"\n": out["MCA"] = i
@@ -135,8 +138,9 @@ def build(zip_path, out_path, keep=None, progress=None):
     t0 = time.time(); rep = {"at": int(t0), "ok": False}
     tmp = out_path + ".part"
     if os.path.exists(tmp): os.remove(tmp)
+    ziplimit.check_members(zip_path)          # before the zip is opened: opening reads every entry's record
     z = zipfile.ZipFile(zip_path)
-    names = find_files(z)
+    names = find_files(z, t0 + BUILD_MAX_SECONDS)
     if "MSN" not in names or "MCA" not in names:
         raise ValueError("Could not find the station file (MSN) and the schedule file (MCA) in the zip; its files are " + ", ".join(i.filename for i in z.infolist()[:12]))
     left = [BUILD_MAX_BYTES]; deadline = t0 + BUILD_MAX_SECONDS   # real unpacked bytes and time, shared by both files

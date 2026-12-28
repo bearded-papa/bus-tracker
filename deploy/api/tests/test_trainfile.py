@@ -47,6 +47,14 @@ class TrainFile(unittest.TestCase):
         rep = trainfile.status()["report"]
         self.assertTrue("error" in rep or "note" in rep, rep)
 
+    def test_scan_refuses_a_zip_with_too_many_entries(self):
+        import ziplimit
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for k in range(ziplimit.MAX_MEMBERS + 20): z.writestr("e%d" % k, "")
+        data = buf.getvalue(); trainfile.save(io.BytesIO(data), len(data)); trainfile.start(); self.wait()
+        self.assertIn("too many files", trainfile.status()["report"]["error"])
+
     def test_rejects_non_zip_and_bad_size(self):
         with self.assertRaises(ValueError): trainfile.save(io.BytesIO(b"x" * 500), 500)
         with self.assertRaises(ValueError): trainfile.save(io.BytesIO(b""), 5)
