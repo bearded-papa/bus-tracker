@@ -21,7 +21,7 @@ Environment:
   PUBLIC_URL       the address you open the bus tracker at (e.g. https://bus.example.com); alerts then carry a link
   ALERT_LEAD_SECONDS (default 180), POLL_SECONDS (default 10)
 """
-import accounts, areas, disruptions, history, places, providers, safeurl, trainfile, trainindex, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import accounts, areas, cancellations, disruptions, history, places, providers, safeurl, trainfile, trainindex, trains, updatecheck, webpush, weather, re, datetime, json, math, os, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -320,7 +320,7 @@ def status_info(force_update=False):
                "commute_err": {"t": COMMUTE_ERR[0], "m": COMMUTE_ERR[1]}, "commute_log": COMMUTE_LOG[-40:], "notify_log": NOTIFY_LOG[-20:], "alert_log": ALERT_LOG[-30:], "alert_err": {"t": ALERT_ERR[0], "m": ALERT_ERR[1]}, "tt_log": TT_LOG[-8:],
                "weather": dict(weather.STATS), "widget": dict(nextbus.STATS), "places": places.stats(), "map_builds": areas.build_history()[-5:], "counts": counts, "shape_files": nshp,
                "trains": {"file": trainfile.status().get("have", False), "age_days": trainfile.age_days(), "index": trainindex.status(), "inbox": trainfile.inbox_status()},
-               "routes": {n: providers.available(n) for n in ("telegram", "pushover", "email")}, "history": history.brief(),
+               "routes": {n: providers.available(n) for n in ("telegram", "pushover", "email")}, "history": history.brief(), "cancellations": cancellations.brief(),
                "paused": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
                "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), "public_url": bool(PUBLIC)}}
     return out
@@ -638,6 +638,20 @@ def journeys_view():
 areas.init(DATA, TT_PATH, KEY, log); places.init(DATA, log)
 disruptions.init(KEY, log)
 
+
+def _cancel_ids():
+    timetable(); return TT.stops or None
+
+
+def _cancel_seen(route, origin, aimed):
+    """Did the bus record see this trip running? 'seen' (it did), 'none' (it did not), 'n/a' (the recorder is off)."""
+    if not history.ENABLED: return "n/a"
+    r = history.conn().execute("SELECT 1 FROM runs WHERE lower(route)=? AND origin=? AND aimed BETWEEN ? AND ? LIMIT 1", (route.lower(), origin, aimed - 120, aimed + 120)).fetchone()
+    return "seen" if r else "none"
+
+
+cancellations.init(DATA, KEY, log, _cancel_ids, _cancel_seen)
+
 # ---------- keys typed into the app (admin, Settings > Keys): a stored value wins over the stack variable ----------
 KEYS_FILE = os.path.join(DATA, "keys.json")
 KEY_ENV = {"bods": KEY, "os": OSKEY, "ors": ORSKEY, "telegram": os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(), "pushover": os.environ.get("PUSHOVER_APP_TOKEN", "").strip(),
@@ -662,7 +676,7 @@ def keys_apply():
     KEY, OSKEY, ORSKEY = st["bods"] or KEY_ENV["bods"], st["os"] or KEY_ENV["os"], st["ors"] or KEY_ENV["ors"]
     PUBLIC = (st["public_url"] or KEY_ENV["public_url"]).rstrip("/")
     for n in providers.KEYS: providers.set_token(n, st[n] or KEY_ENV[n])
-    areas.KEY = KEY; disruptions.KEY = KEY
+    areas.KEY = KEY; disruptions.KEY = KEY; cancellations.KEY = KEY
 
 
 def keys_view():
@@ -2207,7 +2221,7 @@ class H(BaseHTTPRequestHandler):
             return self.send_auth(404, {"error": "The bus record is switched off on this server"})
         if path.startswith("/api/trainfile") and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can manage the train timetable file"})
-        if (path in ("/api/status", "/api/shape-report") or (path == "/api/settings" and method == "POST" and self.logs_change())) and not me.get("admin"):
+        if (path in ("/api/status", "/api/shape-report", "/api/cancellations") or (path == "/api/settings" and method == "POST" and self.logs_change())) and not me.get("admin"):
             return self.send_auth(403, {"error": "Only an admin can see the status and logs"})
         with as_user(me): return getattr(self, "_do_" + method)()
 
@@ -2331,6 +2345,7 @@ class H(BaseHTTPRequestHandler):
             code, body = trains.view((qs.get("crs") or [""])[0], kd, ka, (qs.get("arrivals") or ["0"])[0] == "1", to=(qs.get("to") or [""])[0], off=(qs.get("off") or ["0"])[0])
             return self.send(code, body)
         if self.path.split("?")[0] == "/api/disruptions": return self.send(200, disruptions.view())
+        if self.path.split("?")[0] == "/api/cancellations": return self.send(200, cancellations.sample())
         if self.path.split("?")[0] == "/api/weather":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: la, lo = float(qs["lat"][0]), float(qs["lon"][0])
@@ -2888,6 +2903,7 @@ if __name__ == "__main__":
     threading.Thread(target=train_age_loop, daemon=True).start()
     threading.Thread(target=train_inbox_loop, daemon=True).start()
     threading.Thread(target=disruptions.loop, daemon=True).start()
+    threading.Thread(target=cancellations.loop, daemon=True).start()
     threading.Thread(target=updatecheck.loop, daemon=True).start()
     threading.Thread(target=providers.tg_loop, args=(tg_connected,), daemon=True).start()
     threading.Thread(target=warm_shapes, daemon=True).start()
