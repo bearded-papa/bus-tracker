@@ -3,6 +3,7 @@ small SQLite file, then answer "which trains leave station A on this date after 
 (a cancellation beats an overlay, which beats a new/permanent schedule of the same train, per date and weekday).
 Only trains that call at a station inside the installed map areas are kept (all trains when no areas are installed)."""
 import datetime, json, os, re, sqlite3, threading, time, zipfile
+import ziplimit
 
 _L = threading.Lock()
 _ST = {"busy": False, "msg": ""}
@@ -107,6 +108,10 @@ def _rollover(calls):
     return calls
 
 
+BUILD_MAX_BYTES = 6 * 1024 ** 3     # most bytes that may really unpack from an uploaded timetable zip while building the index
+BUILD_MAX_SECONDS = 3600            # and the longest the build may run
+
+
 def find_files(z):
     """{'MSN': info, 'MCA': info}. The RDM zip names its files like RJTTF053MSN.txt, older ones RJTTF053.MSN: match the name's last letters
     before any extension, then fall back to looking inside (the station file says 'msnf' in its header, the schedule file starts with HD)."""
@@ -134,7 +139,16 @@ def build(zip_path, out_path, keep=None, progress=None):
     names = find_files(z)
     if "MSN" not in names or "MCA" not in names:
         raise ValueError("Could not find the station file (MSN) and the schedule file (MCA) in the zip; its files are " + ", ".join(i.filename for i in z.infolist()[:12]))
-    with z.open(names["MSN"]) as f: tip, cname = parse_msn(f)
+    left = [BUILD_MAX_BYTES]; deadline = t0 + BUILD_MAX_SECONDS   # real unpacked bytes and time, shared by both files
+    try: return _build(z, names, tmp, out_path, keep, progress, t0, rep, left, deadline)
+    except BaseException:
+        try: os.remove(tmp)
+        except OSError: pass
+        raise
+
+
+def _build(z, names, tmp, out_path, keep, progress, t0, rep, left, deadline):
+    with z.open(names["MSN"]) as f: tip, cname = parse_msn(ziplimit.Capped(f, BUILD_MAX_BYTES, deadline, left))
     rep["stations"] = len(cname); rep["tiplocs"] = len(tip)
     if not cname: raise ValueError("No stations found in the .MSN file")
     db = sqlite3.connect(tmp)
@@ -146,7 +160,7 @@ def build(zip_path, out_path, keep=None, progress=None):
     st, n, ncall, stps, sid = {}, 0, 0, {}, 0
     sb, cb = [], []
     with z.open(names["MCA"]) as f:
-        for c, calls in parse_mca(f, tip, keep, st):
+        for c, calls in parse_mca(ziplimit.Capped(f, BUILD_MAX_BYTES, deadline, left), tip, keep, st):
             sid += 1; calls = _rollover(calls)
             sb.append((sid, c.uid, c.stp, c.d1, c.d2, c.dow, c.toc, c.head, len(calls)))
             cb.extend((sid, i, x[0], x[1], x[2], x[3]) for i, x in enumerate(calls))

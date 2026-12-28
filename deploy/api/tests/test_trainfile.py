@@ -35,6 +35,18 @@ class TrainFile(unittest.TestCase):
         self.assertEqual(r["schedule_dates_yymmdd"], ["261117", "270101"]); self.assertEqual(r["stp_indicators"], {"P": 1})
         self.assertEqual(r["members"][0]["name"], "RJTTF123.MCA")
 
+    def test_scan_stops_at_the_real_unpacked_size(self):
+        data = cif_zip(); trainfile.save(io.BytesIO(data), len(data)); old = trainfile.MAX_READ
+        try:
+            trainfile.MAX_READ = 300          # the zip's own sizes are under this only if they lie; the real bytes are over it
+            real = zipfile.ZipFile(io.BytesIO(data)).infolist()
+            self.assertTrue(real[0].file_size > 0)
+            trainfile.MAX_READ = max(1, real[0].file_size // 2) if len(real) == 1 else 300
+            trainfile.start(); self.wait()
+        finally: trainfile.MAX_READ = old
+        rep = trainfile.status()["report"]
+        self.assertTrue("error" in rep or "note" in rep, rep)
+
     def test_rejects_non_zip_and_bad_size(self):
         with self.assertRaises(ValueError): trainfile.save(io.BytesIO(b"x" * 500), 500)
         with self.assertRaises(ValueError): trainfile.save(io.BytesIO(b""), 5)
