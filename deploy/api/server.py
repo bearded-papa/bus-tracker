@@ -10,6 +10,7 @@ Environment:
   BODS_API_KEY     key for the live bus feed (same variable the nginx container uses)
   OS_API_KEY       optional: OS Data Hub key (free OpenData plan, OS Names API added) so the search box can find streets and places
   ORS_API_KEY      optional: free openrouteservice.org key, used only as a fallback for walks if the OpenStreetMap router (OSRM, no key) is down
+  VALHALLA_URL     optional (or type it in Settings, Keys): address of your own Valhalla routing server (e.g. http://valhalla:8002). When set, walks try it first (pedestrian, 4.5 km/h), then OSRM, then openrouteservice
   GOTIFY_URL       e.g. https://gotify.example.com   (alerts are pushed here)
   GOTIFY_TOKEN     a Gotify application token
   NTFY_URL         optional, e.g. https://ntfy.example.com   (a test: every alert is also sent here)
@@ -36,6 +37,7 @@ TT_PATH = os.environ.get("TIMETABLE", "/site/data/timetable.json")
 KEY = os.environ.get("BODS_API_KEY", "")
 OSKEY = os.environ.get("OS_API_KEY", "")
 ORSKEY = os.environ.get("ORS_API_KEY", "")
+VALHALLA = os.environ.get("VALHALLA_URL", "").strip().rstrip("/")
 GURL = os.environ.get("GOTIFY_URL", "").rstrip("/")
 GTOK = os.environ.get("GOTIFY_TOKEN", "")
 NURL = os.environ.get("NTFY_URL", "").rstrip("/")
@@ -179,9 +181,10 @@ try:
     with open(WALK_FILE) as _f: WALK_CACHE = json.load(_f)
 except (OSError, ValueError): WALK_CACHE = {}
 # Cache keys carry a version so routes from an older router (or older logic) are ignored.
-WALK_CACHE = {k: v for k, v in WALK_CACHE.items() if k.startswith("v3:")}
+# "v4:" routes come from Valhalla and are only looked up while VALHALLA_URL is set, so turning it on replaces the old routes.
+WALK_CACHE = {k: v for k, v in WALK_CACHE.items() if k.startswith(("v3:", "v4:"))}
 START_T = time.time()
-WALK_STATS = {n: {"ok": 0, "fail": 0, "last_ok": 0, "last_err": "", "last_err_t": 0} for n in ("osrm", "openrouteservice")}
+WALK_STATS = {n: {"ok": 0, "fail": 0, "last_ok": 0, "last_err": "", "last_err_t": 0} for n in ("valhalla", "osrm", "openrouteservice")}
 
 # Saving the walk cache: done outside LOCK (so other requests never wait for the file write) and at most once every
 # WALK_SAVE_EVERY seconds. A miss inside that gap schedules one later save, so the newest entries are not left unsaved.
@@ -232,6 +235,33 @@ def _walk_steps(rt):
     except (TypeError, ValueError, AttributeError): return []
     return out[:30]
 
+def _poly6(txt):
+    """Decode a Valhalla polyline6 string to [[lat, lon], ...]."""
+    out, i, lat, lon = [], 0, 0, 0
+    while i < len(txt):
+        for axis in (0, 1):
+            sh = res = 0
+            while True:
+                b = ord(txt[i]) - 63; i += 1
+                res |= (b & 0x1f) << sh; sh += 5
+                if b < 0x20: break
+            d = ~(res >> 1) if res & 1 else res >> 1
+            if axis == 0: lat += d
+            else: lon += d
+        out.append([round(lat / 1e6, 5), round(lon / 1e6, 5)])
+    return out
+
+def _walk_valhalla(a, b, c, d): return _walk_valhalla_at(VALHALLA, a, b, c, d)
+
+def _walk_valhalla_at(base, a, b, c, d):
+    body = {"locations": [{"lat": a, "lon": b}, {"lat": c, "lon": d}], "costing": "pedestrian",
+            "costing_options": {"pedestrian": {"walking_speed": 4.5}}, "directions_options": {"units": "kilometers"}}
+    req = urllib.request.Request(base + "/route", data=json.dumps(body).encode(), headers={"User-Agent": "bus-tracker-api/1.0", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=8) as r: data = json.load(r)
+    trip = data["trip"]; leg = trip["legs"][0]
+    steps = [[str(m.get("instruction") or "Continue")[:80], int(round(float(m.get("length", 0)) * 1000))] for m in leg.get("maneuvers", [])][:30]
+    return _poly6(leg["shape"])[:400], float(trip["summary"]["length"]) * 1000, float(trip["summary"]["time"]), steps
+
 def _walk_ors(a, b, c, d):
     url = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking?" + urllib.parse.urlencode(
         {"api_key": ORSKEY, "start": "%.6f,%.6f" % (b, a), "end": "%.6f,%.6f" % (d, c)})
@@ -243,7 +273,7 @@ def walk_route(a, b, c, d):
     """Walking route from (lat a, lon b) to (lat c, lon d). Returns (status, body). The key never leaves this container."""
     if not all(49 < v < 61 for v in (a, c)) or not all(-9 < v < 3 for v in (b, d)): return 400, {"error": "outside the UK"}
     if dist_m(a, b, c, d) > WALK_MAX_M: return 400, {"error": "too far to walk"}
-    k = "v3:" + ",".join("%.5f" % v for v in (a, b, c, d))
+    k = ("v4:" if VALHALLA else "v3:") + ",".join("%.5f" % v for v in (a, b, c, d))
     with LOCK:
         hit = WALK_CACHE.get(k)
         if hit: return 200, hit
@@ -254,8 +284,9 @@ def walk_route(a, b, c, d):
         if len(WALK_MIN) >= WALK_MAX_PER_MIN: return 429, {"error": "too many walking routes this minute"}
         WALK_DAY[1] += 1; WALK_MIN.append(now)
     line = None
-    for name, fn in (("osrm", _walk_osrm), ("openrouteservice", _walk_ors)):
+    for name, fn in (("valhalla", _walk_valhalla), ("osrm", _walk_osrm), ("openrouteservice", _walk_ors)):
         if name == "openrouteservice" and not ORSKEY: continue
+        if name == "valhalla" and not VALHALLA: continue
         try:
             line, dist, dur, steps = fn(a, b, c, d)
             if len(line) < 2: raise ValueError("empty route")
@@ -322,7 +353,7 @@ def status_info(force_update=False):
                "trains": {"file": trainfile.status().get("have", False), "age_days": trainfile.age_days(), "index": trainindex.status(), "inbox": trainfile.inbox_status()},
                "routes": {n: providers.available(n) for n in ("telegram", "pushover", "email")}, "history": history.brief(), "cancellations": cancellations.brief(),
                "paused": {"on": paused(), "until": (STATE.get("settings") or {}).get("pause") or 0},
-               "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), "public_url": bool(PUBLIC)}}
+               "keys": {"bods": bool(KEY), "os": bool(OSKEY), "ors": bool(ORSKEY), "valhalla": bool(VALHALLA), "gotify": bool(gurl() and gtok()), "ntfy": bool(nurl() and ntopic()), "public_url": bool(PUBLIC)}}
     return out
 
 
@@ -654,13 +685,13 @@ cancellations.init(DATA, KEY, log, _cancel_ids, _cancel_seen)
 
 # ---------- keys typed into the app (admin, Settings > Keys): a stored value wins over the stack variable ----------
 KEYS_FILE = os.path.join(DATA, "keys.json")
-KEY_ENV = {"bods": KEY, "os": OSKEY, "ors": ORSKEY, "telegram": os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(), "pushover": os.environ.get("PUSHOVER_APP_TOKEN", "").strip(),
+KEY_ENV = {"bods": KEY, "os": OSKEY, "ors": ORSKEY, "valhalla": VALHALLA, "telegram": os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(), "pushover": os.environ.get("PUSHOVER_APP_TOKEN", "").strip(),
            "smtp_host": os.environ.get("SMTP_HOST", "").strip(), "smtp_port": os.environ.get("SMTP_PORT", "").strip(), "smtp_user": os.environ.get("SMTP_USER", "").strip(), "smtp_pass": os.environ.get("SMTP_PASS", ""), "smtp_from": os.environ.get("SMTP_FROM", "").strip(),
            "rail_ldb": os.environ.get("RAIL_LDB_KEY", "").strip(), "rail_arr": os.environ.get("RAIL_ARR_KEY", "").strip(), "rail_svc": os.environ.get("RAIL_SVC_KEY", "").strip(),
            "public_url": PUBLIC if "PUBLIC" in globals() else os.environ.get("PUBLIC_URL", "").rstrip("/")}
 
 
-KEY_PLAIN = ("public_url", "smtp_host", "smtp_port", "smtp_user", "smtp_from")   # shown back on the page (not secrets)
+KEY_PLAIN = ("public_url", "valhalla", "smtp_host", "smtp_port", "smtp_user", "smtp_from")   # shown back on the page (not secrets)
 
 
 def keys_stored():
@@ -671,10 +702,11 @@ def keys_stored():
 
 
 def keys_apply():
-    global KEY, OSKEY, ORSKEY, PUBLIC
+    global KEY, OSKEY, ORSKEY, PUBLIC, VALHALLA
     st = keys_stored()
     KEY, OSKEY, ORSKEY = st["bods"] or KEY_ENV["bods"], st["os"] or KEY_ENV["os"], st["ors"] or KEY_ENV["ors"]
     PUBLIC = (st["public_url"] or KEY_ENV["public_url"]).rstrip("/")
+    VALHALLA = (st["valhalla"] or KEY_ENV["valhalla"]).rstrip("/")
     for n in providers.KEYS: providers.set_token(n, st[n] or KEY_ENV[n])
     areas.KEY = KEY; disruptions.KEY = KEY; cancellations.KEY = KEY
 
@@ -695,6 +727,8 @@ def keys_save(new):
         v = v.strip()
         if k == "public_url":
             if v and not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._~/%-]*)?", v): raise ValueError("The public address should look like https://bus.example.com")
+        elif k == "valhalla":
+            if v and not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._~/%-]*)?", v): raise ValueError("The Valhalla address should look like http://valhalla:8002")
         elif k in providers.KEY_RULES:
             if v and not re.fullmatch(providers.KEY_RULES[k][0], v): raise ValueError(providers.KEY_RULES[k][1])
             if v and k == "smtp_from" and not providers.clean_email(v): raise ValueError(providers.KEY_RULES[k][1])
@@ -719,6 +753,11 @@ def keys_test(k, val=""):
         if k == "bods": u = BODS + "?" + urllib.parse.urlencode({"api_key": val, "boundingBox": "-1.82,53.63,-1.74,53.68"})
         elif k == "os": u = "https://api.os.uk/search/names/v1/find?" + urllib.parse.urlencode({"query": "Huddersfield", "maxresults": 1, "key": val})
         elif k == "ors": u = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking?" + urllib.parse.urlencode({"api_key": val, "start": "-1.7800,53.6458", "end": "-1.7780,53.6470"})
+        elif k == "valhalla":
+            if not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._~/%-]*)?", val): return False, "That does not look like an address."
+            try: ln, _d, _t, _s = _walk_valhalla_at(val.rstrip("/"), 53.6458, -1.78, 53.647, -1.778)
+            except Exception as e: return False, "Valhalla did not answer: " + type(e).__name__
+            return len(ln) >= 2, "Valhalla answered with a walking route." if len(ln) >= 2 else "Valhalla answered but found no route (is Great Britain loaded?)."
         elif k == "rail_ldb": return trains.test_key("dep", val)
         elif k == "rail_arr": return trains.test_key("arr", val)
         elif k == "rail_svc": return trains.test_svc(val, st.get("rail_ldb") or KEY_ENV.get("rail_ldb", ""))

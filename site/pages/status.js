@@ -87,8 +87,8 @@ export function initStatus(dep){
       row('Road shape files',String(s.shape_files));
       const w=s.walk||{};row('Walk routes today',(w.today||0)+' of '+w.cap_day,(w.today||0)>=w.cap_day*.8?'stbad':'');row('Saved walks',String(w.cached||0));{const pl=s.places;if(pl){const l=pl.last||{};row('Places of interest (saved)',pl.places?pl.places+' places from '+pl.counties+' county files, saved '+when(pl.made)+(l.failed?' · '+l.failed+' failed last time: '+(l.error||''):''):(l.error?'nothing saved yet: '+l.error:'nothing saved yet (downloaded after the next map data update)'),l.failed&&!pl.places?'stbad':'')}}
       for(const [k,v] of Object.entries(w.providers||{})){
-        if(k==='openrouteservice'&&!(s.keys&&s.keys.ors))continue;
-        row(k==='osrm'?'Walking router (main)':'Walking router (backup)',v.ok+' worked, '+v.fail+' failed'+(v.fail&&v.last_err?' (last: '+v.last_err+', '+when(v.last_err_t)+')':''),v.fail&&v.last_err_t>v.last_ok?'stbad':'');
+        if(k==='openrouteservice'&&!(s.keys&&s.keys.ors))continue;if(k==='valhalla'&&!(s.keys&&s.keys.valhalla))continue;
+        row(k==='valhalla'?'Walking router (own Valhalla)':k==='osrm'?'Walking router (main)':'Walking router (backup)',v.ok+' worked, '+v.fail+' failed'+(v.fail&&v.last_err?' (last: '+v.last_err+', '+when(v.last_err_t)+')':''),v.fail&&v.last_err_t>v.last_ok?'stbad':'');
       }
       {const w=s.widget;if(w)row('Widget and notification',w.calls?'last asked '+when(w.t)+': '+w.late+' late bus'+(w.late===1?'':'es')+', leave-in '+(w.leave?'yes':'no')+', rain line '+(w.rain?'yes':'no')+' ('+w.calls+' asks since start)'+(w.err?' · last problem: '+w.err+' '+when(w.err_t):''):'not asked since the server started',w.err&&w.err_t>=w.t?'stbad':'')}
       {const wx=s.weather;if(wx)row('Weather forecast',(wx.ok||wx.fail?wx.ok+' worked, '+wx.fail+' failed'+(wx.fail&&wx.last_error?' (last: '+wx.last_error+', '+when(wx.last_error_t)+')':''):'not used yet'),wx.fail&&wx.last_error_t>wx.last_ok?'stbad':'')}
