@@ -283,6 +283,26 @@ class Recorder(unittest.TestCase):
         self.assertEqual(len(r), 1); self.assertEqual(r[0][1] - r[0][0], 120)                   # planned 15:00, left 15:02: two minutes late, not an hour
         history.SHIFT.clear(); history.EVID.clear()
 
+    def test_a_run_far_from_its_matched_trip_is_saved_under_the_trip_it_really_fits(self):
+        history.SHIFT.clear(); history.EVID.clear(); history.ST["refit"] = 0
+        EARLY = ["12", "Town", "NOCX", "O1", 50400, [0, 1, 2], [50400, 50700, 51000]]          # 14:00; the feed's planned start (stale) says 14:00 but the bus starts the 15:00 trip
+        D2 = {"date": "2026-12-22", "stops": STOPS, "trips": [EARLY, TRIP]}
+        def one(t, lat, lon): b = bus(t, lat, lon, vid="R1"); b["aimed"] = "2026-12-22T14:00:00+00:00"; return b
+        history.process([one("15:00:30", 53.6400, -1.8000)], self.now + 7200, D2, 1, self.db)
+        history.process([one("15:02:00", 53.6410, -1.8000)], self.now + 7300, D2, 1, self.db)
+        r = self.db.execute("SELECT planned, actual FROM stop_times WHERE vehicle='R1'").fetchall()
+        self.assertEqual(len(r), 1); self.assertEqual(r[0][1] - r[0][0], 120); self.assertEqual(history.ST["refit"], 1)     # two minutes late on the 15:00 trip, not an hour
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM runs WHERE vehicle='R1' AND aimed=?", (int(server.parse_time("2026-12-22T15:00:00+00:00").timestamp()),)).fetchone()[0], 1)    # saved under the 15:00 start
+        history.EVID.clear()
+
+    def test_a_run_with_no_better_trip_stays_as_matched(self):
+        history.SHIFT.clear(); history.EVID.clear(); history.ST["refit"] = 0
+        EARLY = ["12", "Town", "NOCX", "O1", 36000, [0, 1, 2], [36000, 36300, 36600]]          # 10:00: nothing near 15:00 to fit
+        D2 = {"date": "2026-12-22", "stops": STOPS, "trips": [EARLY]}
+        b = bus("15:00:30", 53.6400, -1.8000, vid="R2"); b["aimed"] = "2026-12-22T10:00:00+00:00"
+        history.process([b], self.now + 7200, D2, 1, self.db)
+        self.assertEqual(history.ST["refit"], 0); history.EVID.clear()
+
     def test_buses_that_fit_the_timetable_as_given_never_switch_a_correction_on(self):
         history.SHIFT.clear(); history.EVID.clear()
         for i in range(12):
