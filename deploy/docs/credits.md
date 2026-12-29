@@ -27,6 +27,7 @@ These are used by the app, but I did not read their current terms, so nothing is
 
 - **Bus Open Data Service** (live buses, timetables, disruptions). The GOV.UK guidance says the data is free for commercial and non-commercial use, but I could not find a named licence or attribution wording on the page I read. You need your own free key, and the key's terms apply to you.
 - **Esri map tiles** (the satellite and grey backgrounds). Their usage terms, attribution and any limits were not read.
+- **Valhalla** (open-source routing engine, MIT licence) and the OpenStreetMap data it uses (ODbL), only if you run your own server and set `VALHALLA_URL`.
 - **Ordnance Survey Data Hub, openrouteservice and Geofabrik extracts**, which only matter if you set them up. Terms not read.
 - **National Rail data** (optional train times).
 - **Telegram, Pushover and the phone push services**, used only if you turn those alerts on.

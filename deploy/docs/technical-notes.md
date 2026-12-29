@@ -7,6 +7,7 @@
 | `BODS_API_KEY` | Timetable downloads, live buses, disruptions | No data |
 | `OS_API_KEY` | Street, village and landmark search (OS Names) | Search finds stops only |
 | `ORS_API_KEY` | Optional. openrouteservice free key, used only if the OSRM walking router is down | No fallback: walks stay straight grey lines if OSRM is unreachable |
+| `VALHALLA_URL` | Optional. Address of your own Valhalla routing server (e.g. `http://valhalla:8002`). When set, walks try it first (pedestrian, 4.5 km/h), then OSRM, then openrouteservice. Walks are cached under a new key, so routes saved before you set it are not reused | Unset: walks work exactly as before (OSRM, then openrouteservice) |
 | `WEATHER_URL` | Optional. Forecast service address (default Open-Meteo, no key); only changed for testing | Default used; if the service cannot be reached the page and alerts work without weather |
 | `OSM_SEARCH` | Optional. Set to `0` to turn off OpenStreetMap place search and the places of interest download | On by default |
 | `GITHUB_TOKEN`, `GITHUB_REPO`, `UPDATE_CHECK` | Optional. The app asks GitHub (every 6 hours) whether a newer release exists and shows an Update available link under the build number. A private repository needs a read-only `GITHUB_TOKEN` (Contents: read); `GITHUB_REPO` defaults to `bearded-papa/bus-tracker`; `UPDATE_CHECK=0` turns it off | No update notice; Status says why |
@@ -49,7 +50,7 @@ My settings, API keys makes a key (`btk_...`) for one account. Send it as `Autho
 ## Maintenance
 
 - The page checks its own ETag every 5 minutes and shows "A new version is ready"; to test it, `touch site/index.html` on the host.
-- API logs: `docker logs bus-tracker-api`. Walk problems appear as "walk: osrm returned NNN" or "walk: osrm failed" (then openrouteservice is tried if a key is set).
+- API logs: `docker logs bus-tracker-api`. Walk problems appear as "walk: osrm returned NNN" or "walk: osrm failed" (then openrouteservice is tried if a key is set). With `VALHALLA_URL` set, "walk: valhalla failed" means your Valhalla server was tried first and OSRM took over.
 - If the nightly build is slow or fails, run Update now in Map data and watch the API's memory (`docker stats`; a regional build with shapes took about 12 minutes on the Pi 4 and the API stayed near 150 MB).
 - To roll back a front-end change, revert on main and update the image again. API changes also need the redeploy.
 

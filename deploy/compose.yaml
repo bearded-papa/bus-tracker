@@ -105,6 +105,8 @@ services:
     environment:
       TZ: Europe/London
       BODS_API_KEY: ${BODS_API_KEY:-}
+      # Optional: your own Valhalla server for walking routes (e.g. http://valhalla:8002). Leave empty to use OSRM as before.
+      VALHALLA_URL: ${VALHALLA_URL:-}
       # Optional: lets the app tell you when a newer release exists (a read-only GitHub token, needed while the repository is private)
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
