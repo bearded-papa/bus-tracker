@@ -186,7 +186,7 @@ if __name__ == "__main__": unittest.main()
 
 class LeaveList(unittest.TestCase):
     """The leave-by widget: next repeats and planned trips, soonest first, the bus marked usual until the hour before."""
-    def run_leave(self, rules, rems, now=6 * 3600, found=None, late=None):
+    def run_leave(self, rules, rems, now=6 * 3600, found=None, late=None, tomorrow=False):
         import datetime
         old = (server.timetable, server._commute_find, server.STATE.get("commutes"), server.STATE.get("reminders"))
         outside = (server.fetch_buses, server.match_bus, server.estimate)
@@ -195,7 +195,7 @@ class LeaveList(unittest.TestCase):
             server.timetable = lambda: d; server.STATE["commutes"] = rules; server.STATE["reminders"] = rems
             server._commute_find = lambda r, dd, nw: (found, "", 0, None)
             server.fetch_buses = lambda a, b: []; server.match_bus = lambda *a: {} if late is None else {"id": "1"}; server.estimate = lambda *a: late
-            return server.leave_list(2, now, datetime.datetime(2026, 12, 23, now // 3600, 0, tzinfo=server.LON))   # a Wednesday
+            return server.leave_list(2, now, datetime.datetime(2026, 12, 23, now // 3600, 0, tzinfo=server.LON), tomorrow)   # a Wednesday
         finally:
             server.timetable, server._commute_find, server.STATE["commutes"], server.STATE["reminders"] = old
             server.fetch_buses, server.match_bus, server.estimate = outside
@@ -209,6 +209,14 @@ class LeaveList(unittest.TestCase):
         self.assertEqual([i["name"] for i in out["items"]], ["Home to Work", "Work to Home"])
         a = out["items"][0]
         self.assertEqual((a["leave"], a["line"], a["bus"], a["stop"], a["mins"]), (6 * 3600 + 3360, "328", 25140, "Chestnut Centre", 56))
+
+    def test_tomorrow_lists_scheduled_times_only(self):
+        rules = [self.rule("Early", 5 * 3600, days=[3]), self.rule("Today only", 8 * 3600, days=[2]), self.rule("Any", 9 * 3600, jid="j1")]
+        rems = [{"kind": "lastbus", "leave": __import__("time").time() + 600, "dest": "X"}]
+        out = self.run_leave(rules, rems, now=12 * 3600, late=300, tomorrow=True)    # Wednesday 12:00, so tomorrow is Thursday
+        self.assertEqual([(i["name"], i["leave"], i["mins"], i["type"], i["id"]) for i in out["items"]], [("Early", 5 * 3600, 300, "repeat", ""), ("Any", 9 * 3600, 540, "repeat", "j1")])
+        self.assertTrue(all("live" not in i for i in out["items"]))
+        self.assertEqual(len(self.run_leave(rules, rems, now=12 * 3600)["items"]), 1)    # today unchanged: only the reminder is still ahead
 
     def test_items_carry_the_type_and_saved_id(self):
         out = self.run_leave([self.rule("Work", 6 * 3600 + 1200, jid="abc")], [])
