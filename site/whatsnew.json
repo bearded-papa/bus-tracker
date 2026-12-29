@@ -2499,7 +2499,7 @@
    "text": "The cancellations feed gives a trip's first stop inside its list of stops, so the Status check now reads it from there and can tell which cancelled trips start inside your areas. The saved sample also has a Copy button."
   },
   {
-    "id": "2026-11-15.720",
+   "id": "2026-11-15.720",
     "date": "2026-12-28",
     "title": "API keys for your own apps",
     "text": "My settings now has an API keys page. A key lets another app or a script read your next buses, leave times, saved places and shifts without your password. It cannot change anything. Give each thing its own key and remove any you no longer use. Not tried on a phone yet."
@@ -2521,6 +2521,12 @@
    "date": "2026-12-28",
    "title": "Leave by opens a new one-off trip",
    "text": "Opening a saved trip from the home-screen app's Leave by went to a bare map when the trip was made on another device or the page reloaded as it started. It now waits for your saved trips to arrive and keeps the request through a reload. Not tried on a phone yet."
+  },
+  {
+   "id": "2026-11-15.724",
+   "date": "2026-12-29",
+   "title": "Leave by can list tomorrow",
+   "text": "The home-screen app's Leave by can now ask for tomorrow's list (day=tomorrow): your repeats and saved trips for tomorrow, from the timetable only, with no live bus times. Today's list is unchanged. Not tried against the real timetable yet."
   }
  ]
 }

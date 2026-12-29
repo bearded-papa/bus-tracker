@@ -1504,7 +1504,7 @@ def leave_live(d, it, trip, idx, now):
     except Exception as ex: log("leave list: live time skipped:", repr(ex)[:80])
 
 
-def leave_trip(d, t, now):
+def leave_trip(d, t, now, live=True):
     """A saved one-off trip as a leave-by item. The bus and stop come from the timetable when its first leg is found there."""
     leave = int(t["leave"]); first = t["legs"][0]
     it = {"name": str(t.get("title") or "")[:40], "leave": leave, "line": str(first["r"])[:12], "bus": None, "stop": "", "kind": "planned", "type": "trip", "id": str(t.get("id") or "")[:40]}
@@ -1514,12 +1514,12 @@ def leave_trip(d, t, now):
             k = next((k for k, si in enumerate(tr[5]) if d["stops"][si][0] == first["a"]), None)
             if k is None: continue
             it.update(bus=int(tr[6][k]), stop=d["stops"][tr[5][k]][3])
-            if -600 <= it["bus"] - now <= 3600: leave_live(d, it, tr, tr[5][k], now)
+            if live and -600 <= it["bus"] - now <= 3600: leave_live(d, it, tr, tr[5][k], now)
             break
     return it
 
 
-def leave_list(n, now, nowdt):
+def leave_list(n, now, nowdt, tomorrow=False):
     """The leave-by widget: the next `n` things to leave for today, soonest first: each daily repeat that runs today, each saved one-off trip for today and each one-off Last bus reminder.
     {"name", "leave" (second of the day), "mins", "line", "bus" (second of the day the bus is at the stop) and "stop"} plus "live" and "late" (minutes) when the bus is within the hour and on the live feed, with "bus" and "leave" already moved by it,
     "type" ("repeat", "trip" or "reminder") and "id" (the saved repeat's or saved trip's id on the site, which #repeat=ID / #trip=ID open; "" when there is none, as for a reminder or a repeat saved before ids were kept),
@@ -1530,6 +1530,7 @@ def leave_list(n, now, nowdt):
         rules = [dict(r) for r in STATE.get("commutes") or []]; rems = [dict(r) for r in STATE.get("reminders") or []]
         trips = [dict(x) for x in (STATE.get("journeys") or {}).get("items") or [] if x.get("kind") == "trip"]
     today = nowdt.date(); out = []
+    if tomorrow: today += datetime.timedelta(days=1); now = 0      # tomorrow: scheduled times only, from midnight, no live data and no one-off reminders
     for r in rules:
         try:
             if not r.get("on", True) or not rule_runs(r, today): continue
@@ -1543,7 +1544,7 @@ def leave_list(n, now, nowdt):
                 ts, tr, arr, ai, bi = best
                 it.update(line=str(tr[0])[:12], bus=int(ts), stop=d["stops"][bi][3])
                 if mode != "depart": it["leave"] = int(ts - rule_walk(r) - 60); it["kind"] = "usual" if now < it["leave"] - 3600 else "set"
-                if -600 <= ts - now <= 3600:
+                if not tomorrow and -600 <= ts - now <= 3600:
                     leave_live(d, it, tr, bi, now)
                     if it.get("late") and mode == "depart": it["kind"] = "usual" if now < it["leave"] - 3600 else "set"
             elif mode != "depart": continue      # an arrive-by repeat has no leave time without its bus
@@ -1554,11 +1555,11 @@ def leave_list(n, now, nowdt):
     for t in trips:
         try:
             if t.get("date") != day: continue
-            it = leave_trip(d if d and d.get("date") == day else None, t, now)
+            it = leave_trip(d if d and d.get("date") == day else None, t, now, not tomorrow)
             if it["leave"] >= now - 120: out.append(it)
         except (KeyError, IndexError, TypeError, ValueError) as e: log("leave list: trip skipped:", repr(e)[:80])
     epoch = time.time()
-    for r in rems:
+    for r in ([] if tomorrow else rems):
         try:
             if r.get("kind") != "lastbus" or not epoch - 120 <= float(r["leave"]) <= epoch + 18 * 3600: continue
             lv = uk_secs(datetime.datetime.fromtimestamp(float(r["leave"]), datetime.timezone.utc)); bus = r.get("bus")
@@ -2383,7 +2384,7 @@ class H(BaseHTTPRequestHandler):
             try: n = max(1, min(4, int((qs.get("n") or ["2"])[0])))
             except ValueError: n = 2
             nowdt = datetime.datetime.now(LON)
-            return self.send(200, leave_list(n, nowdt.hour * 3600 + nowdt.minute * 60 + nowdt.second, nowdt))
+            return self.send(200, leave_list(n, nowdt.hour * 3600 + nowdt.minute * 60 + nowdt.second, nowdt, (qs.get("day") or [""])[0] == "tomorrow"))
         if self.path.split("?")[0] == "/api/next/all":   # the widget: Nearest to you (?lat=&lon=), Home and Work, each with its next buses; &n= buses per section
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try: n = max(1, min(5, int((qs.get("n") or ["3"])[0])))
