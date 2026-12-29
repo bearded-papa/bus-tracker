@@ -70,4 +70,18 @@ class T(unittest.TestCase):
         server.WALK_CACHE["v3:53.64580,-1.78000,53.64700,-1.77800"] = {"dist": 1, "dur": 1, "line": [], "steps": []}
         self.assertEqual(server.walk_route(53.6458, -1.78, 53.647, -1.778)[1]["dist"], 250)
 
+    def test_set_from_keys_page(self):
+        import tempfile
+        keep = (server.KEYS_FILE, dict(server.KEY_ENV)); server.KEYS_FILE = os.path.join(tempfile.mkdtemp(), "keys.json"); server.KEY_ENV["valhalla"] = ""
+        try:
+            addr = "http://127.0.0.1:%d" % self.srv.server_port
+            with self.assertRaises(ValueError): server.keys_save({"valhalla": "javascript:alert(1)"})
+            ok, msg = server.keys_test("valhalla", addr); self.assertTrue(ok, msg)
+            server.keys_save({"valhalla": addr + "/"})
+            self.assertEqual(server.VALHALLA, addr); self.assertEqual(server.keys_view()["valhalla"]["from"], "app")
+            self.assertEqual(server.walk_route(53.6458, -1.78, 53.647, -1.778)[1]["dist"], 250)
+            server.keys_save({"valhalla": ""}); self.assertEqual(server.VALHALLA, "")
+        finally:
+            server.KEYS_FILE = keep[0]; server.KEY_ENV.update(keep[1]); server.keys_apply()
+
 if __name__ == "__main__": unittest.main()

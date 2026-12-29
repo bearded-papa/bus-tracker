@@ -7,7 +7,7 @@ The site loads no analytics and no third-party scripts, and Leaflet is served fr
 | BODS (`data.bus-data.dft.gov.uk`) | Timetables, live buses, disruptions | API container | Your BODS key and the region or area asked for. The key is added on the server and never reaches the browser. |
 | Map tiles (`tile.openstreetmap.org`, `server.arcgisonline.com`) | Street, grey and satellite map styles | Browser | The visitor's address and the part of the map being viewed. Tiles that have been viewed are also kept on the visitor's own device (up to about 15 MB, oldest dropped first) so the map still draws with no signal; nothing is kept on the server. |
 | OSRM (`routing.openstreetmap.de`) | Walking routes | API container | Start and end coordinates of a walk. Results are cached in `walk-cache.json`. |
-| Valhalla (your own server, only if you set `VALHALLA_URL`) | Walking routes, tried first | API container | The same coordinates. They go to your server, not to a third party. |
+| Valhalla (your own server, only if you set its address in Settings, Keys) | Walking routes, tried first | API container | The same coordinates. They go to your server, not to a third party. |
 | openrouteservice (`api.heigit.org`) | Fallback walking routes, only if you add a key | API container | The same coordinates, with your key. |
 | OS Names (`api.os.uk`) | Street, village and landmark search, only if you add a key | API container | The text typed in the search box, with your key. |
 | Nominatim (`nominatim.openstreetmap.org`) | Shop, cinema and other business search (turn off with `OSM_SEARCH=0`) | API container | The text typed in the search box, and the map centre. |

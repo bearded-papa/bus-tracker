@@ -2532,7 +2532,7 @@
    "id": "2026-11-15.725",
    "date": "2026-12-29",
    "title": "Walking routes from your own Valhalla server",
-   "text": "If you set VALHALLA_URL on the API, walks try your Valhalla server first (pedestrian, 4.5 km/h), then fall back to OSRM and openrouteservice. Saved walk routes are refreshed when it is turned on. Without the setting nothing changes. Not tried against a real Valhalla server yet."
+   "text": "Settings, Keys has a new box for your own Valhalla server's address. When it is set, walks try your Valhalla server first (pedestrian, 4.5 km/h), then fall back to OSRM and openrouteservice. Saved walk routes are refreshed when it is turned on. Without the setting nothing changes. Not tried against a real Valhalla server yet."
   }
  ]
 }
