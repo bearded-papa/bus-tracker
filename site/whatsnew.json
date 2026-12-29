@@ -2533,6 +2533,12 @@
    "date": "2026-12-29",
    "title": "Walking routes from your own Valhalla server",
    "text": "Settings, Keys has a new box for your own Valhalla server's address. When it is set, walks try your Valhalla server first (pedestrian, 4.5 km/h), then fall back to OSRM and openrouteservice. Saved walk routes are refreshed when it is turned on. Without the setting nothing changes. Not tried against a real Valhalla server yet."
+  },
+  {
+   "id": "2026-11-15.726",
+   "date": "2026-12-29",
+   "title": "Bus history: stale planned starts, any route's example",
+   "text": "When a bus's first position is far from its matched trip (the feed's planned start is stale, as on route 477), the recorder now tries the route's other trips from that stop and saves the run under the one that fits, as recorder version 5. Bus history gets a Pick a route box so any route can show an example run, and the check report now says N suspect of M times. Not tried against the real timetable yet."
   }
  ]
 }
